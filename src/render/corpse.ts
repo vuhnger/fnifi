@@ -3,7 +3,7 @@ import { between, createRng } from '../../shared/rng.ts'
 import type { CharacterName, ClipName } from './assets.ts'
 import { type Cast, Character } from './character.ts'
 import { bendLimb } from './limb.ts'
-import { bakeSkin } from './skin.ts'
+import { bakeSkin } from './bake.ts'
 
 type Point = [x: number, y: number, z: number]
 type Pose = { clip: ClipName; turn: Point; hands: [Point, Point]; feet: [Point, Point]; bend: number; head: Point }

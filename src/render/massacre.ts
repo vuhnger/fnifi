@@ -31,7 +31,7 @@ function coverWith(sheet: Rect, parts: CorpsePart[], material: THREE.MeshStandar
 
 export function addMassacre(scenery: Scenery, cast: Cast) {
   const morgue = new Morgue(cast)
-  const linen = new THREE.MeshStandardMaterial({ map: shroud(), roughness: 0.92, side: THREE.DoubleSide })
+  const linen = new THREE.MeshStandardMaterial({ map: shroud(), roughness: 0.92 })
   victims.forEach(({ character, pose, x, z, yaw, sheet }, index) => {
     const parts = morgue.layOut(character, pose, new THREE.Vector3(x, VICTIM_FLOOR * FLOOR_HEIGHT, z), yaw, index + 1)
     const visible = sheet ? [...parts, coverWith(sheet, parts, linen)] : parts

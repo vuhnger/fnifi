@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { createGeometry } from './geometry.ts'
 import { noise } from './noise.ts'
 
 type Uniforms = Record<string, THREE.IUniform>
@@ -114,29 +113,3 @@ transformed += (inverse(toBind) * vec4(pull, 0.0)).xyz;
 
 export const patchSkin = (material: THREE.Material, uniforms: Uniforms, cut = '') =>
   patchMaterial(material, uniforms, { cut, vertex: warp, facing: taut, color: skin, gloss, bump: pores, emissive: light, last: scatter })
-
-const NUDGE = 0.01
-
-export function bakeSkin(mesh: THREE.SkinnedMesh) {
-  const { position, normal, uv } = mesh.geometry.attributes
-  const [positions, normals, uvs]: number[][] = [[], [], []]
-  const [point, tip, resting] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
-  for (let i = 0; i < position.count; i++) {
-    resting.fromBufferAttribute(position, i)
-    mesh.applyBoneTransform(i, point.copy(resting)).applyMatrix4(mesh.matrixWorld)
-    mesh.applyBoneTransform(i, tip.fromBufferAttribute(normal, i).multiplyScalar(NUDGE).add(resting)).applyMatrix4(mesh.matrixWorld)
-    positions.push(...point)
-    normals.push(...tip.sub(point).normalize())
-    uvs.push(uv.getX(i), uv.getY(i))
-  }
-  return createGeometry({ positions, normals, uvs, indices: [...mesh.geometry.index!.array] })
-}
-
-export function weighVertices({ skeleton, geometry }: THREE.SkinnedMesh, top: THREE.Object3D) {
-  const { skinIndex, skinWeight } = geometry.attributes
-  const below = new Set<THREE.Object3D>()
-  top.traverse((bone) => below.add(bone))
-  const isBelow = skeleton.bones.map((bone) => below.has(bone))
-  return Array.from({ length: skinIndex.count }, (_, vertex) =>
-    [0, 1, 2, 3].reduce((sum, slot) => sum + (isBelow[skinIndex.getComponent(vertex, slot)] ? skinWeight.getComponent(vertex, slot) : 0), 0))
-}
