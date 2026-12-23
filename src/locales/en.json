@@ -116,7 +116,12 @@
     "gone": "You are gone",
     "spectating": "Watching through {name}",
     "needsHelp": "{name} needs help",
-    "isGone": "{name} is gone"
+    "isGone": "{name} is gone",
+    "isAway": "{name} lost the connection",
+    "isWaiting": "{name} joins the next night",
+    "waiting": "You start when the next night begins",
+    "waitingWith": "You start when the next night begins. Watching through {name}",
+    "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
     "hide": { "title": "He is after you", "text": "Get out of his sight, then hide in a locker." },

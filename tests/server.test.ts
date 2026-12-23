@@ -1,21 +1,15 @@
 import { createConnection } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { WebSocket } from 'ws'
-import { startServer } from '../server/app.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from '../server/limits.ts'
 import { Rooms } from '../server/rooms.ts'
 import { START } from '../shared/building.ts'
-import { patch } from '../shared/delta.ts'
-import { type ClientMessage, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
+import { parseClientMessage } from '../shared/protocol.ts'
 import { MAX_PLAYERS } from '../shared/rules.ts'
-import type { Snapshot } from '../shared/state.ts'
+import { connect, launchServer } from './sockets.ts'
 
-type Seen = ServerMessage & { snapshot: Snapshot }
-type Client = { socket: WebSocket; inbox: Seen[]; send: (message: ClientMessage) => void; next: <T extends ServerMessage['t']>(type: T, accept?: (message: Extract<Seen, { t: T }>) => boolean) => Promise<Extract<Seen, { t: T }>> }
-
-let running: Awaited<ReturnType<typeof startServer>> | null = null
+let running: Awaited<ReturnType<typeof launchServer>> | null = null
 const launch = async (maxRooms = 5, trustedProxy = '') => {
-  running = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy, origins: [], maxRooms })
+  running = await launchServer(maxRooms, trustedProxy)
   return running
 }
 
@@ -23,36 +17,6 @@ afterEach(async () => {
   await running?.close()
   running = null
 })
-
-async function connect(port: number, headers: Record<string, string> = {}): Promise<Client> {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers })
-  const inbox: Seen[] = []
-  let snapshot: Snapshot
-  const waiters = new Set<() => void>()
-  socket.on('message', (data) => {
-    const message: ServerMessage = JSON.parse(data.toString())
-    if (message.t === 'snapshot') snapshot = patch(snapshot, message.change)
-    inbox.push({ ...message, snapshot })
-    for (const waiter of waiters) waiter()
-  })
-  await new Promise<void>((resolve, reject) => socket.once('open', resolve).once('error', reject))
-  return {
-    socket,
-    inbox,
-    send: (message) => socket.send(JSON.stringify(message)),
-    next: (type, accept = () => true) =>
-      new Promise((resolve) => {
-        const check = () => {
-          const index = inbox.findIndex((message) => message.t === type && accept(message as never))
-          if (index < 0) return
-          waiters.delete(check)
-          resolve(inbox.splice(index, 1)[0] as never)
-        }
-        waiters.add(check)
-        check()
-      }),
-  }
-}
 
 describe('server', () => {
   it('lets two players share a night and see each other move', async () => {

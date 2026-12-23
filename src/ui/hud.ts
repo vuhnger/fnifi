@@ -1,6 +1,6 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { BAG_SIZE, NIGHTS, clockHours, type ItemKind } from '../../shared/rules.ts'
-import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
+import type { GameEvent, PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Guide } from '../game/guide.ts'
 import type { Settings } from '../game/settings.ts'
@@ -12,7 +12,7 @@ import { canUse, describeTarget } from './prompts.ts'
 import { describeTask } from './task.ts'
 import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
-export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null }
+export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
 
 const shapes: Record<ItemKind, string> = {
   bottle: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7z',
@@ -25,6 +25,7 @@ const shapes: Record<ItemKind, string> = {
 }
 
 const { hud, prompts } = strings
+const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
 const KEYS_SHOWN = 7
 const DAWN = 6
 const LOW_BATTERY = 0.15
@@ -35,15 +36,17 @@ function formatClock({ night, elapsed }: Snapshot) {
   return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
 
-function describeCondition({ mercy }: Snapshot, { status, bleed, name }: PlayerView, spectating: string | null) {
+function describeCondition({ snapshot: { mercy }, self: { status, bleed }, spectating, isReconnecting }: HudState) {
+  if (isReconnecting) return hud.reconnecting
   if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
-  if (spectating && spectating !== name) return fill(hud.spectating, { name: spectating })
+  if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
+  if (spectating) return fill(hud.spectating, { name: spectating })
   return status === 'dead' ? hud.gone : ''
 }
 
 function describeMate({ name, status }: PlayerView) {
-  if (status === 'downed') return fill(hud.needsHelp, { name })
-  return status === 'dead' ? fill(hud.isGone, { name }) : name
+  const text = mates[status]
+  return text ? fill(text, { name }) : name
 }
 
 function describeQuota({ exitOpen, deposited, quota }: Snapshot) {
@@ -141,7 +144,7 @@ export class Hud {
   }
 
   update(dt: number, state: HudState) {
-    const { snapshot, self, relay, attacked, spectating } = state
+    const { snapshot, self, relay, attacked } = state
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
     this.root.classList.toggle('reeking', self.stench > 0)
@@ -152,7 +155,7 @@ export class Hud {
     this.radio.classList.toggle('on', relay)
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
-    text(this.view, describeCondition(snapshot, self, spectating))
+    text(this.view, describeCondition(state))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state)

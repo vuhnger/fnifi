@@ -79,7 +79,7 @@ export class Menu {
 
   curtain(curtain: Curtain, snapshot: Snapshot | null, seat: Seat | null) {
     if (curtain === 'playing') return this.hide()
-    if (!snapshot || !seat) return this.home(curtain === 'disconnected' ? menu.disconnected : '')
+    if (!snapshot || !seat) return this.home()
     if (curtain === 'lobby') return this.lobby(snapshot, seat)
     if (curtain === 'paused') return this.paused(seat)
     if (curtain === 'won') return this.won(snapshot, seat)
@@ -99,16 +99,16 @@ export class Menu {
     this.paper.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   }
 
-  invited(code: string) {
-    const entry = this.entry()
+  invited(code: string, message = '') {
+    const entry = this.entry(message)
     this.print('together', h('h1', {}, fill(room.invited, { code })), entry.status,
       h('form', { submit: (event) => { event.preventDefault(); void entry.send((name) => this.actions.join(name, code)) } },
         ...entry.name, h('button', { class: 'row' }, room.join)),
       row(menu.back, this.actions.quit))
   }
 
-  private entry() {
-    const status = h('p', { class: 'stamp', role: 'alert' })
+  private entry(message = '') {
+    const status = h('p', { class: 'stamp', role: 'alert' }, message)
     const input = h('input', { id: 'name', maxlength: NAME_LENGTH, autocomplete: 'nickname', value: this.settings.name })
     const send = async (go: (name: string) => Promise<string | null>) => {
       const chosen = input.value.trim()
@@ -148,7 +148,7 @@ export class Menu {
 
   private lobby(snapshot: Snapshot, seat: Seat) {
     const players = snapshot.players.filter(({ status }) => status !== 'left')
-    const key = players.map(({ id, name, host }) => `${id}${name}${host}`).join()
+    const key = players.map(({ id, name, host, status }) => `${id}${name}${host}${status}`).join()
     if (key === this.seatKey) return
     this.seatKey = key
     const host = players.find((player) => player.host)
@@ -156,7 +156,7 @@ export class Menu {
       h('h1', { class: 'code', 'aria-label': room.code }, seat.code ?? ''),
       h('p', {}, room.share),
       seat.code && this.copier(seat.code),
-      h('ol', {}, ...players.map(({ id, name }) => h('li', { class: id === seat.id ? 'self' : '' }, name))),
+      h('ol', {}, ...players.map(({ id, name, status }) => h('li', { class: id === seat.id ? 'self' : '' }, status === 'away' ? fill(strings.hud.isAway, { name }) : name))),
       host?.id === seat.id ? row(room.start, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host })),
       row(room.leave, this.actions.quit))
   }

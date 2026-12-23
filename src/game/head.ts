@@ -3,7 +3,7 @@ import { heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, clamp, TAU, wrapAngle } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
-import type { PlayerView, Snapshot } from '../../shared/state.ts'
+import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Walker } from './walker.ts'
 
 type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; lean: number }
@@ -12,11 +12,12 @@ const LOCKER = { lean: 0.3, height: 1.58, yaw: 0.7, pitch: 0.4 }
 const FLOORED = { height: 0.35, lean: 0.5 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const JUMP_CUT_DISTANCE = 6
+const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['dead', 'left', 'waiting'])
 
 const position = new THREE.Vector3()
 
 export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: PlayerView) {
-  if (self.status !== 'dead' && self.status !== 'left') return self
+  if (!WATCHING.has(self.status)) return self
   return players.find(({ status }) => status === 'active' || status === 'hidden') ?? self
 }
 

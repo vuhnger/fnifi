@@ -1,7 +1,7 @@
 import { type IncomingMessage, type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
-import { type ClientMessage, type JoinFailure, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
+import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
 import { type Room, Rooms, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'
@@ -31,7 +31,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   const requests = new KeyedLimiter(300, 60)
   const connections = new Map<string, number>()
   const alive = new WeakSet<WebSocket>()
-  const members = new Map<Room, Set<WebSocket>>()
+  const seats = new Map<string, WebSocket>()
 
   const addressOf = ({ headers, socket }: IncomingMessage) => findVisitor(socket.remoteAddress, headers['x-forwarded-for']?.toString(), options.trustedProxy)
 
@@ -96,32 +96,37 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       if (client.bufferedAmount > MAX_BUFFERED) return client.terminate()
       client.send(JSON.stringify(message))
     }
+    const isBehind = () => client.bufferedAmount > 0
     const refuse = (reason: JoinFailure) => send({ t: 'refused', reason })
-    const stand = () => {
-      if (!seat) return
-      members.get(seat.room)?.delete(client)
-      if (members.get(seat.room)?.size === 0) members.delete(seat.room)
-      rooms.leave(seat.room, seat.id)
+    const stand = (release: (seat: Seat) => void) => {
+      if (seat && seats.get(seat.id) === client) {
+        seats.delete(seat.id)
+        release(seat)
+      }
       seat = null
     }
-    const sit = (room: Room | null | undefined, name: string, failure: JoinFailure) => {
-      const id = room && !room.full ? room.join(name, send, () => client.bufferedAmount > 0) : null
+    const sit = (room: Room | null | undefined, take: (room: Room) => string | null, failure: JoinFailure) => {
+      const id = room ? take(room) : null
       if (!room || !id) return refuse(failure)
+      const previous = seats.get(id)
       seat = { room, id }
-      members.set(room, (members.get(room) ?? new Set()).add(client))
+      seats.set(id, client)
+      previous?.close(REPLACED)
     }
-    const enter = (message: Extract<ClientMessage, { t: 'create' | 'join' }>) => {
+    const enter = (message: Extract<ClientMessage, { t: 'create' | 'join' | 'return' }>) => {
       if (seat) return
       if (!joins.take(address, Date.now())) return refuse('slow')
-      if (message.t === 'create') return sit(rooms.create(), message.name, 'busy')
-      return sit(rooms.find(message.code), message.name, 'unavailable')
+      if (message.t === 'return') return sit(rooms.find(message.code), (room) => room.resume(message.token, send, isBehind), 'unavailable')
+      const join = (room: Room) => (room.full ? null : room.join(message.name, send, isBehind))
+      if (message.t === 'create') return sit(rooms.create(), join, 'busy')
+      return sit(rooms.find(message.code), join, 'unavailable')
     }
 
     client.on('pong', () => alive.add(client))
     client.on('error', () => client.terminate())
     client.on('close', () => {
       clearTimeout(deadline)
-      stand()
+      stand(({ room, id }) => room.drop(id))
       const left = (connections.get(address) ?? 1) - 1
       if (left > 0) connections.set(address, left)
       else connections.delete(address)
@@ -133,9 +138,9 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       }
       const message = binary ? null : parseClientMessage(data.toString())
       if (!message) return client.close(1008)
-      if (message.t === 'leave') stand()
-      else if (message.t === 'create' || message.t === 'join') enter(message)
-      else if (seat) relay(seat, message)
+      if (message.t === 'leave') stand(({ room, id }) => rooms.leave(room, id))
+      else if (message.t === 'create' || message.t === 'join' || message.t === 'return') enter(message)
+      else if (seat && seats.get(seat.id) === client) relay(seat, message)
     })
   }
 
@@ -157,7 +162,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       alive.delete(client)
       client.ping()
     }
-    for (const room of rooms.expired()) for (const client of members.get(room) ?? []) client.close(1000)
+    for (const room of rooms.removeExpired()) for (const id of room.ids) seats.get(id)?.close(1000)
   }, HEARTBEAT_MS)
 
   await new Promise<void>((resolve, reject) => {

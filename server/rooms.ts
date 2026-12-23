@@ -1,13 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { diff, settle } from '../shared/delta.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/protocol.ts'
-import { MAX_PLAYERS } from '../shared/rules.ts'
+import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { Action, GameEvent, Input, Snapshot } from '../shared/state.ts'
 
 export type Send = (message: ServerMessage) => void
 
-type Member = { send: Send; isBehind: () => boolean; sent: Snapshot | null; events: GameEvent[]; corrections: number }
+type Member = { token: string; send: Send | null; gone: number; isBehind: () => boolean; sent: Snapshot | null; events: GameEvent[]; corrections: number }
 
 const IDLE_SECONDS = 30 * 60
 const MAX_WAITING_EVENTS = 200
@@ -29,6 +29,14 @@ export class Room {
     return this.members.size === 0
   }
 
+  get deserted() {
+    return [...this.members.values()].every((member) => !member.send)
+  }
+
+  get ids() {
+    return [...this.members.keys()]
+  }
+
   get full() {
     return this.members.size >= MAX_PLAYERS
   }
@@ -40,10 +48,30 @@ export class Room {
   join(name: string, send: Send, isBehind = () => false): string | null {
     const id = randomUUID()
     if (!this.sim.addPlayer(id, name)) return null
-    this.members.set(id, { send, isBehind, sent: null, events: [], corrections: 0 })
-    send({ t: 'joined', id, code: this.code })
-    send({ t: 'world', world: this.sim.worldState() })
+    this.seat(id, randomUUID(), send, isBehind)
     return id
+  }
+
+  resume(token: string, send: Send, isBehind = () => false): string | null {
+    const id = this.ids.find((entry) => this.members.get(entry)!.token === token)
+    if (!id) return null
+    this.sim.reconnect(id)
+    this.seat(id, token, send, isBehind)
+    return id
+  }
+
+  private seat(id: string, token: string, send: Send, isBehind: () => boolean) {
+    this.members.set(id, { token, send, gone: 0, isBehind, sent: null, events: [], corrections: 0 })
+    this.idle = 0
+    send({ t: 'joined', id, code: this.code, token })
+    send({ t: 'world', world: this.sim.worldState() })
+  }
+
+  drop(id: string) {
+    const member = this.members.get(id)
+    if (!member) return
+    member.send = null
+    this.sim.disconnect(id)
   }
 
   leave(id: string) {
@@ -60,7 +88,7 @@ export class Room {
     const correction = this.sim.applyInput(id, isStale ? { ...input, ...player.body } : input)
     if (!correction) return
     member.corrections++
-    member.send({ t: 'correct', ...correction })
+    member.send?.({ t: 'correct', ...correction })
   }
 
   act(id: string, action: Action) {
@@ -75,9 +103,11 @@ export class Room {
 
   update(dt: number) {
     this.idle += dt
+    this.releaseSeats(dt)
+    if (this.deserted) return
     this.sim.update(dt)
     const events = this.sim.drain()
-    for (const member of this.members.values()) member.events.push(...events)
+    for (const member of this.members.values()) if (member.send) member.events.push(...events)
     this.sinceSnapshot += dt
     if (this.sinceSnapshot < 1 / SNAPSHOT_RATE) return
     this.sinceSnapshot %= 1 / SNAPSHOT_RATE
@@ -89,14 +119,23 @@ export class Room {
   }
 
   private report(id: string, member: Member) {
+    if (!member.send) return
     const snapshot = settle(this.sim.snapshot(id))
     member.send({ t: 'snapshot', change: diff(member.sent, snapshot), events: member.events })
     member.sent = snapshot
     member.events = []
   }
 
+  private releaseSeats(dt: number) {
+    for (const [id, member] of this.members) {
+      if (member.send) continue
+      member.gone += dt
+      if (member.gone > RETURN_SECONDS) this.leave(id)
+    }
+  }
+
   private broadcast(message: ServerMessage) {
-    for (const { send } of this.members.values()) send(message)
+    for (const { send } of this.members.values()) send?.(message)
   }
 }
 
@@ -109,7 +148,7 @@ export class Rooms {
   }
 
   create(): Room | null {
-    if (this.rooms.size >= this.limit) return null
+    if (this.rooms.size >= this.limit && !this.evictDeserted()) return null
     for (let attempt = 0; attempt < 20; attempt++) {
       const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
       if (this.rooms.has(code)) continue
@@ -118,6 +157,11 @@ export class Rooms {
       return room
     }
     return null
+  }
+
+  private evictDeserted() {
+    const deserted = [...this.rooms.values()].find((room) => room.deserted)
+    return deserted !== undefined && this.rooms.delete(deserted.code)
   }
 
   find(code: string) {
@@ -130,15 +174,20 @@ export class Rooms {
   }
 
   update(dt: number) {
-    for (const room of this.rooms.values()) room.update(dt)
+    for (const room of this.rooms.values()) {
+      room.update(dt)
+      if (room.empty) this.rooms.delete(room.code)
+    }
   }
 
-  expired() {
-    return [...this.rooms.values()].filter((room) => room.expired)
+  removeExpired() {
+    const expired = [...this.rooms.values()].filter((room) => room.expired)
+    for (const room of expired) this.rooms.delete(room.code)
+    return expired
   }
 
   get size() {
-    return this.rooms.size
+    return [...this.rooms.values()].filter((room) => !room.deserted).length
   }
 }
 

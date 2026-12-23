@@ -5,6 +5,7 @@ import { distanceToWalkable } from './nav.ts'
 
 export const BAG_SIZE = 6
 export const MAX_PLAYERS = 5
+export const RETURN_SECONDS = 90
 export const NIGHTS = 5
 export const SURGEON_NIGHT = NIGHTS + 1
 export const FALSE_ENDING_SECONDS = 11

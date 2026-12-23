@@ -12,6 +12,7 @@ export const TRACKING_ORIGIN = 'https://eu.i.posthog.com'
 export const TICK_RATE = 30
 export const SNAPSHOT_RATE = 20
 export const INPUT_RATE = 20
+export const REPLACED = 4001
 
 const angle = z.number().finite().min(-1000).max(1000)
 const identifier = z.number().int().min(0).max(1e9)
@@ -57,9 +58,12 @@ const input = z.strictObject({
   light: z.boolean(),
 })
 
+const code = z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`))
+
 const clientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('create'), name }),
-  z.strictObject({ t: z.literal('join'), name, code: z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`)) }),
+  z.strictObject({ t: z.literal('join'), name, code }),
+  z.strictObject({ t: z.literal('return'), code, token: z.uuid() }),
   z.strictObject({ t: z.literal('input'), input, corrections: identifier }),
   z.strictObject({ t: z.literal('act'), action }),
   z.strictObject({ t: z.literal('proceed') }),
@@ -70,7 +74,7 @@ export type ClientMessage = z.input<typeof clientMessage>
 export type JoinFailure = 'unavailable' | 'busy' | 'slow'
 
 export type ServerMessage =
-  | { t: 'joined'; id: string; code: string }
+  | { t: 'joined'; id: string; code: string; token: string }
   | { t: 'refused'; reason: JoinFailure }
   | { t: 'snapshot'; change?: Change; events: GameEvent[] }
   | { t: 'world'; world: WorldState }

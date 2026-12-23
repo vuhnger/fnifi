@@ -1,15 +1,17 @@
 import { patch } from '../../shared/delta.ts'
-import { INPUT_RATE, type ClientMessage, type JoinFailure, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../../shared/protocol.ts'
+import { INPUT_RATE, type ClientMessage, REPLACED, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../../shared/protocol.ts'
+import { RETURN_SECONDS } from '../../shared/rules.ts'
 import { Simulation } from '../../shared/simulation.ts'
 import type { Action, Correction, GameEvent, Input, Snapshot, WorldState } from '../../shared/state.ts'
-
-export type ConnectFailure = JoinFailure | 'offline'
+import { type Connection, connect } from './connection.ts'
+import type { Seat } from './seat.ts'
 
 export interface Session {
   readonly id: string
   readonly code: string | null
   readonly delay: number
   readonly closed: boolean
+  readonly isReconnecting: boolean
   readonly snapshot: Snapshot
   readonly world: WorldState
   input(input: Input): void
@@ -23,14 +25,15 @@ export interface Session {
 
 const TICK = 1 / TICK_RATE
 const MAX_CATCH_UP = 0.25
-const CONNECT_SECONDS = 8
 const SILENCE_SECONDS = 10
+const REDIAL_MS = { offline: 1000, slow: 6000 }
 
 export class LocalSession implements Session {
   readonly id = 'solo'
   readonly code = null
   readonly delay = TICK
   readonly closed = false
+  readonly isReconnecting = false
   snapshot: Snapshot
   world: WorldState
   readonly sim: Simulation
@@ -97,56 +100,40 @@ export class LocalSession implements Session {
 export class NetSession implements Session {
   readonly id: string
   readonly code: string
+  readonly token: string
   readonly delay = 1 / SNAPSHOT_RATE
   closed = false
+  isReconnecting = false
   snapshot: Snapshot
   world: WorldState
-  private readonly socket: WebSocket
+  private readonly url: string
+  private socket: WebSocket
   private events: GameEvent[]
   private corrected: Correction | null = null
   private corrections = 0
   private silent = 0
   private sinceInput = 0
   private latest: Input | null = null
+  private droppedAt = 0
 
-  private constructor(socket: WebSocket, id: string, code: string, snapshot: Snapshot, world: WorldState, events: GameEvent[]) {
+  private constructor(url: string, { socket, id, code, token, snapshot, world, events }: Connection) {
+    this.url = url
     this.socket = socket
     this.id = id
     this.code = code
+    this.token = token
     this.snapshot = snapshot
     this.world = world
     this.events = events
-    socket.onmessage = (message) => this.receive(JSON.parse(String(message.data)) as ServerMessage)
-    socket.onclose = () => {
-      this.closed = true
-    }
+    this.listen()
   }
 
-  static open(url: string, name: string, code: string | null, seconds = CONNECT_SECONDS): Promise<NetSession> {
-    return new Promise((resolve, reject: (reason: ConnectFailure) => void) => {
-      const socket = new WebSocket(url)
-      let joined: { id: string; code: string } | null = null
-      let world: WorldState | null = null
-      const fail = (reason: ConnectFailure) => {
-        clearTimeout(timer)
-        socket.onmessage = socket.onclose = socket.onerror = null
-        socket.close()
-        reject(reason)
-      }
-      const timer = setTimeout(() => fail('offline'), seconds * 1000)
-      socket.onopen = () => socket.send(JSON.stringify((code ? { t: 'join', name, code } : { t: 'create', name }) satisfies ClientMessage))
-      socket.onerror = socket.onclose = () => fail('offline')
-      socket.onmessage = (event) => {
-        const message = JSON.parse(String(event.data)) as ServerMessage
-        if (message.t === 'refused') return fail(message.reason)
-        if (message.t === 'joined') joined = message
-        if (message.t === 'world') world = message.world
-        if (message.t !== 'snapshot' || !joined || !world) return
-        clearTimeout(timer)
-        socket.onerror = null
-        resolve(new NetSession(socket, joined.id, joined.code, patch<unknown>(null, message.change) as Snapshot, world, message.events))
-      }
-    })
+  static async open(url: string, name: string, code: string | null) {
+    return new NetSession(url, await connect(url, code ? { t: 'join', name, code } : { t: 'create', name }))
+  }
+
+  static async resume(url: string, { code, token }: Seat) {
+    return new NetSession(url, await connect(url, { t: 'return', code, token }))
   }
 
   input(input: Input) {
@@ -170,10 +157,7 @@ export class NetSession implements Session {
 
   update(dt: number) {
     this.silent += dt
-    if (this.silent > SILENCE_SECONDS && !this.closed) {
-      this.closed = true
-      this.socket.close()
-    }
+    if (this.silent > SILENCE_SECONDS && !this.closed && !this.isReconnecting) this.lose()
     this.sinceInput += dt
     if (this.sinceInput >= 1 / INPUT_RATE) this.flush()
   }
@@ -192,6 +176,50 @@ export class NetSession implements Session {
     }
     this.corrected = null
     return corrected
+  }
+
+  private listen() {
+    this.silent = 0
+    this.socket.onmessage = (message) => this.receive(JSON.parse(String(message.data)) as ServerMessage)
+    this.socket.onclose = ({ code }) => {
+      if (code === REPLACED) this.closed = true
+      else if (!this.closed) this.lose()
+    }
+  }
+
+  private lose() {
+    this.socket.onmessage = this.socket.onclose = null
+    this.socket.close()
+    this.isReconnecting = true
+    this.droppedAt = performance.now()
+    void this.redial()
+  }
+
+  private async redial() {
+    if (this.closed) return
+    try {
+      this.adopt(await connect(this.url, { t: 'return', code: this.code, token: this.token }))
+    } catch (reason) {
+      const hasExpired = performance.now() - this.droppedAt > RETURN_SECONDS * 1000
+      if (reason === 'unavailable' || hasExpired) this.closed = true
+      else setTimeout(() => void this.redial(), REDIAL_MS[reason === 'slow' ? 'slow' : 'offline'])
+    }
+  }
+
+  private adopt({ socket, snapshot, world, events }: Connection) {
+    this.socket = socket
+    if (this.closed) return this.leave()
+    if (snapshot.powered !== this.snapshot.powered) this.events.push({ type: 'power', on: snapshot.powered })
+    this.events.push(...events)
+    this.snapshot = snapshot
+    this.world = world
+    this.latest = null
+    const self = snapshot.players.find(({ id }) => id === this.id)
+    const body = self && { floor: self.floor, x: self.x, z: self.z }
+    this.corrected = body ? { body, asked: body } : null
+    this.corrections = body ? -1 : 0
+    this.isReconnecting = false
+    this.listen()
   }
 
   private flush() {

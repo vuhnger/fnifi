@@ -12,6 +12,7 @@ import { Surgeon } from './surgeon.ts'
 import { Traps } from './traps.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
+import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
   BAG_SIZE,
@@ -53,6 +54,7 @@ import { type Body, type Shutter, World } from './world.ts'
 
 export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged' | 'hold'> & {
   body: Body
+  resume: PlayerStatus | null
   wounded: number
   drugged: number
   recovering: boolean
@@ -121,7 +123,11 @@ export class Simulation {
   }
 
   get rules() {
-    return rulesFor(this.night, this.players.size)
+    return rulesFor(this.night, this.taking)
+  }
+
+  private get taking() {
+    return [...this.players.values()].filter(isTakingPart).length
   }
 
   get exitOpen() {
@@ -151,7 +157,8 @@ export class Simulation {
     if (this.players.size >= MAX_PLAYERS) return null
     const taken = new Set([...this.players.values()].map((player) => player.color))
     const color = Array.from({ length: MAX_PLAYERS }, (_, index) => index).find((entry) => !taken.has(entry))!
-    const player: Player = { id, name, color, host: this.players.size === 0, ...this.fresh(color) }
+    const player: Player = { id, name, color, host: this.players.size === 0, resume: null, ...this.fresh(color) }
+    if (this.phase === 'playing') player.status = 'waiting'
     this.players.set(id, player)
     return player
   }
@@ -161,9 +168,23 @@ export class Simulation {
     if (!player) return
     for (const kind of player.bag) this.drop(kind, this.universe.returnFrom(player.body))
     this.players.delete(id)
-    const next = this.players.values().next().value
-    if (player.host && next) next.host = true
-    if (this.phase === 'playing') this.settle()
+    passHost(this.players.values())
+    this.settle()
+  }
+
+  disconnect(id: string) {
+    const player = this.players.get(id)
+    if (!player) return
+    markAway(player)
+    passHost(this.players.values())
+  }
+
+  reconnect(id: string) {
+    const player = this.players.get(id)
+    if (!player) return
+    markBack(player)
+    passHost(this.players.values())
+    this.settle()
   }
 
   private fresh(color: number) {
@@ -216,7 +237,7 @@ export class Simulation {
     }
     this.lift.reset()
     this.universe.reset()
-    for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
+    for (const player of this.players.values()) rejoin(player, this.fresh(player.color))
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
     this.scatter()
@@ -532,7 +553,7 @@ export class Simulation {
   capture(player: Player, cause: Exclude<LossReason, 'dawn'> = 'caught') {
     this.releaseLocker(player)
     player.hold = null
-    const alone = this.players.size === 1
+    const alone = this.taking === 1
     const spared = alone && !this.mercy
     const fatal = alone && !spared
     player.status = 'downed'
@@ -551,8 +572,9 @@ export class Simulation {
 
   private settle(reason: LossReason = 'caught') {
     if (this.phase !== 'playing' || this.unharmed().length > 0) return
-    if ([...this.players.values()].some((player) => player.recovering)) return
-    const escaped = [...this.players.values()].some((player) => player.status === 'left')
+    const players = [...this.players.values()]
+    if (players.some((player) => player.recovering || isExpectedBack(player))) return
+    const escaped = players.some(hasEscaped)
     if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
     this.conclude(escaped ? 'won' : 'lost', reason)
   }
@@ -634,7 +656,7 @@ export class Simulation {
     else this.objectives.update(dt)
     this.universe.update(dt)
     this.haunt(dt)
-    if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
+    if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some(hasEscaped) ? 'won' : 'lost', 'dawn')
   }
 
   private passMilestones(before: number) {

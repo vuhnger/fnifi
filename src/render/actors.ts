@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { wrapAngle } from '../../shared/math.ts'
-import type { PlayerView, Snapshot } from '../../shared/state.ts'
+import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { Clock, type Pose, Track, follow } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
@@ -13,6 +13,7 @@ import { SurgeonActor } from './surgeonActor.ts'
 import { variantFor } from './variants.ts'
 
 const UNSEEN_SECONDS = 9
+const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
 const HEAD_BEAM = 34
 const TORCH = 46
 const JUMP_FOLLOW = 18
@@ -73,7 +74,7 @@ class Friend {
     const goal = view && this.track.at(time)
     const pose = goal && follow(this.shown, goal, dt)
     this.shown = pose ?? null
-    if (!view || !pose || view.status === 'hidden' || view.status === 'left') {
+    if (!view || !pose || UNSEEN.has(view.status)) {
       this.torch.intensity = 0
       if (this.character) this.character.root.visible = this.plate!.visible = false
       return

@@ -35,6 +35,7 @@ const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
 const CURTAIN_SECONDS = 1.2
+const INTRO_SECONDS = 5
 
 const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
@@ -65,6 +66,7 @@ export class Game {
   private time = 0
   private last = 0
   private curtain = 0
+  private night = 0
   private readonly head = new Head()
   private readonly reactions: EventHandlers<Snapshot> = {
     door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
@@ -150,7 +152,7 @@ export class Game {
     if (!frozen) session.update(dt)
     const { snapshot } = session
     const self = snapshot.players.find((player) => player.id === session.id)
-    if (snapshot.phase !== this.phase) this.enter(snapshot, self)
+    if (snapshot.phase !== this.phase || (snapshot.phase === 'playing' && snapshot.night !== this.night)) this.enter(snapshot, self)
     this.absorb(session)
     for (const event of session.drain()) {
       this.sounds.hear(event, session.id)
@@ -161,7 +163,7 @@ export class Game {
     if (correction) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (frozen) return view.render(0)
-    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' })
+    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !session.isReconnecting })
     this.sounds.tick(dt)
   }
 
@@ -185,6 +187,7 @@ export class Game {
   private startNight(snapshot: Snapshot, self: PlayerView | undefined) {
     const { scares, building } = this.view
     scares.clear()
+    this.night = snapshot.night
     this.attack = 0
     this.aired = null
     this.light = true
@@ -200,7 +203,7 @@ export class Game {
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
-    this.hud.night(snapshot)
+    if (snapshot.elapsed < INTRO_SECONDS) this.hud.night(snapshot)
     this.onCurtain('playing', snapshot)
   }
 
@@ -355,7 +358,7 @@ export class Game {
     sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }
 
-  private updateHud({ dt, snapshot, self, watched }: Moment, target: Target | null) {
+  private updateHud({ dt, session, snapshot, self, watched }: Moment, target: Target | null) {
     const { guide, walker } = this
     this.hud.update(dt, {
       snapshot, self, target, guide,
@@ -364,7 +367,8 @@ export class Game {
       relay: relaySite(snapshot, self.id, this.aired) !== null,
       stamina: walker.stamina,
       attacked: this.attack > 0,
-      spectating: self.status === 'dead' ? watched.name : null,
+      spectating: watched.id === self.id ? null : watched.name,
+      isReconnecting: session.isReconnecting,
     })
   }
 

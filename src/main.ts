@@ -4,7 +4,9 @@ import '@fontsource/reenie-beanie/index.css'
 import './ui/style.css'
 import type { Snapshot } from '../shared/state.ts'
 import { type Curtain, Game } from './game/game.ts'
-import { type ConnectFailure, LocalSession, NetSession, type Session } from './game/session.ts'
+import type { ConnectFailure } from './game/connection.ts'
+import { findSeat, forgetSeat, keepSeat } from './game/seat.ts'
+import { LocalSession, NetSession, type Session } from './game/session.ts'
 import { loadSettings, saveSettings } from './game/settings.ts'
 import { Sounds } from './game/sounds.ts'
 import { createTracker } from './game/tracking.ts'
@@ -40,6 +42,7 @@ function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
     if (curtain === 'won' || curtain === 'ending') settings.night = snapshot.ending === 'morning' ? 1 : snapshot.night + 1
     saveSettings(settings)
   }
+  if (curtain === 'disconnected') return invite(strings.menu.disconnected)
   menu.curtain(curtain, snapshot, session && seat(session))
 }
 
@@ -51,6 +54,7 @@ async function enter(open: () => Session | Promise<Session>): Promise<string | n
     isNightRunning = false
     await game.begin(session)
     showRoom(session.code)
+    if (session instanceof NetSession) keepSeat(session)
     return null
   } catch (reason) {
     const failure = reason instanceof Error ? reason.message : String(reason)
@@ -74,6 +78,7 @@ const menu = new Menu(settings, {
   },
   resume: () => game?.pause(false),
   quit: () => {
+    forgetSeat()
     game?.quit()
     showRoom(null)
     menu.home()
@@ -86,6 +91,22 @@ const menu = new Menu(settings, {
 
 app.append(hud.root, menu.root)
 
+function invite(message = '') {
+  forgetSeat()
+  const code = readInvite(location.search)
+  if (code) menu.invited(code, message)
+  else menu.home(message)
+}
+
+async function comeBack() {
+  const code = readInvite(location.search)
+  const kept = code ? await findSeat(code) : null
+  if (!kept) return false
+  const failure = await enter(() => NetSession.resume(socket(), kept))
+  if (failure) forgetSeat(kept.token)
+  return !failure
+}
+
 async function start() {
   menu.loading(0)
   const [assets, frameCap] = await Promise.all([loadAssets((share) => menu.loading(share)), measureFrameCap()])
@@ -95,9 +116,7 @@ async function start() {
   game = built
   if (import.meta.env.DEV) Object.assign(window, { fnifi: built })
   built.run()
-  const invite = readInvite(location.search)
-  if (invite) menu.invited(invite)
-  else menu.home()
+  if (!(await comeBack())) invite()
   track('opened')
   document.body.dataset.ready = 'true'
   addEventListener('pointerdown', () => void sounds.engine.prepare(), { once: true })
