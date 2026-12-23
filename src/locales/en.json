@@ -385,6 +385,16 @@
     ["lights out at midnight", "that was not me"],
     ["attendance: 31", "chairs: 30"]
   ],
+  "societies": {
+    "banner": ["The Recursion Choir", "is looking for members of the Recursion Choir"],
+    "stand": ["Committee for Coffee", "Founded at 09:15", "Refounded at 10:15", "We meet by the machine"],
+    "cupboards": [
+      ["Board Game Cellar", "one piece missing in all of them"],
+      ["Null Pointer Cabaret", "costumes, nobody inside"],
+      ["The Late Submissions", "running club, left shoes only"],
+      ["Friends of the Semicolon", "spare ones in the bottom drawer"]
+    ]
+  },
   "memes": {
     "first": {
       "raft": ["group project", "two days before the deadline"],

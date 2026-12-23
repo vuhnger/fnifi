@@ -5,6 +5,7 @@ import type { Assets } from './assets.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
 import { BreakerBox, MachineFace } from './fixtures.ts'
+import { buildForeningskontor } from './foreningskontor.ts'
 import { createOutline } from './geometry.ts'
 import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
@@ -66,6 +67,7 @@ export class Building {
     this.roof = new MainRoof(this.materials)
     this.memes = new Memes(assets)
     this.scenery.absorb(buildNotices())
+    this.scenery.absorb(buildForeningskontor())
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
