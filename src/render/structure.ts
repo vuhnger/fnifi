@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Rect, type Room, type Wall, doors, heightAt, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
 import { Batch, chunkOf } from './batch.ts'
+import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 
@@ -10,29 +11,37 @@ const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'receptio
 
 type Look = { floor: Finish; wall: Finish; ceiling: Finish }
 const looks: Record<Room['kind'], Look> = {
-  corridor: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
+  corridor: { floor: 'terrazzo', wall: 'whitePlaster', ceiling: 'blackCeiling' },
   stairs: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   void: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   shaft: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
-  seminar: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
-  group: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
-  terminal: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
-  office: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
-  print: { floor: 'terrazzo', wall: 'plaster', ceiling: 'ceilingTile' },
-  library: { floor: 'carpet', wall: 'oak', ceiling: 'ceilingTile' },
+  seminar: { floor: 'redCarpet', wall: 'oak', ceiling: 'ceilingTile' },
+  group: { floor: 'greenCarpet', wall: 'greenPlaster', ceiling: 'ceilingTile' },
+  terminal: { floor: 'carpet', wall: 'concrete', ceiling: 'blackCeiling' },
+  office: { floor: 'oakFloor', wall: 'plaster', ceiling: 'ceilingTile' },
+  print: { floor: 'tile', wall: 'concrete', ceiling: 'ceilingTile' },
+  library: { floor: 'greenCarpet', wall: 'oak', ceiling: 'ceilingTile' },
   auditorium: { floor: 'oakFloor', wall: 'darkOak', ceiling: 'darkOak' },
   canteen: { floor: 'terrazzo', wall: 'redBrick', ceiling: 'blackCeiling' },
   kitchen: { floor: 'terrazzo', wall: 'kitchenTile', ceiling: 'ceilingTile' },
-  toilet: { floor: 'terrazzo', wall: 'plaster', ceiling: 'plaster' },
+  toilet: { floor: 'tile', wall: 'kitchenTile', ceiling: 'plaster' },
   wardrobe: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   lounge: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
 }
 
+const upstairs: Partial<Record<Room['kind'], Look>> = {
+  corridor: { floor: 'linoleum', wall: 'whitePlaster', ceiling: 'slats' },
+  seminar: { floor: 'blueCarpet', wall: 'whitePlaster', ceiling: 'ceilingTile' },
+  group: { floor: 'carpet', wall: 'ochrePlaster', ceiling: 'ceilingTile' },
+  lounge: { floor: 'oakFloor', wall: 'whitePlaster', ceiling: 'slats' },
+}
+
 const lookOf = (room: Room): Look => {
   if (room.id === 'smalltalk') return { floor: 'oakFloor', wall: 'oak', ceiling: 'darkOak' }
   if (room.id === 'foyer') return { ...looks.lounge, wall: 'redBrick' }
-  return looks[room.kind]
+  if (room.id === 'west' || room.id === 'cross') return { floor: 'linoleum', wall: 'concrete', ceiling: 'blackCeiling' }
+  return (room.floor === 1 && upstairs[room.kind]) || looks[room.kind]
 }
 const open = (room: Room) => room.kind === 'corridor' || room.kind === 'canteen' || room.kind === 'lounge'
 
@@ -321,13 +330,14 @@ export function buildStructure(materials: Materials) {
     const chunk = chunkOf(door.floor, door.x)
     const base = door.floor * FLOOR_HEIGHT
     const deep = WALL_THICKNESS / 2 + 0.02
+    const { finish, casing } = FRAMES[leafKindOf(door)]
     const post = (from: number, to: number, low: number, high: number) =>
       door.alongX
-        ? batch.box('frame', chunk, door.x + from, base + low, door.z - deep, door.x + to, base + high, door.z + deep)
-        : batch.box('frame', chunk, door.x - deep, base + low, door.z + from, door.x + deep, base + high, door.z + to)
-    post(-half, -half + 0.05, 0, DOOR_HEIGHT)
-    post(half - 0.05, half, 0, DOOR_HEIGHT)
-    post(-half, half, DOOR_HEIGHT, DOOR_HEIGHT + 0.06)
+        ? batch.box(finish, chunk, door.x + from, base + low, door.z - deep, door.x + to, base + high, door.z + deep)
+        : batch.box(finish, chunk, door.x - deep, base + low, door.z + from, door.x + deep, base + high, door.z + to)
+    post(-half - casing, -half + 0.05, 0, DOOR_HEIGHT)
+    post(half - 0.05, half + casing, 0, DOOR_HEIGHT)
+    post(-half - casing, half + casing, DOOR_HEIGHT, DOOR_HEIGHT + 0.06 + casing)
   }
 
   const services = (floor: Floor, x0: number, x1: number, z: number) => {

@@ -6,6 +6,7 @@ export const FINISHES = {
   tile: 2.4, concreteFloor: 3, carpet: 2, redCarpet: 2, oakFloor: 1.6, plaster: 2.2, concrete: 2.6, oak: 1.6, brick: 1.8, ceilingTile: 1.2, ceilingConcrete: 3,
   frame: 1, steel: 1, skirting: 1, step: 2, kitchenTile: 1.2, glass: 1, frosted: 1, snow: 4, stair: 2.4,
   terrazzo: 2.6, blackCeiling: 3, redBrick: 1.8, darkOak: 1.6, amber: 1, mullion: 1, facade: 1.2,
+  paleOak: 1.6, paintedSteel: 1, laminate: 1, slats: 1.2, linoleum: 3, blueCarpet: 2, greenCarpet: 2, whitePlaster: 2.2, greenPlaster: 2.2, ochrePlaster: 2.2,
 } as const
 export type Finish = keyof typeof FINISHES
 
@@ -134,6 +135,21 @@ const ribs = () =>
     }
   }, false)
 
+const slats = () =>
+  painted(512, (context, random) => {
+    context.fillStyle = '#0b0907'
+    context.fillRect(0, 0, 512, 512)
+    for (let slat = 0; slat < 12; slat++) {
+      const y = (slat * 512) / 12
+      context.fillStyle = `hsl(${28 + random() * 5} 38% ${40 + random() * 10}%)`
+      context.fillRect(0, y, 512, 30)
+      for (let line = 0; line < 26; line++) {
+        context.fillStyle = `rgba(40,22,10,${random() * 0.22})`
+        context.fillRect(0, y + random() * 29, 512, 1)
+      }
+    }
+  })
+
 export type Materials = Record<Finish, THREE.MeshStandardMaterial>
 
 export function createMaterials(assets: Assets): Materials {
@@ -172,6 +188,16 @@ export function createMaterials(assets: Assets): Materials {
     darkOak: surface('oak_veneer_01', 0x4a3623, 0.5),
     amber: new THREE.MeshStandardMaterial({ color: 0x1a0f06, emissive: 0xff8a1e, emissiveIntensity: 1, roughness: 0.6 }),
     mullion: plain(0xa9adae, 0.42, 0.55),
+    paleOak: surface('oak_veneer_01', 0xd6bb90, 0.55),
+    paintedSteel: plain(0x47565c, 0.55, 0.3),
+    laminate: plain(0xc9cac4, 0.4),
+    slats: weather(new THREE.MeshStandardMaterial({ map: slats(), roughness: 0.75 }), 0.55),
+    linoleum: surface('concrete_floor_02', 0x4d565e, 0.6, 0.6),
+    blueCarpet: surface('dirty_carpet', 0x3f6390, 0.6),
+    greenCarpet: surface('dirty_carpet', 0x55794f, 0.6),
+    whitePlaster: surface('grey_plaster', 0xf4f3ee, 0.55),
+    greenPlaster: surface('grey_plaster', 0x8fae97, 0.55),
+    ochrePlaster: surface('grey_plaster', 0xd9a550, 0.55),
     facade: new THREE.MeshStandardMaterial({ color: 0x0f1012, bumpMap: relief, bumpScale: 6, roughness: 0.5, metalness: 0.5 }),
   }
 }

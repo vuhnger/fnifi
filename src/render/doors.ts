@@ -1,40 +1,18 @@
 import * as THREE from 'three'
 import { type Door as Opening, FLOOR_HEIGHT, type Floor, doors, rooms } from '../../shared/building.ts'
 import { Batch } from './batch.ts'
-import type { Materials } from './materials.ts'
-import { DOOR_HEIGHT } from '../../shared/plan.ts'
+import { type LeafKind, drawLeaf, leafKindOf } from './leaves.ts'
+import { FINISHES, type Finish, type Materials } from './materials.ts'
 
 type Leaf = { pivot: THREE.Group; swing: number }
 type Hung = { opening: Opening; leaves: Leaf[]; angle: number; goal: number; speed: number }
-type Paint = 'oak' | 'frame' | 'steel' | 'glass'
 
 const kindOf = (id: string) => rooms.find((room) => room.id === id)?.kind
 
-function leafMeshes(width: number, glazed: boolean, materials: Materials) {
-  const batch = new Batch<Paint>((paint) => (paint === 'oak' ? 1.6 : 1))
-  const [low, high] = [0.012, DOOR_HEIGHT - 0.01]
-  if (glazed) {
-    batch.box('frame', 'leaf', 0, low, -0.025, 0.09, high, 0.025)
-    batch.box('frame', 'leaf', width - 0.09, low, -0.025, width, high, 0.025)
-    batch.box('frame', 'leaf', 0.09, low, -0.025, width - 0.09, 0.24, 0.025)
-    batch.box('frame', 'leaf', 0.09, high - 0.1, -0.025, width - 0.09, high, 0.025)
-    batch.quad('glass', 'leaf', [0.09, 0.24, 0], [width - 0.09, 0.24, 0], [width - 0.09, high - 0.1, 0], [0.09, high - 0.1, 0])
-    for (const z of [-0.07, 0.05]) batch.box('steel', 'leaf', width - 0.07, 0.75, z, width - 0.035, 1.45, z + 0.02)
-  } else {
-    const [x0, x1] = [width - 0.3, width - 0.16]
-    batch.box('oak', 'leaf', 0, low, -0.022, x0, high, 0.022)
-    batch.box('oak', 'leaf', x1, low, -0.022, width, high, 0.022)
-    batch.box('oak', 'leaf', x0, low, -0.022, x1, 1.2, 0.022)
-    batch.box('oak', 'leaf', x0, 1.85, -0.022, x1, high, 0.022)
-    batch.quad('glass', 'leaf', [x0, 1.2, 0], [x1, 1.2, 0], [x1, 1.85, 0], [x0, 1.85, 0])
-    batch.box('steel', 'leaf', 0.05, low, -0.0235, width - 0.05, 0.28, 0.0235)
-    for (const z of [-1, 1]) {
-      batch.box('steel', 'leaf', width - 0.085, 0.96, Math.min(z * 0.022, z * 0.03), width - 0.045, 1.14, Math.max(z * 0.022, z * 0.03))
-      batch.box('steel', 'leaf', width - 0.075, 1.04, Math.min(z * 0.03, z * 0.07), width - 0.055, 1.06, Math.max(z * 0.03, z * 0.07))
-      batch.box('steel', 'leaf', width - 0.18, 1.04, Math.min(z * 0.055, z * 0.07), width - 0.055, 1.06, Math.max(z * 0.055, z * 0.07))
-    }
-  }
-  return batch.meshes({ oak: materials.oak, frame: materials.frame, steel: materials.steel, glass: materials.glass }).map(({ mesh, key }) => ({ mesh, solid: key !== 'glass' }))
+function leafMeshes(kind: LeafKind, width: number, materials: Materials) {
+  const batch = new Batch<Finish>((finish) => FINISHES[finish])
+  drawLeaf(batch, kind, width)
+  return batch.meshes(materials).map(({ mesh, key }) => ({ mesh, solid: key !== 'glass' && key !== 'frosted' }))
 }
 
 export class Doors {
@@ -43,9 +21,12 @@ export class Doors {
   moving = false
 
   constructor(materials: Materials) {
-    const single = leafMeshes(0.95, false, materials)
-    const pair = leafMeshes(0.9, true, materials)
+    const built = new Map<string, ReturnType<typeof leafMeshes>>()
     for (const opening of doors) {
+      const [kind, width] = [leafKindOf(opening), opening.double ? 0.9 : 0.95]
+      const design = `${kind} ${width}`
+      const meshes = built.get(design) ?? leafMeshes(kind, width, materials)
+      built.set(design, meshes)
       const base = new THREE.Group()
       base.position.set(opening.x, opening.floor * FLOOR_HEIGHT, opening.z)
       if (!opening.alongX) base.rotation.y = -Math.PI / 2
@@ -57,7 +38,7 @@ export class Doors {
         pivot.position.set(x, 0, 0)
         const leaf = new THREE.Group()
         if (mirrored) leaf.rotation.y = Math.PI
-        for (const { mesh, solid } of opening.double ? pair : single) {
+        for (const { mesh, solid } of meshes) {
           const copy = new THREE.Mesh(mesh.geometry, mesh.material)
           copy.castShadow = solid
           copy.receiveShadow = solid
