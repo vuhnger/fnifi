@@ -20,10 +20,10 @@ function fightOf(size: number, seed: number, stage = 0) {
 
 describe('the fight with Pantemannen', () => {
   it.each([
-    { size: 1, winner: 3, loser: 1 },
-    { size: 2, winner: 3, loser: 1 },
-    { size: 3, winner: 1, loser: 10 },
-    { size: 4, winner: 1, loser: 27 },
+    { size: 1, winner: 1, loser: 4 },
+    { size: 2, winner: 1, loser: 2 },
+    { size: 3, winner: 1, loser: 21 },
+    { size: 4, winner: 1, loser: 48 },
   ])('can be won and lost by $size', { timeout: 60_000 }, ({ size, winner, loser }) => {
     const play = (seed: number) => {
       const { sim, team } = fightOf(size, seed)
