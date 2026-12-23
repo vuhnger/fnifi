@@ -44,13 +44,11 @@ function drawCoatRail(seed: number): Shapes {
     ...worn.flatMap((x, index) => {
       const color = CLOTH[(seed + index * 2) % CLOTH.length]
       return [
-        rod(color, at(x, 0.88, 0), at(x, 1.42, 0), 0.2, 0.185, 11).scale(1, 1, 0.42),
-        rod(color, at(x, 1.42, 0), at(x, 1.55, 0), 0.185, 0.1, 11).scale(1, 1, 0.42),
-        rod(color, at(x, 1.53, 0), at(x, 1.64, 0), 0.085, 0.075, 9).scale(1, 1, 0.6),
-        rod(DARK, at(x, 1.635, 0), at(x, 1.642, 0), 0.06, 0.06, 9).scale(1, 1, 0.6),
-        slab(DARK, x - 0.006, 0.9, 0.07, x + 0.006, 1.5, 0.088),
-        rod(DARK, at(x, 1.62, -0.03), at(x, 1.71, -0.03), 0.006, 0.006, 5),
-        ...[-1, 1].map((side) => rod(color, at(x + side * 0.2, 0.95, 0.01), at(x + side * 0.15, 1.5, 0), 0.055, 0.07, 8)),
+        rod(color, at(x, 0.84, 0), at(x, 1.36, 0), 0.19, 0.15, 11).scale(1, 1, 0.42),
+        rod(color, at(x, 1.36, 0), at(x, 1.58, 0), 0.15, 0.085, 11).scale(1, 1, 0.45),
+        rod(color, at(x, 1.58, 0), at(x, 1.68, 0), 0.085, 0.03, 9).scale(1, 1, 0.6),
+        slab(DARK, x - 0.005, 0.86, 0.066, x + 0.005, 1.4, 0.082),
+        ...[-1, 1].map((side) => rod(color, at(x + side * 0.165, 0.9, 0.03), at(x + side * 0.08, 1.54, 0.01), 0.045, 0.05, 8)),
       ].map((shape) => shape.translate(0, 0, 0.11))
     }),
   ]
