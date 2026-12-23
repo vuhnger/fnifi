@@ -34,11 +34,9 @@ const facing = new THREE.Vector3()
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
 export class Game {
-  view: View
+  readonly view: View
   readonly controls: Controls
   session: Session | null = null
-  private readonly host: HTMLElement
-  private readonly assets: Assets
   private readonly sounds: Sounds
   private readonly hud: Hud
   private readonly settings: Settings
@@ -62,14 +60,12 @@ export class Game {
   private roll = 0
 
   constructor(host: HTMLElement, assets: Assets, sounds: Sounds, hud: Hud, settings: Settings, onCurtain: (curtain: Curtain, snapshot: Snapshot | null) => void) {
-    this.host = host
-    this.assets = assets
     this.sounds = sounds
     this.hud = hud
     this.settings = settings
     this.onCurtain = onCurtain
     this.controls = new Controls(host)
-    this.view = this.build(settings.quality)
+    this.view = new View(host, assets, settings.quality, (footfall) => sounds.step(footfall))
     hud.onDigit = (digit) => (this.controls.digits += digit)
     hud.onRelay = () => this.controls.send('relay')
     this.idle()
@@ -118,14 +114,7 @@ export class Game {
   }
 
   retune(quality: QualityName) {
-    if (this.view.name === quality) return
-    this.view.dispose()
-    this.view = this.build(quality)
-    this.revision = -1
-    if (this.session) {
-      this.view.seat(this.session.code === null ? 0 : 3)
-      this.dress(this.session.snapshot)
-    } else this.idle()
+    void this.view.retune(quality)
   }
 
   frame(dt: number) {
@@ -149,10 +138,6 @@ export class Game {
     if (frozen) return view.stage.render(0)
     if (self) this.play(dt, session, snapshot, self)
     this.sounds.tick(dt)
-  }
-
-  private build(quality: QualityName) {
-    return new View(this.host, this.assets, quality, (footfall) => this.sounds.step(footfall))
   }
 
   private idle() {

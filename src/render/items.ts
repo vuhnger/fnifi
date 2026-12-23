@@ -17,7 +17,7 @@ export class Items {
   readonly root = new THREE.Group()
   private readonly shown = new Map<number, { item: Item; object: THREE.Object3D }>()
   private readonly prototypes: Prototypes
-  private readonly reach: number
+  reach: number
 
   constructor(prototypes: Prototypes, reach: number) {
     this.prototypes = prototypes

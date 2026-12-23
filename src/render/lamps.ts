@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Room, roomAt, rooms, stairs } from '../../shared/building.ts'
 import { createRng } from '../../shared/rng.ts'
+import { qualities } from './quality.ts'
 import type { ExitSign } from './signs.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'exit'
@@ -13,6 +14,7 @@ const spacing: Partial<Record<Room['kind'], [number, number]>> = {
 const REACH = 26
 const HANGING = new Set(['corridor', 'canteen', 'lounge', 'wardrobe'])
 const DROP = 0.42
+const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -24,8 +26,9 @@ export class Lamps {
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
   private powered = 1
   private time = 0
+  private count = 0
 
-  constructor(count: number, shadows: boolean, exits: ExitSign[]) {
+  constructor(exits: ExitSign[]) {
     for (const room of rooms) {
       const gaps = spacing[room.kind]
       if (!gaps) continue
@@ -61,9 +64,8 @@ export class Lamps {
     this.root.add(this.panels)
     for (const { floor, x, y, z } of exits) this.lamps.push({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, mood: 'exit', seed: 0, level: 1, panel: -1 })
 
-    this.slots = Array.from({ length: count }, () => {
+    this.slots = Array.from({ length: MAX_LAMPS }, () => {
       const light = new THREE.PointLight(0xffffff, 0, 13, 1.7)
-      light.castShadow = shadows
       light.shadow.mapSize.set(256, 256)
       light.shadow.autoUpdate = false
       light.shadow.bias = -0.004
@@ -73,7 +75,17 @@ export class Lamps {
       return { light, lamp: null, next: null, fade: 0 }
     })
     this.root.add(this.indirect)
+    this.arrange(MAX_LAMPS, false)
     this.setNight(1)
+  }
+
+  arrange(count: number, shadows: boolean) {
+    this.count = count
+    this.slots.forEach(({ light }, index) => {
+      light.visible = index < count
+      light.castShadow = shadows
+      light.shadow.needsUpdate = true
+    })
   }
 
   setNight(night: number) {
@@ -135,11 +147,12 @@ export class Lamps {
     }
     this.indirect.intensity += (0.045 + Math.min(1.6, spill) * 0.26 - this.indirect.intensity) * (1 - Math.exp(-dt * 9))
     near.sort((a, b) => a.distance - b.distance)
-    const wanted = near.slice(0, this.slots.length).map(({ lamp }) => lamp)
-    const keep = new Set(near.slice(0, this.slots.length + 1).map(({ lamp }) => lamp))
-    const taken = new Set(this.slots.map(({ lamp, next }) => next ?? lamp))
+    const wanted = near.slice(0, this.count).map(({ lamp }) => lamp)
+    const keep = new Set(near.slice(0, this.count + 1).map(({ lamp }) => lamp))
+    const active = this.slots.slice(0, this.count)
+    const taken = new Set(active.map(({ lamp, next }) => next ?? lamp))
     const waiting = wanted.filter((lamp) => !taken.has(lamp))
-    for (const slot of this.slots) {
+    for (const slot of active) {
       if (slot.lamp && !slot.next && !keep.has(slot.lamp)) slot.next = waiting.shift() ?? null
       if (!slot.lamp && !slot.next) slot.next = waiting.shift() ?? null
       const leaving = slot.next !== null || (slot.lamp !== null && !keep.has(slot.lamp))

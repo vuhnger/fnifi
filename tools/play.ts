@@ -7,7 +7,7 @@ import { openBrowser } from './browser.ts'
 type Lab = Window & { fnifi: Game; beat: FrameRequestCallback | null; clock: number }
 
 const [output, quality = 'low', size = '1280x720', ...wanted] = process.argv.slice(2)
-if (!output) throw new Error('usage: node tools/play.ts <directory> [quality] [WxH] [menu|together|options|play|dark|locker|chase|won|lost|note]...')
+if (!output) throw new Error('usage: node tools/play.ts <directory> [quality] [WxH] [menu|together|options|controls|credits|night|play|machine|terminal|ceiling|crawl|robot|lecture]...')
 mkdirSync(output, { recursive: true })
 const [width, height] = size.split('x').map(Number)
 const touch = width < 600
@@ -111,6 +111,29 @@ try {
   await place(1, 55, 6, 0)
   await step(1)
   await shoot('terminal')
+  const stagings = {
+    ceiling: { monster: { state: 'chase', cling: 3.2, riding: false } },
+    crawl: { monster: { state: 'chase', cling: 0, riding: false } },
+    robot: { oddity: { kind: 'robot', phase: 'speak', line: 0 } },
+    lecture: { oddity: { kind: 'lecture', phase: 'turn' } },
+  }
+  for (const [name, cast] of Object.entries(stagings)) {
+    if (!wanted.includes(name)) continue
+    await place(0, 75, 15.4, Math.PI / 2)
+    await page.evaluate((staged) => {
+      const { sim } = (window as unknown as Lab).fnifi.session as LocalSession
+      const take = Object.getPrototypeOf(sim).snapshot as typeof sim.snapshot
+      sim.snapshot = (viewer) => {
+        const snapshot = take.call(sim, viewer)
+        const spot = { floor: 0 as const, x: 79.5, z: 15.4, yaw: -Math.PI / 2 }
+        if ('monster' in staged) Object.assign(snapshot.monster, spot, staged.monster)
+        else snapshot.oddities = [{ ...spot, id: 900, progress: 0.6, variant: 0, ...staged.oddity } as (typeof snapshot.oddities)[number]]
+        return snapshot
+      }
+    }, cast)
+    await step(2.5)
+    await shoot(name)
+  }
 } finally {
   await close()
 }

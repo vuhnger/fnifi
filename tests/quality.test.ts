@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Pacer, gradeMachine } from '../src/render/quality.ts'
+import * as THREE from 'three'
+import { Lamps } from '../src/render/lamps.ts'
+import { Finish, Pacer, buildOf, gradeMachine, qualities, sameBuild } from '../src/render/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -50,5 +52,43 @@ describe('gradeMachine', () => {
 
   it('lowers the tier on a weak processor regardless of the graphics card', () => {
     expect(gradeMachine({ ...machine, renderer: 'NVIDIA GeForce RTX 3070', cores: 2 })).toBe('potato')
+  })
+})
+
+describe('switching tier', () => {
+  it('gives every surface its own material back after a trip through potato', () => {
+    const wall = new THREE.MeshStandardMaterial({ color: 0x884422 })
+    const steel = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1 })
+    const sign = new THREE.MeshBasicMaterial()
+    const [left, right, mixed] = [new THREE.Mesh(undefined, wall), new THREE.Mesh(undefined, wall), new THREE.Mesh(undefined, [steel, sign])]
+    const finish = new Finish(new THREE.Group().add(left, right, mixed))
+    finish.set(true)
+    const flat = left.material as THREE.Material
+    expect(flat).toBeInstanceOf(THREE.MeshLambertMaterial)
+    expect(right.material).toBe(flat)
+    expect(mixed.material[1]).toBe(sign)
+    finish.set(false)
+    expect([left.material, right.material, mixed.material]).toEqual([wall, wall, [steel, sign]])
+    expect(left.material).toBe(wall)
+    finish.set(true)
+    expect(left.material).toBe(flat)
+  })
+
+  it('lights only as many lamps as the tier allows', () => {
+    const lamps = new Lamps([])
+    const lit = () => lamps.slots.filter(({ light }) => light.visible).length
+    for (const { lamps: count, shadows } of Object.values(qualities)) {
+      lamps.arrange(count, shadows)
+      for (let frame = 0; frame < 60; frame++) lamps.update(1 / 30, 0, 60, 1.6, 15)
+      expect(lit()).toBe(count)
+      expect(lamps.slots.slice(0, count).filter(({ lamp }) => lamp).length).toBe(count)
+      expect(lamps.slots.every(({ light }) => light.castShadow === shadows)).toBe(true)
+    }
+  })
+
+  it('recompiles only when lights or materials differ', () => {
+    const high = buildOf(qualities.high)
+    expect(sameBuild(high, buildOf({ ...qualities.high, view: 10, ratio: 0.5, fog: 1, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
+    for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { torch: 0 }]) expect(sameBuild(high, buildOf({ ...qualities.high, ...change }))).toBe(false)
   })
 })

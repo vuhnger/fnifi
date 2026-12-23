@@ -192,6 +192,7 @@ class Ribbon {
 
 export class Robot implements Act {
   readonly root = new THREE.Group()
+  private readonly beam = new THREE.Group()
   readonly lamp = new THREE.SpotLight(0xffd49a, 0, 13, 0.5, 0.75, 1.5)
   private readonly machine = new THREE.Group()
   private readonly brushes: THREE.Mesh[]
@@ -227,14 +228,15 @@ export class Robot implements Act {
     face.add(frame, this.display.mesh, this.portrait.mesh)
     face.position.set(0, 1.12, -0.2)
     face.rotation.x = -0.24
-    this.machine.add(new THREE.Mesh(bodyGeometry(), paint), glass, this.halo, face, ...this.brushes, this.lamp, this.lamp.target)
+    this.machine.add(new THREE.Mesh(bodyGeometry(), paint), glass, this.halo, face, ...this.brushes)
+    this.beam.add(this.lamp, this.lamp.target)
     this.lamp.position.copy(LAMP).setZ(0.34)
     this.lamp.target.position.set(0, 0.1, 4.6)
     const streaks = smear()
     streaks.wrapS = THREE.RepeatWrapping
     this.wet = new Ribbon(MARKS, new THREE.MeshStandardMaterial({ map: streaks, color: new THREE.Color(3.4, 1.15, 0.95), roughness: 0.5, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
     this.scarf = new Ribbon(LINKS, new THREE.MeshStandardMaterial({ color: 0x3f0e0c, roughness: 0.96, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))
-    this.root.add(this.machine, this.wet.mesh, this.scarf.mesh)
+    this.root.add(this.machine, this.beam, this.wet.mesh, this.scarf.mesh)
     this.machine.visible = this.wet.mesh.visible = this.scarf.mesh.visible = false
   }
 
@@ -308,6 +310,8 @@ export class Robot implements Act {
     this.brushes.forEach((brush, index) => (brush.rotation.y += dt * (rolling ? 9 : view.phase === 'speak' ? 1.4 : 0) * (index ? -1 : 1)))
     machine.rotation.z = rolling ? Math.sin(time * 27) * 0.003 : 0
     this.lamp.intensity = power * 16
+    this.beam.position.copy(machine.position)
+    this.beam.rotation.copy(machine.rotation)
     this.glass.color.setRGB(2.4, 1.95, 1.3).multiplyScalar(power + 0.02)
     const local = machine.worldToLocal(eye.clone())
     const facing = Math.max(0, local.clone().sub(this.halo.position).normalize().z)

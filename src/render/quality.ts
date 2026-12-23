@@ -83,20 +83,44 @@ export class Pacer {
   }
 }
 
-export function flatten(root: THREE.Object3D) {
-  const plain = new Map<THREE.Material, THREE.Material>()
-  const simplify = (material: THREE.Material) => {
-    if (!(material instanceof THREE.MeshStandardMaterial)) return material
-    let copy = plain.get(material)
-    if (!copy) {
-      const { map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors } = material
-      copy = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors })
-      if (material.metalness > 0.6) (copy as THREE.MeshLambertMaterial).color.multiplyScalar(0.7)
-      plain.set(material, copy)
-    }
-    return copy
+export type Build = Pick<Quality, 'lamps' | 'shadows' | 'effects'> & { torch: boolean }
+
+export const buildOf = ({ lamps, shadows, effects, torch }: Quality): Build => ({ lamps, shadows, effects, torch: torch > 0 })
+export const sameBuild = (a: Build, b: Build) => a.lamps === b.lamps && a.shadows === b.shadows && a.effects === b.effects && a.torch === b.torch
+
+const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors, metalness }: THREE.MeshStandardMaterial) => {
+  const plain = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors })
+  if (metalness > 0.6) plain.color.multiplyScalar(0.7)
+  return plain
+}
+
+export class Finish {
+  private readonly root: THREE.Object3D
+  private readonly plain = new Map<THREE.Material, THREE.Material>()
+  private readonly rich = new Map<THREE.Material, THREE.Material>()
+  private flat = false
+
+  constructor(root: THREE.Object3D) {
+    this.root = root
   }
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(simplify) : simplify(object.material)
-  })
+
+  set(flat: boolean) {
+    if (flat === this.flat) return
+    this.flat = flat
+    const swap = (material: THREE.Material) => (flat ? this.flatten(material) : (this.rich.get(material) ?? material))
+    this.root.traverse((object) => {
+      if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
+    })
+  }
+
+  private flatten(material: THREE.Material) {
+    if (!(material instanceof THREE.MeshStandardMaterial)) return material
+    let plain = this.plain.get(material)
+    if (!plain) {
+      plain = simplify(material)
+      this.plain.set(material, plain)
+      this.rich.set(plain, material)
+    }
+    return plain
+  }
 }
