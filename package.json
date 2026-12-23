@@ -14,7 +14,8 @@
     "test": "vitest run",
     "quality": "fallow dead-code --quiet && fallow dupes --quiet && fallow health --complexity --quiet --baseline fallow-baseline.json",
     "check": "pnpm run --parallel \"/^(lint|typecheck|test|quality)$/\"",
-    "playtest": "node tools/playtest.ts"
+    "playtest": "node tools/playtest.ts",
+    "budget": "node tools/census.ts"
   },
   "dependencies": {
     "n8ao": "2.1.2",

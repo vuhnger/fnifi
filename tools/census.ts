@@ -29,7 +29,8 @@ function skipPixels() {
   const multiDraw = { multiDrawElementsWEBGL: () => undefined, multiDrawArraysWEBGL: () => undefined }
   Object.defineProperty(WebGL2RenderingContext.prototype, 'getExtension', {
     value(this: WebGL2RenderingContext, name: string) {
-      return name === 'WEBGL_multi_draw' ? multiDraw : (Reflect.apply(getExtension, this, [name]) as unknown)
+      const extension = Reflect.apply(getExtension, this, [name]) as unknown
+      return name === 'WEBGL_multi_draw' && extension ? multiDraw : extension
     },
   })
 }
