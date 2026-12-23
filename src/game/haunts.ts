@@ -1,4 +1,4 @@
-import type { OddityCue, OddityEvent, OddityView } from '../../shared/oddities.ts'
+import type { OddityCue, OddityEvent, OddityView } from '../../shared/oddity.ts'
 import type { Body } from '../../shared/world.ts'
 import type { AudioEngine, LoopHandle, LoopName, OneShotName } from '../audio/engine.ts'
 import { spotAbove } from '../audio/places.ts'

@@ -1,3 +1,4 @@
+import { clamp } from '../../shared/math.ts'
 import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, RENDER_RATE, SILENCE, traits, voiceLimit } from './blend.ts'
 import { type Finished, Foundry } from './foundry.ts'
 import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, type SoundName, variantCount } from './synth.ts'
@@ -77,7 +78,7 @@ export class AudioEngine {
   }
 
   setVolume(volume: number) {
-    this.master.gain.setTargetAtTime(Math.min(1, Math.max(0, volume)), this.context.currentTime, 0.05)
+    this.master.gain.setTargetAtTime(clamp(volume, 0, 1), this.context.currentTime, 0.05)
   }
 
   setQuality(quality: Quality) {

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { type Floor, rooms } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
-import { type OddityKind, type OddityPhase, type OddityView, doorInto } from '../../shared/oddities.ts'
+import type { OddityKind, OddityPhase, OddityView } from '../../shared/oddity.ts'
+import { doorInto } from '../../shared/odditySites.ts'
 import { OddityField } from '../../src/render/oddities.ts'
 import { createViewer } from './viewer.ts'
 

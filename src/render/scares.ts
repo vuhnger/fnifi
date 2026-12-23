@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, type Floor, FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
+import { bearing, distance } from '../../shared/math.ts'
 import { type ItemKind, SCARE } from '../../shared/rules.ts'
 import type { GameEvent } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
@@ -84,7 +85,7 @@ export class Scares {
   }
 
   private distanceTo(eye: THREE.Vector3) {
-    return Math.hypot(this.ghost.root.position.x - eye.x, this.ghost.root.position.z - eye.z)
+    return distance(this.ghost.root.position, eye)
   }
 
   distanceAhead(camera: THREE.Camera) {
@@ -121,11 +122,11 @@ export class Scares {
     this.ghost.glint(0.6)
     let seen = 0
     this.add(14, (dt) => {
-      const distance = this.distanceTo(camera.position)
+      const gap = this.distanceTo(camera.position)
       this.ghost.watch(camera.position)
       this.ghost.update(dt)
       if (this.isInView(camera)) seen += dt
-      return seen > 0.45 || distance < 0.9 || distance > 9
+      return seen > 0.45 || gap < 0.9 || gap > 9
     }, this.vanish)
   }
 
@@ -170,10 +171,10 @@ export class Scares {
     if (!first) return
     const nearby = props
       .filter((prop) => prop.model === first.model && prop.floor === first.floor)
-      .sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z))
+      .sort((a, b) => distance(a, first) - distance(b, first))
     this.screens.forEach((mesh, index) => {
       const prop = nearby[index]
-      if (!prop || Math.hypot(prop.x - first.x, prop.z - first.z) > 6) return
+      if (!prop || distance(prop, first) > 6) return
       mesh.visible = true
       mesh.position.set(0, 0.292, -0.026).applyAxisAngle(THREE.Object3D.DEFAULT_UP, prop.yaw)
       mesh.position.add(spin.set(prop.x, prop.floor * FLOOR_HEIGHT + prop.y, prop.z))
@@ -190,7 +191,7 @@ export class Scares {
 
   private bowl(floor: Floor, x: number, z: number, eye: THREE.Vector3) {
     const bottle = this.prototypes.create('bottle')
-    const heading = Math.atan2(eye.x - x, eye.z - z)
+    const heading = bearing({ x, z }, eye)
     const pivot = new THREE.Group()
     pivot.add(bottle)
     pivot.rotation.order = 'YXZ'

@@ -1,6 +1,6 @@
 import { type Floor, type Wall, floors, roomAt, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
-import { clamp } from './math.ts'
+import { bearing, clamp, distance } from './math.ts'
 import { CRAWL_NIGHT, clingable } from './monster.ts'
 import { isAlone } from './pacing.ts'
 import { type Rng, between } from './rng.ts'
@@ -16,30 +16,29 @@ const facades = walls.filter(({ kind, floor, rooms }) => (kind === 'window' || k
 const monitors = props.filter(({ model }) => model === 'monitor')
 const desk = props.find(({ model }) => model === 'receptionDesk')
 
-const distanceBetween = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.z - from.z)
 
-const ahead = ({ body, yaw }: Player, distance: number, turn = 0) => ({
-  x: body.x + Math.sin(yaw + turn) * distance,
-  z: body.z + Math.cos(yaw + turn) * distance,
+const ahead = ({ body, yaw }: Player, metres: number, turn = 0) => ({
+  x: body.x + Math.sin(yaw + turn) * metres,
+  z: body.z + Math.cos(yaw + turn) * metres,
 })
 
-const facing = ({ body }: Player, { x, z }: Point, ref = -1): Place => ({ floor: body.floor, x, z, yaw: Math.atan2(body.x - x, body.z - z), ref })
+const facing = ({ body }: Player, { x, z }: Point, ref = -1): Place => ({ floor: body.floor, x, z, yaw: bearing({ x, z }, body), ref })
 
 const stagePhantom: Stage = (player, { world }) => {
-  const distance = distanceBetween(player.body, world.reach(player.body.floor, player.body, player.yaw, 18))
-  return distance < 8 ? null : facing(player, ahead(player, distance - 0.8))
+  const sight = distance(player.body, world.reach(player.body.floor, player.body, player.yaw, 18))
+  return sight < 8 ? null : facing(player, ahead(player, sight - 0.8))
 }
 
 const stageBehind: Stage = (player, sim) => {
   if (!isAlone(player.body, sim.standing().map(({ body }) => body))) return null
   const spot = sim.world.reach(player.body.floor, player.body, player.yaw + Math.PI, SCARE.behind)
-  return distanceBetween(player.body, spot) < SCARE.behind - 0.4 ? null : facing(player, spot)
+  return distance(player.body, spot) < SCARE.behind - 0.4 ? null : facing(player, spot)
 }
 
 const stageCeiling: Stage = (player, sim) => {
   const { floor } = player.body
   if (sim.night < CRAWL_NIGHT) return null
-  if (distanceBetween(player.body, sim.world.reach(floor, player.body, player.yaw, 7 + SCARE.flight)) < 6 + SCARE.flight) return null
+  if (distance(player.body, sim.world.reach(floor, player.body, player.yaw, 7 + SCARE.flight)) < 6 + SCARE.flight) return null
   const spot = { floor, ...ahead(player, 6) }
   const room = roomAt(floor, spot.x, spot.z)
   const path = Array.from({ length: SCARE.flight + 1 }, (_, index) => ahead(player, 6 + index))
@@ -49,7 +48,7 @@ const stageCeiling: Stage = (player, sim) => {
 
 const stageRoll: Stage = (player, { world }, rng) => {
   const spot = world.reach(player.body.floor, player.body, player.yaw + between(rng, -0.6, 0.6), 7)
-  return distanceBetween(player.body, spot) < 3 ? null : facing(player, spot)
+  return distance(player.body, spot) < 3 ? null : facing(player, spot)
 }
 
 const stageSlam: Stage = (player, sim) => {
@@ -68,7 +67,7 @@ const stageMonitors: Stage = (player) => {
 }
 
 const stageLocker: Stage = (player) => {
-  const locker = lockers.find((entry) => entry.floor === player.body.floor && distanceBetween(player.body, entry) < 7)
+  const locker = lockers.find((entry) => entry.floor === player.body.floor && distance(player.body, entry) < 7)
   return locker ? facing(player, locker, locker.id) : null
 }
 
@@ -78,8 +77,8 @@ function outsideOf({ x1, z1, x2, z2 }: Wall, { body, yaw }: Player, { world }: S
   const isHorizontal = z1 === z2
   const pane = isHorizontal ? { x: within(body.x, x1, x2), z: z1 } : { x: x1, z: within(body.z, z1, z2) }
   const [dx, dz] = [pane.x - body.x, pane.z - body.z]
-  const distance = Math.hypot(dx, dz)
-  if (distance > 8 || distance < 1.2 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / distance < 0.3) return null
+  const gap = distance(pane, body)
+  if (gap > 8 || gap < 1.2 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / gap < 0.3) return null
   if (!world.clear(0, body, { x: body.x + dx * 0.9, z: body.z + dz * 0.9 }, 1.6)) return null
   const spot = isHorizontal ? { x: pane.x, z: pane.z + Math.sign(dz) * 0.55 } : { x: pane.x + Math.sign(dx) * 0.55, z: pane.z }
   return roomAt(0, spot.x, spot.z) ? null : spot
@@ -110,7 +109,7 @@ const stages: Record<ScareKind, Stage> = {
   roll: stageRoll,
   slam: stageSlam,
   monitors: stageMonitors,
-  phone: (player) => (desk && desk.floor === player.body.floor && distanceBetween(player.body, desk) < 28 ? facing(player, desk) : null),
+  phone: (player) => (desk && desk.floor === player.body.floor && distance(player.body, desk) < 28 ? facing(player, desk) : null),
   locker: stageLocker,
   window: stageWindow,
 }

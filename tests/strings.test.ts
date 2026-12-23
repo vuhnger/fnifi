@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { props } from '../shared/furniture.ts'
-import { ROBOT_LINES } from '../shared/oddities.ts'
+import { ROBOT_LINES } from '../shared/oddity.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { fill, strings } from '../src/locales/strings.ts'
 import { labelled } from '../src/render/signs.ts'

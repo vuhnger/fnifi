@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { OddityKind, OddityView } from '../../shared/oddities.ts'
+import type { OddityKind, OddityView } from '../../shared/oddity.ts'
 import type { Assets } from './assets.ts'
 import { Chairs, Coffee, Lift, Printer, Projector, Sleeper } from './oddities/gadgets.ts'
 import { Lecture } from './oddities/lecture.ts'

@@ -28,9 +28,6 @@
     "shared/nav.ts": {
       "complexity_high": {
         "count": 1
-      },
-      "complexity_moderate": {
-        "count": 1
       }
     },
     "shared/objective.ts": {
@@ -39,9 +36,6 @@
       }
     },
     "shared/oddities.ts": {
-      "complexity_high": {
-        "count": 1
-      },
       "complexity_moderate": {
         "count": 1
       }
@@ -86,11 +80,6 @@
         "count": 1
       }
     },
-    "src/render/props.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "src/render/signs.ts": {
       "complexity_moderate": {
         "count": 1
@@ -102,11 +91,6 @@
       }
     },
     "tools/build-assets.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "tools/gallery/portrait.ts": {
       "complexity_moderate": {
         "count": 1
       }

@@ -1,5 +1,5 @@
 import type { Floor } from './building.ts'
-import type { OddityEvent, OddityView } from './oddities.ts'
+import type { OddityEvent, OddityView } from './oddity.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Body, Shutter } from './world.ts'
 

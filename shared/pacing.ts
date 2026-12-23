@@ -1,4 +1,4 @@
-import { clamp } from './math.ts'
+import { clamp, distance } from './math.ts'
 import { type Rng, between } from './rng.ts'
 import { SCARE } from './rules.ts'
 import type { Body } from './world.ts'
@@ -8,7 +8,7 @@ export type Threat = Body & { hunted: string | null }
 const createNerves = (rng: Rng) => ({ strain: 0, isResting: false, buildup: 0, needed: Math.round(between(rng, ...SCARE.buildup)) })
 type Nerves = ReturnType<typeof createNerves>
 
-const isWithin = (a: Body, b: Body, range: number) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) < range
+const isWithin = (a: Body, b: Body, range: number) => a.floor === b.floor && distance(a, b) < range
 
 export const isAlone = (body: Body, others: readonly Body[]) => others.every((other) => other === body || !isWithin(body, other, SCARE.company))
 

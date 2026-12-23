@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { doors, roomAt, rooms } from '../shared/building.ts'
 import { findPath, isWalkable, nearestCell, cellCenter } from '../shared/nav.ts'
-import { Oddities, type OddityContext, type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, CHASE_QUIET, ROBOT_SPEED, lectureSeats, oddityKinds, oddityNights } from '../shared/oddities.ts'
+import { Oddities, type OddityContext, CHASE_QUIET, oddityNights } from '../shared/oddities.ts'
+import { type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, ROBOT_SPEED, oddityKinds } from '../shared/oddity.ts'
+import { lectureSeats } from '../shared/odditySites.ts'
 import { between, createRng, pick } from '../shared/rng.ts'
 import { type Body, World } from '../shared/world.ts'
 

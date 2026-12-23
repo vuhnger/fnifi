@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { OddityView } from '../shared/oddities.ts'
+import type { OddityView } from '../shared/oddity.ts'
 import type { SiteView } from '../shared/state.ts'
 import { Haunts, cueShots, dronesOf } from '../src/game/haunts.ts'
 import { relaySite } from '../src/game/relay.ts'

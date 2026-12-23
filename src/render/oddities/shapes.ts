@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT } from '../../../shared/building.ts'
 import { clamp, wrapAngle } from '../../../shared/math.ts'
-import type { OddityView } from '../../../shared/oddities.ts'
+import type { OddityView } from '../../../shared/oddity.ts'
 
 export type Glow = { position: THREE.Vector3; color: number; intensity: number; distance: number }
 export type Act = {
