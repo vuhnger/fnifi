@@ -3,7 +3,7 @@ import { DOOR_HEIGHT } from '../../shared/plan.ts'
 import type { Batch } from './batch.ts'
 import type { Finish } from './materials.ts'
 
-export type LeafKind = 'glazed' | 'partition' | 'seminar' | 'office' | 'technical' | 'toilet' | 'auditorium'
+export type LeafKind = 'glazed' | 'partition' | 'seminar' | 'office' | 'technical' | 'toilet' | 'auditorium' | 'pub'
 
 const TECHNICAL = ['print', 'kitchen', 'nest', 'shaft']
 const TAUGHT = ['seminar', 'group', 'terminal']
@@ -19,6 +19,7 @@ export const FRAMES: Record<LeafKind, { finish: Finish; casing: number }> = {
   technical: { finish: 'paintedSteel', casing: 0.04 },
   toilet: { finish: 'laminate', casing: 0.05 },
   auditorium: { finish: 'darkOak', casing: 0.14 },
+  pub: { finish: 'frame', casing: 0.05 },
 }
 
 export function leafKindOf({ floor, rooms: ids }: Pick<Door, 'floor' | 'rooms'>): LeafKind {
@@ -26,6 +27,7 @@ export function leafKindOf({ floor, rooms: ids }: Pick<Door, 'floor' | 'rooms'>)
   const leadsTo = (options: string[]) => kinds.some((kind) => options.includes(kind))
   if (leadsTo(['auditorium']) || ids.includes('smalltalk')) return 'auditorium'
   if (leadsTo(['toilet'])) return 'toilet'
+  if (leadsTo(['pub'])) return 'pub'
   if (leadsTo(TECHNICAL)) return 'technical'
   if (walls.some((wall) => wall.kind === 'partition' && wall.floor === floor && ids.every((id) => wall.rooms.includes(id)))) return 'partition'
   if (leadsTo(['office'])) return 'office'
@@ -99,6 +101,10 @@ const draw: Record<LeafKind, (batch: LeafBatch, width: number) => void> = {
     drawSlab(batch, 'darkOak', width)
     for (let x = 0.03; x < width - 0.17; x += 0.075) drawBothFaces(batch, 'oak', x, 0.12, x + 0.045, HIGH - 0.06, HALF, 0.034)
     drawPull(batch, width, 0.55, 1.75, 'steel')
+  },
+  pub(batch, width) {
+    drawSlab(batch, 'frame', width)
+    drawLever(batch, width)
   },
 }
 

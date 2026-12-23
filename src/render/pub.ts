@@ -7,6 +7,7 @@ import { art, beamFade, beamPool, pubSheet } from './pubArt.ts'
 
 type Paint = Extract<Finish, 'frame' | 'steel' | 'step' | 'oak' | 'darkOak' | 'glass' | 'blackCeiling' | 'mullion'> | 'violet' | 'blue' | 'tumbler' | 'cast' | 'canvas' | 'cloth' | 'print' | 'projection'
 type Point = [x: number, y: number, z: number]
+type Stroke = [x: number, y: number][]
 
 const CHUNK = 'pub'
 const NORTH = -13.3 + WALL_THICKNESS / 2
@@ -22,13 +23,20 @@ const SHUTTER_BOTTOM = 2.32
 const VISIBLE_RANGE = 34
 const HEAD = { x: 111.6, y: 2.56, z: -7.5, tilt: 0.7 }
 const LETTER_HEIGHT = 0.24
-const LETTERS: [advance: number, strokes: [number, number, number, number][]][] = [
-  [0.72, [[0, 0, 0, 1], [0, 1, 0.52, 1], [0, 0.5, 0.46, 0.5], [0, 0, 0.52, 0]]],
-  [0.74, [[0.54, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 0.54, 0.5], [0.54, 0.5, 0.54, 0], [0.54, 0, 0, 0]]],
-  [0.74, [[0.54, 1, 0, 1], [0, 1, 0, 0], [0, 0, 0.54, 0]]],
-  [0.86, [[0, 0, 0.33, 1], [0.33, 1, 0.66, 0], [0.12, 0.34, 0.54, 0.34]]],
-  [0.74, [[0, 0, 0, 1], [0, 1, 0.54, 1], [0.54, 1, 0.54, 0.48], [0.54, 0.48, 0, 0.48]]],
-  [0.72, [[0, 0, 0, 1], [0, 1, 0.52, 1], [0, 0.5, 0.46, 0.5], [0, 0, 0.52, 0]]],
+const LETTER_STROKE = 0.03
+const arc = (x: number, y: number, radius: number, from: number, to: number) =>
+  Array.from({ length: 13 }, (_, i): Stroke[number] => {
+    const angle = from + ((to - from) * i) / 12
+    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]
+  })
+const E = { advance: 0.68, strokes: [[[0.5, 1], [0, 1], [0, 0], [0.5, 0]], [[0, 0.5], [0.46, 0.5]]] satisfies Stroke[] }
+const LETTERS: { advance: number; strokes: Stroke[] }[] = [
+  E,
+  { advance: 0.68, strokes: [[...arc(0.25, 0.75, 0.25, 0.7, Math.PI * 1.5), ...arc(0.25, 0.25, 0.25, Math.PI / 2, -2.4)]] },
+  { advance: 1, strokes: [arc(0.5, 0.5, 0.5, 0.85, Math.PI * 2 - 0.85)] },
+  { advance: 0.84, strokes: [[[0, 0], [0.34, 1], [0.68, 0]], [[0.12, 0.34], [0.56, 0.34]]] },
+  { advance: 0.62, strokes: [[[0, 0], [0, 1], ...arc(0.2, 0.74, 0.26, Math.PI / 2, -Math.PI / 2), [0, 0.48]]] },
+  E,
 ]
 
 export const pubGlows = [
@@ -266,10 +274,14 @@ function addFloor(batch: PubBatch) {
 function addEntrance(batch: PubBatch) {
   batch.sheet('print', 106.16, 0.42, 106.6, 1.64, ENTRANCE + 0.02, art.penguin)
   let left = 106.76
-  for (const [advance, strokes] of LETTERS) {
-    for (const [x0, y0, x1, y1] of strokes) {
-      const at = (x: number, y: number): Point => [left + x * LETTER_HEIGHT, 1.2 + y * LETTER_HEIGHT, ENTRANCE + 0.018]
-      batch.tube('steel', at(x0, y0), at(x1, y1), 0.013, 4)
+  for (const { advance, strokes } of LETTERS) {
+    for (const stroke of strokes) {
+      for (const [i, [x1, y1]] of stroke.slice(1).entries()) {
+        const [x0, y0] = stroke[i]
+        const overlap = LETTER_STROKE / LETTER_HEIGHT / 2 / Math.hypot(x1 - x0, y1 - y0)
+        const at = (t: number): Point => [left + (x0 + (x1 - x0) * t) * LETTER_HEIGHT, 1.2 + (y0 + (y1 - y0) * t) * LETTER_HEIGHT, ENTRANCE + 0.018]
+        batch.tube('mullion', at(-overlap), at(1 + overlap), LETTER_STROKE * Math.SQRT1_2, 4)
+      }
     }
     left += advance * LETTER_HEIGHT
   }
