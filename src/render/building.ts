@@ -54,7 +54,7 @@ export class Building {
     this.doors = new Doors(this.materials)
     this.entrances = new RevolvingDoors(this.materials)
     this.lamps = new Lamps(signs.exits)
-    this.outside = buildOutside(this.materials, parts.tree)
+    this.outside = buildOutside(this.materials)
     this.landmarks = new Landmarks(this.materials)
     this.root.add(signs.group, this.landmarks.root, this.doors.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
     this.tune(quality)
@@ -64,6 +64,7 @@ export class Building {
   tune({ view, clutter }: Quality) {
     this.view = view
     this.clutter = clutter
+    this.outside.tune(view)
   }
 
   wear({ lamps, shadows, effects }: Build) {
