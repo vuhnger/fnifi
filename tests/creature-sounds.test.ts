@@ -1,0 +1,225 @@
+import { describe, expect, it, vi } from 'vitest'
+import { FLOOR_HEIGHT, roomAt } from '../shared/building.ts'
+import { createRng } from '../shared/rng.ts'
+import type { MonsterView, SurgeonView, TrapView } from '../shared/state.ts'
+import { animalShare, Calls, chooseCall, temperOf } from '../src/audio/calls.ts'
+import type { SoundOptions } from '../src/audio/engine.ts'
+import { Illusions, layTrail } from '../src/audio/illusions.ts'
+import type { SoundscapeState } from '../src/audio/mood.ts'
+import { ShotQueue } from '../src/audio/queue.ts'
+import { SurgeonSounds, trapSounds } from '../src/audio/surgeon.ts'
+import type { LoopName, OneShotName } from '../src/audio/synth.ts'
+
+const listener: SoundscapeState = { night: 3, powered: true, tension: 0, chased: false, floor: 0, x: 98, z: 8, room: 'corridor', stamina: 1, hidden: false }
+const monster: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'patrol', riding: false, target: null, cling: -1 }
+const surgeon: SurgeonView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'stalk', weapon: 'knife', target: null }
+const trap: TrapView = { id: 1, kind: 'snare', floor: 0, x: 95, z: 8, yaw: 0, state: 'armed', held: null }
+
+function createStudio() {
+  let time = 0
+  const heard: { name: OneShotName; time: number; options: SoundOptions }[] = []
+  const stopped: LoopName[] = []
+  const started: LoopName[] = []
+  return {
+    heard,
+    started,
+    stopped,
+    names: () => heard.map(({ name }) => name),
+    advance: (dt: number) => (time += dt),
+    engine: {
+      play: (name: OneShotName, options: SoundOptions = {}) => void heard.push({ name, time, options }),
+      loop: (name: LoopName) => {
+        started.push(name)
+        return { move: vi.fn(), gain: vi.fn(), rate: vi.fn(), occlude: vi.fn(), stop: () => void stopped.push(name) }
+      },
+    },
+  }
+}
+
+function run(seconds: number, step: (time: number, dt: number) => void) {
+  const dt = 0.05
+  for (let time = 0; time < seconds; time += dt) step(time, dt)
+}
+
+const gapsOf = (times: number[]) => times.slice(1).map((time, index) => time - times[index])
+
+describe('shot queue', () => {
+  it('plays at once, after a wait or never when cleared', () => {
+    const { engine, names } = createStudio()
+    const queue = new ShotQueue(engine)
+    queue.add('clink', {})
+    queue.add('crawl', {}, 0.5)
+    expect(names()).toEqual(['clink'])
+    queue.tick(0.6)
+    queue.tick(0.6)
+    expect(names()).toEqual(['clink', 'crawl'])
+    queue.add('crawl', {}, 0.5)
+    queue.clear()
+    queue.tick(1)
+    expect(names()).toHaveLength(2)
+  })
+})
+
+describe('crawling overhead', () => {
+  const listen = (seen: MonsterView, state = listener, seconds = 400) => {
+    const studio = createStudio()
+    const illusions = new Illusions(studio.engine, 5)
+    run(seconds, (_, dt) => {
+      studio.advance(dt)
+      illusions.update(dt, state, seen, 0)
+    })
+    return studio.heard
+  }
+
+  it('limps and clinks only when it is really him', () => {
+    const real = listen({ ...monster, cling: 3.2 }, listener, 20)
+    const gaps = gapsOf(real.filter(({ name }) => name === 'crawl').map(({ time }) => time))
+    expect(Math.max(...gaps)).toBeGreaterThan(Math.min(...gaps) * 1.8)
+    expect(real.some(({ name }) => name === 'clink')).toBe(true)
+    expect(real.every(({ options }) => options.x === monster.x && options.z === monster.z)).toBe(true)
+  })
+
+  it('keeps an even beat without glass when nothing is there', () => {
+    const imagined = listen(monster)
+    expect(imagined.length).toBeGreaterThan(8)
+    expect(imagined.every(({ name }) => name === 'crawl' || name === 'scuttle')).toBe(true)
+    const beats = gapsOf(imagined.map(({ time }) => time)).filter((gap) => gap < 5)
+    expect(Math.max(...beats) - Math.min(...beats)).toBeLessThan(0.11)
+  })
+
+  it('stays quiet while he hangs still and while someone is chased', () => {
+    expect(listen({ ...monster, cling: 3.2, speed: 0 }, listener, 30)).toEqual([])
+    expect(listen(monster, { ...listener, chased: true })).toEqual([])
+  })
+
+  it('comes more often on later nights', () => {
+    expect(listen(monster, { ...listener, night: 5 }, 900).length).toBeGreaterThan(listen(monster, { ...listener, night: 1 }, 900).length)
+  })
+
+  it('runs from one room to another within the building', () => {
+    const rng = createRng(9)
+    const trails = Array.from({ length: 60 }, () => layTrail(rng, listener)).filter((trail) => trail !== null)
+    expect(trails.length).toBeGreaterThan(30)
+    for (const { x, z, stepX, stepZ, left } of trails) {
+      expect(roomAt(0, x, z)).not.toBeNull()
+      expect(roomAt(0, x + stepX * left, z + stepZ * left)).not.toBeNull()
+    }
+  })
+})
+
+describe('footsteps overhead', () => {
+  const walk = (night: number, stopAt: number) => {
+    const studio = createStudio()
+    const illusions = new Illusions(studio.engine, 5)
+    let untilStep = 0
+    run(150, (time, dt) => {
+      studio.advance(dt)
+      illusions.update(dt, { ...listener, night }, monster, 0)
+      if (time < stopAt && (untilStep -= dt) <= 0) {
+        untilStep = 0.5
+        illusions.ownStep()
+      }
+    })
+    return studio.heard.filter(({ name }) => name === 'footstep')
+  }
+
+  it('follow from the floor above and stop shortly after you do', () => {
+    const all = walk(3, 150)
+    expect(all.length).toBeGreaterThan(8)
+    expect(all.every(({ options }) => options.y === FLOOR_HEIGHT)).toBe(true)
+    const stopAt = all[4].time
+    const late = walk(3, stopAt).filter(({ time }) => time > stopAt + 0.5)
+    expect(late.length).toBeGreaterThan(0)
+    expect(late.length).toBeLessThanOrEqual(2)
+    expect(late.every(({ time }) => time < stopAt + 3)).toBe(true)
+  })
+
+  it('leave the first night alone', () => {
+    expect(walk(1, 150)).toEqual([])
+  })
+})
+
+describe('calls', () => {
+  it('follow what he is doing', () => {
+    expect(temperOf({ state: 'patrol', cling: -1 })).toBe('roaming')
+    expect(temperOf({ state: 'patrol', cling: 3.2 })).toBe('stalking')
+    expect(temperOf({ state: 'search', cling: 0 })).toBe('searching')
+    expect(temperOf({ state: 'chase', cling: 3.2 })).toBe('hunting')
+    expect(temperOf({ state: 'absent', cling: -1 })).toBeNull()
+    expect(temperOf({ state: 'stunned', cling: -1 })).toBeNull()
+  })
+
+  it('turn from human to animal as the nights pass', () => {
+    const rng = createRng(4)
+    const animals = (night: number) => Array.from({ length: 400 }, () => chooseCall(rng, 'roaming', night)[0]).filter((name) => name === 'wetClicks' || name === 'bleat').length
+    expect(animalShare(5)).toBeGreaterThan(animalShare(1))
+    expect(animals(5)).toBeGreaterThan(animals(1) * 1.5)
+  })
+
+  it('do not repeat when there is something else to say', () => {
+    const rng = createRng(4)
+    for (let i = 0; i < 200; i++) expect(chooseCall(rng, 'searching', 3, 'wetClicks')[0]).not.toBe('wetClicks')
+  })
+
+  it('come faster in a hunt, copy the player only when calm and never sound while he is gone', () => {
+    const listen = (state: MonsterView['state']) => {
+      const studio = createStudio()
+      const calls = new Calls(studio.engine, 3)
+      run(300, (_, dt) => calls.update(dt, { ...monster, state }, 3, 0))
+      return studio.names()
+    }
+    const mimicry = (name: OneShotName) => name === 'footstep' || name === 'clink'
+    expect(listen('chase').length).toBeGreaterThan(listen('patrol').filter((name) => !mimicry(name)).length * 2)
+    expect(listen('patrol').some(mimicry)).toBe(true)
+    expect(listen('chase').some(mimicry)).toBe(false)
+    expect(listen('absent')).toEqual([])
+  })
+})
+
+describe('surgeon', () => {
+  const createSurgeon = () => {
+    const studio = createStudio()
+    const sounds = new SurgeonSounds(studio.engine, 2)
+    return { ...studio, show: (view: SurgeonView | null, traps: TrapView[] = [], dt = 0.05) => sounds.update(dt, view, traps, listener) }
+  }
+
+  it('breathes while present, runs the saw only on the hunt and falls silent when he vanishes', () => {
+    const { show, started, stopped, names } = createSurgeon()
+    show(null)
+    expect(started).toEqual([])
+    show(surgeon)
+    expect(started).toEqual(['maskBreath'])
+    show({ ...surgeon, weapon: 'saw', state: 'charge' })
+    expect(names()).toContain('sawStart')
+    expect(started).toEqual(['maskBreath', 'saw'])
+    show({ ...surgeon, weapon: 'saw', state: 'vanish' })
+    expect(stopped.toSorted()).toEqual(['maskBreath', 'saw'])
+  })
+
+  it('takes more steps the faster he moves and none when he stands', () => {
+    const stepsAt = (speed: number) => {
+      const { show, names } = createSurgeon()
+      run(4, (time) => show({ ...surgeon, speed, x: 80 + time * speed }))
+      return names().filter((name) => name === 'hardStep').length
+    }
+    expect(stepsAt(0)).toBe(0)
+    expect(stepsAt(6)).toBeGreaterThan(stepsAt(1.5) * 3)
+  })
+
+  it('sounds each change of a trap once, but not traps that were there before', () => {
+    const { show, names } = createSurgeon()
+    show(null, [trap])
+    show(null, [trap])
+    expect(names()).toEqual([])
+    show(null, [{ ...trap, state: 'sprung' }])
+    show(null, [{ ...trap, state: 'sprung' }])
+    expect(names()).toEqual(['springSnap'])
+    show(null, [{ ...trap, state: 'spent' }, { ...trap, id: 2, kind: 'gas' }])
+    expect(names()).toEqual(['springSnap', 'ratchet', 'ratchet'])
+  })
+
+  it('gives every kind and state of trap its own sound', () => {
+    const signatures = Object.values(trapSounds).flatMap((states) => Object.values(states).map((sounds) => JSON.stringify(sounds)))
+    expect(new Set(signatures).size).toBe(9)
+  })
+})

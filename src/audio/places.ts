@@ -26,7 +26,7 @@ export function occlusionBetween(from: Listener, to: Body) {
   return blocked === 0 ? 0 : Math.min(OTHER_FLOOR, 0.35 + blocked * 0.12)
 }
 
-export const spotAbove = ({ floor, x, z }: Listener, height: number) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
+export const spotAbove = ({ floor, x, z }: Listener, height = 1.2) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
 
 export const placesAround = ({ floor, x, z }: Listener, kind: PlaceKind, near: number, far: number): Body[] =>
   places[kind].filter((place) => {

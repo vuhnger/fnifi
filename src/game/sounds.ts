@@ -1,62 +1,77 @@
-import { FLOOR_HEIGHT, MACHINE, doors } from '../../shared/building.ts'
+import { MACHINE, doors } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
+import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
+import { Illusions } from '../audio/illusions.ts'
+import { spotAbove as at } from '../audio/places.ts'
+import { ShotQueue } from '../audio/queue.ts'
+import { SurgeonSounds } from '../audio/surgeon.ts'
 import type { Footfall } from '../render/actors.ts'
 import { Haunts } from './haunts.ts'
-
-type Voice = Extract<GameEvent, { type: 'voice' }>['line']
-type Spot = { floor: number; x: number; z: number }
-
-const voices = { mutter: ['mumble', 1], spot: ['rage', 0.9], lost: ['mumble', 0.8], hear: ['cough', 1], rage: ['rage', 1], steal: ['mumble', 1.15] } as const satisfies Record<Voice, readonly [string, number]>
-const at = ({ floor, x, z }: Spot, height = 1.2) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
 
 export class Sounds {
   readonly engine: AudioEngine
   readonly haunts: Haunts
+  private readonly shots: ShotQueue
   private scape: Soundscape | null = null
+  private illusions: Illusions | null = null
+  private calls: Calls | null = null
+  private surgeon: SurgeonSounds | null = null
   private freewheel: LoopHandle | null = null
   private chain: LoopHandle | null = null
   private monster: SoundOptions = {}
+  private isCrawling = false
   private wall = 0
   private ringing = 0
 
   constructor(volume: number) {
     this.engine = new AudioEngine(volume)
     this.haunts = new Haunts(this.engine)
+    this.shots = new ShotQueue(this.engine)
   }
 
   begin(seed: number) {
     this.end()
     this.scape = new Soundscape(this.engine, seed)
+    this.illusions = new Illusions(this.engine, seed)
+    this.calls = new Calls(this.engine, seed)
+    this.surgeon = new SurgeonSounds(this.engine, seed)
   }
 
   end() {
     this.scape?.dispose()
     this.haunts.end()
+    this.shots.clear()
+    this.surgeon?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
-    this.scape = this.freewheel = this.chain = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.freewheel = this.chain = null
   }
 
   step({ monster, speed, ...spot }: Footfall) {
-    if (monster) this.engine.play('monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.wall })
+    if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.wall })
     else this.engine.play('footstep', { ...spot, gain: speed > 3.4 ? 0.9 : 0.5 })
   }
 
   ownStep(crouched: boolean, sprinting: boolean) {
     this.engine.play('footstep', { gain: crouched ? 0.12 : sprinting ? 0.75 : 0.36, rate: 0.94 + Math.random() * 0.12 })
+    this.illusions?.ownStep()
   }
 
   ownLanding() {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster }: Snapshot, state: SoundscapeState, occluded: number) {
+  update(dt: number, { monster, surgeon, traps }: Snapshot, state: SoundscapeState, occluded: number) {
     this.wall = occluded
+    this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)
+    this.illusions?.update(dt, state, monster, occluded)
+    this.calls?.update(dt, monster, state.night, occluded)
+    this.surgeon?.update(dt, surgeon, traps, state)
     const { x, y, z } = at(monster, 0.4)
     if (monster.riding && monster.state !== 'absent') {
       this.freewheel ??= this.engine.loop('freewheel', { x, y, z, gain: 0 })
@@ -106,10 +121,8 @@ export class Sounds {
         return engine.play('liftDing', { gain: 0.35, rate: 0.7 })
       case 'smash':
         return engine.play('smash', at(event, 0.2))
-      case 'voice': {
-        const [name, rate] = voices[event.line]
-        return engine.play(name, { ...this.monster, rate })
-      }
+      case 'voice':
+        return this.calls?.answer(event.line)
       case 'chase':
         if (event.player === self) engine.play('stingerCluster', { gain: 0.9 })
         return this.ring()
@@ -158,19 +171,11 @@ export class Sounds {
     else if (kind === 'phone') engine.play('phone', at(spot))
     else if (kind === 'locker') engine.play('lockerOpen', { ...at(spot), gain: 1.2, rate: 0.8 })
     else if (kind === 'flicker') engine.play('pipeKnock', { ...at(spot, 2.8), gain: 0.5 })
-    else if (kind === 'steps') for (let i = 0; i < 7; i++) this.pending.push({ wait: i * 0.62, spot: at({ ...spot, x: spot.x + i * 0.8 }, 0) })
+    else if (kind === 'steps') for (let i = 0; i < 7; i++) this.shots.add('monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * 0.62)
   }
-
-  private readonly pending: { wait: number; spot: SoundOptions }[] = []
 
   tick(dt: number) {
     this.haunts.tick(dt)
-    for (let i = this.pending.length - 1; i >= 0; i--) {
-      const step = this.pending[i]
-      step.wait -= dt
-      if (step.wait > 0) continue
-      this.engine.play('monsterStep', { ...step.spot, occluded: 0.4 })
-      this.pending.splice(i, 1)
-    }
+    this.shots.tick(dt)
   }
 }
