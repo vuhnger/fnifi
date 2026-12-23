@@ -1,7 +1,7 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, roomAt, stairAt } from './building.ts'
 import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
-import { doorAt } from './nav.ts'
+import { doorAt, regionFrom } from './nav.ts'
 import { between, pick } from './rng.ts'
 import { type NightRules, EYE_CROUCHED, EYE_STANDING, RAGE, isBottle } from './rules.ts'
 import type { Player } from './simulation.ts'
@@ -530,7 +530,8 @@ export class Monster extends Walker {
   }
 
   private chooseDestination(): Body {
-    const candidates = Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations))).filter((point) => this.isOpen(point))
+    const isReached = regionFrom(this.body, this.passage(0))
+    const candidates = Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations))).filter((point) => this.isOpen(point) && isReached(point))
     if (candidates.length === 0) return insideExit(3)
     const ideal = 6 + this.menace * 50
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
