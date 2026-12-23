@@ -669,8 +669,8 @@ export class Monster extends Walker {
 
   private recoverBike(dt: number) {
     const useful = !this.riding && this.grip === 'none' && ['patrol', 'chase'].includes(this.state) && canRide(this.body) && this.path.length - this.step > 40 && gap(this.body, this.bike) > 2.2
-    const watched = this.sim.standing().some((player) => this.watching(player, this.body) || this.watching(player, this.bike))
-    this.bikeLost = useful && !watched ? this.bikeLost + dt : 0
+    const isWatched = () => this.sim.standing().some((player) => this.watching(player, this.body) || this.watching(player, this.bike))
+    this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return
     this.bikeLost = 0
     this.bike = { ...this.body, yaw: this.yaw }
