@@ -16,6 +16,7 @@ export class Controls {
   readonly touch = matchMedia('(pointer: coarse)').matches
   private readonly held = new Set<string>()
   private readonly surface: HTMLElement
+  private readonly keyboard = document.createElement('textarea')
   private readonly abort = new AbortController()
   private queue: Command[] = []
   private turn = { x: 0, y: 0 }
@@ -26,6 +27,10 @@ export class Controls {
 
   constructor(surface: HTMLElement) {
     this.surface = surface
+    this.keyboard.className = 'keyboard'
+    this.keyboard.tabIndex = -1
+    this.keyboard.setAttribute('aria-hidden', 'true')
+    if (!this.touch) document.body.append(this.keyboard)
     const { signal } = this.abort
     addEventListener('keydown', this.press, { signal })
     addEventListener('keyup', (event) => {
@@ -36,6 +41,7 @@ export class Controls {
     surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
     surface.addEventListener('mousedown', (event) => {
       if (!this.enabled || this.touch) return
+      this.listen(event)
       if (!this.locked) return this.lock()
       if (event.button === 0) this.use()
       if (event.button === 2) this.queue.push('throw')
@@ -68,8 +74,18 @@ export class Controls {
   enable(on: boolean) {
     this.enabled = on
     this.reset()
-    if (on) this.lock()
-    else if (this.locked) document.exitPointerLock()
+    if (on) {
+      this.listen()
+      this.lock()
+      return
+    }
+    this.keyboard.blur()
+    if (this.locked) document.exitPointerLock()
+  }
+
+  private listen(event?: MouseEvent) {
+    event?.preventDefault()
+    if (!this.touch) this.keyboard.focus({ preventScroll: true })
   }
 
   use() {
@@ -113,6 +129,7 @@ export class Controls {
 
   dispose() {
     this.abort.abort()
+    this.keyboard.remove()
     if (this.locked) document.exitPointerLock()
   }
 
@@ -127,7 +144,7 @@ export class Controls {
 
   private readonly press = (event: KeyboardEvent) => {
     if (!this.enabled || event.target instanceof HTMLInputElement) return
-    if (event.code in moves || event.code === 'Space' || event.code === 'Tab') event.preventDefault()
+    if (!event.ctrlKey && !event.metaKey && !/^F\d/.test(event.key)) event.preventDefault()
     if (event.repeat) return
     this.held.add(event.code)
     if (/^\d$/.test(event.key)) this.digits += event.key

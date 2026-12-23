@@ -136,3 +136,15 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 }
 @media (max-height: 34rem) { .receipt { padding-top: 2rem; } .receipt h1 { margin-bottom: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .receipt { animation: none; } .note, .night { transition-duration: 0.01s; } }
+
+.keyboard {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+}
