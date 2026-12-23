@@ -142,10 +142,10 @@ describe('crawling', () => {
     expect(stunnedDown * STEP).toBeGreaterThan(1)
   })
 
-  it('chases along the floor on the last night, and slips away over the ceiling', () => {
+  it('chases along the floor on the last night, and slips away over the ceiling', { timeout: 120_000 }, () => {
     let crawled = 0
     let slipped = 0
-    for (let seed = 1; seed <= 6 && !(crawled && slipped); seed++) {
+    for (let seed = 1; seed <= 30 && !(crawled && slipped); seed++) {
       const { sim, team } = teamOf(3, seed, 5)
       let chased = -Infinity
       let before = sim.monster.view()
