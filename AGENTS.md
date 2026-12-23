@@ -12,6 +12,7 @@ A browser horror game for one to four players set in Ole-Johan Dahls hus. TypeSc
 6. No comments. No Markdown files except this one and `README.md`.
 7. Trunk based: small verified commits straight to `main`, rebased first.
 8. Every request becomes a GitHub issue before anyone builds it, and the commit that finishes it says `Closes #n`.
+9. Before you model a place, an object or a figure, find real pictures of it online, link them in the issue and compare your render with them. Never guess what something looks like, and never commit the pictures.
 
 ## Naming
 
