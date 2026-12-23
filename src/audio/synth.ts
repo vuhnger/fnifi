@@ -11,10 +11,12 @@ import { surfacing } from './water.ts'
 import { squawk } from './birds.ts'
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { flies } from './flies.ts'
+import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
 import { weeping } from './sobs.ts'
 import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
 
 const oneShots = {
+  shoutCome, shoutDanger, shoutHelp, shoutQuiet,
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
@@ -35,6 +37,7 @@ export const oneShotNames = Object.keys(oneShots) as OneShotName[]
 export const loopNames = Object.keys(loops) as LoopName[]
 
 const variants: Partial<Record<SoundName, number>> = {
+  shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2,
   footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 4, pipeKnock: 3, clatter: 6, chairScrape: 4, drag: 3, crawl: 5, scuttle: 3, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
   surfacing: 3, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2,
 }

@@ -5,6 +5,7 @@ import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
 import type { Correction, PlayerView, Snapshot, WorldState } from '../../shared/state.ts'
+import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
@@ -79,6 +80,7 @@ export class Game {
     scare: (event) => {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
     },
+    shout: ({ player, call }) => this.view.actors.shout(player, call),
     caught: ({ player }, { night }) => {
       if (player === this.session?.id) this.startAttack(night)
     },
@@ -405,6 +407,7 @@ export class Game {
     const { session, snapshot, self } = moment
     const { yaw, pitch } = this.walker
     if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
+    if (isShout(command)) session.act({ type: 'shout', call: command })
     if (command === 'light') this.light = !this.light
     if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw, pitch })
     if (command === 'relay') {

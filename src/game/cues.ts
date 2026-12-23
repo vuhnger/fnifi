@@ -1,5 +1,6 @@
 import { MACHINE, MICROWAVE, doors } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
+import type { Shout } from '../../shared/shouts.ts'
 import type { GameEvent, ScareKind } from '../../shared/state.ts'
 import type { OneShotName, SoundOptions } from '../audio/engine.ts'
 import { type Listener, spotAbove as at } from '../audio/places.ts'
@@ -41,6 +42,8 @@ const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act']
   crash: (spot) => [['doorSlam', { ...at(spot), rate: 0.6 }]],
 }
 
+const shoutSounds: Record<Shout, OneShotName> = { come: 'shoutCome', danger: 'shoutDanger', help: 'shoutHelp', quiet: 'shoutQuiet' }
+
 const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
 
 const eventCues: EventHandlers<Ears, Cue[]> = {
@@ -62,6 +65,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
+  shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
   fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],

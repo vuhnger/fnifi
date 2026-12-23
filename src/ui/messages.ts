@@ -1,5 +1,6 @@
 import { pick } from '../../shared/rng.ts'
 import { NIGHTS } from '../../shared/rules.ts'
+import { isInEarshot } from '../../shared/shouts.ts'
 import { isInBliss } from '../../shared/stench.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
@@ -9,7 +10,7 @@ import { describeAnswer } from './universe.ts'
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy' | 'finale'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { toasts, captions, robot, objectives, finale, room, universe } = strings
+const { toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -33,6 +34,11 @@ const messages: EventHandlers<Audience, Message | null> = {
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
+  shout: (event, audience) => {
+    const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
+    if (event.player === audience.self || !listener || !isInEarshot(event, listener)) return null
+    return { text: fill(room.says, { name: nameOf(event.player, audience), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
+  },
   fainted: ({ player, fatal }, audience) => {
     if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(player, audience) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }

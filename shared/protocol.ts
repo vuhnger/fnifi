@@ -3,6 +3,7 @@ import { floors } from './building.ts'
 import type { Change } from './delta.ts'
 import { type LookPart, lookChoices, lookParts } from './look.ts'
 import { JUMP } from './rules.ts'
+import { shouts } from './shouts.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from './universe.ts'
 
@@ -45,6 +46,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('gate') }),
   z.strictObject({ type: z.literal('answer'), question: identifier, choice: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('nest') }),
+  z.strictObject({ type: z.literal('shout'), call: z.enum(shouts) }),
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
 ])
 

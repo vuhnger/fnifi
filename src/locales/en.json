@@ -50,6 +50,7 @@
     "leave": "Leave the room",
     "player": "You",
     "someone": "Someone",
+    "says": "{name}: {words}",
     "failures": {
       "unavailable": "That room does not exist, or it is full. Check the code.",
       "busy": "The server is full right now. Try again in a while.",
@@ -83,6 +84,7 @@
     "toRoom": "Back to the room",
     "toMenu": "Main menu"
   },
+  "shouts": { "come": "Come here!", "danger": "He is here!", "help": "Help me!", "quiet": "Shh!" },
   "controls": {
     "keys": [
       ["W A S D", "Walk"],
@@ -93,6 +95,7 @@
       ["F", "Flashlight"],
       ["Q / right click", "Throw a bottle"],
       ["R", "Read the code over the radio"],
+      ["Z X V B", "Call out: come here, he is here, help, quiet"],
       ["Esc", "Pause"]
     ],
     "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."
@@ -125,7 +128,7 @@
     "relay": "Read the code over the radio",
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
-    "downed": "You are down. {seconds} s left",
+    "downed": "You are down. {seconds} s left. V calls for help",
     "gone": "You are gone",
     "spectating": "Watching through {name}",
     "needsHelp": "{name} needs help",

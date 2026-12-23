@@ -1,11 +1,12 @@
+import type { Shout } from '../../shared/shouts.ts'
 import type { Intent } from './walker.ts'
 
-export type Command = 'use' | 'throw' | 'light' | 'relay' | 'pause' | 'jump'
+export type Command = 'use' | 'throw' | 'light' | 'relay' | 'pause' | 'jump' | Shout
 
 const moves: Record<string, [forward: number, strafe: number]> = {
   KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1],
 }
-const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause', Space: 'jump' }
+const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause', Space: 'jump', KeyZ: 'come', KeyX: 'danger', KeyV: 'help', KeyB: 'quiet' }
 
 export class Controls {
   sensitivity = 1

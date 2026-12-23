@@ -2,11 +2,14 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { wrapAngle } from '../../shared/math.ts'
 import type { Look } from '../../shared/look.ts'
+import type { Shout } from '../../shared/shouts.ts'
 import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
+import { strings } from '../locales/strings.ts'
 import { Clock, type Pose, Track, follow } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
+import { createLabel, type Label, removeLabel } from './label.ts'
 import { type Footfall, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
@@ -18,23 +21,7 @@ const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left
 const HEAD_BEAM = 34
 const TORCH = 46
 const JUMP_FOLLOW = 18
-
-function nameplate(name: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 48
-  const context = canvas.getContext('2d')!
-  context.font = '500 30px "Sometype Mono Variable", monospace'
-  context.textAlign = 'center'
-  context.fillStyle = '#e9e4d6'
-  context.fillText(name, 128, 34)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.75 }))
-  sprite.scale.set(0.9, 0.17, 1)
-  sprite.position.y = 2.02
-  return sprite
-}
+const SHOUT_SECONDS = 2.5
 
 class Friend {
   readonly root = new THREE.Group()
@@ -45,7 +32,9 @@ class Friend {
   private readonly stride = new Stride()
   private readonly assets: Assets
   private character: Wearer | null = null
-  private plate: THREE.Sprite | null = null
+  private plate: Label | null = null
+  private called: Label | null = null
+  private calledFor = 0
   private worn: Look | null = null
 
   constructor(assets: Assets) {
@@ -61,14 +50,21 @@ class Friend {
     this.shown = null
   }
 
+  shout(call: Shout) {
+    if (this.called) removeLabel(this.called)
+    this.called = createLabel(strings.shouts[call], 2.24, 1.7)
+    this.calledFor = SHOUT_SECONDS
+    this.root.add(this.called)
+  }
+
   private wear(view: PlayerView) {
     if (this.worn === view.look) return
     this.worn = view.look
     this.character?.root.removeFromParent()
     this.character?.dispose()
-    this.plate?.removeFromParent()
+    if (this.plate) removeLabel(this.plate)
     this.character = new Wearer(this.assets, view.look)
-    this.plate = nameplate(view.name)
+    this.plate = createLabel(view.name, 2.02)
     this.root.add(this.character.root, this.plate)
   }
 
@@ -76,6 +72,8 @@ class Friend {
     const goal = view && this.track.at(time)
     const pose = goal && follow(this.shown, goal, dt)
     this.shown = pose ?? null
+    this.calledFor -= dt
+    if (this.called) this.called.visible = this.calledFor > 0 && view !== undefined && !UNSEEN.has(view.status)
     if (!view || !pose || UNSEEN.has(view.status)) {
       this.torch.intensity = 0
       if (this.character) this.character.root.visible = this.plate!.visible = false
@@ -133,6 +131,10 @@ export class Actors {
   clear() {
     this.monster.root.visible = this.surgeon.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
+  }
+
+  shout(id: string, call: Shout) {
+    this.friends.find((friend) => friend.id === id)?.shout(call)
   }
 
   private seat(others: PlayerView[]) {

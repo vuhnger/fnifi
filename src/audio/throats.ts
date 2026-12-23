@@ -97,7 +97,7 @@ export const lecture: Recipe = (rate, seed) => {
   return finishLoop(out, rate, 0.75)
 }
 
-const hall = (out: Float32Array, rate: number) => echo(out, rate, [[0.061, 0.4], [0.113, 0.33], [0.187, 0.25], [0.271, 0.19], [0.397, 0.12]], true)
+export const hall = (out: Float32Array, rate: number) => echo(out, rate, [[0.061, 0.4], [0.113, 0.33], [0.187, 0.25], [0.271, 0.19], [0.397, 0.12]], true)
 
 export const cough: Recipe = (rate, seed) => {
   const rng = createRng(seed)

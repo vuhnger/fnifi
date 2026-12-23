@@ -5,6 +5,7 @@ import type { OddityEvent, OddityView } from './oddity.ts'
 import type { PenguinsView } from './penguins.ts'
 import type { PondView } from './pond.ts'
 import type { Item, ItemKind } from './rules.ts'
+import type { Shout } from './shouts.ts'
 import type { Question } from './questions.ts'
 import type { PlanetName } from './universe.ts'
 import type { Body, Shutter } from './world.ts'
@@ -156,6 +157,7 @@ export type GameEvent =
   | { type: 'caught'; player: string; fatal: boolean }
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
+  | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string }
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }
@@ -191,6 +193,7 @@ export type Action =
   | { type: 'gate' }
   | { type: 'answer'; question: number; choice: number }
   | { type: 'nest' }
+  | { type: 'shout'; call: Shout }
   | { type: 'throw'; yaw: number; pitch: number }
 
 export type Correction = { body: Body; asked: Body }

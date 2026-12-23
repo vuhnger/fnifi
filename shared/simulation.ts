@@ -53,6 +53,7 @@ import {
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
@@ -88,6 +89,7 @@ export class Simulation {
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
   private readonly stench = new Stench(this)
+  private readonly shouting = new Shouting(this)
   readonly lift = new Lift(this)
   readonly universe: Universe
   items: Item[] = []
@@ -272,7 +274,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting]) threat.reset()
   }
 
   proceed(id: string) {
@@ -427,6 +429,7 @@ export class Simulation {
       return
     }
     if (action.type === 'unhide') return this.leaveLocker(player)
+    if (action.type === 'shout') return this.shouting.shout(player, action.call)
     if (player.status !== 'active') return
     switch (action.type) {
       case 'item':

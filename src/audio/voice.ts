@@ -30,6 +30,7 @@ const consonants: Record<string, (rng: Rng) => Phone[]> = {
   l: (rng) => [{ ...quiet, seconds: between(rng, 0.05, 0.08), formants: [340, 1150, 2650], voice: 0.6 }],
   r: () => [0, 1].flatMap(() => [{ ...quiet, seconds: 0.024, formants: [420, 1350, 1900] as const, voice: 0.25 }, { ...quiet, seconds: 0.026, formants: [420, 1350, 1900] as const, voice: 0.8 }]),
 }
+export const consonant = (name: string, rng: Rng) => consonants[name](rng)
 const consonantNames = Object.keys(consonants)
 
 export function babble(rng: Rng, seconds: number, syllableSeconds: number, phraseSyllables: number): Phone[] {
