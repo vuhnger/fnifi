@@ -1,11 +1,13 @@
 import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
+import { clamp } from './math.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
 export type Shutter = Segment & { floor: Floor }
 export type Point = { x: number; z: number }
 
 const CELL = 4
+const REACH = 1
 const OPAQUE = new Set(['plaster', 'window'])
 
 type Bucket = { walls: Wall[]; props: Prop[] }
@@ -15,11 +17,11 @@ const rows = Math.ceil((bounds.z1 - bounds.z0) / CELL) + 1
 const buckets = new Map<number, Bucket>()
 const bucketKey = (floor: Floor, i: number, j: number) => ((floor - floors[0]) * rows + j) * columns + i
 
-function eachBucket(floor: Floor, x0: number, z0: number, x1: number, z1: number, visit: (bucket: Bucket) => void) {
-  const fromX = Math.floor((x0 - bounds.x0) / CELL)
-  const toX = Math.floor((x1 - bounds.x0) / CELL)
-  const fromZ = Math.floor((z0 - bounds.z0) / CELL)
-  const toZ = Math.floor((z1 - bounds.z0) / CELL)
+function eachBucket(floor: Floor, { x0, z0, x1, z1 }: Rect, visit: (bucket: Bucket) => void) {
+  const fromX = Math.floor((x0 - REACH - bounds.x0) / CELL)
+  const toX = Math.floor((x1 + REACH - bounds.x0) / CELL)
+  const fromZ = Math.floor((z0 - REACH - bounds.z0) / CELL)
+  const toZ = Math.floor((z1 + REACH - bounds.z0) / CELL)
   for (let j = fromZ; j <= toZ; j++) for (let i = fromX; i <= toX; i++) visit(bucketAt(bucketKey(floor, i, j)))
 }
 
@@ -31,13 +33,14 @@ function bucketAt(key: number) {
   return created
 }
 
-for (const wall of walls) {
-  eachBucket(wall.floor, Math.min(wall.x1, wall.x2) - 1, Math.min(wall.z1, wall.z2) - 1, Math.max(wall.x1, wall.x2) + 1, Math.max(wall.z1, wall.z2) + 1, (bucket) => bucket.walls.push(wall))
-}
-for (const prop of props) {
-  const area = prop.collider
-  if (area) eachBucket(prop.floor, area.x0 - 1, area.z0 - 1, area.x1 + 1, area.z1 + 1, (bucket) => bucket.props.push(prop))
-}
+const areaOf = ({ x1, z1, x2, z2 }: Segment): Rect => ({ x0: Math.min(x1, x2), z0: Math.min(z1, z2), x1: Math.max(x1, x2), z1: Math.max(z1, z2) })
+const touches = (a: Rect, b: Rect) => a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0
+
+const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: areaOf(wall) }))
+const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.collider }] : []))
+
+for (const wall of walls) eachBucket(wall.floor, areaOf(wall), (bucket) => bucket.walls.push(wall))
+for (const { prop, area } of obstacles) eachBucket(prop.floor, area, (bucket) => bucket.props.push(prop))
 
 const doorSegment = (door: Door): Segment =>
   door.alongX
@@ -46,15 +49,11 @@ const doorSegment = (door: Door): Segment =>
 
 const doorSegments = doors.map(doorSegment)
 
-function doorSeeThrough(door: Door) {
-  return door.double
-}
-
 function pushFromSegment(point: Point, segment: Segment, radius: number) {
   const dx = segment.x2 - segment.x1
   const dz = segment.z2 - segment.z1
   const length = dx * dx + dz * dz
-  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - segment.x1) * dx + (point.z - segment.z1) * dz) / length))
+  const t = length === 0 ? 0 : clamp(((point.x - segment.x1) * dx + (point.z - segment.z1) * dz) / length, 0, 1)
   const offsetX = point.x - (segment.x1 + dx * t)
   const offsetZ = point.z - (segment.z1 + dz * t)
   const distance = Math.hypot(offsetX, offsetZ)
@@ -70,8 +69,8 @@ function pushFromSegment(point: Point, segment: Segment, radius: number) {
 }
 
 function pushFromRect(point: Point, area: Rect, radius: number) {
-  const nearestX = Math.max(area.x0, Math.min(area.x1, point.x))
-  const nearestZ = Math.max(area.z0, Math.min(area.z1, point.z))
+  const nearestX = clamp(point.x, area.x0, area.x1)
+  const nearestZ = clamp(point.z, area.z0, area.z1)
   const dx = point.x - nearestX
   const dz = point.z - nearestZ
   const distance = Math.hypot(dx, dz)
@@ -142,26 +141,13 @@ export class World {
   }
 
   clear(floor: Floor, a: Point, b: Point, eyeHeight: number): boolean {
-    const x0 = Math.min(a.x, b.x)
-    const x1 = Math.max(a.x, b.x)
-    const z0 = Math.min(a.z, b.z)
-    const z1 = Math.max(a.z, b.z)
-    for (const wall of walls) {
-      if (wall.floor !== floor || !OPAQUE.has(wall.kind)) continue
-      if (Math.max(wall.x1, wall.x2) < x0 || Math.min(wall.x1, wall.x2) > x1 || Math.max(wall.z1, wall.z2) < z0 || Math.min(wall.z1, wall.z2) > z1) continue
-      if (crosses(a, b, wall)) return false
-    }
-    for (let i = 0; i < doors.length; i++) {
-      if (doors[i].floor === floor && !this.doorOpen[i] && !doorSeeThrough(doors[i]) && crosses(a, b, doorSegments[i])) return false
-    }
-    if (this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter))) return false
-    for (const prop of props) {
-      const area = prop.collider
-      if (!area || prop.floor !== floor || prop.height < eyeHeight) continue
-      if (area.x1 < x0 || area.x0 > x1 || area.z1 < z0 || area.z0 > z1) continue
-      if (crossesRect(a, b, area)) return false
-    }
-    return true
+    const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
+    return !(
+      opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
+      doorSegments.some((segment, i) => doors[i].floor === floor && !this.doorOpen[i] && !doors[i].double && crosses(a, b, segment)) ||
+      this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter)) ||
+      obstacles.some(({ prop, area }) => prop.floor === floor && prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
+    )
   }
 
   reach(floor: Floor, from: Point, angle: number, distance: number): Point {

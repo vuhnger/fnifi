@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../../shared/building.ts'
 import { strings } from '../../locales/strings.ts'
-import { approach } from '../../../shared/math.ts'
+import { approach, clamp } from '../../../shared/math.ts'
 import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../shared/oddities.ts'
 import { smear } from '../art.ts'
 import type { Assets } from '../assets.ts'
@@ -323,7 +323,7 @@ export class Robot implements Act {
     this.stared += dt
     const flash = view.phase === 'speak' && Math.sin(this.stared * 5.1) > 0.94
     const seen = view.phase === 'notice' ? ease(this.stared * 0.9) : flash ? 1.3 : 0
-    this.portrait.shine(seen, time, flash ? 1 : ease(this.stared / 6), Math.max(-1, Math.min(1, local.x / Math.max(0.5, local.z))))
+    this.portrait.shine(seen, time, flash ? 1 : ease(this.stared / 6), clamp(local.x / Math.max(0.5, local.z), -1, 1))
     if (view.variant & ROBOT_TRAIL) this.drip()
     if (view.variant & ROBOT_SCARF) this.drag()
   }

@@ -1,3 +1,4 @@
+import { clamp } from './math.ts'
 import type { Rect } from './plan.ts'
 
 type Place = { x: number; z: number }
@@ -58,5 +59,5 @@ export const pubSpots = [
 
 export function stageHeightAt(x: number, z: number) {
   const inset = Math.min(x - STAGE.x0, STAGE.x1 - x, STAGE.z1 - z)
-  return Math.min(1, Math.max(0, inset / STAGE_EDGE)) * STAGE_HEIGHT
+  return clamp(inset / STAGE_EDGE, 0, 1) * STAGE_HEIGHT
 }

@@ -135,7 +135,19 @@ function figure(brush: Brush, x: number, foot: number, height: number, night: nu
   brush.restore()
 }
 
-function curves(brush: Brush, rng: Rng) {
+const doodles: ((brush: Brush, x: number, y: number, size: number, rng: Rng) => void)[] = [
+  (brush, x, y, size) => brush.bezierCurveTo(x, y, x + size * 3, y - size * 2, x + size * 4, y + size),
+  (brush, x, y, size, rng) => brush.arc(x, y, size * 0.5, 0, Math.PI * between(rng, 0.9, 2)),
+  (brush, x, y, size) => {
+    for (let turn = 0; turn < 60; turn++) brush.lineTo(x + Math.cos(turn * 0.35) * turn * size * 0.012, y + Math.sin(turn * 0.35) * turn * size * 0.012)
+  },
+  (brush, x, y, size) => {
+    for (let step = 0; step < 9; step++) brush.lineTo(x + step * size * 0.4, y + (step % 2) * size * 0.6)
+  },
+  (brush, x, y, size) => brush.rect(x, y, size * 0.7, size * 0.7),
+]
+
+function drawDoodles(brush: Brush, rng: Rng) {
   const inks = ['#d8322a', '#1f8f4a', '#2467b8', '#e7a51c', '#7b3a91', '#e2632a', '#16a0a0']
   brush.lineCap = 'round'
   for (let i = 0; i < 46; i++) {
@@ -144,13 +156,9 @@ function curves(brush: Brush, rng: Rng) {
     const x = rng() * 1536
     const y = rng() * 768
     const size = between(rng, 24, 110)
-    const form = Math.floor(rng() * 5)
+    const trace = pick(rng, doodles)
     brush.beginPath()
-    if (form === 0) brush.bezierCurveTo(x, y, x + size * 3, y - size * 2, x + size * 4, y + size)
-    else if (form === 1) brush.arc(x, y, size * 0.5, 0, Math.PI * between(rng, 0.9, 2))
-    else if (form === 2) for (let turn = 0; turn < 60; turn++) brush.lineTo(x + Math.cos(turn * 0.35) * turn * size * 0.012, y + Math.sin(turn * 0.35) * turn * size * 0.012)
-    else if (form === 3) for (let step = 0; step < 9; step++) brush.lineTo(x + step * size * 0.4, y + (step % 2) * size * 0.6)
-    else brush.rect(x, y, size * 0.7, size * 0.7)
+    trace(brush, x, y, size, rng)
     if (rng() < 0.25) brush.fill()
     else brush.stroke()
   }
@@ -161,7 +169,7 @@ export function mural(night: number) {
   const rng = createRng(410)
   context.fillStyle = '#d9d8cf'
   context.fillRect(0, 0, 1536, 768)
-  curves(context, rng)
+  drawDoodles(context, rng)
   if (night < 4) figure(context, 1090 - night * 150, 748, 420 + night * 90, night)
   if (night === 4) {
     context.fillStyle = '#d9d8cf'

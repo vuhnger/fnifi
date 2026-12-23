@@ -2,7 +2,7 @@
   "kind": "health",
   "finding_counts": {
     "shared/building.ts": {
-      "complexity_high": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -61,11 +61,6 @@
         "count": 1
       }
     },
-    "shared/world.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "src/game/sounds.ts": {
       "complexity_high": {
         "count": 1
@@ -79,11 +74,6 @@
     "src/render/actors.ts": {
       "complexity_high": {
         "count": 2
-      }
-    },
-    "src/render/art.ts": {
-      "complexity_moderate": {
-        "count": 1
       }
     },
     "src/render/landmarks.ts": {

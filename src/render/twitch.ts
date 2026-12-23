@@ -1,3 +1,5 @@
+import { clamp } from '../../shared/math.ts'
+
 const BEAT = 1.7
 
 const chance = (n: number) => {
@@ -5,7 +7,7 @@ const chance = (n: number) => {
   return value - Math.floor(value)
 }
 
-const snap = (t: number) => Math.min(1, Math.max(0, t / 0.07))
+const snap = (t: number) => clamp(t / 0.07, 0, 1)
 
 const lean = (beat: number) => (chance(beat) < 0.55 ? 0 : (chance(beat + 0.5) - 0.5) * 1.3)
 

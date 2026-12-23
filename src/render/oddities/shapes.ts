@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT } from '../../../shared/building.ts'
-import { wrapAngle } from '../../../shared/math.ts'
+import { clamp, wrapAngle } from '../../../shared/math.ts'
 import type { OddityView } from '../../../shared/oddities.ts'
 
 export type Glow = { position: THREE.Vector3; color: number; intensity: number; distance: number }
@@ -43,7 +43,7 @@ export const flicker = (time: number, seed = 0) => {
 }
 
 export const ease = (value: number) => {
-  const clamped = Math.min(1, Math.max(0, value))
+  const clamped = clamp(value, 0, 1)
   return clamped * clamped * (3 - 2 * clamped)
 }
 
