@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { strings } from '../../locales/strings.ts'
 import { WALL_THICKNESS, roomAt, rooms } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import type { OddityView } from '../../../shared/oddities.ts'
@@ -32,10 +33,9 @@ function pageTexture() {
     context.fillStyle = '#15120f'
     context.textAlign = 'center'
     context.font = `900 62px ${DOTS}`
-    context.fillText('HAN SER', 128, 84, 220)
-    context.fillText('DEG NÅ', 128, 142, 220)
+    strings.printer.title.forEach((line, index) => context.fillText(line, 128, 84 + index * 58, 220))
     context.font = `13px ${MONO}`
-    for (let row = 0; row < 9; row++) context.fillText('har du pant har du pant har du', 128 + Math.sin(row * 9) * 5, 190 + row * 17, 226)
+    for (let row = 0; row < 9; row++) context.fillText(strings.printer.body, 128 + Math.sin(row * 9) * 5, 190 + row * 17, 226)
     context.fillStyle = 'rgba(10,8,8,0.35)'
     for (let x = 0; x < 256; x += 37) context.fillRect(x, 0, 2 + (x % 5), 362)
     texture.needsUpdate = true
@@ -341,12 +341,12 @@ export class Projector implements Act {
     context.textBaseline = 'middle'
     if (variant === 0) {
       context.font = `600 78px ${MONO}`
-      context.fillText('Oppgave 1', 512, 130)
+      context.fillText(strings.projector.task, 512, 130)
       context.font = `110px ${HAND}`
-      context.fillText('Hvem står bak deg?', 512, 262, 900)
+      context.fillText(strings.projector.question, 512, 262, 900)
     } else if (variant === 1) {
       context.font = `900 104px ${DOTS}`
-      context.fillText('Signal mangler', 512, 205)
+      context.fillText(strings.projector.signal, 512, 205)
     } else {
       context.beginPath()
       context.ellipse(512, 92, 26, 37, 0.12, 0, Math.PI * 2)

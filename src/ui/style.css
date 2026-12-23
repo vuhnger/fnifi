@@ -39,9 +39,11 @@ button { border: 0; background: none; cursor: pointer; }
 }
 @keyframes feed { from { transform: translateY(-101%); } }
 
-.receipt h1 { font: 900 clamp(2.4rem, 9vw, 3.1rem)/0.95 'Doto Variable', monospace; letter-spacing: -0.03em; text-wrap: balance; margin-bottom: 1.75rem; overflow-wrap: anywhere; }
+.receipt h1 { font: 900 clamp(2.4rem, 9vw, 3.1rem)/0.95 'Doto Variable', monospace; letter-spacing: -0.03em; text-wrap: balance; margin-bottom: 1.75rem; }
 .receipt p + p, .receipt dl + p, .receipt p + dl { margin-top: 1rem; }
 .receipt p, .receipt dl, .receipt ol { margin-bottom: 1.25rem; }
+.receipt p { text-wrap: pretty; }
+.receipt.reading h1 { font-size: 1.9rem; }
 .receipt .stamp { color: var(--red); font-weight: 700; }
 .receipt .stamp:empty { display: none; }
 .receipt .warning { color: var(--faded); font-size: 0.875rem; margin: 1.5rem 0 0; }
@@ -51,10 +53,11 @@ button { border: 0; background: none; cursor: pointer; }
 .receipt li { padding: 0.4rem 0; }
 .receipt li.self { font-weight: 700; }
 .line, .load { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; }
+.line dt, .line dd, .field { white-space: nowrap; }
 .line dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .row { display: flex; justify-content: space-between; gap: 1rem; width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0.7rem 0.75rem; text-align: left; font-weight: 700; }
-.row span + span { font-weight: 400; }
+.row span + span { font-weight: 400; white-space: nowrap; }
 .row:hover, .row:focus-visible { background: var(--ink); color: var(--paper); outline: 0; }
 form { display: grid; }
 label[for] { margin-top: 0.75rem; }
@@ -75,6 +78,8 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .hud .top { position: absolute; inset: 1.1rem var(--edge) auto; display: grid; grid-template-columns: 1fr minmax(0, 30rem) 1fr; gap: 1rem; align-items: start; }
 .clock { font: 900 1.7rem/1 'Doto Variable', monospace; }
 .task { text-align: center; text-wrap: balance; display: grid; gap: 0.15rem; opacity: 0; transition: opacity 0.4s; }
+.way { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 0.2rem; font-weight: 700; }
+.way svg { flex: none; width: 1.5rem; height: 1.5rem; stroke-width: 2.6; }
 .crew { list-style: none; padding: 0; text-align: right; }
 .crew .downed { color: #ff8a7d; font-weight: 700; }
 .crew .dead { opacity: 0.6; }
@@ -92,7 +97,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .dot { position: absolute; inset: 50% auto auto 50%; width: 4px; height: 4px; margin: -2px; background: var(--lit); opacity: 0.45; border-radius: 50%; }
 .dot.near { opacity: 1; scale: 1.7; }
 .prompt, .progress, .caption, .toast, .spectating { position: absolute; left: 50%; translate: -50% 0; text-align: center; }
-.prompt { top: calc(50% + 2.2rem); white-space: nowrap; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
+.prompt { top: calc(50% + 2.2rem); width: max-content; max-width: 88vw; text-wrap: balance; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
 .progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
 .radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; color: var(--lit); font: inherit; border: 0; white-space: nowrap; }
@@ -104,6 +109,10 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .night { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 1rem; background: #050604; opacity: 0; transition: opacity 1.6s ease-in; padding: 1.5rem; }
 .night.on { transition: none; }
 .night h1 { font: 900 clamp(4rem, 15vw, 9rem)/0.9 'Doto Variable', monospace; }
+.night p { max-width: 36rem; justify-self: center; text-wrap: balance; }
+.night dl { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0.3rem 1.2rem; text-align: left; margin-top: 1rem; }
+.night dt { font-weight: 700; text-align: right; }
+.night dd { margin: 0; }
 .note { position: absolute; left: 50%; top: 50%; width: min(24rem, 88vw); padding: 2rem 1.75rem 2.5rem; background: var(--paper); color: var(--ink); text-shadow: none; translate: -50% 120vh; rotate: 1.5deg; transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .note.on { translate: -50% -50%; }
 .note h1 { font-size: 1rem; margin-bottom: 1rem; }
@@ -133,6 +142,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .receipt { width: min(23rem, 94vw); }
   .hud .top { grid-template-columns: 1fr auto; }
   .task { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .way { justify-content: flex-start; }
 }
 @media (max-height: 34rem) { .receipt { padding-top: 2rem; } .receipt h1 { margin-bottom: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .receipt { animation: none; } .note, .night { transition-duration: 0.01s; } }

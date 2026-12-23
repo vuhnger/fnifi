@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../../shared/building.ts'
-import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL, robotLines } from '../../../shared/oddities.ts'
+import { strings } from '../../locales/strings.ts'
+import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../shared/oddities.ts'
 import { smear } from '../art.ts'
 import type { Assets } from '../assets.ts'
 import { canvasOf, textureOf } from '../signs.ts'
@@ -118,7 +119,7 @@ class Display {
     context.fillRect(0, 0, WIDE, TALL)
     context.textAlign = 'center'
     context.textBaseline = 'middle'
-    if (view.phase === 'speak') this.speak(robotLines[view.line ?? 0] ?? robotLines[0], beat)
+    if (view.phase === 'speak') this.speak(strings.robot.lines[view.line ?? 0], beat)
     else if (view.phase !== 'off') this.idle()
     context.fillStyle = 'rgba(0,0,0,0.28)'
     for (let y = 0; y < TALL; y += 4) context.fillRect(0, y, WIDE, 1.6)
@@ -129,8 +130,7 @@ class Display {
     const { context } = this
     context.fillStyle = '#a9b7b4'
     context.font = `900 46px ${DOTS}`
-    context.fillText('RENHOLD', WIDE / 2, 74, 290)
-    context.fillText('PÅGÅR', WIDE / 2, 124, 290)
+    strings.robot.idle.forEach((line, index) => context.fillText(line, WIDE / 2, 74 + index * 50, 290))
   }
 
   private speak(text: string, beat: number) {

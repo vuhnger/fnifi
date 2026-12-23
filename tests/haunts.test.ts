@@ -80,7 +80,7 @@ describe('radio', () => {
   })
 
   it('leaves the digits on the task line of everyone but the reader', () => {
-    expect(objectiveBrief(objective, roster, 'b')).toBe('Koden er 1 4 2 3')
+    expect(objectiveBrief(objective, roster, 'b')).toBe('The code is 1 4 2 3')
     expect(objectiveBrief(objective, roster, 'a')).not.toContain('1 4 2 3')
   })
 })

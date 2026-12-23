@@ -82,14 +82,14 @@ try {
   log('first frame', await step(0.03), 'ms, second', await step(1), 'ms', await programs())
   await page.waitForTimeout(900)
   await shoot('menu')
-  for (const [name, label] of [['together', 'Spill sammen'], ['options', 'Innstillinger'], ['controls', 'Styring'], ['credits', 'Takk til']] as const) {
+  for (const [name, label] of [['together', 'Play together'], ['options', 'Settings'], ['controls', 'Controls'], ['credits', 'Credits']] as const) {
     if (wanted.length && !wanted.includes(name)) continue
     await page.getByRole('button', { name: label }).click()
     await page.waitForTimeout(900)
     await shoot(name)
-    await page.getByRole('button', { name: 'Tilbake' }).click()
+    await page.getByRole('button', { name: 'Back' }).click()
   }
-  await page.getByRole('button', { name: 'Spill alene' }).click()
+  await page.getByRole('button', { name: 'Play alone' }).click()
   await page.waitForFunction(() => (window as unknown as Lab).fnifi.session, null, { timeout: 10_000 })
   log('playing', await step(0.2), 'ms', await programs())
   await shoot('night')

@@ -13,7 +13,8 @@ import { canUse, mountsIn, roomsFor, siteRooms, standAt, walkBetween } from '../
 import { type GameEvent, type ObjectiveKind, type SiteKind, type SiteView, objectiveKinds } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 import { findTarget } from '../src/game/targets.ts'
-import { objectiveBrief, objectiveText, siteText } from '../src/ui/objectives.ts'
+import { strings } from '../src/locales/strings.ts'
+import { objectiveBrief, siteText } from '../src/ui/objectives.ts'
 import { type Team, teamOf } from './team.ts'
 
 const nights = [1, 2, 3, 4, 5]
@@ -561,15 +562,15 @@ describe('targeting a site', () => {
 
 describe('the words', () => {
   it('cover every objective and site without dashes', () => {
-    const lines = [...objectiveKinds.flatMap((kind) => Object.values(objectiveText[kind])), ...siteKinds.flatMap((kind) => Object.values(siteText[kind]))]
+    const lines = [...objectiveKinds.flatMap((kind) => Object.values(strings.objectives[kind])), ...siteKinds.flatMap((kind) => Object.values(siteText[kind]))]
     expect(lines.every((line) => line.length > 0 && !/[\u2013\u2014*]/.test(line))).toBe(true)
   })
 
   it('tell the named player and the others different things', () => {
     const view = { kind: 'call', stage: 'active', named: 'a', latching: false, code: null, sites: [] } as const
     const players = [{ id: 'a', name: 'Ada$&' }, { id: 'b', name: 'Bo' }]
-    expect(objectiveBrief(view, players, 'a')).toBe(objectiveText.call.alone)
+    expect(objectiveBrief(view, players, 'a')).toBe(strings.objectives.call.alone)
     expect(objectiveBrief(view, players, 'b')).toContain('Ada$&')
-    expect(objectiveBrief(view, players, 'b')).not.toContain('{navn}')
+    expect(objectiveBrief(view, players, 'b')).not.toContain('{name}')
   })
 })

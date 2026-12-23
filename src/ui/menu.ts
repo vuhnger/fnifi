@@ -4,8 +4,10 @@ import type { Snapshot } from '../../shared/state.ts'
 import type { Curtain } from '../game/game.ts'
 import { type Settings, saveSettings } from '../game/settings.ts'
 import { qualityNames } from '../render/quality.ts'
+import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
-import { caughtLines, dawnLine, endings, notes, qualityName, wonLine } from './strings.ts'
+
+const { menu, options, paused, result, room } = strings
 
 export type MenuActions = {
   solo(night: number): void
@@ -19,25 +21,6 @@ export type MenuActions = {
 
 type Seat = { id: string; code: string | null; notes: number[] }
 type Part = Node | string | null | false
-
-const keys: [string, string][] = [
-  ['W A S D', 'Gå'],
-  ['Shift', 'Løp'],
-  ['C', 'Huk deg'],
-  ['E / venstreklikk', 'Bruk, hold inne'],
-  ['F', 'Lykt'],
-  ['Q / høyreklikk', 'Kast en flaske'],
-  ['R', 'Si koden på radioen'],
-  ['Esc', 'Pause'],
-]
-
-const touchKeys: [string, string][] = [
-  ['Venstre halvdel', 'Dra for å gå'],
-  ['Høyre halvdel', 'Dra for å se'],
-  ['Dra langt fram', 'Løp'],
-]
-
-const thanks = ['Kart: OJD-Map, Joe Bayer og Magnus Li', 'Figurer: Microsoft Rocketbox', 'Teksturer og modeller: Poly Haven', 'Pantemannen er oppdiktet.']
 
 const row = (label: string, act: () => void, value = '') => h('button', { type: 'button', class: 'row', click: act }, h('span', {}, label), value && h('span', {}, value))
 const line = (label: string, value: string) => h('div', { class: 'line' }, h('dt', {}, label), h('dd', {}, value))
@@ -65,33 +48,33 @@ export class Menu {
 
   loading(share: number) {
     if (!this.paper.classList.contains('loading')) {
-      this.print('loading', h('h1', {}, 'Fem netter på Ifi'), h('p', { class: 'load', role: 'status' }, h('span', {}, 'Låser opp'), h('output', {})))
+      this.print('loading', h('h1', {}, strings.title), h('p', { class: 'load', role: 'status' }, h('span', {}, menu.loading), h('output', {})))
     }
     this.paper.querySelector('output')!.textContent = `${Math.round(share * 100)} %`
   }
 
   broken(message: string) {
-    this.print('failed', h('h1', {}, 'Stengt'), h('p', {}, message), row('Prøv igjen', () => location.reload()))
+    this.print('failed', h('h1', {}, menu.closed), h('p', {}, message), row(menu.reload, () => location.reload()))
   }
 
   home(message = '') {
     const { night } = this.settings
     this.print('home',
-      h('h1', {}, 'Fem netter på Ifi'),
+      h('h1', {}, strings.title),
       message && h('p', { class: 'stamp', role: 'alert' }, message),
       h('nav', {},
-        night > 1 && row('Fortsett', () => this.actions.solo(night), `natt ${night}`),
-        row(night > 1 ? 'Begynn på nytt' : 'Spill alene', () => this.actions.solo(1)),
-        row('Spill sammen', () => this.together(), `opptil ${MAX_PLAYERS}`),
-        row('Styring', () => this.controls(() => this.home())),
-        row('Innstillinger', () => this.options(() => this.home())),
-        row('Takk til', () => this.credits())),
-      h('p', { class: 'warning' }, 'Spillet har brå, høye lyder og blinkende lys.'))
+        night > 1 && row(menu.continue, () => this.actions.solo(night), fill(menu.night, { night })),
+        row(night > 1 ? menu.restart : menu.solo, () => this.actions.solo(1)),
+        row(menu.together, () => this.together(), fill(menu.upTo, { players: MAX_PLAYERS })),
+        row(menu.controls, () => this.controls(() => this.home())),
+        row(menu.options, () => this.options(() => this.home())),
+        row(menu.credits, () => this.credits())),
+      h('p', { class: 'warning' }, menu.warning))
   }
 
   curtain(curtain: Curtain, snapshot: Snapshot | null, seat: Seat | null) {
     if (curtain === 'playing') return this.hide()
-    if (!snapshot || !seat) return this.home(curtain === 'disconnected' ? 'Forbindelsen ble brutt.' : '')
+    if (!snapshot || !seat) return this.home(curtain === 'disconnected' ? menu.disconnected : '')
     if (curtain === 'lobby') return this.lobby(snapshot, seat)
     if (curtain === 'paused') return this.paused(seat)
     if (curtain === 'won') return this.won(snapshot, seat)
@@ -121,7 +104,7 @@ export class Menu {
     const send = async (go: (name: string) => Promise<string | null>) => {
       const chosen = name.value.trim()
       if (!chosen) {
-        status.textContent = 'Skriv et navn først.'
+        status.textContent = room.nameMissing
         return name.focus()
       }
       this.settings.name = chosen
@@ -134,15 +117,15 @@ export class Menu {
     }
     const join = () => {
       if (code.value.length === CODE_LENGTH) return void send((chosen) => this.actions.join(chosen, code.value))
-      status.textContent = `Romkoden har ${CODE_LENGTH} tegn.`
+      status.textContent = fill(room.codeLength, { length: CODE_LENGTH })
       code.focus()
     }
     const form = h('form', { submit: (event) => { event.preventDefault(); join() } },
-      h('label', { for: 'name' }, 'Navn'), name,
-      row('Lag et rom', () => void send((chosen) => this.actions.create(chosen))),
-      h('label', { for: 'code' }, 'Romkode'), code,
-      h('button', { class: 'row' }, 'Bli med'))
-    this.print('together', h('h1', {}, 'Spill sammen'), status, form, row('Tilbake', () => this.home()))
+      h('label', { for: 'name' }, room.name), name,
+      row(room.create, () => void send((chosen) => this.actions.create(chosen))),
+      h('label', { for: 'code' }, room.code), code,
+      h('button', { class: 'row' }, room.join))
+    this.print('together', h('h1', {}, menu.together), status, form, row(menu.back, () => this.home()))
   }
 
   private lobby(snapshot: Snapshot, seat: Seat) {
@@ -152,66 +135,66 @@ export class Menu {
     this.seatKey = key
     const host = players.find((player) => player.host)
     this.print('lobby',
-      h('h1', { class: 'code', 'aria-label': 'Romkode' }, seat.code ?? ''),
-      h('p', {}, 'Del koden, og snakk sammen om dere kan. Bruker dere radioen i bygget, hører han det.'),
+      h('h1', { class: 'code', 'aria-label': room.code }, seat.code ?? ''),
+      h('p', {}, room.share),
       h('ol', {}, ...players.map(({ id, name }) => h('li', { class: id === seat.id ? 'self' : '' }, name))),
-      host?.id === seat.id ? row('Lås dere inn', this.actions.proceed) : h('p', { role: 'status' }, `Venter på ${host?.name ?? 'verten'}`),
-      row('Forlat rommet', this.actions.quit))
+      host?.id === seat.id ? row(room.start, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host })),
+      row(room.leave, this.actions.quit))
   }
 
   private paused(seat: Seat) {
     const back = () => this.paused(seat)
-    this.print('paused', h('h1', {}, 'Pause'),
-      seat.code !== null && h('p', {}, 'Han venter ikke på deg.'),
+    this.print('paused', h('h1', {}, paused.title),
+      seat.code !== null && h('p', {}, paused.live),
       h('nav', {},
-        row('Fortsett', this.actions.resume),
-        seat.notes.length > 0 && row('Lapper', () => this.found(seat.notes, back), String(seat.notes.length)),
-        row('Styring', () => this.controls(back)),
-        row('Innstillinger', () => this.options(back)),
-        row('Gå hjem', this.actions.quit)))
+        row(paused.resume, this.actions.resume),
+        seat.notes.length > 0 && row(paused.notes, () => this.found(seat.notes, back), String(seat.notes.length)),
+        row(menu.controls, () => this.controls(back)),
+        row(menu.options, () => this.options(back)),
+        row(paused.quit, this.actions.quit)))
   }
 
   private won(snapshot: Snapshot, seat: Seat) {
-    this.print('won', h('h1', {}, 'Pantekvittering'),
-      h('dl', {}, line('Natt', `${snapshot.night} av ${NIGHTS}`), line('Pantet', `${snapshot.deposited} stk`), line('Å betale ut', `${snapshot.money},00`)),
-      h('p', {}, wonLine[snapshot.night - 1]),
-      this.onward(snapshot, seat, `Natt ${snapshot.night + 1}`), row('Gi deg', this.actions.quit))
+    this.print('won', h('h1', {}, fill(result.won, { night: snapshot.night })),
+      h('dl', {}, line(result.nightsLeft, String(NIGHTS - snapshot.night)), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
+      h('p', {}, strings.nights[snapshot.night - 1].won),
+      this.onward(snapshot, seat, fill(result.next, { night: snapshot.night + 1 })), row(result.giveUp, this.actions.quit))
   }
 
   private lost(snapshot: Snapshot, seat: Seat) {
-    this.print('lost', h('h1', {}, snapshot.loss === 'dawn' ? 'For lite pant' : 'Tatt'),
-      h('p', {}, snapshot.loss === 'dawn' ? dawnLine : pick(caughtLines)),
-      h('dl', {}, line('Natt', `${snapshot.night} av ${NIGHTS}`), line('Pantet', `${snapshot.deposited} av ${snapshot.quota}`)),
-      this.onward(snapshot, seat, 'Prøv igjen'), row('Gi deg', this.actions.quit))
+    this.print('lost', h('h1', {}, snapshot.loss === 'dawn' ? result.dawn : result.caught),
+      h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : pick(strings.caught)),
+      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: NIGHTS })), line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))),
+      this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }
 
   private ending(snapshot: Snapshot, seat: Seat) {
-    const ending = endings[snapshot.ending ?? 'heir']
+    const ending = strings.endings[snapshot.ending ?? 'heir']
     this.print('ending', h('h1', {}, ending.title), ...ending.lines.map((text) => h('p', {}, text)),
-      h('dl', {}, line('Å betale ut', `${snapshot.money},00`)),
-      seat.code !== null && this.onward(snapshot, seat, 'Tilbake til rommet'), row('Til menyen', this.actions.quit))
+      h('dl', {}, line(result.payout, fill(result.money, { money: snapshot.money }))),
+      seat.code !== null && this.onward(snapshot, seat, result.toRoom), row(result.toMenu, this.actions.quit))
   }
 
   private onward(snapshot: Snapshot, seat: Seat, label: string) {
     const host = snapshot.players.find((player) => player.host)
-    return host?.id === seat.id ? row(label, this.actions.proceed) : h('p', { role: 'status' }, `Venter på ${host?.name ?? 'verten'}`)
+    return host?.id === seat.id ? row(label, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host }))
   }
 
   private found(found: number[], back: () => void) {
     const read = (index: number) => {
-      const note = notes[index - 1]
-      this.print(note.hand ? 'reading hand' : 'reading', h('h1', {}, note.from), h('p', {}, note.text), row('Tilbake', () => this.found(found, back)))
+      const note = strings.notes[index - 1]
+      this.print(note.hand ? 'reading hand' : 'reading', h('h1', {}, note.from), h('p', {}, note.text), row(menu.back, () => this.found(found, back)))
     }
-    this.print('found', h('h1', {}, 'Lapper'), h('nav', {}, ...found.filter((index) => notes[index - 1]).map((index) => row(notes[index - 1].from, () => read(index)))), row('Tilbake', back))
+    this.print('found', h('h1', {}, paused.notes), h('nav', {}, ...found.filter((index) => strings.notes[index - 1]).map((index) => row(strings.notes[index - 1].from, () => read(index)))), row(menu.back, back))
   }
 
   private controls(back: () => void) {
-    this.print('controls', h('h1', {}, 'Styring'), h('dl', {}, ...(this.touch ? touchKeys : keys).map(([key, use]) => line(key, use))),
-      h('p', {}, 'Slukk lykta og gå inn i et skap når du hører sykkelen. Det virker hvis han ikke så deg gå inn.'), row('Tilbake', back))
+    this.print('controls', h('h1', {}, menu.controls), h('dl', {}, ...(this.touch ? strings.controls.touch : strings.controls.keys).map(([key, use]) => line(key, use))),
+      h('p', {}, strings.controls.hiding), row(menu.back, back))
   }
 
   private credits() {
-    this.print('credits', h('h1', {}, 'Takk til'), ...thanks.map((text) => h('p', {}, text)), row('Tilbake', () => this.home()))
+    this.print('credits', h('h1', {}, menu.credits), ...strings.credits.map((text) => h('p', {}, text)), row(menu.back, () => this.home()))
   }
 
   private options(back: () => void) {
@@ -230,11 +213,11 @@ export class Menu {
         settings[key] = (event.target as HTMLInputElement).checked
         changed()
       } }))
-    const quality = h('fieldset', {}, h('legend', {}, 'Grafikk'), ...qualityNames.map((name) =>
+    const quality = h('fieldset', {}, h('legend', {}, options.quality), ...qualityNames.map((name) =>
       h('label', {}, h('input', { type: 'radio', name: 'quality', value: name, checked: name === settings.quality, change: () => {
         settings.quality = name
         changed()
-      } }), qualityName[name])))
-    this.print('options', h('h1', {}, 'Innstillinger'), slider('volume', 'Lyd', 0, 1), slider('sensitivity', 'Musefart', 0.2, 3), quality, check('calm', 'Mindre blinking og risting'), check('captions', 'Tekst når han snakker'), row('Tilbake', back))
+      } }), options.qualities[name])))
+    this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, check('calm', options.calm), check('captions', options.captions), row(menu.back, back))
   }
 }

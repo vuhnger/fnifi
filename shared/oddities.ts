@@ -30,7 +30,7 @@ export const ROBOT_TRAIL = 1
 export const ROBOT_SCARF = 2
 export const ROBOT_SPEED = 1.15
 export const CHASE_QUIET = 25
-export const robotLines = ['GULVET ER VÅTT AV DEG', 'VENNLIGST SLUTT Å PUSTE', 'JEG HAR VASKET BORT DE ANDRE', 'HAR DU PANT', 'HAN ER RETT BAK MEG', 'FEIL 1423 FOR MANGE STUDENTER'] as const
+export const ROBOT_LINES = 6
 
 const TURN_RATE = 1.7
 const NOTICE_RANGE = 4.6
@@ -461,7 +461,7 @@ export class Oddities {
     if (near && gap(near, oddity) < NOTICE_RANGE * 2) this.steer(oddity, heading(oddity, near), dt)
     if (!over) return
     if (oddity.phase === 'notice') {
-      oddity.line = Math.floor(this.rng() * robotLines.length)
+      oddity.line = Math.floor(this.rng() * ROBOT_LINES)
       this.enter(oddity, 'speak', 3.4, 'robot-speak')
     } else {
       oddity.line = -1

@@ -1,5 +1,8 @@
 import type { Controls } from '../game/controls.ts'
+import { strings } from '../locales/strings.ts'
 import { h, svg } from './dom.ts'
+
+const { touch } = strings
 
 const icons = {
   use: 'M8 12V5a1.5 1.5 0 0 1 3 0v6V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v9c0 4-2 7-6 7-3 0-5-2-7-6l-1-2c0-2 2-2 3-1z',
@@ -24,10 +27,10 @@ export class TouchPad {
       return element
     }
     this.root = h('div', { class: 'touch' },
-      button('pause', 'Pause', () => controls.send('pause')),
-      button('throw', 'Kast en flaske', () => controls.send('throw')),
-      button('light', 'Lykt', () => controls.send('light')),
-      button('duck', 'Huk deg', (element) => element.classList.toggle('on', controls.duck())),
-      button('use', 'Bruk', () => controls.use(), () => { controls.using = false }))
+      button('pause', touch.pause, () => controls.send('pause')),
+      button('throw', touch.throw, () => controls.send('throw')),
+      button('light', touch.light, () => controls.send('light')),
+      button('duck', touch.crouch, (element) => element.classList.toggle('on', controls.duck())),
+      button('use', touch.use, () => controls.use(), () => { controls.using = false }))
   }
 }

@@ -26,6 +26,12 @@
         ]
       },
       {
+        "name": "locales",
+        "patterns": [
+          "src/locales/**"
+        ]
+      },
+      {
         "name": "server",
         "patterns": [
           "server/**"
@@ -62,6 +68,10 @@
         "allow": []
       },
       {
+        "from": "locales",
+        "allow": []
+      },
+      {
         "from": "server",
         "allow": [
           "shared"
@@ -70,19 +80,22 @@
       {
         "from": "audio",
         "allow": [
-          "shared"
+          "shared",
+          "locales"
         ]
       },
       {
         "from": "render",
         "allow": [
-          "shared"
+          "shared",
+          "locales"
         ]
       },
       {
         "from": "game",
         "allow": [
           "shared",
+          "locales",
           "audio",
           "render"
         ],
@@ -94,6 +107,7 @@
         "from": "ui",
         "allow": [
           "shared",
+          "locales",
           "game",
           "render"
         ]

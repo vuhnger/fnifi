@@ -8,11 +8,11 @@ import { type Curtain, Game } from './game/game.ts'
 import { type ConnectFailure, LocalSession, NetSession, type Session } from './game/session.ts'
 import { loadSettings, saveSettings } from './game/settings.ts'
 import { Sounds } from './game/sounds.ts'
+import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/assets.ts'
 import { Hud } from './ui/hud.ts'
 import { Menu } from './ui/menu.ts'
 import { TouchPad } from './ui/touch.ts'
-import { failures } from './ui/strings.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const world = document.querySelector<HTMLElement>('#world')!
@@ -43,7 +43,7 @@ async function enter(open: () => Session | Promise<Session>): Promise<string | n
     return null
   } catch (reason) {
     const failure = reason instanceof Error ? reason.message : String(reason)
-    return failures[failure as ConnectFailure] ?? failures.offline
+    return strings.room.failures[failure as ConnectFailure] ?? strings.room.failures.offline
   }
 }
 
@@ -53,7 +53,7 @@ const socket = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${locat
 const menu = new Menu(settings, {
   solo: (night) => {
     game?.controls.lock()
-    void enter(() => new LocalSession(seed(), settings.name || 'Du', night))
+    void enter(() => new LocalSession(seed(), settings.name || strings.room.player, night))
   },
   create: (name) => enter(() => NetSession.open(socket(), name, null)),
   join: (name, code) => enter(() => NetSession.open(socket(), name, code)),
@@ -94,5 +94,5 @@ async function start() {
 
 start().catch((reason: unknown) => {
   console.error(reason)
-  menu.broken('Fikk ikke lastet bygget. Nettleseren må støtte WebGL 2.')
+  menu.broken(strings.menu.broken)
 })

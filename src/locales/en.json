@@ -1,0 +1,307 @@
+{
+  "title": "Five Nights at Ifi",
+  "menu": {
+    "loading": "Unlocking the building",
+    "closed": "Closed",
+    "reload": "Try again",
+    "continue": "Continue",
+    "night": "night {night}",
+    "restart": "Start over",
+    "solo": "Play alone",
+    "together": "Play together",
+    "upTo": "up to {players}",
+    "controls": "Controls",
+    "options": "Settings",
+    "credits": "Credits",
+    "back": "Back",
+    "warning": "This game has sudden loud sounds and flashing lights.",
+    "disconnected": "The connection was lost.",
+    "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox."
+  },
+  "room": {
+    "name": "Name",
+    "nameMissing": "Enter a name first.",
+    "create": "Create a room",
+    "code": "Room code",
+    "codeLength": "The room code has {length} characters.",
+    "join": "Join",
+    "share": "Share the code, and talk to each other if you can. If you use the radio inside, he hears it.",
+    "start": "Lock yourselves in",
+    "waiting": "Waiting for {name}",
+    "host": "the host",
+    "leave": "Leave the room",
+    "player": "You",
+    "someone": "Someone",
+    "failures": {
+      "unavailable": "That room does not exist, or it is full. Check the code.",
+      "busy": "The server is full right now. Try again in a while.",
+      "slow": "Too many attempts. Wait a minute.",
+      "offline": "Cannot reach the server. You can play alone in the meantime."
+    }
+  },
+  "paused": {
+    "title": "Paused",
+    "live": "He is not waiting for you.",
+    "resume": "Resume",
+    "notes": "Notes",
+    "quit": "Go home"
+  },
+  "result": {
+    "won": "Night {night} survived",
+    "nightsLeft": "Nights left",
+    "returned": "Bottles returned",
+    "payout": "To be paid out",
+    "money": "kr {money}.00",
+    "next": "Start night {night}",
+    "giveUp": "Give up",
+    "caught": "Caught",
+    "dawn": "Too few bottles",
+    "dawnLine": "It turned six. You did not have enough, and the doors stayed shut.",
+    "night": "Night",
+    "outOf": "{count} of {total}",
+    "retry": "Try again",
+    "toRoom": "Back to the room",
+    "toMenu": "Main menu"
+  },
+  "controls": {
+    "keys": [
+      ["W A S D", "Walk"],
+      ["Shift", "Run"],
+      ["C", "Crouch"],
+      ["E / left click", "Use, or hold to work"],
+      ["F", "Flashlight"],
+      ["Q / right click", "Throw a bottle"],
+      ["R", "Read the code over the radio"],
+      ["Esc", "Pause"]
+    ],
+    "touch": [
+      ["Left half", "Drag to walk"],
+      ["Right half", "Drag to look"],
+      ["Drag far forward", "Run"]
+    ],
+    "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."
+  },
+  "options": {
+    "volume": "Volume",
+    "sensitivity": "Look speed",
+    "quality": "Graphics",
+    "calm": "Less flashing and shaking",
+    "captions": "Captions when he speaks",
+    "qualities": { "potato": "Potato", "low": "Low", "medium": "Medium", "high": "High" }
+  },
+  "credits": [
+    "Floor plans: OJD-Map by Joe Bayer and Magnus Li, and MazeMap",
+    "Map data: OpenStreetMap contributors",
+    "Characters: Microsoft Rocketbox",
+    "Textures and models: Poly Haven",
+    "Pantemannen is fictional."
+  ],
+  "hud": {
+    "night": "Night {night}",
+    "goal": "Return {quota} bottles, then leave by the main entrance before six.",
+    "goalLast": "Return {quota} bottles, then find the last one before six.",
+    "battery": "Battery",
+    "bag": "Bag, {count} of {size}",
+    "quota": "{count} of {quota} bottles returned",
+    "exitOpen": "The main entrance is open",
+    "seconds": "{seconds} s",
+    "relay": "Read the code over the radio",
+    "holding": "Hold: {action}",
+    "gettingUp": "Back on your feet in {seconds} s",
+    "downed": "You are down. {seconds} s left",
+    "gone": "You are gone",
+    "spectating": "Watching through {name}",
+    "needsHelp": "{name} needs help",
+    "isGone": "{name} is gone"
+  },
+  "guide": {
+    "hide": { "title": "He is after you", "text": "Get out of his sight, then hide in a locker." },
+    "revive": { "title": "Someone is down", "text": "Reach them and hold the button to help them up." },
+    "leave": { "title": "Get out", "text": "You have enough bottles. Leave by the main entrance." },
+    "last": { "title": "The last bottle", "text": "Carry it to where he lives. Or feed it to the machine." },
+    "power": { "title": "The power is out", "text": "Turn it back on at the fuse box." },
+    "deposit": { "title": "Return your bottles", "text": "Feed them to the machine in the canteen." },
+    "collect": { "title": "Find bottles", "text": "The arrow points to the nearest one." },
+    "way": "{room}, {distance} m",
+    "above": "{room}, upstairs, {distance} m",
+    "below": "{room}, downstairs, {distance} m"
+  },
+  "touch": {
+    "crouch": "Crouch",
+    "throw": "Throw a bottle",
+    "light": "Flashlight",
+    "use": "Use",
+    "pause": "Pause"
+  },
+  "prompts": {
+    "items": {
+      "bottle": "Take the bottle",
+      "can": "Take the can",
+      "large": "Take the big bottle",
+      "last": "Take the last bottle",
+      "battery": "Take the battery",
+      "note": "Read the note"
+    },
+    "doorLocked": "The door is locked",
+    "doorClose": "Close the door",
+    "doorOpen": "Open the door",
+    "lockerEnter": "Hide in the locker",
+    "lockerLeave": "Get out of the locker",
+    "machineFeed": "Return {count} bottles",
+    "machineDark": "The machine has no power",
+    "machineIdle": "The machine wants bottles",
+    "breaker": "Turn the power back on",
+    "revive": "Help {name} up",
+    "exitOpen": "Go home",
+    "exitLocked": "The exit is locked until you have returned enough bottles",
+    "nest": "Put the bottle down"
+  },
+  "toasts": {
+    "last": "It is warm. He wants it back. So does the machine.",
+    "full": "Your bag is full. Return the bottles in the canteen.",
+    "arrival": "Someone let themselves in.",
+    "quota": "That is enough bottles. Get out through the main entrance.",
+    "quotaLast": "The machine rattled. It gave something back.",
+    "returned": "The machine gave back a bottle.",
+    "powerOn": "The power is back.",
+    "powerOff": "The power is out. The fuse box is by the cloakroom.",
+    "escaped": "He lost your trail.",
+    "fatal": "{name} is gone.",
+    "downed": "{name} is down.",
+    "mercy": "He let you go. He only does that once.",
+    "radio": "{name} on the radio: {digits}",
+    "left": "{name} left the building."
+  },
+  "nights": [
+    { "intro": "The Christmas party is over. The bottles are still here.", "won": "You slept until noon. The bicycle was under your window." },
+    { "intro": "The bridge to the west wing has been unlocked. Not by the caretaker.", "won": "Someone had mopped up your footprints." },
+    { "intro": "The power is failing. That is not his doing.", "won": "You recognised the cough on the bus." },
+    { "intro": "If something drips, do not look up.", "won": "Now it drips at home too." },
+    { "intro": "The last bottle is in here somewhere.", "won": "" }
+  ],
+  "caught": [
+    "He took the bottles. Then he took the rest.",
+    "Your key card is still registered inside the building.",
+    "They found your carrier bag neatly folded on top of the machine.",
+    "Student administration has no record of you being here."
+  ],
+  "endings": {
+    "home": {
+      "title": "Handed in",
+      "lines": [
+        "You set the bottle down in the nest. He looked at it for a long time, as if it was smaller than he remembered.",
+        "At six there was a bound thesis on the front desk. It was dated 1989 and still wet.",
+        "The bicycle is still in the rack. Nobody has come for it."
+      ]
+    },
+    "heir": {
+      "title": "Receipt",
+      "lines": [
+        "The machine took the last bottle and printed your name.",
+        "You were only going to fetch one sheet of paper. It is dark in the west wing, and the bottles stand where they always stood.",
+        "Next Christmas somebody else will stay behind after the party."
+      ]
+    }
+  },
+  "notes": [
+    { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on both floors. Whoever collects them keeps the money. The machine in the canteen works. We unlock at six." },
+    { "from": "To the night watch", "hand": true, "text": "If you hear a bicycle indoors, it is not a break-in. Turn off your flashlight. Get in a locker and wait until it has rolled past. Do not say your name." },
+    { "from": "Student administration, 1994", "hand": false, "text": "We cannot see that your thesis has been handed in. The deadline was 15 June 1991. Please let us know if you are still a student here." },
+    { "from": "Pencil on the back of a receipt", "hand": true, "text": "My supervisor quit. Then the next one quit. I am staying until somebody reads it. The bottles pay for coffee." },
+    { "from": "Night log", "hand": false, "text": "02:14 Light in the terminal room. 02:20 Nobody there. 02:21 Bicycle in the corridor. The saddle was warm. 02:22 It was no longer there." },
+    { "from": "The same pencil", "hand": true, "text": "They moved the department in 2011. Nobody told me. I cycled after the lorry." },
+    { "from": "Group 4, camera and motion", "hand": false, "text": "We measured his arms on the recording. They are longer than last year. In frame 212 he is on the ceiling. In frame 213 he is not in the frame." },
+    { "from": "Pencil, written upside down", "hand": true, "text": "When the lights go, the ceiling is easier. Nobody cleans up there." },
+    { "from": "The same pencil, very neat", "hand": true, "text": "The last bottle is mine. I put it down in 1989 and was only going to fetch one sheet of paper. Will you carry it home? I live at the far end of the west wing, one floor up." },
+    { "from": "Deposit receipt", "hand": false, "text": "The machine accepts everything. It accepted the night watchman. Feed it the last one, and it is your turn to count." }
+  ],
+  "captions": {
+    "mutter": ["“... thirty-eight, thirty-nine ...”", "“... that one was mine ...”", "“... just one sheet of paper ...”"],
+    "spot": ["“There you are.”", "“Hello. Hello. Hello.”"],
+    "lost": ["“I will wait. I am good at it.”", "“... where did you go ...”"],
+    "hear": ["“Hello?”", "“Is that my supervisor?”"],
+    "rage": ["He screams."],
+    "steal": ["“Thanks for the help.”"]
+  },
+  "robot": {
+    "idle": ["CLEANING", "IN PROGRESS"],
+    "lines": ["THE FLOOR IS WET FROM YOU", "PLEASE STOP BREATHING", "I HAVE MOPPED UP THE OTHERS", "ANY EMPTIES", "HE IS RIGHT BEHIND ME", "ERROR 1423 TOO MANY STUDENTS"]
+  },
+  "objectives": {
+    "switches": {
+      "title": "Emergency power",
+      "together": "Hold every switch at the same time. You have to split up.",
+      "alone": "Turn on every switch before the first one trips again.",
+      "split": "Do not let go. The others are far away.",
+      "completed": "The walls are humming. The machine gives you something back.",
+      "failed": "The power died. Someone heard it.",
+      "lapsed": "The switches no longer matter."
+    },
+    "rounds": {
+      "title": "The night round",
+      "together": "Stamp every watch clock before time runs out. Share them between you.",
+      "alone": "Stamp every watch clock before time runs out.",
+      "split": "The watchman always walked alone.",
+      "completed": "The round is done. Someone has signed for you.",
+      "failed": "The round was never finished. It never will be.",
+      "lapsed": "The clocks have stopped by themselves."
+    },
+    "code": {
+      "title": "The code",
+      "together": "One of you reads the code on the screen. Another enters it far away.",
+      "alone": "Read the code, remember it, and enter it before the screen goes dark.",
+      "split": "Say the numbers out loud. He is listening too.",
+      "completed": "Correct code. Something came loose down in the canteen.",
+      "failed": "The screen is black. Your reflection stayed.",
+      "lapsed": "The screen has stopped asking."
+    },
+    "vault": {
+      "title": "The locked room",
+      "together": "One of you holds the door release while another empties the safe in the locked room.",
+      "alone": "Press the door release and reach the safe before the lock closes again.",
+      "split": "The door stays open as long as someone holds on.",
+      "completed": "The safe is empty. It was warm in there.",
+      "failed": "The lock opened by itself. The safe is gone.",
+      "lapsed": "The room no longer needs a lock."
+    },
+    "shutter": {
+      "title": "The fire shutter",
+      "together": "Stand on opposite sides of the shutter. When it falls, crank at the same time.",
+      "alone": "The shutter is coming down. Find the crank on your side.",
+      "split": "The shutter is down. He is on one of the sides.",
+      "completed": "The shutter is going up. Count how many you are.",
+      "failed": "The shutter went up without you.",
+      "lapsed": "The shutter hangs still."
+    },
+    "call": {
+      "title": "The telephone",
+      "together": "The phone is ringing for {name}. {name} has to answer alone.",
+      "alone": "The phone is ringing for you. Answer it.",
+      "split": "Stay back. Whoever is calling can hear you.",
+      "completed": "The call is over. The voice was your own.",
+      "failed": "It stopped ringing. Someone else answered.",
+      "lapsed": "It is no longer ringing."
+    }
+  },
+  "brief": {
+    "code": "The code is {code}",
+    "crank": "Crank both sides at the same time.",
+    "someone": "one of you"
+  },
+  "sites": {
+    "switch": { "name": "Switch", "prompt": "Hold the switch", "busy": "Someone is already holding it" },
+    "clock": { "name": "Watch clock", "prompt": "Stamp", "busy": "Someone is stamping" },
+    "terminal": { "name": "Screen", "prompt": "Read the code", "busy": "Someone is reading" },
+    "keypad": { "name": "Keypad", "prompt": "Enter the code", "busy": "Wait" },
+    "release": { "name": "Door release", "prompt": "Hold the door open", "busy": "Someone is holding the door" },
+    "safe": { "name": "Safe", "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
+    "crank": { "name": "Crank", "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
+    "phone": { "name": "Telephone", "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" }
+  },
+  "lecture": {
+    "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],
+    "verdicts": ["TURN AROUND", "THERE YOU ARE", "WE SEE YOU", "HE IS COMING"]
+  },
+  "printer": { "title": ["HE SEES", "YOU NOW"], "body": "any empties any empties any emp" },
+  "projector": { "task": "Question 1", "question": "Who is behind you?", "signal": "No signal" }
+}

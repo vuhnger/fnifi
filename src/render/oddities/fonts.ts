@@ -6,7 +6,7 @@ export const HAND = '"Reenie Beanie", cursive'
 export const DOTS = '"Doto Variable", monospace'
 export const MONO = '"Sometype Mono Variable", monospace'
 
-const letters = 'ÆØÅæøå Han ser deg nå?'
+const letters = 'Behind you 0123 ÆØÅæøå'
 
 export const typefaces = Promise.allSettled([
   document.fonts.load(`60px ${HAND}`, letters),

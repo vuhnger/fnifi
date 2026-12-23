@@ -12,6 +12,7 @@ import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
 import { Controls } from './controls.ts'
+import { type Guide, findGuide, goalsFor, turnTowards } from './guide.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
 import type { Settings } from './settings.ts'
@@ -26,6 +27,7 @@ const LOCKER_LEAN = 0.3
 const BEAM_REACH = 16
 const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 11
+const GUIDE_SECONDS = 1
 
 const watch = new THREE.Vector3()
 const facing = new THREE.Vector3()
@@ -51,6 +53,8 @@ export class Game {
   private sendIn = 0
   private flickerIn = 0
   private aired: string | null = null
+  private guide: Guide | null = null
+  private guideIn = 0
   private attack = 0
   private tension = 0
   private time = 0
@@ -180,7 +184,7 @@ export class Game {
       this.dress(snapshot)
       this.controls.enable(true)
       this.hud.show(true)
-      this.hud.night(snapshot.night)
+      this.hud.night(snapshot)
       return this.onCurtain('playing', snapshot)
     }
     this.controls.enable(false)
@@ -255,6 +259,11 @@ export class Game {
     const target = active && !this.paused ? findTarget({ floor: walker.body.floor, x: walker.body.x, z: walker.body.z, eye: eye.y, yaw: walker.yaw, pitch: walker.pitch }, {
       world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
     }) : null
+    this.guideIn -= dt
+    if (this.guideIn <= 0 || !active) {
+      this.guideIn = GUIDE_SECONDS
+      this.guide = active ? findGuide(walker.body, goalsFor(snapshot, self, session.world.items), this.world) : null
+    }
     if (snapshot.phase === 'playing') this.obey(session, snapshot, self, target)
     this.sendIn -= dt
     if (this.sendIn <= 0) {
@@ -297,7 +306,7 @@ export class Game {
       room: roomAt(floor, eye.x, eye.z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden',
     }, !present || open ? 0 : monster.floor === floor ? 0.65 : 0.85)
     this.sounds.haunts.sync(snapshot.oddities, (spot) => (spot.floor !== floor ? 0.85 : this.world.clear(floor, { x: eye.x, z: eye.z }, spot, EYE_STANDING) ? 0 : 0.55))
-    this.hud.update(dt, { snapshot, self, target, digits: controls.digits, relay: relaySite(snapshot, self.id, this.aired) !== null, stamina: walker.stamina, attacked: this.attack > 0, spectating: self.status === 'dead' ? this.spectated(snapshot, self).name : null })
+    this.hud.update(dt, { snapshot, self, target, guide: this.guide, turn: this.guide ? turnTowards(walker.body, walker.yaw, this.guide.ahead) : 0, digits: controls.digits, relay: relaySite(snapshot, self.id, this.aired) !== null, stamina: walker.stamina, attacked: this.attack > 0, spectating: self.status === 'dead' ? this.spectated(snapshot, self).name : null })
   }
 
   private haunt(dt: number, { night, monster, powered }: Snapshot, distance: number, floor: number) {

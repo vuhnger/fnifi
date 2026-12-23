@@ -1,7 +1,7 @@
-import type { Browser } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import { openBrowser } from './browser.ts'
 
-type Probe = { fnifi: { session: { snapshot: { phase: string } } | null; walker: { body: { x: number; z: number }; yaw: number; stamina: number }; view: { stage: { render(): void } } } }
+type Probe = { fnifi: { time: number; session: { snapshot: { phase: string } } | null; walker: { body: { x: number; z: number }; yaw: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }
 
 const walks: Expect[] = [
@@ -13,6 +13,31 @@ const walks: Expect[] = [
   { keys: ['ShiftLeft', 'KeyW'], forward: 1, right: 0, least: 3 },
   { keys: ['KeyS'], forward: -1, right: 0, least: 0.4 },
 ]
+
+const GUIDED_SECONDS = 25
+
+async function followArrow(page: Page) {
+  const read = () => page.evaluate(() => {
+    const { walker, guide } = (window as unknown as Probe).fnifi
+    const arrow = document.querySelector<SVGElement>('.way svg')!
+    walker.yaw -= parseFloat(arrow.style.rotate)
+    return { distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', prompted: document.querySelector('.prompt.on kbd:not([hidden])') !== null }
+  })
+  await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
+  const start = await read()
+  let { distance } = start
+  await page.keyboard.down('KeyW')
+  for (let tries = 0; tries < GUIDED_SECONDS * 5 && distance > 2; tries++) {
+    await page.waitForTimeout(200)
+    const now = await read()
+    distance = now.distance
+    if (now.prompted) await page.keyboard.press('KeyE')
+  }
+  await page.keyboard.up('KeyW')
+  const ok = start.shown !== '' && distance <= 2
+  console.log(ok ? 'ok  ' : 'FAIL', 'arrow', `"${start.shown}"`, `${start.distance.toFixed(1)} m to ${distance.toFixed(1)} m`)
+  return ok ? [] : [`the arrow left the player ${distance.toFixed(1)} m from the goal`]
+}
 
 async function walk(browser: Browser, base: string, hijacked: boolean) {
   const name = hijacked ? 'keyboard extension' : 'plain browser'
@@ -34,30 +59,37 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     stage.render = () => undefined
   })
   await page.locator('button:visible').first().click()
-  const read = () => page.evaluate(() => {
-    const { walker } = (window as unknown as Probe).fnifi
-    return { x: walker.body.x, z: walker.body.z, yaw: walker.yaw, stamina: walker.stamina }
-  })
+  const watchFor = (seconds: number) => page.evaluate((span) => {
+    const { fnifi } = window as unknown as Probe
+    const read = () => ({ x: fnifi.walker.body.x, z: fnifi.walker.body.z, yaw: fnifi.walker.yaw })
+    const [from, until] = [read(), fnifi.time + span]
+    return new Promise<{ from: ReturnType<typeof read>; to: ReturnType<typeof read> }>((resolve) => {
+      const check = () => {
+        if (fnifi.time >= until) resolve({ from, to: read() })
+        else requestAnimationFrame(check)
+      }
+      check()
+    })
+  }, seconds)
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.session?.snapshot.phase === 'playing', undefined, { timeout: 60000 })
   for (const { keys, forward, right, least, most } of walks) {
-    const from = await read()
     for (const key of keys) await page.keyboard.down(key)
-    await page.waitForTimeout(900)
+    const { from, to } = await watchFor(0.9)
     for (const key of [...keys].reverse()) await page.keyboard.up(key)
-    await page.waitForTimeout(200)
-    const to = await read()
+    await watchFor(0.2)
     const [dx, dz] = [to.x - from.x, to.z - from.z]
     const along = forward * (dx * Math.sin(from.yaw) + dz * Math.cos(from.yaw)) + right * (dz * Math.sin(from.yaw) - dx * Math.cos(from.yaw))
     const ok = along >= least && (most === undefined || along <= most)
     console.log(ok ? 'ok  ' : 'FAIL', name, keys.join('+'), `${along.toFixed(2)} m`)
     if (!ok) faults.push(`${name}: ${keys.join('+')} moved ${along.toFixed(2)} m`)
   }
+  if (!hijacked) faults.push(...await followArrow(page))
   await page.close()
   return faults
 }
 
 const { browser, base, close } = await openBrowser()
-const faults = [...await walk(browser, base, false), ...await walk(browser, base, true)]
+const faults = (await Promise.all([walk(browser, base, false), walk(browser, base, true)])).flat()
 await close()
 if (faults.length) console.error(faults.join('\n'))
 process.exit(faults.length ? 1 : 0)

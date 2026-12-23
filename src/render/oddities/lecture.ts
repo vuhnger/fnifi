@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { type Room, heightAt, roomAt } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import { type OddityView, type Seat, lectureSeats } from '../../../shared/oddities.ts'
+import { strings } from '../../locales/strings.ts'
 import type { Assets } from '../assets.ts'
 import { Character } from '../character.ts'
 import { HAND } from './fonts.ts'
@@ -11,8 +12,6 @@ import { type Act, type Glow, at, ease, flicker, levelOf, turnTo } from './shape
 
 const CROWD = 26
 const LINES = 7
-const TEXTS = ['DU SKAL IKKE PANTE', 'HAN TELLER FLASKENE', 'INGEN GÅR FØR DAGGRY', 'JEG SITTER BAK DEG']
-const VERDICTS = ['SNU DEG', 'DER ER DU', 'VI SER DEG', 'NÅ KOMMER HAN']
 
 type Chorus = { figure: Figure; body: THREE.InstancedMesh; head: THREE.InstancedMesh; eyes: THREE.Vector3[]; seats: (Seat & { y: number; size: number; delay: number })[] }
 
@@ -163,7 +162,7 @@ export class Lecture implements Act {
 
   private write({ id, progress }: OddityView) {
     const { context } = this.screen
-    const text = TEXTS[id % TEXTS.length]
+    const text = strings.lecture.slides[id % strings.lecture.slides.length]
     const target = Math.min(text.length * LINES, Math.floor((0.28 + progress * 0.9) * text.length * LINES))
     if (target <= this.written) return
     context.textBaseline = 'middle'
@@ -187,7 +186,7 @@ export class Lecture implements Act {
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     context.font = `330px ${HAND}`
-    context.fillText(VERDICTS[id % VERDICTS.length], 512, 215, 960)
+    context.fillText(strings.lecture.verdicts[id % strings.lecture.verdicts.length], 512, 215, 960)
     context.textAlign = 'left'
     this.screen.changed()
   }
