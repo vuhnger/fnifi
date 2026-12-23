@@ -57,6 +57,7 @@ export class Scenery {
   }
 
   add(geometry: THREE.BufferGeometry, material: THREE.Material, matrix: THREE.Matrix4, options: PieceOptions) {
+    if (!geometry.index) geometry.setIndex([...Array(geometry.attributes.position.count).keys()])
     const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(matrix)
     const [from, to] = [box.min.x, box.max.x]
     const piece: Piece = { ...options, geometry, material, matrix, from, to, seenFrom: findViewers(options.floor, from, to), mesh: null, id: 0 }

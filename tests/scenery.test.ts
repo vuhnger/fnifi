@@ -25,6 +25,15 @@ describe('scenery', () => {
     expect(scenery.root.children).toHaveLength(2)
   })
 
+  it('batches shapes that come without an index', () => {
+    const scenery = new Scenery([])
+    const material = new THREE.MeshStandardMaterial()
+    const shapes = [40, 42].map((x) => scenery.add(new THREE.BoxGeometry().toNonIndexed(), material, at(x), { floor: 0, kind: 'detail', receivesShadow: true }))
+    scenery.build()
+    scenery.show(0, 42, REACH)
+    expect(shapes.map(isShown)).toEqual([true, true])
+  })
+
   it('hides distant pieces and floors out of sight', () => {
     const { scenery, pieces, shadows } = createScenery([{ x: 40, floor: 0 }, { x: 90, floor: 0 }, { x: 40, floor: 3 }])
     scenery.show(0, 42, REACH)
