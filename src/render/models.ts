@@ -225,6 +225,26 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   box('bin', 'counter', -0.21, 0.06, -0.21, 0.21, 0.86, 0.21)
   box('bin', 'dead', -0.12, 0.66, 0.205, 0.12, 0.8, 0.215)
 
+  box('toiletBowl', 'white', -0.19, 0, -0.1, 0.19, 0.4, 0.33)
+  box('toiletBowl', 'enamel', -0.2, 0.4, -0.12, 0.2, 0.44, 0.34)
+  box('toiletBowl', 'white', -0.2, 0.36, -0.33, 0.2, 0.8, -0.12)
+  box('toiletBowl', 'steel', -0.03, 0.8, -0.24, 0.03, 0.815, -0.2)
+
+  for (const x of [-0.475, 0.455]) box('stall', 'laminate', x, 0.15, -0.67, x + 0.02, 2.05, 0.66)
+  box('stall', 'laminate', -0.33, 0.15, 0.63, 0.33, 2.02, 0.655)
+  for (const x of [-0.455, 0.335]) box('stall', 'dark', x, 0, 0.62, x + 0.12, 2.05, 0.665)
+  box('stall', 'steel', 0.2, 1, 0.655, 0.29, 1.06, 0.69)
+  box('stall', 'dead', 0.22, 1.02, 0.69, 0.27, 1.04, 0.695)
+  box('stall', 'white', -0.19, 0, -0.4, 0.19, 0.42, 0.05)
+  box('stall', 'white', -0.2, 0.36, -0.66, 0.2, 0.8, -0.4)
+
+  box('washbasin', 'white', -0.29, 0.72, -0.24, 0.29, 0.87, 0.24)
+  box('washbasin', 'dark', -0.22, 0.87, -0.12, 0.22, 0.874, 0.18)
+  box('washbasin', 'steel', -0.02, 0.87, -0.2, 0.02, 1.02, -0.16)
+  box('washbasin', 'steel', -0.02, 0.99, -0.2, 0.02, 1.02, -0.03)
+  box('washbasin', 'steel', -0.29, 1.15, -0.24, 0.29, 1.95, -0.225)
+  box('washbasin', 'steel', -0.03, 0, -0.2, 0.03, 0.72, -0.14)
+
   box('tree', 'dark', -0.1, 0, -0.1, 0.1, 5, 0.1)
 
   const parts = {} as Record<PropModel, Part[]>

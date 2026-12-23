@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS, doors, roomById, roomAt, stairs, walls } from '../../shared/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS, doors, roomById, roomAt, stairMouth, stairs, walls } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { placement } from './props.ts'
 
@@ -271,6 +271,21 @@ function boards() {
   return group
 }
 
+function nearestPlaster(floor: 0 | 1, from: { x: number; z: number }) {
+  const offset = WALL_THICKNESS / 2 + 0.01
+  const found = walls
+    .filter((wall) => wall.floor === floor && wall.kind === 'plaster')
+    .flatMap((wall) => {
+      const alongX = wall.z1 === wall.z2
+      const [start, end, at] = alongX ? [wall.x1, wall.x2, from.x] : [wall.z1, wall.z2, from.z]
+      const away = alongX ? from.z - wall.z1 : from.x - wall.x1
+      if (at < Math.min(start, end) + 0.6 || at > Math.max(start, end) - 0.6 || Math.abs(away) < 0.4) return []
+      const side = Math.sign(away)
+      return [{ x: alongX ? at : wall.x1 + side * offset, z: alongX ? wall.z1 + side * offset : at, nx: alongX ? 0 : side, nz: alongX ? side : 0, distance: Math.abs(away) }]
+    })
+  return found.sort((a, b) => a.distance - b.distance).find(({ distance }) => distance < 7)
+}
+
 function floorNumbers() {
   const group = new THREE.Group()
   stairs.forEach((stair) => {
@@ -281,8 +296,9 @@ function floorNumbers() {
       context.textAlign = 'center'
       context.fillText(String(floor + 1), 128, 212)
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.8, depthWrite: false }))
-      const x = (floor ? stair.highX : stair.lowX) + Math.sign(stair.lowX - stair.highX) * (floor ? -1.4 : 1.4)
-      facing(mesh, floor, x, 1.9, (floor ? 12.6 : 13.1) + WALL_THICKNESS / 2 + 0.01, 0, 1)
+      const spot = nearestPlaster(floor, stairMouth(stair, floor, 1.4))
+      if (!spot) continue
+      facing(mesh, floor, spot.x, 1.9, spot.z, spot.nx, spot.nz)
       group.add(mesh)
     }
   })

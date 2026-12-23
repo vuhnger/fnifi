@@ -108,14 +108,6 @@ try {
   await place(0, 121.6, 10.4, -Math.PI / 2 - 0.2)
   await step(1)
   await shoot('machine')
-  const stage = (night: number, change: { monster?: object; self?: object }) => page.evaluate(([n, { monster, self }]) => {
-    const { fnifi } = window as unknown as Lab
-    const { sim, id } = fnifi.session as LocalSession
-    const inner = sim as unknown as { players: Map<string, { body: object }>; monster: object }
-    if (sim.snapshot(id).night !== n) sim.startNight(n)
-    Object.assign(inner.monster, monster)
-    Object.assign(inner.players.get(id)!, self)
-  }, [night, change] as const)
   await place(1, 55, 6, 0)
   await step(1)
   await shoot('terminal')

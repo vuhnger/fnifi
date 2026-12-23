@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { roomAt } from '../../shared/building.ts'
 import type { Materials } from './materials.ts'
 import type { Part } from './models.ts'
 
@@ -55,6 +56,8 @@ function snowfall(centerZ: number) {
   return { points, uniforms: material.uniforms }
 }
 
+const isOpen = (x: number, z: number) => ![-2.5, 0, 2.5].some((east) => [-2.5, 0, 2.5].some((south) => roomAt(0, x + east, z + south) || roomAt(1, x + east, z + south)))
+
 export function buildOutside(materials: Materials, tree: Part[]) {
   const root = new THREE.Group()
   const ground = new THREE.PlaneGeometry(320, 180)
@@ -73,6 +76,7 @@ export function buildOutside(materials: Materials, tree: Part[]) {
     const south = i % 3 !== 0
     const position = new THREE.Vector3(-35 + random() * 175, -0.1, south ? 25 + random() * 22 : -18 - random() * 20)
     const size = 0.8 + random() * 0.9
+    if (!isOpen(position.x, position.z)) continue
     places.push(new THREE.Matrix4().compose(position, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), random() * 6), new THREE.Vector3(size, size * (0.9 + random() * 0.4), size)))
   }
   for (const part of tree) {
@@ -82,7 +86,7 @@ export function buildOutside(materials: Materials, tree: Part[]) {
     root.add(mesh)
   }
 
-  const posts = [-20, 6, 32, 58, 84, 110].map((x) => new THREE.Vector3(x, 0, 22.4)).concat(new THREE.Vector3(80, 0, -7), new THREE.Vector3(97, 0, -16))
+  const posts = [-20, 6, 32, 58, 84, 110].map((x) => new THREE.Vector3(x, 0, 22.4)).concat(new THREE.Vector3(80, 0, -7), new THREE.Vector3(97, 0, -16)).filter(({ x, z }) => isOpen(x, z))
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 4.4, 8), materials.frame, posts.length)
   const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3, 1.3) }), posts.length)
   const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(13, 13), new THREE.MeshBasicMaterial({ map: glow('rgb(255,190,110)', 'rgb(70,42,16)'), blending: THREE.AdditiveBlending, transparent: true, opacity: 0.5, depthWrite: false }), posts.length)

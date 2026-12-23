@@ -1,4 +1,4 @@
-import { EXIT, MACHINE, NEST, doors, stairs } from '../shared/building.ts'
+import { EXIT, MACHINE, NEST, doors, stairMouth, stairs } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
@@ -23,9 +23,7 @@ const inside = (body: Body, { x0, x1, z0, z1 }: (typeof stairs)[number]['rect'])
 function footing(body: Body): Body {
   const stair = stairs.find((entry) => inside(body, entry.rect))
   if (!stair) return body
-  const outward = Math.sign(stair.lowX - stair.highX) * 0.6
-  const z = (stair.rect.z0 + stair.rect.z1) / 2
-  return body.floor === 0 ? { floor: 0, x: stair.lowX + outward, z } : { floor: 1, x: stair.highX - outward, z }
+  return { floor: body.floor, ...stairMouth(stair, body.floor, 0.6) }
 }
 
 export class Team {

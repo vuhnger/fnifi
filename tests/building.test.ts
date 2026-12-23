@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairs } from '../shared/building.ts'
+import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
-import { World } from '../shared/world.ts'
+import { type Body, World } from '../shared/world.ts'
 
 const start = { ...START }
 
@@ -50,13 +50,14 @@ describe('world', () => {
   it('walks up each staircase to the second floor and down again', () => {
     const world = new World()
     for (const stair of stairs) {
-      const z = (stair.rect.z0 + stair.rect.z1) / 2
-      const direction = Math.sign(stair.highX - stair.lowX)
-      let body = { floor: 0 as 0 | 1, x: stair.lowX - direction, z }
-      for (let i = 0; i < 120; i++) body = world.move(body, direction * 0.1, 0, 0.3)
+      const direction = Math.sign(stair.high - stair.low) * 0.1
+      const [dx, dz] = stair.axis === 'x' ? [direction, 0] : [0, direction]
+      const steps = Math.ceil((Math.abs(stair.high - stair.low) + 2) / 0.1)
+      let body: Body = { floor: 0, ...stairMouth(stair, 0, 1) }
+      for (let i = 0; i < steps; i++) body = world.move(body, dx, dz, 0.3)
       expect(body.floor).toBe(1)
       expect(heightAt(body.floor, body.x, body.z)).toBe(4)
-      for (let i = 0; i < 120; i++) body = world.move(body, -direction * 0.1, 0, 0.3)
+      for (let i = 0; i < steps + 10; i++) body = world.move(body, -dx, -dz, 0.3)
       expect(body.floor).toBe(0)
       expect(heightAt(body.floor, body.x, body.z)).toBe(0)
     }

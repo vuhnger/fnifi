@@ -23,6 +23,7 @@ const looks: Record<Room['kind'], Look> = {
   auditorium: { floor: 'oakFloor', wall: 'darkOak', ceiling: 'darkOak' },
   canteen: { floor: 'terrazzo', wall: 'redBrick', ceiling: 'blackCeiling' },
   kitchen: { floor: 'terrazzo', wall: 'kitchenTile', ceiling: 'ceilingTile' },
+  toilet: { floor: 'terrazzo', wall: 'plaster', ceiling: 'plaster' },
   wardrobe: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   lounge: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
@@ -59,8 +60,12 @@ function split(area: Rect): Rect[] {
   return parts
 }
 
-const voidRect = roomById(1, 'void').rects[0]
-const holes = [voidRect, ...stairs.map((stair) => stair.rect)]
+const holes = [...roomById(1, 'void').rects, ...stairs.map((stair) => stair.rect)]
+const inHole = (x: number, z: number) => holes.some((hole) => x > hole.x0 && x < hole.x1 && z > hole.z0 && z < hole.z1)
+const exposed = (from: number, to: number, beyond: (at: number) => [number, number]) => {
+  const cuts = [...new Set([from, to, ...holes.flatMap(({ x0, x1, z0, z1 }) => [x0, x1, z0, z1]).filter((cut) => cut > from && cut < to)])].sort((a, b) => a - b)
+  return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([start, end]) => !inHole(...beyond((start + end) / 2)))
+}
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02
 
 export function buildStructure(materials: Materials) {
@@ -102,10 +107,10 @@ export function buildStructure(materials: Materials) {
   for (const { x0, x1, z0, z1 } of holes) {
     const chunk = chunkOf(0, (x0 + x1) / 2)
     const [low, high] = [CEILING_HEIGHT, FLOOR_HEIGHT]
-    batch.quad('concrete', chunk, [x0, low, z0], [x1, low, z0], [x1, high, z0], [x0, high, z0])
-    batch.quad('concrete', chunk, [x1, low, z1], [x0, low, z1], [x0, high, z1], [x1, high, z1])
-    batch.quad('concrete', chunk, [x0, low, z1], [x0, low, z0], [x0, high, z0], [x0, high, z1])
-    batch.quad('concrete', chunk, [x1, low, z0], [x1, low, z1], [x1, high, z1], [x1, high, z0])
+    for (const [from, to] of exposed(x0, x1, (x) => [x, z0 - 0.05])) batch.quad('concrete', chunk, [from, low, z0], [to, low, z0], [to, high, z0], [from, high, z0])
+    for (const [from, to] of exposed(x0, x1, (x) => [x, z1 + 0.05])) batch.quad('concrete', chunk, [to, low, z1], [from, low, z1], [from, high, z1], [to, high, z1])
+    for (const [from, to] of exposed(z0, z1, (z) => [x0 - 0.05, z])) batch.quad('concrete', chunk, [x0, low, to], [x0, low, from], [x0, high, from], [x0, high, to])
+    for (const [from, to] of exposed(z0, z1, (z) => [x1 + 0.05, z])) batch.quad('concrete', chunk, [x1, low, from], [x1, low, to], [x1, high, to], [x1, high, from])
   }
 
   type Span = { floor: Floor; x1: number; z1: number; x2: number; z2: number }
@@ -249,48 +254,59 @@ export function buildStructure(materials: Materials) {
         balustrade(wall)
         continue
       }
-      if (!horizontal(wall)) {
+      const lengthwise = stair.axis === 'x'
+      if (horizontal(wall) !== lengthwise) {
         panel(wall, 0, FLOOR_HEIGHT, 0.12, 'concrete', 'concrete')
         continue
       }
       const count = 12
       const chunk = chunkOf(0, (wall.x1 + wall.x2) / 2)
-      const z = wall.z1
-      const outward = z < (stair.rect.z0 + stair.rect.z1) / 2 ? -1 : 1
+      const { rect } = stair
+      const [from, to, across] = lengthwise ? [wall.x1, wall.x2, wall.z1] : [wall.z1, wall.z2, wall.x1]
+      const [near, far] = lengthwise ? [rect.x0, rect.x1] : [rect.z0, rect.z1]
+      const center = lengthwise ? (rect.z0 + rect.z1) / 2 : (rect.x0 + rect.x1) / 2
+      const outward = across < center ? -1 : 1
+      const top = (along: number) => {
+        const clamped = Math.min(far, Math.max(near, along))
+        return lengthwise ? heightAt(0, clamped, center) : heightAt(0, center, clamped)
+      }
+      type Corner = [along: number, y: number, across: number]
+      const quad = (material: Parameters<typeof batch.quad>[0], ...corners: [Corner, Corner, Corner, Corner]) => {
+        const [p, q, r, s] = corners.map(([along, y, over]): [number, number, number] => (lengthwise ? [along, y, over] : [over, y, along]))
+        if (lengthwise) batch.quad(material, chunk, p, q, r, s)
+        else batch.quad(material, chunk, s, r, q, p)
+      }
       for (let i = 0; i < count; i++) {
-        const a = wall.x1 + ((wall.x2 - wall.x1) * i) / count
-        const b = wall.x1 + ((wall.x2 - wall.x1) * (i + 1)) / count
-        const top = (x: number) => heightAt(0, Math.min(stair.rect.x1, Math.max(stair.rect.x0, x)), (stair.rect.z0 + stair.rect.z1) / 2)
-        const face = z + outward * 0.05
-        const inner = z - outward * 0.05
+        const a = from + ((to - from) * i) / count
+        const b = from + ((to - from) * (i + 1)) / count
+        const face = across + outward * 0.05
+        const inner = across - outward * 0.05
         const [p, q] = outward < 0 ? [b, a] : [a, b]
-        batch.quad('concrete', chunk, [p, 0, face], [q, 0, face], [q, top(q) + 0.16, face], [p, top(p) + 0.16, face])
-        batch.quad('concrete', chunk, [q, top(q) - 0.2, inner], [p, top(p) - 0.2, inner], [p, top(p) + 0.16, inner], [q, top(q) + 0.16, inner])
-        batch.quad('concrete', chunk, [a, top(a) + 0.16, z + 0.05], [b, top(b) + 0.16, z + 0.05], [b, top(b) + 0.16, z - 0.05], [a, top(a) + 0.16, z - 0.05])
-        batch.quad('glass', chunk, [a, top(a) + 0.16, z], [b, top(b) + 0.16, z], [b, top(b) + 1, z], [a, top(a) + 1, z])
-        for (const [low, high, half, finish] of [[1, 1.05, 0.035, 'steel']] as const) {
-          batch.quad(finish, chunk, [a, top(a) + low, z + half], [b, top(b) + low, z + half], [b, top(b) + high, z + half], [a, top(a) + high, z + half])
-          batch.quad(finish, chunk, [b, top(b) + low, z - half], [a, top(a) + low, z - half], [a, top(a) + high, z - half], [b, top(b) + high, z - half])
-          batch.quad(finish, chunk, [a, top(a) + high, z + half], [b, top(b) + high, z + half], [b, top(b) + high, z - half], [a, top(a) + high, z - half])
-        }
+        quad('concrete', [p, 0, face], [q, 0, face], [q, top(q) + 0.16, face], [p, top(p) + 0.16, face])
+        quad('concrete', [q, top(q) - 0.2, inner], [p, top(p) - 0.2, inner], [p, top(p) + 0.16, inner], [q, top(q) + 0.16, inner])
+        quad('concrete', [a, top(a) + 0.16, across + 0.05], [b, top(b) + 0.16, across + 0.05], [b, top(b) + 0.16, across - 0.05], [a, top(a) + 0.16, across - 0.05])
+        quad('glass', [a, top(a) + 0.16, across], [b, top(b) + 0.16, across], [b, top(b) + 1, across], [a, top(a) + 1, across])
+        quad('steel', [a, top(a) + 1, across + 0.035], [b, top(b) + 1, across + 0.035], [b, top(b) + 1.05, across + 0.035], [a, top(a) + 1.05, across + 0.035])
+        quad('steel', [b, top(b) + 1, across - 0.035], [a, top(a) + 1, across - 0.035], [a, top(a) + 1.05, across - 0.035], [b, top(b) + 1.05, across - 0.035])
+        quad('steel', [a, top(a) + 1.05, across + 0.035], [b, top(b) + 1.05, across + 0.035], [b, top(b) + 1.05, across - 0.035], [a, top(a) + 1.05, across - 0.035])
       }
     }
   }
 
-  for (const stair of stairs) {
+  for (const { axis, low, high, rect } of stairs) {
     const steps = 24
-    const run = (stair.highX - stair.lowX) / steps
+    const run = (high - low) / steps
     const rise = FLOOR_HEIGHT / steps
-    const { z0, z1 } = stair.rect
-    const chunk = chunkOf(0, (stair.lowX + stair.highX) / 2)
+    const chunk = chunkOf(0, (rect.x0 + rect.x1) / 2)
+    const tread = (material: 'stair' | 'step', from: number, to: number, y0: number, y1: number, inset: number) =>
+      axis === 'x'
+        ? batch.box(material, chunk, from, y0, rect.z0 + inset, to, y1, rect.z1 - inset)
+        : batch.box(material, chunk, rect.x0 + inset, y0, from, rect.x1 - inset, y1, to)
     for (let i = 0; i < steps; i++) {
-      const a = stair.lowX + run * i
-      const b = a + run
-      const [x0, x1] = [Math.min(a, b), Math.max(a, b)]
+      const a = low + run * i
       const y = rise * (i + 0.5)
-      batch.box('stair', chunk, x0, y - rise, z0, x1, y, z1)
-      const nose = run > 0 ? [a - 0.012, a + 0.045] : [a - 0.045, a + 0.012]
-      batch.box('step', chunk, nose[0], y - 0.03, z0 + 0.05, nose[1], y + 0.004, z1 - 0.05)
+      tread('stair', Math.min(a, a + run), Math.max(a, a + run), y - rise, y, 0)
+      tread('step', a - (run > 0 ? 0.012 : 0.045), a + (run > 0 ? 0.045 : 0.012), y - 0.03, y + 0.004, 0.05)
     }
   }
 
@@ -338,6 +354,10 @@ export function buildStructure(materials: Materials) {
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0)
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0 + 2.6)
   }
-  for (const id of ['entrance', 'canteen', 'foyer']) for (const { x0, x1, z0, z1 } of roomById(0, id).rects) for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) if (id !== 'canteen' || x0 < voidRect.x0 - 3) services(0, x0 + 0.1, id === 'canteen' ? voidRect.x0 : x1 - 0.1, z)
+  for (const id of ['entrance', 'canteen']) {
+    for (const { x0, x1, z0, z1 } of roomById(0, id).rects) {
+      for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) for (const [from, to] of exposed(x0, x1, (x) => [x, z])) if (to - from > 1) services(0, from + 0.1, to - 0.1, z)
+    }
+  }
   return batch.meshes(materials)
 }

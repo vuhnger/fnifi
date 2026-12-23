@@ -1,9 +1,11 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS, doors, roomById, rooms, stairAt, walls } from '../../shared/building.ts'
+import { CEILING_HEIGHT, EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, WALL_THICKNESS, doors, roomById, stairAt, walls } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
+import { findPath } from '../../shared/nav.ts'
 import { between, createRng } from '../../shared/rng.ts'
 import * as art from './art.ts'
 import { Batch } from './batch.ts'
+import type { Body } from '../../shared/world.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { DOOR_HEIGHT } from './structure.ts'
 
@@ -86,9 +88,12 @@ function portals(materials: Materials) {
   const group = new THREE.Group()
   const metal = { color: 0x9b978c, metalness: 0.85, roughness: 0.38, alphaTest: 0.5 }
   const batch = new Batch<'darkOak' | 'oak'>((key) => FINISHES[key])
-  const signs: [number, number, number, string, number][] = [[9, 1, 0, 'AUDITORIUM SIMULA', 0.24], [8, 0, 1, 'SIMULA', 0.26], [11, -1, 0, 'SMALLTALK', 0.28]]
-  for (const [id, nx, nz, text, size] of signs) {
-    const door = doors[id]
+  const signs: [string, string, number, number, string, number][] = [
+    ['simula', 'entrance', 1, 0, 'AUDITORIUM SIMULA', 0.24], ['simula', 'passage', 0, 1, 'SIMULA', 0.26], ['smalltalk', 'entrance', 0, 1, 'SMALLTALK', 0.28],
+  ]
+  for (const [inside, outside, nx, nz, text, size] of signs) {
+    const door = doors.find((entry) => entry.floor === 0 && entry.rooms.includes(inside) && entry.rooms.includes(outside))
+    if (!door) continue
     const near = WALL_THICKNESS / 2
     const far = near + PORTAL_DEPTH
     const slab = (from: number, to: number, low: number, high: number, key: 'darkOak' | 'oak') => {
@@ -200,6 +205,11 @@ function wander(seed: number, x0: number, x1: number, z: number, sway: number): 
   return Array.from({ length: count + 1 }, (_, index) => [x0 + ((x1 - x0) * index) / count, z + between(rng, -sway, sway)])
 }
 
+const dragged = (from: Body, to: Body): [number, number][] => {
+  const path = findPath(from, to) ?? []
+  return path.filter((_, index) => index % 6 === 0 || index === path.length - 1).map(({ x, z }) => [x, z])
+}
+
 function decals() {
   const group = new THREE.Group()
   const stained = (map: THREE.Texture, roughness: number) => new THREE.MeshStandardMaterial({ map, roughness, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })
@@ -214,12 +224,12 @@ function decals() {
   }
   add(onPlaster(), stained(art.marks(), 0.4))
   for (let track = 0; track < 3; track++) {
-    add(trail(0, wander(track + 1, 4, 116, 14.9 + track * 0.35, 0.5), 0.045, 0.24), dry)
-    add(trail(1, wander(track + 9, -20, 110, 14.4 + track * 0.4, 0.45), 0.045, 0.24), dry)
+    add(trail(0, wander(track + 1, 17, 116, 15.4 + track * 0.35, 0.5), 0.045, 0.24), dry)
+    add(trail(1, wander(track + 9, 17, 115, 15.4 + track * 0.4, 0.45), 0.045, 0.24), dry)
   }
-  add(trail(0, [[92, 2.4], [92.6, 6], [91, 10], [91.4, 13.6], [84, 15.2], [72, 14.8], [63, 15.4]], 0.62, 2.6), wet)
-  add(trail(0, [[128, 6], [122, 9], [118.6, 14.8], [110, 15], [101, 14.6]], 0.55, 2.2), wet)
-  add(trail(1, [[58, 14.2], [40, 14.8], [22, 14.2], [4, 14.6], [-8, 13.6], [-19, 12], [-18.6, 6.4], [-17.8, 3]], 0.7, 2.8), wet)
+  add(trail(0, dragged(EXIT, { floor: 0, x: 62, z: 15.6 }), 0.62, 2.6), wet)
+  add(trail(0, dragged({ ...MACHINE, x: MACHINE.x + 1.6 }, { ...START, x: 108, z: 15.6 }), 0.55, 2.2), wet)
+  add(trail(1, dragged({ floor: 1, x: 58, z: 15.6 }, NEST), 0.7, 2.8), wet)
   return group
 }
 
@@ -236,16 +246,14 @@ export class Landmarks {
       this.eye = new WatchingEye(cube.x, cube.floor * FLOOR_HEIGHT, cube.z)
       this.root.add(this.eye.root)
     }
-    const south = roomById(0, 'corridor0').rects[0].z1 - 0.3
-    const east = Math.max(...rooms.filter((room) => room.id === 'canteen').flatMap((room) => room.rects.map((area) => area.x1)))
     this.panels.map = this.panels.emissiveMap = art.switches()
     this.root.add(
       portals(materials),
       decals(),
-      wallPlane(10, 5, this.mural, east - 0.5, 3.5, 9.4, -1, 0),
-      wallPlane(9, 3, this.panels, 92, 1.55, south, 0, -1),
-      wallPlane(6, 3, new THREE.MeshStandardMaterial({ map: art.dots(), roughness: 0.5 }), 74, 1.55, south, 0, -1),
-      wallPlane(6, 3, new THREE.MeshStandardMaterial({ map: art.coral(), roughness: 0.5 }), 40, 1.55, south, 0, -1),
+      wallPlane(6, 3, this.mural, 119.85, 1.6, 14.34, 0, 1),
+      wallPlane(9, 3, this.panels, 14.9, 1.55, 13.49, 0, 1),
+      wallPlane(5.4, 2.7, new THREE.MeshStandardMaterial({ map: art.dots(), roughness: 0.5 }), 55.1, 1.55, 13.49, 0, 1),
+      wallPlane(6, 3, new THREE.MeshStandardMaterial({ map: art.coral(), roughness: 0.5 }), 48.25, 1.55, 14.54, 0, 1),
     )
     this.setNight(1)
   }

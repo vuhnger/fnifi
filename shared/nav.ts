@@ -1,4 +1,4 @@
-import { START, type Floor, bounds, doors, roomAt, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { START, type Floor, bounds, doors, roomAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
 import type { Body, Shutter } from './world.ts'
 
@@ -38,8 +38,8 @@ function build() {
   }
   const stamp = (floor: Floor, x0: number, z0: number, x1: number, z1: number, distance: (x: number, z: number) => number) => {
     const reach = 0.9
-    for (let z = z0 - reach; z <= z1 + reach; z += SIZE) {
-      for (let x = x0 - reach; x <= x1 + reach; x += SIZE) {
+    for (let z = z0 - reach; z <= z1 + reach; z += SIZE / 2) {
+      for (let x = x0 - reach; x <= x1 + reach; x += SIZE / 2) {
         const index = cellAt(floor, x, z)
         const gap = distance(cellX(index), cellZ(index))
         if (gap < CLEARANCE) walkable[index] = 0
@@ -67,10 +67,10 @@ function build() {
     }
   }
   for (const stair of stairs) {
-    const z = (stair.rect.z0 + stair.rect.z1) / 2
-    const outward = Math.sign(stair.lowX - stair.highX)
-    const low = cellAt(0, stair.lowX + outward * 0.6, z)
-    const high = cellAt(1, stair.highX - outward * 0.6, z)
+    const foot = stairMouth(stair, 0, 0.6)
+    const head = stairMouth(stair, 1, 0.6)
+    const low = cellAt(0, foot.x, foot.z)
+    const high = cellAt(1, head.x, head.z)
     walkable[low] = 1
     walkable[high] = 1
     links.set(low, { to: high, cost: 14 })

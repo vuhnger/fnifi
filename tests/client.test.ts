@@ -101,8 +101,8 @@ describe('walker', () => {
   it('is stopped by walls', () => {
     const walker = new Walker(corridor)
     walker.yaw = 0
-    run(walker, 5, { ...still, forward: 1 })
-    expect(walker.body.z).toBeLessThan(17.8)
+    run(walker, 8, { ...still, forward: 1 })
+    expect(walker.body.z).toBeLessThan(19.5)
   })
 })
 

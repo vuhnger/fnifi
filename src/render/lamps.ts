@@ -8,7 +8,7 @@ type Lamp = { floor: Floor; x: number; y: number; z: number; mood: Mood; seed: n
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
 
 const spacing: Partial<Record<Room['kind'], [number, number]>> = {
-  corridor: [4.6, 3], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5],
+  corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5],
 }
 const REACH = 26
 const HANGING = new Set(['corridor', 'canteen', 'lounge', 'wardrobe'])

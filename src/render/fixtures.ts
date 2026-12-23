@@ -115,8 +115,8 @@ export class BreakerBox {
     const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 8), casing)
     conduit.position.set(0, 1.02, -0.02)
     this.root.add(box, this.lever, lamp, sign, conduit)
-    this.root.position.set(BREAKER.x, BREAKER.floor * FLOOR_HEIGHT + 1.4, 12.93)
-    this.root.rotation.y = Math.PI
+    this.root.position.set(BREAKER.x + 0.43, BREAKER.floor * FLOOR_HEIGHT + 1.4, BREAKER.z)
+    this.root.rotation.y = -Math.PI / 2
     this.set(true)
   }
 

@@ -18,7 +18,7 @@ export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
 
-export const BREAKER = { floor: 0 as const, x: 100.2, z: 12.4 }
+export const BREAKER = { floor: 0 as const, x: 103, z: 11 }
 
 export type NightRules = {
   quota: number
