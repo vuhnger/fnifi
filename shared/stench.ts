@@ -23,6 +23,7 @@ export class Stench {
 
   update(dt: number) {
     for (const player of this.sim.players.values()) {
+      if (player.status === 'away') continue
       if (isInBliss(player.body)) player.stench += dt / STENCH.fillSeconds
       else player.stench = Math.max(0, player.stench - dt / STENCH.clearSeconds)
       if (player.status !== 'active') continue

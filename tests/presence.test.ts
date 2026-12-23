@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Simulation } from '../shared/simulation.ts'
+import { BLISS } from '../shared/stench.ts'
 
 function together() {
   const sim = new Simulation(7)
@@ -20,6 +21,17 @@ describe('a player who drops', () => {
     expect(bo.status).toBe('away')
     sim.reconnect('b')
     expect(bo).toMatchObject({ status: 'active', bag, body })
+  })
+
+  it('breathes no stench until they are back', () => {
+    const { sim, bo } = together()
+    bo.body = { floor: BLISS.floor, x: 78.85, z: 8 }
+    sim.update(1 / 30)
+    const { stench } = bo
+    expect(stench).toBeGreaterThan(0)
+    sim.disconnect('b')
+    for (let i = 0; i < 90; i++) sim.update(1 / 30)
+    expect(bo.stench).toBe(stench)
   })
 
   it('hands the lobby to somebody who is there', () => {
