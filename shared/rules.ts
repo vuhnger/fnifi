@@ -36,6 +36,7 @@ export const RING_SECONDS = 6
 export const BEAM = { range: 11, angle: 0.32 }
 export const BURN = { alone: 12, together: 18, beams: 2, rounds: 3, provokeSeconds: 8, batteries: 3, cans: 6, minimumBattery: 0.5 }
 export const LURE_SECONDS = 45
+export const MOURNERS = { perNight: [2, 2, 3, 4, 5], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
 export const SURGEON_ARRIVAL = 14
 export const DISARM_BOTTLES = 8

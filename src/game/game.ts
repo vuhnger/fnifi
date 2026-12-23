@@ -325,7 +325,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities, traps, space } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, traps, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
@@ -344,6 +344,7 @@ export class Game {
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
+    mourners.sync(snapshot.mourners, eye)
     this.view.render(dt)
   }
 

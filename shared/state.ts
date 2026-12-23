@@ -1,4 +1,5 @@
 import type { Floor } from './building.ts'
+import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Question } from './questions.ts'
@@ -113,6 +114,7 @@ export type Snapshot = {
   objective: ObjectiveView | null
   objectives: ObjectiveTally
   oddities: OddityView[]
+  mourners: MournerView[]
   mercy: boolean
   lift: LiftView
   surgeon: SurgeonView | null
@@ -162,6 +164,7 @@ export type GameEvent =
   | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
   | OddityEvent
+  | MournerTouch
 
 export type Action =
   | { type: 'item'; id: number }

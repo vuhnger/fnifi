@@ -6,6 +6,7 @@ import { Building } from './building.ts'
 import { Items, Prototypes } from './items.ts'
 import type { Footfall } from './motion.ts'
 import { OddityField } from './oddities.ts'
+import { MournerField } from './mourners.ts'
 import { type Build, Pacer, type QualityName, buildOf, lowerQuality, qualities, sameBuild } from './quality.ts'
 import { Scares } from './scares.ts'
 import { Sites } from './sites.ts'
@@ -27,6 +28,7 @@ export class View {
   readonly scares: Scares
   readonly oddities: OddityField
   readonly traps = new Traps()
+  readonly mourners: MournerField
   pacer: Pacer
   actors: Actors
   private readonly assets: Assets
@@ -54,9 +56,10 @@ export class View {
     this.items = new Items(this.prototypes, quality.view)
     this.scares = new Scares(assets, this.prototypes, this.building)
     this.oddities = new OddityField(assets, this.building.root)
+    this.mourners = new MournerField(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.traps.root, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.traps.root, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

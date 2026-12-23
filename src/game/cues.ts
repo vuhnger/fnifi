@@ -73,6 +73,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
+  mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.35 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
   scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
 }
 

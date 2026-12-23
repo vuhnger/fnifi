@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { between, createRng } from '../../shared/rng.ts'
 import type { CharacterName, ClipName } from './assets.ts'
 import { type Cast, Character } from './character.ts'
-import { createGeometry } from './geometry.ts'
 import { bendLimb } from './limb.ts'
+import { bakeSkin } from './skin.ts'
 
 type Point = [x: number, y: number, z: number]
 type Pose = { clip: ClipName; turn: Point; hands: [Point, Point]; feet: [Point, Point]; bend: number; head: Point }
@@ -19,7 +19,6 @@ const poses = {
 
 const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
 const SIDES = ['L', 'R'] as const
-const NUDGE = 0.01
 const SINK = 0.015
 const PALLOR = new THREE.Color(0.74, 0.8, 0.78)
 const BLOOD = new THREE.Color(0.24, 0.018, 0.012)
@@ -36,21 +35,6 @@ function strike(character: Character, { clip, hands, feet, bend, head }: Pose) {
     bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), new THREE.Vector3(...hands[index]!), new THREE.Vector3(outward, -0.4, -0.3))
     bendLimb(character.bone(`${side}_Thigh`), character.bone(`${side}_Calf`), character.bone(`${side}_Foot`), new THREE.Vector3(...feet[index]!), new THREE.Vector3(outward * 0.7, 0.2, 1))
   })
-}
-
-function skin(mesh: THREE.SkinnedMesh) {
-  const { position, normal, uv } = mesh.geometry.attributes
-  const [positions, normals, uvs]: number[][] = [[], [], []]
-  const [point, tip, resting] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
-  for (let i = 0; i < position.count; i++) {
-    resting.fromBufferAttribute(position, i)
-    mesh.applyBoneTransform(i, point.copy(resting)).applyMatrix4(mesh.matrixWorld)
-    mesh.applyBoneTransform(i, tip.fromBufferAttribute(normal, i).multiplyScalar(NUDGE).add(resting)).applyMatrix4(mesh.matrixWorld)
-    positions.push(...point)
-    normals.push(...tip.sub(point).normalize())
-    uvs.push(uv.getX(i), uv.getY(i))
-  }
-  return createGeometry({ positions, normals, uvs, indices: [...mesh.geometry.index!.array] })
 }
 
 function bleed(geometry: THREE.BufferGeometry, wounds: THREE.Vector4[]) {
@@ -85,7 +69,7 @@ export class Morgue {
     placed.updateMatrixWorld(true)
     const parts: CorpsePart[] = []
     placed.traverse((object) => {
-      if (object instanceof THREE.SkinnedMesh) parts.push({ geometry: skin(object), material: this.materialOf(name, object.material as THREE.MeshStandardMaterial) })
+      if (object instanceof THREE.SkinnedMesh) parts.push({ geometry: bakeSkin(object), material: this.materialOf(name, object.material as THREE.MeshStandardMaterial) })
     })
     const hips = character.bone('').getWorldPosition(new THREE.Vector3())
     const lowest = Math.min(...parts.map(({ geometry }) => new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).min.y))

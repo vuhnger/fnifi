@@ -38,6 +38,7 @@ const messages: EventHandlers<Audience, Message | null> = {
     return fatal ? null : { text: toasts.fainted, seconds: 5 }
   },
   revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
+  mourner: ({ player }, { self }) => (player === self ? { text: toasts.mourner, seconds: 6 } : null),
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(player, audience), digits: [...digits].join(' ') }), seconds: 7 }),
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => (player === null || player === self ? { text: universe.gate[state], seconds: 7 } : null),

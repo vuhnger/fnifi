@@ -6,6 +6,7 @@ import { startFight } from './fight.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
+import { Mourners } from './mourners.ts'
 import { isOpenOn } from './nav.ts'
 import { startSixthNight } from './sixthNight.ts'
 import { Surgeon } from './surgeon.ts'
@@ -13,6 +14,7 @@ import { Traps } from './traps.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
+import type { OddityPlayer } from './oddity.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
   BAG_SIZE,
@@ -30,6 +32,7 @@ import {
   MERCY_SECONDS,
   MICROWAVE_LOAD_SECONDS,
   MOVE_BURST,
+  MOURNERS,
   NIGHTS,
   NIGHT_SECONDS,
   PLAYER_RADIUS,
@@ -61,6 +64,7 @@ export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged' | 'hold
   hold: { kind: HoldKind; progress: number; subject: string | null } | null
   allowance: number
   stride: number
+  torchBackAt: number
 }
 
 type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string }
@@ -102,6 +106,7 @@ export class Simulation {
   private readonly seed: number
   private readonly rng: Rng
   private oddities: Oddities | null = null
+  private mourners: Mourners | null = null
   private events: GameEvent[] = []
   private flights: Flight[] = []
   private revision = 0
@@ -209,6 +214,7 @@ export class Simulation {
       hold: null,
       allowance: MOVE_BURST,
       stride: 0,
+      torchBackAt: 0,
     }
   }
 
@@ -240,6 +246,7 @@ export class Simulation {
     for (const player of this.players.values()) rejoin(player, this.fresh(player.color))
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
+    this.mourners = new Mourners(this.seed, this.night, this.world)
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -674,12 +681,13 @@ export class Simulation {
 
   private haunt(dt: number) {
     if (!this.oddities) return
-    const players = this.standing().map(({ id, body, yaw, light, battery }) => ({ ...body, id, yaw, light: light && battery > 0 }))
+    const players = this.standing().map((player) => ({ ...player.body, id: player.id, yaw: player.yaw, light: this.isLit(player) }))
     const { body, state } = this.monster
     this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state } })
     for (const event of this.oddities.drain()) this.emit(event)
     const lure = this.oddities.takeLure()
     if (lure) this.monster.investigate(lure)
+    this.updateMourners(dt, players)
   }
 
   private odditiesNear(viewer?: string) {
@@ -700,11 +708,26 @@ export class Simulation {
     this.emit({ type: 'power', on })
   }
 
+  private isLit({ light, battery, torchBackAt }: Pick<Player, 'light' | 'battery' | 'torchBackAt'>) {
+    return light && battery > 0 && this.time >= torchBackAt
+  }
+
+  private updateMourners(dt: number, players: OddityPlayer[]) {
+    if (!this.mourners) return
+    const downed = [...this.players.values()].filter((player) => player.status === 'downed').map((player) => ({ ...player.body, id: player.id, yaw: player.yaw, light: false }))
+    this.mourners.update(dt, [...players, ...downed], players.filter(({ id }) => this.players.get(id)?.status === 'active'))
+    for (const touch of this.mourners.drain()) {
+      this.players.get(touch.player)!.torchBackAt = this.time + MOURNERS.torchSeconds
+      this.emit(touch)
+      this.monster.investigate({ floor: touch.floor, x: touch.x, z: touch.z })
+    }
+  }
+
   private updatePlayer(player: Player, dt: number) {
     player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
-    if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
+    if (this.isLit(player) && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
     if (player.status === 'downed') {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
       if (!helped) player.bleed -= dt
@@ -765,7 +788,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host } = player
+      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host, torchBackAt } = player
       return {
         id,
         name,
@@ -776,7 +799,7 @@ export class Simulation {
         speed,
         crouched,
         height,
-        light: light && battery > 0,
+        light: this.isLit({ light, battery, torchBackAt }),
         battery,
         bag: [...bag],
         status,
@@ -806,6 +829,7 @@ export class Simulation {
       objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,
       objectives: { ...this.objectives.tally },
       oddities: this.odditiesNear(viewer),
+      mourners: this.mourners?.view() ?? [],
       mercy: this.mercy,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),

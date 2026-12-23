@@ -7,7 +7,7 @@ const DREAD = 0.12
 
 const focus = new THREE.Vector3()
 
-export function showBackdrop({ building, items, sites, actors, oddities, traps, stage }: View) {
+export function showBackdrop({ building, items, sites, actors, oddities, mourners, traps, stage }: View) {
   building.lamps.setNight(NIGHT)
   building.landmarks.setNight(NIGHT)
   building.lamps.setPower(true)
@@ -18,6 +18,7 @@ export function showBackdrop({ building, items, sites, actors, oddities, traps, 
   actors.clear()
   traps.clear()
   oddities.sync([], true)
+  mourners.sync([], stage.camera.position)
   stage.beam = 0
   stage.dread = DREAD
 }
