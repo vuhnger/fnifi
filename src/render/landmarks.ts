@@ -199,7 +199,7 @@ export class Landmarks {
   private readonly eye: WatchingEye | null = null
   private readonly mural = new THREE.MeshStandardMaterial({ roughness: 0.55 })
   private readonly panels = new THREE.MeshStandardMaterial({ roughness: 0.2, emissive: 0xffffff })
-  private readonly pub: Pub
+  readonly pub: Pub
   private readonly hotTub: HotTub
   private readonly miasma = new Miasma()
   private powered = true

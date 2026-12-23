@@ -1,7 +1,8 @@
+import { Apparition } from './apparition.ts'
 import { distance } from './math.ts'
 import type { OddityEvent, OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, type Surroundings, isFacing } from './oddityBehaviours.ts'
-import { type Rng, between, createRng } from './rng.ts'
+import { between } from './rng.ts'
 import { POND } from './rules.ts'
 import type { Point } from './world.ts'
 
@@ -14,12 +15,8 @@ export const pondSpots: readonly Point[] = [
   { x: 129.4, z: -2.4 },
 ]
 
-export class Pond {
-  private readonly rng: Rng
-  private readonly world: Surroundings
-  private readonly emit: (event: OddityEvent) => void
+export class Pond extends Apparition {
   private wait: number
-  private untilLook = 0
   private spot = 0
   private isUp = false
   private watching: string | null = null
@@ -27,17 +24,13 @@ export class Pond {
   private unseen = 0
 
   constructor(seed: number, world: Surroundings, emit: (event: OddityEvent) => void) {
-    this.world = world
-    this.emit = emit
-    this.rng = createRng(seed)
+    super(seed, world, emit)
     this.wait = between(this.rng, ...POND.wait)
   }
 
   update(dt: number, players: readonly OddityPlayer[]) {
     this.wait -= dt
-    this.untilLook -= dt
-    if (this.untilLook > 0) return
-    this.untilLook += LOOK_EVERY
+    if (!this.isLookDue(dt)) return
     if (this.isUp) this.stare(players)
     else if (this.wait <= 0 && this.hasCompany(players) && !this.findWatcher(players, this.spot)) this.surface()
   }

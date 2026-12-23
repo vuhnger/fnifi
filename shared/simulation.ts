@@ -15,6 +15,7 @@ import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import type { OddityPlayer } from './oddity.ts'
+import { Penguins } from './penguins.ts'
 import { Pond } from './pond.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
@@ -109,6 +110,7 @@ export class Simulation {
   private oddities: Oddities | null = null
   private mourners: Mourners | null = null
   private pond: Pond | null = null
+  private penguins: Penguins | null = null
   private events: GameEvent[] = []
   private flights: Flight[] = []
   private revision = 0
@@ -250,6 +252,7 @@ export class Simulation {
     this.oddities = new Oddities(this.seed, this.night, this.world)
     this.mourners = new Mourners(this.seed, this.night, this.world)
     this.pond = new Pond(this.seed + this.night, this.world, (event) => this.emit(event))
+    this.penguins = new Penguins(this.seed + this.night, this.world, (event) => this.emit(event))
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -683,12 +686,13 @@ export class Simulation {
   }
 
   private haunt(dt: number) {
-    if (!this.oddities || !this.pond) return
+    if (!this.oddities || !this.pond || !this.penguins) return
     const players = this.standing().map((player) => ({ ...player.body, id: player.id, yaw: player.yaw, light: this.isLit(player) }))
     const { body, state } = this.monster
     this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state } })
     for (const event of this.oddities.drain()) this.emit(event)
     this.pond.update(dt, players)
+    this.penguins.update(dt, players, state === 'absent' ? null : body)
     const lure = this.oddities.takeLure()
     if (lure) this.monster.investigate(lure)
     this.updateMourners(dt, players)
@@ -835,6 +839,7 @@ export class Simulation {
       oddities: this.odditiesNear(viewer),
       mourners: this.mourners?.view() ?? [],
       pond: this.phase === 'playing' ? (this.pond?.view() ?? null) : null,
+      penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
       mercy: this.mercy,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),

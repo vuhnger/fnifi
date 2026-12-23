@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Floor } from '../../shared/building.ts'
+import type { PenguinsView } from '../../shared/penguins.ts'
 import type { PondView } from '../../shared/pond.ts'
 import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
@@ -95,6 +96,10 @@ export class Building {
   showMicrowave(view: MicrowaveView, powered: boolean, dt: number) {
     this.microwave.show(view, powered, dt)
     this.lamps.isMicrowaveLit = view.stage === 'running'
+  }
+
+  showPenguins(view: PenguinsView | null, players: readonly PlayerView[]) {
+    this.landmarks.pub.penguins.show(view, players)
   }
 
   showPond(view: PondView | null, players: readonly PlayerView[]) {

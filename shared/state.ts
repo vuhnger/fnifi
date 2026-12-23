@@ -1,6 +1,7 @@
 import type { Floor } from './building.ts'
 import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
+import type { PenguinsView } from './penguins.ts'
 import type { PondView } from './pond.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Question } from './questions.ts'
@@ -117,6 +118,7 @@ export type Snapshot = {
   oddities: OddityView[]
   mourners: MournerView[]
   pond: PondView | null
+  penguins: PenguinsView | null
   mercy: boolean
   lift: LiftView
   surgeon: SurgeonView | null

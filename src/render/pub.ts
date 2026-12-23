@@ -4,6 +4,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/build
 import { BAR, BAR_HEIGHT, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, TABLE_HEIGHT, pubChairs, pubPosts, pubTables } from '../../shared/pub.ts'
 import { Batch } from './batch.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
+import { Flock } from './penguins.ts'
 import { art, beamFade, beamPool, pubSheet } from './pubArt.ts'
 
 type Paint = Extract<Finish, 'frame' | 'steel' | 'step' | 'oak' | 'darkOak' | 'glass' | 'blackCeiling' | 'mullion'> | 'violet' | 'blue' | 'tumbler' | 'cast' | 'canvas' | 'cloth' | 'print' | 'projection'
@@ -330,6 +331,7 @@ function createHead(material: THREE.Material) {
 
 export class Pub {
   readonly root = new THREE.Group()
+  readonly penguins = new Flock()
   private readonly head = new THREE.Group()
   private readonly lit: THREE.Object3D[]
 
@@ -341,7 +343,7 @@ export class Pub {
     this.lit = [...beam, ...room.filter(({ key }) => key === 'violet' || key === 'blue' || key === 'projection').map(({ mesh }) => mesh)]
     this.head.position.set(HEAD.x, HEAD.y, HEAD.z)
     this.head.add(...createHead(materials.frame), ...beam)
-    this.root.add(this.head, ...room.map(({ mesh }) => mesh))
+    this.root.add(this.head, this.penguins.root, ...room.map(({ mesh }) => mesh))
   }
 
   setPower(on: boolean) {
@@ -351,5 +353,6 @@ export class Pub {
   update(time: number, eye: THREE.Vector3) {
     this.root.visible = eye.y < 0 && Math.abs(eye.x - SCREEN.x) < VISIBLE_RANGE
     this.head.rotation.y = time * 0.22 + Math.sin(time * 0.37) * 0.5
+    this.penguins.update(time)
   }
 }

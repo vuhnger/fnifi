@@ -42,6 +42,7 @@ export const SURGEON_ARRIVAL = 14
 export const DISARM_BOTTLES = 8
 export const GLIMPSE = { fromNight: 4, at: 210 }
 export const POND = { wait: [40, 100] as [number, number], near: 26, sight: 45, cone: 1.1, seen: 1, unseen: 4, patience: 40 }
+export const PENGUINS = { sight: 24, cone: 1.1, unseen: 3, space: 1.6, alarm: 18, calm: 6, call: [8, 20] as [number, number] }
 export const REMAINS_AFTER_NIGHT = 2
 
 export const WOUND_SECONDS = 22

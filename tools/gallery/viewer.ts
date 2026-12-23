@@ -36,7 +36,10 @@ export async function createViewer(home: Floor = 0) {
     building.memes.setNight(number('night', 1))
     building.breaker.set(isPowered)
     building.showMicrowave({ stage: query.has('cook') ? 'running' : 'empty', left: number('cook', 0), wanted: false }, isPowered, 1.5)
-    building.showPond(query.has('pond') ? { spot: number('pond', 0), watching: 'viewer' } : null, [{ id: 'viewer', x, z } as PlayerView])
+    const viewers = [{ id: 'viewer', x, z } as PlayerView]
+    const flock = query.get('penguins')
+    building.showPond(query.has('pond') ? { spot: number('pond', 0), watching: 'viewer' } : null, viewers)
+    building.showPenguins(flock ? { places: flock.split('.').map(Number), watching: 'viewer', isAlarmed: query.has('alarmed') } : null, viewers)
     building.doors.sync(building.doors.hung.map(() => query.has('open')))
     stage.camera.position.set(x, heightAt(floor, x, z) + number('eye', 1.62), z)
     stage.camera.rotation.set(number('pitch', 0), number('yaw', defaults.yaw) + Math.PI, 0, 'YXZ')
