@@ -43,7 +43,7 @@ describe('the false ending', () => {
 })
 
 describe('the sixth night', () => {
-  const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
+  const seeds = Array.from({ length: 32 }, (_, index) => index + 1)
   const cases = [1, 2, 3, 4].flatMap((size) => ['ending', 'lost'].map((outcome) => ({ size, outcome })))
 
   it.each(cases)('can reach $outcome with $size', { timeout: 120_000 }, ({ size, outcome }) => {
