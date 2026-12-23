@@ -3,6 +3,7 @@ import type { Browser, Page } from 'playwright'
 import type { NetSession } from '../src/game/session.ts'
 
 type Probe = { fnifi: { session: NetSession; view: { stage: { render(): void } } } }
+type Line = { fnifi: { session: { socket: WebSocket; isReconnecting: boolean } } }
 
 const strings = JSON.parse(readFileSync('src/locales/en.json', 'utf8')) as typeof import('../src/locales/en.json')
 const LOAD_MS = 120_000
@@ -63,8 +64,12 @@ export async function playWithFriend(browser: Browser, base: string) {
     const after = await seen(friend)
     if (JSON.stringify(after) !== JSON.stringify(before)) throw new Error(`${JSON.stringify(before)} became ${JSON.stringify(after)}`)
     step = 'come back after a lost connection'
-    await friend.evaluate(() => (window as unknown as { fnifi: { session: { socket: WebSocket } } }).fnifi.session.socket.close())
-    await waitForFriend(host, 'away')
+    const lost = await friend.evaluateHandle(() => (window as unknown as Line).fnifi.session.socket)
+    await lost.evaluate((socket) => socket.close())
+    await friend.waitForFunction((first) => {
+      const { socket, isReconnecting } = (window as unknown as Line).fnifi.session
+      return socket !== first && !isReconnecting
+    }, lost, { timeout: STEP_MS })
     await waitForFriend(host, 'active')
     console.log('ok  ', 'two friends')
     return []
