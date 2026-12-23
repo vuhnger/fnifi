@@ -4,12 +4,13 @@ import { findPath, isWalkable } from '../shared/nav.ts'
 import { parseClientMessage } from '../shared/protocol.ts'
 import { type QuestionKind, createQuestion, gates, inputPairs, parts, runProgram, services } from '../shared/questions.ts'
 import { createRng } from '../shared/rng.ts'
-import { NIGHTS, PLAYER_RADIUS, REACH, SPEED, SURGEON_NIGHT } from '../shared/rules.ts'
+import { MAX_PLAYERS, NIGHTS, PLAYER_RADIUS, REACH, SPEED, SURGEON_NIGHT } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
 import type { GameEvent } from '../shared/state.ts'
 import { ARRIVAL, CAP_RADIUS, GATE_FRONT, HUB, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from '../shared/universe.ts'
 import { PANT_LOOT, QUESTIONS_PER_PLANET, WRONG_ANSWER_CHARGE } from '../shared/voyage.ts'
 import { type Body, World } from '../shared/world.ts'
+import { Walker } from '../src/game/walker.ts'
 import { strings } from '../src/locales/strings.ts'
 
 function crew(count: number, night = 1) {
@@ -131,8 +132,8 @@ describe('the gate', () => {
     expect(findPath(START, GATE_FRONT, {})).not.toBeNull()
   })
 
-  it('takes four players into space and back while the night goes on', () => {
-    const { sim, players } = crew(4)
+  it('takes a full room into space and back while the night goes on', () => {
+    const { sim, players } = crew(MAX_PLAYERS)
     for (const player of players) enter(sim, player)
     expect(players.every(({ body }) => isInSpace(body))).toBe(true)
     sim.update(1)
@@ -143,6 +144,22 @@ describe('the gate', () => {
       sim.act(player.id, { type: 'gate' })
     }
     expect(players.map(({ body }) => body)).toEqual(players.map(() => GATE_FRONT))
+  })
+
+  it('moves the browser of the player along, both in and out', () => {
+    const { sim, player } = crew(1)
+    const walker = new Walker({ ...GATE_FRONT })
+    const still = { yaw: 0, pitch: 0, crouched: false, light: false, height: 0 }
+    enter(sim, player)
+    walker.correct(sim.applyInput(player.id, { ...walker.body, ...still })!, sim.world)
+    expect(walker.body).toEqual(player.body)
+    expect(isInSpace(walker.body)).toBe(true)
+    expect(sim.applyInput(player.id, { ...walker.body, ...still })).toBeNull()
+    player.body = { ...SPACE_GATE }
+    walker.place(player.body)
+    sim.act(player.id, { type: 'gate' })
+    walker.correct(sim.applyInput(player.id, { ...walker.body, ...still })!, sim.world)
+    expect(walker.body).toEqual(GATE_FRONT)
   })
 
   it('ignores anyone who is not standing at it', () => {
@@ -213,7 +230,7 @@ describe('the gate', () => {
     expect(sim.snapshot().universe.isOpen).toBe(false)
   })
 
-  it.each([1, 2, 3, 4])('stays shut through the sixth night for %i', (count) => {
+  it.each([1, 2, MAX_PLAYERS])('stays shut through the sixth night for %i', (count) => {
     const { sim, players } = crew(count, SURGEON_NIGHT)
     for (const player of players) enter(sim, player)
     expect(players.some(({ body }) => isInSpace(body))).toBe(false)
@@ -327,7 +344,7 @@ describe('the answers', () => {
 
 describe('the messages', () => {
   const act = (action: object) => parseClientMessage(JSON.stringify({ t: 'act', action }))
-  const input = (floor: number) => parseClientMessage(JSON.stringify({ t: 'input', input: { floor, x: HUB.x, z: HUB.z, yaw: 0, pitch: 0, crouched: false, height: 0, light: true } }))
+  const input = (floor: number) => parseClientMessage(JSON.stringify({ t: 'input', corrections: 0, input: { floor, x: HUB.x, z: HUB.z, yaw: 0, pitch: 0, crouched: false, height: 0, light: true } }))
 
   it('allow a gate, an answer and a place in space, and nothing around them', () => {
     expect(act({ type: 'gate' })).not.toBeNull()
