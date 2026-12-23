@@ -279,7 +279,7 @@ export const rooms: Room[] = [
   room(-1, 'goods', 'Varemottak', 'storage', [[119.3, -2.3, 124.6, 1.7]]),
   room(-1, 'ventilation', 'Ventilasjon', 'technical', [[110.95, 3.9, 117, 10]]),
   room(-1, 'plant', 'Teknisk rom', 'technical', [[117, 3.9, 124.6, 10]]),
-  room(-1, 'basementStore', 'Lager', 'storage', [[103.6, 3.9, 107.85, 9]]),
+  room(-1, 'basementStore', 'Fjernlager', 'storage', [[103.6, 3.9, 107.85, 9]]),
   room(-1, 'lockups', 'Bodkjeller', 'storage', [[92, 3.9, 103.6, 11]]),
 ]
 
