@@ -1,4 +1,4 @@
-import { type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, roomAt, rooms, walls } from './building.ts'
+import { type Rect, type Room, MACHINE, MICROWAVE, NEST, WALL_THICKNESS, roomAt, rooms, walls } from './building.ts'
 import { type PropModel, backed, depth, locker, middle, overlaps, place, props, spot, spots, width } from './placement.ts'
 import { SCREEN, STAGE_DOOR, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
@@ -174,6 +174,7 @@ function canteen(room: Room, rng: Rng) {
   place(room, 'trashbag', MACHINE.x + 0.1, MACHINE.z + 0.95, 1)
   place(room, 'plant', area.x1 - 0.6, area.z1 - 0.6, 1)
   locker(room, area.x0 + 2.6, area.z0 + 0.42, 0)
+  place(room, 'kitchenCounter', MICROWAVE.x - 0.6, MICROWAVE.z, MICROWAVE.yaw)
   const lobby = room.rects[1]
   place(room, 'oakBench', lobby.x0 + 2.2, lobby.z1 - 0.5, Math.PI)
   spot(room, lobby.x0 + 3.8, lobby.z1 - 0.6)

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Floor } from '../../shared/building.ts'
+import type { MicrowaveView } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
@@ -9,6 +10,7 @@ import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
+import { MicrowaveOven } from './microwave.ts'
 import { buildNotices } from './notices.ts'
 import { buildOutside } from './outside.ts'
 import { addProps } from './props.ts'
@@ -30,6 +32,7 @@ export class Building {
   readonly landmarks: Landmarks
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
+  private readonly microwave = new MicrowaveOven()
   private readonly scenery: Scenery
   private readonly finish = new Finish(this.root)
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
@@ -58,7 +61,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
@@ -72,6 +75,11 @@ export class Building {
   wear({ lamps, shadows, effects }: Build) {
     this.lamps.arrange(lamps, shadows)
     this.finish.set(!effects)
+  }
+
+  showMicrowave(view: MicrowaveView, powered: boolean, dt: number) {
+    this.microwave.show(view, powered, dt)
+    this.lamps.isMicrowaveLit = view.stage === 'running'
   }
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {

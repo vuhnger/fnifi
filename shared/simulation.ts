@@ -4,6 +4,7 @@ import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
 import { startFight } from './fight.ts'
 import { Monster } from './monster.ts'
+import { Microwave } from './microwave.ts'
 import { isOpenOn } from './nav.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
@@ -19,6 +20,7 @@ import {
   type ItemKind,
   MAX_PLAYERS,
   MERCY_SECONDS,
+  MICROWAVE_LOAD_SECONDS,
   NIGHTS,
   NIGHT_SECONDS,
   PLAYER_RADIUS,
@@ -27,6 +29,7 @@ import {
   SPEED,
   bottleKinds,
   isBottle,
+  nextReturn,
   itemSpots,
   rulesFor,
   pantValue,
@@ -71,6 +74,7 @@ export class Simulation {
   readonly monster: Monster
   readonly director: Director
   readonly objectives: Objectives
+  readonly microwave = new Microwave(this)
   items: Item[] = []
   notes: number[] = []
   phase: Phase = 'lobby'
@@ -184,6 +188,7 @@ export class Simulation {
     this.finale = null
     this.flights = []
     this.monster.reset()
+    this.microwave.reset()
     this.director.reset()
     this.world.shutters = []
     for (const door of doors) {
@@ -201,6 +206,7 @@ export class Simulation {
   toLobby() {
     this.phase = 'lobby'
     this.monster.reset()
+    this.microwave.reset()
   }
 
   proceed(id: string) {
@@ -238,6 +244,7 @@ export class Simulation {
     for (let i = 0; i < bottles; i++) this.lay(pick(this.rng, bottleKinds), spread[index++])
     for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
+    this.lay('socks', spread[index++])
   }
 
   private freeSpots() {
@@ -362,8 +369,9 @@ export class Simulation {
       case 'locker':
         return this.enterLocker(player, action.id)
       case 'hold':
-        if (action.kind === 'machine' && near(player.body, MACHINE) && player.bag.length > 0) player.hold = { kind: 'machine', progress: 0, subject: null }
+        if (action.kind === 'machine' && near(player.body, MACHINE) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
         if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
+        if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
         if (action.kind === 'revive') this.beginRevive(player, action.player)
         if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
         return
@@ -476,6 +484,7 @@ export class Simulation {
     player.bleed = spared ? MERCY_SECONDS : BLEED_SECONDS
     player.recovering = spared
     this.emit({ type: 'caught', player: player.id, fatal })
+    this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
       this.scatterBag(player)
@@ -507,7 +516,7 @@ export class Simulation {
   }
 
   private deposit(player: Player) {
-    const kind = player.bag.includes('last') ? 'last' : player.bag[0]
+    const kind = nextReturn(player.bag)
     if (!kind) return
     player.bag.splice(player.bag.indexOf(kind), 1)
     if (kind === 'last') return this.finish('heir')
@@ -553,9 +562,10 @@ export class Simulation {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
     for (const player of this.players.values()) this.updatePlayer(player, dt)
     if (this.phase !== 'playing') return
-    if (passed(this.rules.arrival)) this.monster.arrive()
+    if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
     if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
     this.fly(dt)
+    this.microwave.update(dt)
     this.monster.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
@@ -626,17 +636,18 @@ export class Simulation {
 
   private progress(player: Player, hold: NonNullable<Player['hold']>, dt: number) {
     if (hold.kind === 'objective') return
-    const seconds = { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS }[hold.kind]
+    const seconds = { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[hold.kind]
     if (hold.kind === 'machine' && !this.powered) return
     hold.progress += dt / seconds
     if (hold.progress < 1) return
     hold.progress = 0
     if (hold.kind === 'machine') {
       this.deposit(player)
-      if (player.bag.length === 0) player.hold = null
+      if (!nextReturn(player.bag)) player.hold = null
       return
     }
     player.hold = null
+    if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'breaker') {
       this.setPower(true)
       this.monster.hear(player.body, 26)
@@ -691,6 +702,7 @@ export class Simulation {
       surgeon: null,
       traps: [],
       finale: this.finale?.view() ?? null,
+      microwave: this.microwave.view(),
     }
   }
 

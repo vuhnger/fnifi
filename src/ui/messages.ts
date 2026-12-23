@@ -14,8 +14,9 @@ const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((pl
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player }, { self }) => (kind === 'last' && player === self ? { text: toasts.last, seconds: 7 } : null),
+  pickup: ({ kind, player }, { self }) => (player === self && (kind === 'last' || kind === 'socks') ? { text: toasts[kind], seconds: 7 } : null),
   full: ({ player }, { self }) => (player === self ? { text: toasts.full, seconds: 3 } : null),
+  microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),

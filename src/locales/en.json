@@ -120,6 +120,7 @@
     "last": { "title": "The last bottle", "text": "Carry it to where he lives. Or feed it to the machine." },
     "power": { "title": "The power is out", "text": "Turn it back on at the fuse box." },
     "deposit": { "title": "Return your bottles", "text": "Feed them to the machine in the canteen." },
+    "socks": { "title": "He wants his socks", "text": "He finds you in any locker. Put them back in the microwave, or lead him away from the others." },
     "collect": { "title": "Find bottles", "text": "The arrow points to the nearest one." },
     "way": "{room}, {distance} m",
     "above": "{room}, upstairs, {distance} m",
@@ -132,7 +133,16 @@
       "large": "Take the big bottle",
       "last": "Take the last bottle",
       "battery": "Take the battery",
+      "socks": "Take the damp socks",
       "note": "Read the note"
+    },
+    "microwave": {
+      "load": "Heat the socks",
+      "take": "Take the hot socks",
+      "running": "The microwave is running",
+      "dark": "The microwave has no power",
+      "empty": "The microwave is empty",
+      "full": "Your bag is too full for the socks"
     },
     "doorLocked": "The door is locked",
     "doorClose": "Close the door",
@@ -151,6 +161,9 @@
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",
     "full": "Your bag is full. Return the bottles in the canteen.",
+    "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
+    "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
+    "socksReturned": "He has his socks back. He is leaving.",
     "arrival": "Someone let themselves in.",
     "quota": "That is enough bottles. Get out through the main entrance.",
     "quotaLast": "The machine rattled. It gave something back.",
@@ -207,6 +220,7 @@
     { "from": "The same pencil, very neat", "hand": true, "text": "The last bottle is mine. I put it down in 1989 and was only going to fetch one sheet of paper. Will you carry it home? I live at the far end of the west wing, one floor up." },
     { "from": "Deposit receipt", "hand": false, "text": "The machine accepts everything. It accepted the night watchman. Feed it the last one, and it is your turn to count." }
   ],
+  "microwaveNotice": ["No socks!", "He smells them", "from anywhere."],
   "captions": {
     "mutter": ["“... thirty-eight, thirty-nine ...”", "“... that one was mine ...”", "“... just one sheet of paper ...”"],
     "spot": ["“There you are.”", "“Hello. Hello. Hello.”"],

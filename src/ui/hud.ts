@@ -18,6 +18,7 @@ const shapes: Record<ItemKind, string> = {
   large: 'M10 1h4v4c0 2 4 3 4 7v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9c0-4 4-5 4-7zM6 13h12M6 17h12',
   last: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7zM7 14h10',
   battery: 'M9 4h6v2h2v16H7V6h2z',
+  socks: 'M8 2h6v10l5 5a2.5 2.5 0 0 1-3.5 3.5L8 14zM8 5h6M4 5v9l6 6',
   note: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6',
 }
 

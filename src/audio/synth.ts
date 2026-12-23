@@ -4,6 +4,7 @@ import { doorCreak, doorLocked, doorSlam, liftDoors, lockerClose, lockerOpen } f
 import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash } from './impacts.ts'
 import { gasHiss, hardStep, instruments, maskBreath, ratchet, saw, sawStart, springSnap, wireTwang } from './instruments.ts'
 import { bikeBell, breaker, bubbling, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, projector, receipt, robot } from './machines.ts'
+import { microwaveDoor, microwaveHum, microwavePing } from './microwave.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from './objects.ts'
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
@@ -12,14 +13,14 @@ const oneShots = {
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
-  bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee,
+  bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing,
   whisper, mumble, rage, scream, cough, applause,
   wetClicks, inhaledSpeech, bleat, wrongHum,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

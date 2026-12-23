@@ -1,11 +1,11 @@
-import { EXIT, MACHINE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
+import { EXIT, MACHINE, MICROWAVE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { findPath, walkableLine } from '../../shared/nav.ts'
 import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
 
-export type GoalKind = 'hide' | 'revive' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect'
+export type GoalKind = 'socks' | 'hide' | 'revive' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 export type Guide = { kind: GoalKind; floor: number; room: string; distance: number; ahead: Body }
 
@@ -21,13 +21,14 @@ const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, s
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
-  const { monster, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
+  const { monster, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
   const stage = stageOf(snapshot)
   const isIdle = objective === null && finale === null
   const bottles = self.bag.filter(isBottle).length
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const goals: [boolean, GoalKind, readonly Body[]][] = [
+    [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
     [monster.state === 'chase' && stage !== 'light' && monster.target === self.id, 'hide', lockers],
     [downed.length > 0, 'revive', downed],
     [self.bag.includes('last'), 'last', [NEST]],

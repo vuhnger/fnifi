@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { hotTub, lockers, props, spots } from '../shared/furniture.ts'
 import { distancesFrom, findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
@@ -34,7 +34,7 @@ describe('building', () => {
   })
 
   it('reaches every locker, the machine, the exit and the nest', () => {
-    for (const target of [...lockers.filter((_, index) => index % 3 === 0), MACHINE, EXIT, NEST, BREAKER]) {
+    for (const target of [...lockers.filter((_, index) => index % 3 === 0), MACHINE, MICROWAVE, EXIT, NEST, BREAKER]) {
       const end = findPath(start, target)?.at(-1)
       expect(end, JSON.stringify(target)).toBeDefined()
       expect(Math.hypot(end!.x - target.x, end!.z - target.z)).toBeLessThan(1.7)

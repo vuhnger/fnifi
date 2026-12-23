@@ -167,6 +167,7 @@ export const INWARD_YAW = Math.PI
 export const insideExit = (depth: number) => ({ ...EXIT, z: EXIT.z - depth })
 export const START = insideExit(6)
 export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
+export const MICROWAVE = { floor: 0, x: 128.35, y: 0.92, z: 2.4, yaw: 0 } as const
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 
 export function outlineOf(area: Room[]): Rect {

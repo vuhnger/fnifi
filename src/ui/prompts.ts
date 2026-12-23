@@ -19,6 +19,13 @@ function describeMachine({ ready }: TargetOf<'machine'>, bag: ItemKind[]) {
   return ready === 'dark' ? prompts.machineDark : prompts.machineIdle
 }
 
+const isMicrowaveUsable = (ready: TargetOf<'microwave'>['ready']) => ready === 'load' || ready === 'take'
+
+function describeMicrowave({ ready }: TargetOf<'microwave'>) {
+  const text = prompts.microwave[ready]
+  return isMicrowaveUsable(ready) ? hold(text) : text
+}
+
 function describeSite({ usable, site }: TargetOf<'site'>) {
   const { prompt, waiting, busy } = siteText[site.kind]
   if (usable) return hold(prompt)
@@ -31,6 +38,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'door': return describeDoor(target)
     case 'locker': return prompts.lockerEnter
     case 'machine': return describeMachine(target, bag)
+    case 'microwave': return describeMicrowave(target)
     case 'breaker': return hold(prompts.breaker)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
     case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked
@@ -44,6 +52,7 @@ export function canUse(target: Target) {
   switch (target.kind) {
     case 'door': return !target.locked
     case 'machine': return target.ready === 'feed'
+    case 'microwave': return isMicrowaveUsable(target.ready)
     case 'exit': return target.open
     case 'site': return target.usable
     case 'keypad': return false

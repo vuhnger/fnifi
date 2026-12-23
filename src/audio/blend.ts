@@ -18,7 +18,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   footstep: effect(0.34, 0, 1.2), monsterStep: effect(1, 2, 3), clink: effect(0.55), crinkle: effect(0.6), pickup: effect(0.5, 2), smash: effect(0.95, 2, 3.5), roll: effect(0.6, 1, 2), pipeKnock: ambient(0.6, 0, 4),
   clatter: effect(0.8, 1, 3), chairScrape: effect(0.75, 1, 2.6), drag: effect(0.9, 1, 3), crawl: effect(0.9, 2, 2.4), scuttle: effect(0.6, 1, 2),
   doorCreak: effect(0.8, 1, 2.4), doorSlam: effect(1, 2, 4), doorLocked: effect(0.7, 1, 1.8), lockerOpen: effect(0.6, 2, 1.8), lockerClose: effect(0.75, 2, 2.2), liftDing: effect(0.5, 1, 2.6), liftDoors: effect(0.8, 1, 2.4),
-  bell: ambient(0.75, 1, 6), bikeBell: effect(0.8, 2, 3), phone: effect(0.5, 1, 2.6), depositMotor: effect(0.7, 1, 2), depositBeep: effect(0.45, 2, 2), receipt: effect(0.55, 1, 1.6), breaker: effect(0.9, 2, 3), powerDown: effect(0.9, 3, 6), powerUp: effect(0.8, 3, 6), printer: effect(0.75, 1, 2), coffee: effect(0.55, 1, 2),
+  bell: ambient(0.75, 1, 6), bikeBell: effect(0.8, 2, 3), phone: effect(0.5, 1, 2.6), depositMotor: effect(0.7, 1, 2), depositBeep: effect(0.45, 2, 2), receipt: effect(0.55, 1, 1.6), breaker: effect(0.9, 2, 3), powerDown: effect(0.9, 3, 6), powerUp: effect(0.8, 3, 6), printer: effect(0.75, 1, 2), coffee: effect(0.55, 1, 2), microwaveDoor: effect(0.55, 1, 2), microwavePing: effect(0.85, 2, 4.5),
   whisper: effect(0.6, 2, 1.4), mumble: effect(0.9, 2, 2.6), rage: effect(1, 3, 5), scream: effect(1, 3, 6), cough: effect(0.7, 1, 2.4), applause: effect(0.8, 1, 4),
   wetClicks: effect(0.85, 2, 2.6), inhaledSpeech: effect(0.9, 2, 2.6), bleat: effect(1, 3, 4.5), wrongHum: effect(0.8, 2, 2.8),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
@@ -28,7 +28,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
 const loopTraits: Record<LoopName, Trait> = {
   freewheel: effect(0.75, 3, 2.4), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
   breathing: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
-  maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6),
+  maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6), microwaveHum: effect(0.55, 1, 2.4),
 }
 
 export const traits: Record<SoundName, Trait> = { ...oneShotTraits, ...loopTraits }

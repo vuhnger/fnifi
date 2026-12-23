@@ -114,6 +114,9 @@ if (view === 'monster') {
     scene.add(item)
   })
   look(0, 0.25, 0.95, 0, 0.12, 0)
+} else if (view === 'socks') {
+  scene.add(createItem('socks'))
+  look(0, 0.5, 0.45, 0.03, 0, 0.03)
 } else {
   modelNames.forEach((name, index) => {
     const model = assets.models[name]

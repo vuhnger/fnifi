@@ -271,7 +271,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, objective: snapshot.objective,
     })
   }
 
@@ -314,6 +314,7 @@ export class Game {
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
     building.machine.show(`${snapshot.deposited} / ${snapshot.quota}`, snapshot.powered)
+    building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.entrances.open = snapshot.exitOpen
     building.update(dt, watched.floor, eye)
     items.update(eye)

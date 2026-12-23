@@ -16,6 +16,9 @@ export const JUMP = { speed: 3.1, gravity: 9.81, stamina: 0.08, noise: 7 }
 export const STAMINA_SECONDS = 5.5
 export const BATTERY_SECONDS = 230
 export const DEPOSIT_SECONDS = 0.65
+export const MICROWAVE_SECONDS = 8
+export const MICROWAVE_LOAD_SECONDS = 1.2
+export const RAGE = { speed: 1.2, patience: 2 }
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
@@ -75,12 +78,14 @@ export const quotaFor = (night: number, players: number) => Math.round(rulesFor(
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
-export const itemKinds = [...bottleKinds, 'last', 'battery', 'note'] as const
+export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks'] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }
 
 export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
+
+export const nextReturn = (bag: readonly ItemKind[]) => (bag.includes('last') ? 'last' : bag.find(isBottle))
 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
 

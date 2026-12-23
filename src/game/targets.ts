@@ -1,15 +1,18 @@
-import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, NEST, doors } from '../../shared/building.ts'
+import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
-import { BREAKER, type Item, REACH } from '../../shared/rules.ts'
-import type { Action, ObjectiveKind, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
+import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
+import type { Action, ObjectiveKind, MicrowaveView, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
 import { canUse } from '../../shared/sites.ts'
 import type { World } from '../../shared/world.ts'
+
+type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
 
 export type Target =
   | { kind: 'item'; item: Item; action: Action }
   | { kind: 'door'; open: boolean; locked: boolean; action: Action }
   | { kind: 'locker'; action: Action }
   | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
+  | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'breaker'; action: Action }
   | { kind: 'revive'; name: string; action: Action }
   | { kind: 'exit'; open: boolean; action: Action }
@@ -18,15 +21,22 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; objective?: ObjectiveView | null }
 
-const holds = new Set<Target['kind']>(['machine', 'breaker', 'revive', 'site'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site'])
 export const isHold = (target: Target) => holds.has(target.kind)
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
   if (site.kind === 'keypad') return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
   const free = site.holder === null || site.holder === self.id
   return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id), action: { type: 'hold', kind: 'objective', site: site.id } }
+}
+
+function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: boolean): MicrowaveReady {
+  if (stage === 'done') return bag.length < BAG_SIZE ? 'take' : 'full'
+  if (!powered) return 'dark'
+  if (stage === 'running') return 'running'
+  return bag.includes('socks') ? 'load' : 'empty'
 }
 
 type Point = { floor: number; x: number; y: number; z: number }
@@ -45,7 +55,7 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 
-export function findTarget(view: View, { world, items, players, self, powered, exitOpen, objective }: Surroundings): Target | null {
+export function findTarget(view: View, { world, items, players, self, powered, exitOpen, microwave, objective }: Surroundings): Target | null {
   let best: Target | null = null
   let lowest = Infinity
 
@@ -76,8 +86,9 @@ export function findTarget(view: View, { world, items, players, self, powered, e
     if (site.state === 'done' || !canUse(view, site)) continue
     consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
   }
-  const ready = !powered ? 'dark' : self.bag.length ? 'feed' : 'empty'
+  const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
   consider({ ...MACHINE, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })

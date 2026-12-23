@@ -33,6 +33,7 @@ export async function createViewer() {
       part.setPower(isPowered)
     }
     building.breaker.set(isPowered)
+    building.showMicrowave({ stage: query.has('cook') ? 'running' : 'empty', left: number('cook', 0), wanted: false }, isPowered, 1.5)
     building.doors.sync(building.doors.hung.map(() => query.has('open')))
     stage.camera.position.set(x, heightAt(floor, x, z) + number('eye', 1.62), z)
     stage.camera.rotation.set(number('pitch', 0), number('yaw', defaults.yaw) + Math.PI, 0, 'YXZ')

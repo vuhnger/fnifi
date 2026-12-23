@@ -1,4 +1,4 @@
-import { MACHINE, doors } from '../../shared/building.ts'
+import { MACHINE, MICROWAVE, doors } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
 import type { GameEvent, ScareKind } from '../../shared/state.ts'
 import type { OneShotName, SoundOptions } from '../audio/engine.ts'
@@ -47,6 +47,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   },
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
   deposit: () => [['depositMotor', { ...at(MACHINE), gain: 0.8 }], ['depositBeep', { ...at(MACHINE), gain: 0.5 }]],
+  microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
   quota: () => [['receipt', at(MACHINE)], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),

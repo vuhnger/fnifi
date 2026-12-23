@@ -4,6 +4,7 @@ import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { hotTubGlow } from './hotTub.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
+import { microwaveGlow } from './microwave.ts'
 import { pubGlows } from './pub.ts'
 import { qualities } from './quality.ts'
 import type { ExitSign } from './signs.ts'
@@ -57,6 +58,7 @@ export class Lamps {
   private readonly ceiling: Lamp[]
   private readonly exits: Lamp[]
   private readonly glows: Lamp[]
+  private readonly microwave: Lamp = { ...microwaveGlow, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }
   private readonly near: Lamp[] = []
   private readonly stale: Slot[] = []
   private readonly panels: THREE.InstancedMesh
@@ -68,6 +70,7 @@ export class Lamps {
   private count = 0
   private spill = 0
   fill = 0
+  isMicrowaveLit = false
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
@@ -126,6 +129,7 @@ export class Lamps {
     this.updateCeiling(floor, x, y, z)
     for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
     if (this.powered) for (const lamp of this.glows) this.addNear(lamp, floor, x, y, z, 0)
+    if (this.powered && this.isMicrowaveLit) this.addNear(this.microwave, floor, x, y, z, 0)
     this.near.sort((a, b) => a.distance - b.distance)
     this.indirect.intensity += (0.045 + this.fill + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
     for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)

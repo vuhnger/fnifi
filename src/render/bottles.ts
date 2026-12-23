@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { ItemKind } from '../../shared/rules.ts'
 import { canvasOf, textureOf } from './canvas.ts'
+import { createSocks } from './socks.ts'
 
 type Shape = { profile: [number, number][]; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number }
 
@@ -97,6 +98,7 @@ function sheet() {
 export function createItem(kind: ItemKind): THREE.Group {
   if (kind === 'battery') return batteries()
   if (kind === 'note') return sheet()
+  if (kind === 'socks') return createSocks()
   shapes ??= build()
   const group = new THREE.Group()
   const shape = shapes[kind]

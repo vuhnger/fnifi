@@ -5,6 +5,7 @@ import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
+import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
 import type { Footfall } from '../render/actors.ts'
@@ -15,6 +16,7 @@ export class Sounds {
   readonly engine: AudioEngine
   readonly haunts: Haunts
   private readonly shots: ShotQueue
+  private readonly microwave: MicrowaveSounds
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
   private readonly bubbling: Bubbling
@@ -32,6 +34,7 @@ export class Sounds {
     this.haunts = new Haunts(this.engine)
     this.bubbling = new Bubbling(this.engine)
     this.shots = new ShotQueue(this.engine)
+    this.microwave = new MicrowaveSounds(this.engine)
   }
 
   begin(seed: number) {
@@ -48,6 +51,7 @@ export class Sounds {
     this.shots.clear()
     this.bubbling.end()
     this.surgeon?.end()
+    this.microwave.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
     this.scape = this.illusions = this.calls = this.surgeon = this.freewheel = this.chain = null
@@ -67,7 +71,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps }: Snapshot, state: SoundscapeState, occluded: number) {
+  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
@@ -75,6 +79,7 @@ export class Sounds {
     this.illusions?.update(dt, state, monster, occluded)
     this.bubbling.update(state)
     this.calls?.update(dt, monster, state.night, occluded)
+    this.microwave.update(microwave, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     const { x, y, z } = at(monster, 0.4)
     if (monster.riding && monster.state !== 'absent') {

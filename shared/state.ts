@@ -8,7 +8,7 @@ export type Ending = 'home' | 'heir'
 export type LossReason = 'caught' | 'dawn'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
-export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective'
+export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave'
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -76,6 +76,9 @@ export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'] 
 export type Foe = keyof typeof finaleStages
 export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean }
 
+export type MicrowaveStage = 'empty' | 'running' | 'done'
+export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boolean }
+
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
 
 export type Snapshot = {
@@ -100,6 +103,7 @@ export type Snapshot = {
   surgeon: SurgeonView | null
   traps: TrapView[]
   finale: FinaleView | null
+  microwave: MicrowaveView
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -133,6 +137,7 @@ export type GameEvent =
   | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
   | { type: 'over'; phase: Phase }
   | { type: 'warp'; floor: Floor; x: number; z: number }
+  | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
   | { type: 'radio'; digits: string; player: string }
   | OddityEvent
 
@@ -143,6 +148,7 @@ export type Action =
   | { type: 'unhide' }
   | { type: 'hold'; kind: 'machine' }
   | { type: 'hold'; kind: 'breaker' }
+  | { type: 'hold'; kind: 'microwave' }
   | { type: 'hold'; kind: 'revive'; player: string }
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'code'; site: number; digits: string }
