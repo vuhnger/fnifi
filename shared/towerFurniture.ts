@@ -13,6 +13,12 @@ const grids: Partial<Record<RoomKind, Grid>> = {
   lab: { model: 'seminarTable', height: 0.74, gapX: 2.7, gapZ: 2.9, marginX: 1.4, yaw: 0, missing: 0.1, chair: 'barStool', chairAt: 0.75, top: 'robotArm' },
 }
 
+function dressTable(room: Room, x: number, z: number, { height, chair, chairAt = 0, top }: Grid, rng: Rng) {
+  if (top) place(room, top, x - 0.35, z, rng() * 6, height)
+  if (chair) place(room, chair, x + between(rng, -0.08, 0.08), z + chairAt, Math.PI + between(rng, -0.25, 0.25))
+  if (height < 1 && rng() < 0.2) spot(room, x + 0.2, z + 0.1, height)
+}
+
 function fillGrid(room: Room, area: Rect, grid: Grid, rng: Rng) {
   const isNarrow = width(area) < 5
   const columns = isNarrow ? 1 : Math.floor((width(area) - 2 * grid.marginX) / grid.gapX) + 1
@@ -20,10 +26,7 @@ function fillGrid(room: Room, area: Rect, grid: Grid, rng: Rng) {
   for (let z = area.z0 + grid.gapZ / 2 + 0.4; z < area.z1 - 0.8; z += grid.gapZ) {
     for (let column = 0; column < columns; column++) {
       const x = start + column * grid.gapX
-      if (rng() < grid.missing || !place(room, grid.model, x, z, grid.yaw)) continue
-      if (grid.top) place(room, grid.top, x - 0.35, z, rng() * 6, grid.height)
-      if (grid.chair && grid.chairAt) place(room, grid.chair, x + between(rng, -0.08, 0.08), z + grid.chairAt, Math.PI + between(rng, -0.25, 0.25))
-      if (grid.height < 1 && rng() < 0.2) spot(room, x + 0.2, z + 0.1, grid.height)
+      if (rng() >= grid.missing && place(room, grid.model, x, z, grid.yaw)) dressTable(room, x, z, grid, rng)
     }
     if (rng() < 0.4) spot(room, area.x0 + 0.6, z + grid.gapZ / 2)
   }

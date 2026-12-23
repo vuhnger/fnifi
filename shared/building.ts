@@ -69,16 +69,15 @@ function stairWall(stair: Stair, floor: Floor, alongX: boolean, x: number, z: nu
 
 const isOutdoor = (side: Side) => typeof side !== 'string' && side.kind === 'outdoor'
 
+function edgeWall(a: Side, b: Side): WallKind | null {
+  const [edge, inner] = isOutdoor(a) || (typeof a === 'string' && !isOutdoor(b)) ? [a, b] : [b, a]
+  if (typeof inner === 'string') return isOutdoor(edge) ? 'rail' : null
+  if (isOutdoor(inner)) return 'rail'
+  return edge === 'solid' ? 'plaster' : outerWall(inner)
+}
+
 function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): WallKind | null {
-  if (isOutdoor(a) || isOutdoor(b)) {
-    const other = isOutdoor(a) ? b : a
-    return typeof other === 'string' || isOutdoor(other) ? 'rail' : outerWall(other)
-  }
-  if (typeof a === 'string' || typeof b === 'string') {
-    const inner = typeof a === 'string' ? b : a
-    if (typeof inner === 'string') return null
-    return a === 'solid' || b === 'solid' ? 'plaster' : outerWall(inner)
-  }
+  if (typeof a === 'string' || typeof b === 'string' || isOutdoor(a) || isOutdoor(b)) return edgeWall(a, b)
   const has = (id: string) => a.id === id || b.id === id
   if (OPEN_PLAN.some(([first, second]) => has(first) && has(second))) return null
   if (a.kind === 'stairs' || b.kind === 'stairs') return stairWall(stairs.find((entry) => has(entry.id))!, a.floor, alongX, x, z)
