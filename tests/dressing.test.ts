@@ -3,7 +3,7 @@ import { FLOOR_HEIGHT, doors } from '../shared/building.ts'
 import { props } from '../shared/furniture.ts'
 import { buildDressing, fittings } from '../src/render/dressing.ts'
 import { isPassage, labelled } from '../src/render/signs.ts'
-import { wallSpots } from '../src/render/wallSpots.ts'
+import { PANELS, wallSpots } from '../src/render/wallSpots.ts'
 
 const dressing = buildDressing()
 
@@ -26,6 +26,13 @@ it('keeps each floor in one mesh per chunk and inside its own storey', () => {
 it('leaves room for the tall furniture along the walls', () => {
   const tall = props.filter((prop) => prop.height > 1)
   for (const { floor, x, z } of fittings) expect(tall.some((prop) => prop.floor === floor && Math.hypot(prop.x - x, prop.z - z) < 2)).toBe(false)
+})
+
+it('keeps the painted panels free of fittings and posters', () => {
+  const onGround = [...fittings, ...wallSpots(0.5, 1.2)].filter(({ floor, nz }) => floor === 0 && nz === 1)
+  for (const panel of Object.values(PANELS)) {
+    expect(onGround.filter(({ x, z }) => Math.abs(z - panel.z) < 0.5 && Math.abs(x - panel.x) < panel.width / 2 + 0.62)).toEqual([])
+  }
 })
 
 it('covers neither a poster nor a door plate', () => {

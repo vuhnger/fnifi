@@ -10,6 +10,7 @@ import type { Body } from '../../shared/world.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 import { createGeometry } from './geometry.ts'
+import { PANELS } from './wallSpots.ts'
 
 const CUBE = 1.6
 const EYE_RADIUS = 0.36
@@ -28,6 +29,8 @@ function wallPlane(width: number, height: number, material: THREE.Material, x: n
   mesh.rotation.y = Math.atan2(nx, nz)
   return still(mesh) as THREE.Mesh
 }
+
+const panel = ({ width, height, x, y, z }: (typeof PANELS)[keyof typeof PANELS], material: THREE.Material) => wallPlane(width, height, material, x, y, z, 0, 1)
 
 class WatchingEye {
   readonly root = new THREE.Group()
@@ -251,10 +254,10 @@ export class Landmarks {
     this.root.add(
       portals(materials),
       decals(),
-      wallPlane(6, 3, this.mural, 119.85, 1.6, 14.34, 0, 1),
-      wallPlane(9, 3, this.panels, 14.9, 1.55, 13.49, 0, 1),
-      wallPlane(5.4, 2.7, new THREE.MeshStandardMaterial({ map: art.dots(), roughness: 0.5 }), 55.1, 1.55, 13.49, 0, 1),
-      wallPlane(6, 3, new THREE.MeshStandardMaterial({ map: art.coral(), roughness: 0.5 }), 48.25, 1.55, 14.54, 0, 1),
+      panel(PANELS.mural, this.mural),
+      panel(PANELS.switches, this.panels),
+      panel(PANELS.dots, new THREE.MeshStandardMaterial({ map: art.dots(), roughness: 0.5 })),
+      panel(PANELS.coral, new THREE.MeshStandardMaterial({ map: art.coral(), roughness: 0.5 })),
     )
     this.setNight(1)
   }
