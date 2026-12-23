@@ -6,11 +6,6 @@
         "count": 1
       }
     },
-    "shared/director.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
     "shared/furniture.ts": {
       "complexity_critical": {
         "count": 1
@@ -58,11 +53,6 @@
     },
     "shared/walker.ts": {
       "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/sounds.ts": {
-      "complexity_high": {
         "count": 1
       }
     },

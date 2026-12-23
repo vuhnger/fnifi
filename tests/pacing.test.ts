@@ -3,6 +3,7 @@ import { Pacing, type Threat, isAlone } from '../shared/pacing.ts'
 import { createRng } from '../shared/rng.ts'
 import { SCARE, nightRules } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
+import { stageScare } from '../shared/staging.ts'
 import type { GameEvent, ScareKind } from '../shared/state.ts'
 
 type Scare = Extract<GameEvent, { type: 'scare' }>
@@ -21,6 +22,8 @@ function start(night: number, seed: number, names: string[]) {
   for (const player of players) Object.assign(player, { body: { ...hall }, yaw: -Math.PI / 2 })
   return { sim, players }
 }
+
+const stage = (kind: ScareKind, player: Player, sim: Simulation) => stageScare(kind, player, sim, createRng(1))
 
 function listen(sim: Simulation, seconds: number) {
   const heard: (Scare & { at: number })[] = []
@@ -115,9 +118,9 @@ describe('the director', () => {
 
   it('never puts a figure behind somebody who has company', () => {
     const { sim, players } = start(5, 2, ['a', 'b'])
-    expect(sim.director.stage('behind', players[0])).toBeNull()
+    expect(stage('behind', players[0], sim)).toBeNull()
     stand(players[1], hall.x - 25)
-    const place = sim.director.stage('behind', players[0])!
+    const place = stage('behind', players[0], sim)!
     const { x, z } = players[0].body
     expect((place.x - x) * Math.sin(players[0].yaw) + (place.z - z) * Math.cos(players[0].yaw)).toBeLessThan(-2)
   })
@@ -128,17 +131,18 @@ describe('the director', () => {
     const door = sim.nearestOpenDoor(player.body, 3, 18)!
     const towards = Math.atan2(door.x - player.body.x, door.z - player.body.z)
     player.yaw = towards
-    expect(sim.director.stage('slam', player)).toBeNull()
+    expect(stage('slam', player, sim)).toBeNull()
     expect(sim.world.doorOpen[door.id]).toBe(true)
     player.yaw = towards + Math.PI
-    expect(sim.director.stage('slam', player)).toMatchObject({ ref: door.id })
+    expect(stage('slam', player, sim)).toMatchObject({ ref: door.id })
     expect(sim.world.doorOpen[door.id]).toBe(false)
   })
 
   it('hangs figures from the ceiling only once the monster has learnt to climb', () => {
-    expect(start(3, 1, ['a']).sim.director.stage('ceiling', start(3, 1, ['a']).players[0])).toBeNull()
+    const early = start(3, 1, ['a'])
+    expect(stage('ceiling', early.players[0], early.sim)).toBeNull()
     const { sim, players } = start(4, 1, ['a'])
-    expect(sim.director.stage('ceiling', players[0])).not.toBeNull()
+    expect(stage('ceiling', players[0], sim)).not.toBeNull()
   })
 
   it('roars once for everybody when most of the quota is in, and stays harder afterwards', () => {

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { cuesFor } from '../src/game/cues.ts'
+
+const ears = { self: 'a', monster: { x: 4, y: 1.6, z: 2, occluded: 0.3 } }
+const spot = { floor: 1 as const, x: 5, z: 6, yaw: 0, ref: -1 }
+const namesFor = (...args: Parameters<typeof cuesFor>) => cuesFor(...args).map(([name]) => name)
+
+describe('the sounds of an event', () => {
+  it('plays a scare only for the player it is meant for', () => {
+    expect(namesFor({ type: 'scare', kind: 'rush', player: 'a', ...spot }, ears)).toEqual(['scream', 'stingerCluster'])
+    expect(namesFor({ type: 'scare', kind: 'rush', player: 'b', ...spot }, ears)).toEqual([])
+  })
+
+  it('walks away overhead one step at a time', () => {
+    const steps = cuesFor({ type: 'scare', kind: 'steps', player: 'a', ...spot }, ears)
+    expect(steps).toHaveLength(7)
+    steps.slice(1).forEach(([, { x }, wait], index) => {
+      expect(x).toBeGreaterThan(steps[index][1].x!)
+      expect(wait).toBeGreaterThan(steps[index][2]!)
+    })
+  })
+
+  it('rings the bicycle bell from where he is', () => {
+    expect(cuesFor({ type: 'arrival' }, ears)).toEqual([['bikeBell', { ...ears.monster, gain: 0.9 }]])
+  })
+})

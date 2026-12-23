@@ -1,5 +1,3 @@
-import { MACHINE, doors } from '../../shared/building.ts'
-import { BREAKER } from '../../shared/rules.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
 import { Calls } from '../audio/calls.ts'
@@ -9,6 +7,7 @@ import { spotAbove as at } from '../audio/places.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
 import type { Footfall } from '../render/actors.ts'
+import { cuesFor } from './cues.ts'
 import { Haunts } from './haunts.ts'
 
 export class Sounds {
@@ -97,86 +96,16 @@ export class Sounds {
   }
 
   hear(event: GameEvent, self: string) {
-    const { engine } = this
-    switch (event.type) {
-      case 'arrival':
-        return engine.play('bikeBell', { ...this.monster, gain: 0.9 })
-      case 'door': {
-        const door = doors[event.door]
-        return engine.play(event.slam ? 'doorSlam' : 'doorCreak', { ...at(door), gain: event.slam ? 1 : 0.6 })
-      }
-      case 'locked':
-        return event.player === self && engine.play('doorLocked', { gain: 0.8 })
-      case 'pickup':
-        if (event.player !== self) return
-        engine.play(event.kind === 'note' ? 'crinkle' : 'pickup', { gain: 0.6 })
-        return event.kind === 'bottle' && engine.play('clink', { gain: 0.4 })
-      case 'full':
-        return event.player === self && engine.play('clink', { gain: 0.6 })
-      case 'deposit':
-        engine.play('depositMotor', { ...at(MACHINE), gain: 0.8 })
-        return engine.play('depositBeep', { ...at(MACHINE), gain: 0.5 })
-      case 'quota':
-        engine.play('receipt', at(MACHINE))
-        return engine.play('liftDing', { gain: 0.35, rate: 0.7 })
-      case 'smash':
-        return engine.play('smash', at(event, 0.2))
-      case 'voice':
-        return this.calls?.answer(event.line)
-      case 'chase':
-        if (event.player === self) engine.play('stingerCluster', { gain: 0.9 })
-        return this.ring()
-      case 'locker':
-        return engine.play(event.entered ? 'lockerClose' : 'lockerOpen', { gain: event.player === self ? 0.6 : 0.3 })
-      case 'power':
-        engine.play('breaker', at(BREAKER))
-        return engine.play(event.on ? 'powerUp' : 'powerDown', { gain: 0.8 })
-      case 'site':
-        if (event.state === 'ring') return engine.play('phone', at(event))
-        if (event.state === 'denied') return engine.play('doorLocked', at(event))
-        return event.state !== 'released' && engine.play('depositBeep', { ...at(event), gain: 0.4, rate: event.state === 'done' ? 1.25 : 0.8 })
-      case 'shutter':
-        return engine.play('doorSlam', { ...at(event), rate: 0.7 })
-      case 'objective':
-        return engine.play(event.state === 'completed' ? 'receipt' : event.state === 'failed' ? 'stingerScrape' : 'pipeKnock', { gain: 0.5 })
-      case 'warp':
-        engine.play('pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 })
-        return engine.play('powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 })
-      case 'radio':
-        engine.play('depositBeep', { gain: 0.5, rate: 0.5 })
-        return engine.play('mumble', { gain: 0.5, rate: 1.3 })
-      case 'oddity':
-        return this.haunts.hear(event)
-      case 'scare':
-        return event.player === self && this.scare(event)
-    }
+    for (const cue of cuesFor(event, { self, monster: this.monster })) this.shots.add(...cue)
+    if (event.type === 'chase') this.ring()
+    else if (event.type === 'voice') this.calls?.answer(event.line)
+    else if (event.type === 'oddity') this.haunts.hear(event)
   }
 
   private ring() {
     if (this.ringing > 0) return
     this.ringing = 6
     this.engine.play('bikeBell', this.monster)
-  }
-
-  private scare({ kind, ...spot }: Extract<GameEvent, { type: 'scare' }>) {
-    const { engine } = this
-    if (kind === 'phantom') engine.play('stingerDrop', { gain: 0.55 })
-    else if (kind === 'rush') {
-      engine.play('scream', { ...at(spot, 1.6), gain: 1.1 })
-      engine.play('stingerCluster', { gain: 0.8 })
-    } else if (kind === 'uproar') {
-      engine.play('scream', { ...at(spot, 1.6), gain: 1.4, rate: 0.72, occluded: 0.4 })
-      engine.play('stingerCluster', { gain: 0.7, rate: 0.8 })
-    } else if (kind === 'behind') engine.play('inhaledSpeech', { ...at(spot, 1.6), gain: 0.6 })
-    else if (kind === 'ceiling') engine.play('wetClicks', { ...at(spot, 2.8), gain: 0.8 })
-    else if (kind === 'whisper') engine.play('whisper', { ...at(spot, 1.6), gain: 0.9 })
-    else if (kind === 'bell') engine.play('bikeBell', { ...at(spot), occluded: 0.5 })
-    else if (kind === 'monitors') engine.play('stingerScrape', { ...at(spot), gain: 0.4 })
-    else if (kind === 'roll') engine.play('roll', at(spot, 0.05))
-    else if (kind === 'phone') engine.play('phone', at(spot))
-    else if (kind === 'locker') engine.play('lockerOpen', { ...at(spot), gain: 1.2, rate: 0.8 })
-    else if (kind === 'flicker') engine.play('pipeKnock', { ...at(spot, 2.8), gain: 0.5 })
-    else if (kind === 'steps') for (let i = 0; i < 7; i++) this.shots.add('monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * 0.62)
   }
 
   tick(dt: number) {

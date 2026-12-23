@@ -1,0 +1,63 @@
+import { MACHINE, doors } from '../../shared/building.ts'
+import { BREAKER } from '../../shared/rules.ts'
+import type { GameEvent, ScareKind } from '../../shared/state.ts'
+import type { OneShotName, SoundOptions } from '../audio/engine.ts'
+import { type Listener, spotAbove as at } from '../audio/places.ts'
+import { type EventHandlers, handleEvent } from './events.ts'
+
+type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
+type Ears = { self: string; monster: SoundOptions }
+
+const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
+  slam: () => [],
+  window: () => [],
+  phantom: () => [['stingerDrop', { gain: 0.55 }]],
+  rush: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1 }], ['stingerCluster', { gain: 0.8 }]],
+  uproar: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.4, rate: 0.72, occluded: 0.4 }], ['stingerCluster', { gain: 0.7, rate: 0.8 }]],
+  behind: (spot) => [['inhaledSpeech', { ...at(spot, 1.6), gain: 0.6 }]],
+  ceiling: (spot) => [['wetClicks', { ...at(spot, 2.8), gain: 0.8 }]],
+  whisper: (spot) => [['whisper', { ...at(spot, 1.6), gain: 0.9 }]],
+  bell: (spot) => [['bikeBell', { ...at(spot), occluded: 0.5 }]],
+  monitors: (spot) => [['stingerScrape', { ...at(spot), gain: 0.4 }]],
+  roll: (spot) => [['roll', at(spot, 0.05)]],
+  phone: (spot) => [['phone', at(spot)]],
+  locker: (spot) => [['lockerOpen', { ...at(spot), gain: 1.2, rate: 0.8 }]],
+  flicker: (spot) => [['pipeKnock', { ...at(spot, 2.8), gain: 0.5 }]],
+  steps: (spot) => Array.from({ length: 7 }, (_, i) => ['monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * 0.62]),
+}
+
+const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Listener) => Cue[]> = {
+  ring: (spot) => [['phone', at(spot)]],
+  denied: (spot) => [['doorLocked', at(spot)]],
+  released: () => [],
+  engaged: (spot) => [['depositBeep', { ...at(spot), gain: 0.4, rate: 0.8 }]],
+  done: (spot) => [['depositBeep', { ...at(spot), gain: 0.4, rate: 1.25 }]],
+}
+
+const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
+
+const eventCues: EventHandlers<Ears, Cue[]> = {
+  arrival: (_, { monster }) => [['bikeBell', { ...monster, gain: 0.9 }]],
+  door: ({ door, slam }) => [slam ? ['doorSlam', { ...at(doors[door]), gain: 1 }] : ['doorCreak', { ...at(doors[door]), gain: 0.6 }]],
+  locked: ({ player }, { self }) => (player === self ? [['doorLocked', { gain: 0.8 }]] : []),
+  pickup: ({ player, kind }, { self }) => {
+    if (player !== self) return []
+    if (kind === 'note') return [['crinkle', { gain: 0.6 }]]
+    return kind === 'bottle' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
+  },
+  full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
+  deposit: () => [['depositMotor', { ...at(MACHINE), gain: 0.8 }], ['depositBeep', { ...at(MACHINE), gain: 0.5 }]],
+  quota: () => [['receipt', at(MACHINE)], ['liftDing', { gain: 0.35, rate: 0.7 }]],
+  smash: (event) => [['smash', at(event, 0.2)]],
+  chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
+  locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
+  power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],
+  site: (event) => siteCues[event.state](event),
+  shutter: (event) => [['doorSlam', { ...at(event), rate: 0.7 }]],
+  objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
+  warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
+  radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
+  scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
+}
+
+export const cuesFor = (event: GameEvent, ears: Ears) => handleEvent(eventCues, event, ears) ?? []
