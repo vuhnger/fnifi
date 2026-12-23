@@ -8,8 +8,8 @@ import { bakeSkin, weighVertices } from './skin.ts'
 const { lerp, smoothstep } = THREE.MathUtils
 const SIDES = ['L', 'R'] as const
 const IN_PLACE = new THREE.Matrix4()
-const STONE = new THREE.Color(0.6, 0.62, 0.6)
-const SOOT = new THREE.Color(0.055, 0.06, 0.06)
+const STONE = new THREE.Color(0.1, 0.104, 0.1)
+const SOOT = new THREE.Color(0.006, 0.0065, 0.0065)
 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
@@ -129,11 +129,12 @@ function weather(geometry: THREE.BufferGeometry, eyes: THREE.Vector3[]) {
   for (const [i, { x, y, z }] of pointsOf(geometry).entries()) {
     const angle = Math.atan2(x, z)
     const vein = Math.sin(angle * 11 + Math.sin(y * 2.3) * 0.8) * 0.5 + Math.sin(angle * 27 + y * 1.7) * 0.5
-    const run = smoothstep(vein + smoothstep(y, 0.7, 1.7) * 0.9, 0.35, 1.25) * 0.85
+    const run = smoothstep(vein + smoothstep(y, 0.7, 1.7) * 0.9, 0.25, 1.05) * 0.9
     const ledge = smoothstep(normal.getY(i), 0.35, 0.95) * 0.55
-    const tears = Math.max(...eyes.map((eye) => smoothstep(0.021 - Math.abs(x - eye.x), 0, 0.009) * smoothstep(eye.y + 0.012 - y, 0, 0.012) * (z > eye.z - 0.05 ? 1 : 0)))
+    const tears = Math.max(...eyes.map((eye) => smoothstep(0.019 - Math.abs(x - eye.x), 0, 0.008) * smoothstep(eye.y + 0.012 - y, 0, 0.012) * (z > eye.z ? 1 : 0)))
+    const socket = Math.max(...eyes.map((eye) => smoothstep(0.036 - Math.hypot(x - eye.x, (y - eye.y) * 1.3), 0, 0.012) * (z > eye.z ? 1 : 0)))
     const mottle = 0.86 + 0.14 * Math.sin(x * 31 + y * 17) * Math.sin(y * 23 - z * 29)
-    colors.push(...color.copy(STONE).multiplyScalar(mottle).lerp(SOOT, Math.min(0.92, Math.max(run, ledge, tears) + smoothstep(0.14 - y, 0, 0.14) * 0.4)))
+    colors.push(...color.copy(STONE).multiplyScalar(mottle).lerp(SOOT, Math.min(0.92, Math.max(run, ledge, tears, socket) + smoothstep(0.14 - y, 0, 0.14) * 0.4)))
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   return geometry
