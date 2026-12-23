@@ -112,11 +112,8 @@
       }
     },
     "src/render/signs.ts": {
-      "complexity_high": {
-        "count": 1
-      },
       "complexity_moderate": {
-        "count": 2
+        "count": 1
       }
     },
     "src/render/structure.ts": {
