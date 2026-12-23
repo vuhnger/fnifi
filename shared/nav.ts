@@ -194,18 +194,34 @@ function severed(shutters: readonly Shutter[], index: number, next: number) {
   return shutters.some((shutter) => shutter.floor === floor && cellX(index) < shutter.x1 !== cellX(next) < shutter.x1 && cellZ(index) > Math.min(shutter.z1, shutter.z2) && cellZ(index) < Math.max(shutter.z1, shutter.z2))
 }
 
+const OFFSETS = NEIGHBOURS.map(([di, dj]) => di + dj * width)
+const steps = new Float32Array(walkable.length * NEIGHBOURS.length)
+
+function measureSteps() {
+  for (let index = 0; index < walkable.length; index++) {
+    if (!walkable[index]) continue
+    const column = index % width
+    const row = Math.floor((index % layer) / width)
+    NEIGHBOURS.forEach(([di, dj, length], direction) => {
+      if (column + di < 0 || column + di >= width || row + dj < 0 || row + dj >= height) return
+      const next = index + OFFSETS[direction]
+      if (!walkable[next] || !walkable[index + di] || !walkable[index + dj * width]) return
+      steps[index * NEIGHBOURS.length + direction] = length * (1 + extraCost[next] * 1.4)
+    })
+  }
+}
+
+measureSteps()
+
 function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true }: PathCost, visit: (next: number, step: number) => void) {
-  const column = index % width
-  const row = Math.floor((index % layer) / width)
-  for (const [di, dj, length] of NEIGHBOURS) {
-    if (column + di < 0 || column + di >= width || row + dj < 0 || row + dj >= height) continue
-    const next = index + di + dj * width
-    if (!walkable[next]) continue
-    if (di !== 0 && dj !== 0 && (!walkable[index + di] || !walkable[index + dj * width])) continue
-    if (shutters.length > 0 && di !== 0 && severed(shutters, index, next)) continue
+  for (let direction = 0; direction < OFFSETS.length; direction++) {
+    const step = steps[index * OFFSETS.length + direction]
+    if (step === 0) continue
+    const next = index + OFFSETS[direction]
+    if (shutters.length > 0 && severed(shutters, index, next)) continue
     const door = doorOfCell[next]
     const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
-    if (penalty !== Infinity) visit(next, length * (1 + extraCost[next] * 1.4) + penalty)
+    if (penalty !== Infinity) visit(next, step + penalty)
   }
   if (climbs) for (const { to, cost } of links.get(index) ?? []) visit(to, cost)
 }
