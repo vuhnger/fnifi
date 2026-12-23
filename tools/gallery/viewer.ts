@@ -49,6 +49,8 @@ export async function createViewer(home: Floor = 0) {
     fill.intensity = number('fill', 0)
     stage.snap()
     for (let i = 0; i < 30; i++) building.update(query.has('pond') ? 0.3 : 0.05, floor, stage.camera.position)
+    building.areas.setNight()
+    building.areas.update(number('stay', 0), floor, stage.camera.position, isPowered)
     building.lamps.refreshShadows()
   }
 

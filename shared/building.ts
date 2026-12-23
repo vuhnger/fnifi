@@ -30,7 +30,7 @@ const GLASS_FACADES = new Set(['corridor0', 'corridor1', 'entrance', 'canteen', 
 const HALLS = ['corridor0', 'corridor1', 'corridor2', 'west']
 const LEDGES = ['corridor1', 'mezzanine', 'stairA', 'stairB', 'stairN', 'stairC']
 
-const contains = (area: Rect, x: number, z: number) => x >= area.x0 && x < area.x1 && z >= area.z0 && z < area.z1
+export const contains = (area: Rect, x: number, z: number) => x >= area.x0 && x < area.x1 && z >= area.z0 && z < area.z1
 
 function polygonContains(polygon: { x: number; z: number }[], x: number, z: number) {
   let inside = false

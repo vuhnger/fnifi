@@ -202,6 +202,7 @@ export class Game {
     building.lamps.setNight(snapshot.night)
     building.landmarks.setNight(snapshot.night)
     building.memes.setNight(snapshot.night)
+    building.areas.setNight()
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
@@ -325,7 +326,7 @@ export class Game {
     return isFailing ? 0.12 : 1
   }
 
-  private draw(moment: Moment, { isSeen }: Threat) {
+  private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, watched } = moment
     const { stage, building, items, sites, actors, scares, oddities, mourners, traps, space } = this.view
     const eye = stage.camera.position
@@ -339,6 +340,7 @@ export class Game {
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
     building.memes.watch(dt, snapshot.players.filter(({ status }) => status === 'active' || status === 'hidden'))
     building.update(dt, watched.floor, eye)
+    building.areas.update(dt, watched.floor, eye, snapshot.powered && !isChasing)
     space.update(this.time, watched.floor, eye, snapshot.universe)
     stage.setDaylight(isInSpace(watched))
     items.update(eye)

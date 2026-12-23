@@ -3,6 +3,7 @@ import type { Floor } from '../../shared/building.ts'
 import type { PenguinsView } from '../../shared/penguins.ts'
 import type { PondView } from '../../shared/pond.ts'
 import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
+import { Areas } from './areas.ts'
 import type { Assets } from './assets.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
@@ -40,6 +41,7 @@ export class Building {
   readonly lamps: Lamps
   readonly landmarks: Landmarks
   readonly memes: Memes
+  readonly areas: Areas
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
   private readonly microwave = new MicrowaveOven()
@@ -71,13 +73,14 @@ export class Building {
     this.landmarks = new Landmarks(this.materials)
     this.roof = new MainRoof(this.materials)
     this.memes = new Memes(assets)
+    this.areas = new Areas(assets)
     this.scenery.absorb(buildNotices())
     this.scenery.absorb(buildForeningskontor())
     this.scenery.absorb(buildBliss())
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }

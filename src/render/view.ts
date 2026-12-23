@@ -174,6 +174,7 @@ export class View {
   render(dt: number) {
     this.accents.update(this.stage.camera.position)
     this.rehearsal?.()
+    this.building.areas.shoot(this.stage)
     this.stage.render(dt)
   }
 }

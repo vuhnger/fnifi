@@ -6,6 +6,7 @@ import type { Assets } from './assets.ts'
 import { withDepthMaterials } from './depth.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
+import type { Photo } from './photo.ts'
 import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
 import { canvasOf, textureOf } from './canvas.ts'
 
@@ -204,6 +205,14 @@ export class Stage {
     renderer.render(scene, camera)
     renderer.setRenderTarget(null)
     renderer.shadowMap.autoUpdate = true
+  }
+
+  get hasEffects() {
+    return this.effects
+  }
+
+  photograph(photo: Photo, camera: THREE.Camera) {
+    return photo.take(this.renderer, this.scene, camera, this.effects)
   }
 
   private linked() {
