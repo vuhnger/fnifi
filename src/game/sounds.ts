@@ -8,7 +8,7 @@ import { spotAbove as at } from '../audio/places.ts'
 import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
-import type { Footfall } from '../render/actors.ts'
+import type { Footfall } from '../render/motion.ts'
 import { cuesFor } from './cues.ts'
 import { Haunts } from './haunts.ts'
 

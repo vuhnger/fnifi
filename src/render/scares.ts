@@ -8,6 +8,7 @@ import type { Assets } from './assets.ts'
 import type { Building } from './building.ts'
 import type { Prototypes } from './items.ts'
 import { Pantemannen } from './pantemannen.ts'
+import { Surgeon } from './surgeon.ts'
 import { type Variant, variants } from './variants.ts'
 
 type Scare = Extract<GameEvent, { type: 'scare' }>
@@ -16,7 +17,6 @@ type Effect = { left: number; run: (dt: number, left: number) => boolean | void;
 export const FACE_SECONDS = 2.1
 const LUNGE = 0.44
 const ESCAPE = 1.2
-const IN_VIEW = 0.78
 const FLIGHT_SPEED = 3.6
 const spin = new THREE.Vector3()
 const toward = new THREE.Vector3()
@@ -26,6 +26,7 @@ export class Scares {
   readonly root = new THREE.Group()
   shake = 0
   private readonly ghost: Pantemannen
+  private readonly surgeon: Surgeon
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, 2.4, 1.2)
   private readonly screens: THREE.Mesh[]
@@ -39,7 +40,8 @@ export class Scares {
     this.prototypes = prototypes
     this.building = building
     this.ghost = new Pantemannen(assets, 'gape')
-    this.ghost.root.visible = false
+    this.surgeon = new Surgeon(assets)
+    this.banish()
     const screen = new THREE.PlaneGeometry(0.53, 0.315)
     const lit = new THREE.MeshBasicMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide })
     this.screens = Array.from({ length: 6 }, () => new THREE.Mesh(screen, lit))
@@ -47,7 +49,7 @@ export class Scares {
     this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
-    this.root.add(this.ghost.root, this.glow, this.faceLight, this.shards, ...this.screens)
+    this.root.add(this.ghost.root, this.surgeon.root, this.glow, this.faceLight, this.shards, ...this.screens)
   }
 
   get busy() {
@@ -67,7 +69,7 @@ export class Scares {
   }
 
   private readonly banish = () => {
-    this.ghost.root.visible = false
+    this.ghost.root.visible = this.surgeon.root.visible = false
   }
 
   private readonly vanish = () => {
@@ -79,17 +81,12 @@ export class Scares {
     this.building.lamps.disturb(Math.floor((y + 0.1) / FLOOR_HEIGHT), x, z, seconds)
   }
 
-  private isInView(camera: THREE.Camera) {
-    this.ghost.headPosition(toward).sub(camera.position).normalize()
-    return toward.dot(camera.getWorldDirection(spin)) > IN_VIEW
-  }
-
   private distanceTo(eye: THREE.Vector3) {
     return distance(this.ghost.root.position, eye)
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return this.ghost.root.visible && this.isInView(camera) ? this.distanceTo(camera.position) : Infinity
+    return Math.min(this.ghost.distanceAhead(camera), this.surgeon.distanceAhead(camera))
   }
 
   play(scare: Scare, camera: THREE.Camera) {
@@ -125,7 +122,7 @@ export class Scares {
       const gap = this.distanceTo(camera.position)
       this.ghost.watch(camera.position)
       this.ghost.update(dt)
-      if (this.isInView(camera)) seen += dt
+      if (this.ghost.isInView(camera)) seen += dt
       return seen > 0.45 || gap < 0.9 || gap > 9
     }, this.vanish)
   }
@@ -138,7 +135,7 @@ export class Scares {
     let seen = 0
     let travelled = 0
     this.add(14, (dt) => {
-      if (this.isInView(camera)) seen += dt
+      if (this.ghost.isInView(camera)) seen += dt
       const isFleeing = seen > 0.8 || this.distanceTo(camera.position) < 3.5
       const speed = isFleeing ? FLIGHT_SPEED : 0
       travelled += speed * dt
@@ -253,32 +250,44 @@ export class Scares {
     }, () => this.root.remove(bottle))
   }
 
-  attack(camera: THREE.PerspectiveCamera, variant: Variant, reduced: boolean) {
+  private enraged(variant: Variant) {
+    this.ghost.become(variant)
+    this.ghost.crawl(0)
+    this.ghost.play('rage', 0)
+    return this.ghost
+  }
+
+  private stabbing() {
+    this.surgeon.act('charge', 'syringe')
+    this.surgeon.act('attack', 'syringe')
+    return this.surgeon
+  }
+
+  attack(camera: THREE.PerspectiveCamera, variant: Variant | null, reduced: boolean) {
     this.effects = this.effects.filter((effect) => {
       effect.end()
       return false
     })
     this.facing = FACE_SECONDS
-    this.ghost.become(variant)
-    this.ghost.crawl(0)
-    this.ghost.play('rage', 0)
-    this.ghost.glint(0.7)
-    this.ghost.root.visible = true
+    const attacker = variant ? this.enraged(variant) : this.stabbing()
+    attacker.glint(0.7)
+    attacker.root.visible = true
+    attacker.root.position.copy(camera.getWorldDirection(toward)).multiplyScalar(LUNGE).add(camera.position)
+    attacker.root.position.y -= 1.9
     this.add(FACE_SECONDS, (dt, left) => {
       const time = FACE_SECONDS - left
       this.facing = left
       const yaw = camera.rotation.y - Math.PI
       const reach = time < 0.14 ? THREE.MathUtils.lerp(1.5, LUNGE, time / 0.14) : LUNGE + Math.sin(time * 5) * 0.03
-      this.ghost.mouth = 0.4 + Math.min(0.6, time * 2)
-      this.ghost.root.rotation.set(0, yaw + Math.PI, 0)
-      this.ghost.root.position.set(camera.position.x, camera.position.y - 1.7, camera.position.z)
-      this.ghost.watch(camera.position)
-      this.ghost.update(dt)
-      this.ghost.root.updateMatrixWorld(true)
-      this.ghost.headPosition(spin)
+      attacker.mouth = 0.4 + Math.min(0.6, time * 2)
+      attacker.root.rotation.set(0, yaw + Math.PI, 0)
+      attacker.watch(camera.position)
+      attacker.update(dt)
+      attacker.root.updateMatrixWorld(true)
+      attacker.headPosition(spin)
       toward.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(reach).add(camera.position).sub(spin)
       toward.y -= 0.04
-      this.ghost.root.position.add(toward)
+      attacker.root.position.add(toward)
       this.faceLight.position.copy(camera.position).add(spin.set(Math.cos(yaw) * 0.25, -0.35, -Math.sin(yaw) * 0.25))
       this.faceLight.intensity = 1.5 * (reduced ? 1 : 0.7 + Math.random() * 0.5)
       this.shake = reduced ? 0 : Math.max(0, 1 - time / FACE_SECONDS)

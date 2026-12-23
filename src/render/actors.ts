@@ -7,31 +7,15 @@ import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import { Character } from './character.ts'
 import type { Prototypes } from './items.ts'
+import { type Footfall, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
+import { SurgeonActor } from './surgeonActor.ts'
 import { variantFor } from './variants.ts'
-
-export type Footfall = { monster: boolean; x: number; y: number; z: number; speed: number }
 
 const UNSEEN_SECONDS = 9
 const HEAD_BEAM = 34
 const TORCH = 46
 const JUMP_FOLLOW = 18
-
-const place = (object: THREE.Object3D, pose: Pose) => {
-  object.position.set(pose.x, heightAt(pose.floor, pose.x, pose.z), pose.z)
-  object.rotation.y = pose.yaw
-}
-
-class Stride {
-  private travelled = 0
-
-  step(distance: number, length: number) {
-    this.travelled += distance
-    if (this.travelled < length) return false
-    this.travelled %= length
-    return true
-  }
-}
 
 function nameplate(name: string) {
   const canvas = document.createElement('canvas')
@@ -105,6 +89,7 @@ export const treads = ({ riding, cling }: Pick<Snapshot['monster'], 'riding' | '
 export class Actors {
   readonly root = new THREE.Group()
   readonly monster: Pantemannen
+  readonly surgeon: SurgeonActor
   readonly bike: Bike
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
@@ -125,13 +110,14 @@ export class Actors {
     this.onStep = onStep
     this.monster = new Pantemannen(assets)
     this.monster.root.traverse((part) => (part.castShadow = true))
+    this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
-    this.root.add(this.monster.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(this.monster.root, this.surgeon.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
-    this.monster.root.visible = this.bike.root.visible = false
+    this.monster.root.visible = this.surgeon.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
   }
 
@@ -144,11 +130,13 @@ export class Actors {
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
       this.track.push(snapshot.time, snapshot.monster)
+      this.surgeon.push(snapshot)
       this.friends.forEach((friend, index) => others[index] && friend.track.push(snapshot.time, others[index]))
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     this.friends.forEach((friend, index) => friend.update(dt, others[index], time, eye, this.onStep))
     this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
+    this.surgeon.update(dt, snapshot, time, eye, seen)
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, pose: Pose, eye: THREE.Vector3, seen: boolean) {

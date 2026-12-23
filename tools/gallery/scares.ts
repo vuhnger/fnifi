@@ -15,7 +15,8 @@ function show() {
   const yaw = camera.rotation.y - Math.PI
   const distance = number('distance', 2.6)
   scares.clear()
-  scares.play({
+  if (query.has('caught')) scares.attack(camera, query.get('caught') === 'surgeon' ? null : 'gape', true)
+  else scares.play({
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,
     x: camera.position.x + Math.sin(yaw) * distance, z: camera.position.z + Math.cos(yaw) * distance,
   }, camera)

@@ -17,7 +17,7 @@ const REACH = 26
 const PANEL_REACH = 60
 const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
-const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26]
+const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2]
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
 function createPanels(spots: LampSpot[]) {
