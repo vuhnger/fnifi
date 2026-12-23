@@ -3,6 +3,7 @@ import { BlendFunction, BloomEffect, ChromaticAberrationEffect, EffectComposer, 
 import * as THREE from 'three'
 import { approach } from '../../shared/math.ts'
 import type { Assets } from './assets.ts'
+import { withDepthMaterials } from './depth.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
@@ -64,6 +65,7 @@ export class Stage {
   readonly torch: THREE.SpotLight
   private readonly bounce = new THREE.PointLight(0xe8d9bd, 0, 7, 1.4)
   quality: Quality
+  private readonly depth = new THREE.WebGLRenderTarget(1, 1)
   private composer: EffectComposer | null = null
   private occlusion: N8AOPostPass | null = null
   private effects: boolean
@@ -75,6 +77,7 @@ export class Stage {
   private readonly dust = dust()
   private readonly aim = new THREE.Quaternion()
   private readonly direction = new THREE.Vector3()
+  private readonly drawn = new WeakSet<object>()
   private time = 0
   private scale = 1
   beam = 0
@@ -122,19 +125,22 @@ export class Stage {
       shadow.map = null
       shadow.needsUpdate = true
     }
-    if (this.quality.effects) this.occlude(name)
     this.resize()
   }
 
   route(effects: boolean) {
     this.effects = effects
+    if (effects) this.occlude(this.getComposer())
     this.renderer.autoClear = !effects
     this.renderer.domElement.style.filter = effects ? '' : 'saturate(0.55) contrast(1.06)'
     this.resize()
   }
 
-  private occlude(name: QualityName) {
-    this.composer ??= this.compose()
+  private getComposer() {
+    return (this.composer ??= this.compose())
+  }
+
+  private occlude(composer: EffectComposer) {
     if (this.quality.occlusion && !this.occlusion) {
       this.occlusion = new N8AOPostPass(this.scene, this.camera)
       this.occlusion.configuration.aoRadius = 0.9
@@ -143,12 +149,12 @@ export class Stage {
       this.occlusion.configuration.gammaCorrection = false
       this.occlusion.autoDetectTransparency = false
       this.occlusion.configuration.halfRes = true
-      this.composer.addPass(this.occlusion, 1)
+      composer.addPass(this.occlusion, 1)
     }
     if (!this.occlusion) return
     this.occlusion.enabled = this.quality.occlusion
     if (!this.quality.occlusion) return
-    this.occlusion.setQualityMode(name === 'high' ? 'Medium' : 'Low')
+    this.occlusion.setQualityMode(this.quality === qualities.high ? 'Medium' : 'Low')
   }
 
   private compose() {
@@ -164,11 +170,37 @@ export class Stage {
   }
 
   compile(effects = this.effects) {
-    const { renderer, scene, camera, composer } = this
-    renderer.setRenderTarget(effects && composer ? composer.inputBuffer : null)
+    const { renderer, scene, camera } = this
+    renderer.setRenderTarget(effects ? this.getComposer().inputBuffer : null)
     renderer.compile(scene, camera)
+    if (renderer.shadowMap.enabled) {
+      renderer.setRenderTarget(this.depth)
+      scene.fog = null
+      withDepthMaterials(scene, () => renderer.compile(scene, camera))
+      scene.fog = this.fog
+    }
     renderer.setRenderTarget(null)
     return this.linked()
+  }
+
+  sampleShaders() {
+    const samples = new Map<unknown, THREE.Object3D>()
+    this.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      const { currentProgram } = this.renderer.properties.get(object.material) as { currentProgram?: unknown }
+      if (currentProgram && !this.drawn.has(currentProgram)) samples.set(currentProgram, object)
+    })
+    for (const program of samples.keys()) this.drawn.add(program as object)
+    return [...samples.values()]
+  }
+
+  draw(effects: boolean) {
+    const { renderer, scene, camera } = this
+    renderer.shadowMap.autoUpdate = false
+    renderer.setRenderTarget(effects ? this.getComposer().inputBuffer : null)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    renderer.shadowMap.autoUpdate = true
   }
 
   private linked() {

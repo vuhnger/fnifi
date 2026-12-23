@@ -91,6 +91,7 @@ async function start() {
   const assets = await loadAssets((share) => menu.loading(share))
   await document.fonts.ready
   const built = new Game(world, assets, sounds, hud, settings, onCurtain)
+  await built.view.warm()
   game = built
   if (import.meta.env.DEV) Object.assign(window, { fnifi: built })
   if (touch) hud.root.append(new TouchPad(built.controls).root)

@@ -96,7 +96,9 @@ export class Sites {
   private objective = -1
 
   constructor() {
-    this.root.add(this.grilles)
+    const sample = new THREE.Mesh(new THREE.PlaneGeometry(), this.grille)
+    sample.visible = false
+    this.root.add(this.grilles, sample)
   }
 
   sync(objective: ObjectiveView | null, shutters: Shutter[], time: number) {

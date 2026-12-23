@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../shared/building.ts'
 import { type Item, type ItemKind, itemKinds } from '../../shared/rules.ts'
 import { createItem } from './bottles.ts'
+import { assignDepthMaterials } from './depth.ts'
 
 export class Prototypes {
   private readonly made = new Map<ItemKind, THREE.Group>()
@@ -9,7 +10,9 @@ export class Prototypes {
   readonly create = (kind: ItemKind) => {
     let original = this.made.get(kind)
     if (!original) this.made.set(kind, (original = createItem(kind)))
-    return original.clone()
+    const copy = original.clone()
+    assignDepthMaterials(copy)
+    return copy
   }
 }
 

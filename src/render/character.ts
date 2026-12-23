@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { Assets, CharacterName, ClipName } from './assets.ts'
 import type { Bike } from './bike.ts'
+import { assignDepthMaterials } from './depth.ts'
 import { bendLimb } from './limb.ts'
 
 const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
@@ -43,6 +44,7 @@ export class Character {
       }
       object.material = Array.isArray(object.material) ? object.material.map(own) : own(object.material)
     })
+    assignDepthMaterials(this.root)
     this.materials.push(...owned.values())
     this.mixer = new THREE.AnimationMixer(this.root)
     this.jawRest.copy(this.bone('MJaw').quaternion)

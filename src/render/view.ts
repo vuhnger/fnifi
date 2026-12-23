@@ -11,11 +11,7 @@ import { Sites } from './sites.ts'
 import { Stage } from './stage.ts'
 
 const PRIMING_SCALE = 0.1
-const ignoreShadow = THREE.Object3D.prototype.onBeforeShadow
-
-const updateShadowProgram: typeof ignoreShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, material) => {
-  material.needsUpdate = true
-}
+const REHEARSAL_FRAMES = 2
 
 export class View {
   readonly canvas = document.createElement('canvas')
@@ -34,6 +30,8 @@ export class View {
   private readonly prepared: Promise<void>
   private build: Build
   private seats = 0
+  private warmth: Promise<void> | null = null
+  private rehearsal: (() => void) | null = null
   private accents: Accents
 
   constructor(host: HTMLElement, assets: Assets, name: QualityName, onStep: (footfall: Footfall) => void) {
@@ -58,6 +56,7 @@ export class View {
   seat(seats: number) {
     if (seats === this.seats) return
     this.seats = seats
+    this.warmth = null
     this.stage.scene.remove(this.actors.root)
     this.actors = new Actors(this.assets, this.prototypes, seats, this.onStep)
     this.stage.scene.add(this.actors.root)
@@ -71,9 +70,14 @@ export class View {
     return accents
   }
 
-  async warm() {
+  warm() {
+    return (this.warmth ??= this.prime())
+  }
+
+  private async prime() {
     await this.prepared
     await this.compile()
+    this.stage.sampleShaders()
     this.stage.rescale(PRIMING_SCALE)
     this.stage.torch.shadow.needsUpdate = true
     this.building.lamps.refreshShadows()
@@ -91,14 +95,19 @@ export class View {
     this.stage.rescale(1)
     this.building.tune(quality)
     this.items.reach = quality.view
-    if (sameBuild(build, this.build)) return
-    this.wear(build)
-    const ready = this.compile(build.effects)
-    this.wear(this.build)
-    await ready
-    if (name !== this.name) return
-    this.build = build
-    this.wear(build)
+    if (!sameBuild(build, this.build)) {
+      this.wear(build)
+      const ready = this.compile(build.effects)
+      const samples = this.stage.sampleShaders()
+      this.wear(this.build)
+      void this.compile()
+      await ready
+      if (name !== this.name) return
+      await this.rehearse(build, samples)
+      if (name !== this.name) return
+      this.build = build
+      this.wear(build)
+    }
     this.stage.route(build.effects)
   }
 
@@ -111,31 +120,41 @@ export class View {
     return this.reveal(() => this.stage.compile(effects))
   }
 
-  private reveal<Result>(work: () => Result) {
-    const hidden: THREE.Object3D[] = []
-    const culled: THREE.Object3D[] = []
-    const casters: THREE.Object3D[] = []
+  private reveal<Result>(work: () => Result, only?: THREE.Object3D) {
+    const states: { object: THREE.Object3D; visible: boolean; frustumCulled: boolean }[] = []
     this.stage.scene.traverse((object) => {
-      if (object.frustumCulled && !(object instanceof THREE.BatchedMesh)) {
-        culled.push(object)
-        object.frustumCulled = false
-      }
-      if (object.castShadow && !(object instanceof THREE.BatchedMesh) && !(object instanceof THREE.Light)) {
-        casters.push(object)
-        object.onBeforeShadow = updateShadowProgram
-      }
-      if (object.visible || object instanceof THREE.Light) return
-      hidden.push(object)
-      object.visible = true
+      if (object instanceof THREE.Light) return
+      states.push({ object, visible: object.visible, frustumCulled: object.frustumCulled })
+      object.visible = !only || !('material' in object)
+      if (!(object instanceof THREE.BatchedMesh)) object.frustumCulled = false
     })
+    only?.traverseAncestors((parent) => (parent.visible = true))
+    if (only) only.visible = true
     const result = work()
-    for (const object of hidden) object.visible = false
-    for (const object of culled) object.frustumCulled = true
-    for (const object of casters) object.onBeforeShadow = ignoreShadow
+    for (const { object, visible, frustumCulled } of states) Object.assign(object, { visible, frustumCulled })
     return result
   }
 
+  private rehearse(build: Build, samples: THREE.Object3D[]) {
+    return new Promise<void>((resolve) => {
+      let frame = 0
+      this.rehearsal = () => {
+        if (frame++ % REHEARSAL_FRAMES) return
+        const sample = samples.pop()
+        if (sample) {
+          this.wear(build)
+          this.reveal(() => this.stage.draw(build.effects), sample)
+          this.wear(this.build)
+          return
+        }
+        this.rehearsal = null
+        resolve()
+      }
+    })
+  }
+
   pace(seconds: number) {
+    if (this.rehearsal) return
     if (this.pacer.frame(seconds)) this.stage.rescale(this.pacer.scale)
     const lower = lowerQuality(this.name)
     if (this.pacer.exhausted && lower) void this.retune(lower)
@@ -143,6 +162,7 @@ export class View {
 
   render(dt: number) {
     this.accents.update(this.stage.camera.position)
+    this.rehearsal?.()
     this.stage.render(dt)
   }
 }
