@@ -31,7 +31,7 @@ function facing(mesh: THREE.Mesh, floor: number, x: number, y: number, z: number
   mesh.matrixAutoUpdate = false
 }
 
-const isPassage = ({ kind }: Room) => kind === 'corridor' || kind === 'lounge'
+export const isPassage = ({ kind }: Room) => kind === 'corridor' || kind === 'lounge'
 
 export const labelled = doors.flatMap((door) => {
   const [a, b] = door.rooms.map((id) => roomById(door.floor, id))

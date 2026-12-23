@@ -4,21 +4,25 @@ import { type Prop, type PropModel, props, spots } from '../../shared/furniture.
 import { chunkOf } from './batch.ts'
 import { at, merged, rod, slab } from './oddities/shapes.ts'
 import { placement } from './props.ts'
+import { isPassage } from './signs.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 type Shapes = THREE.BufferGeometry[]
 
 const CLOTH = [0x23303f, 0x4a2320, 0x2c3a2c, 0x5a4a2c, 0x1b1c20]
 const BINDERS = [0x1d2f4d, 0x7a1f1c, 0x24252a, 0x3d5a40, 0xb9b3a3, 0x24252a]
-const [STEEL, DARK, PAPER, OAK] = [0x7d8385, 0x17181a, 0xcfcabb, 0x7a5a38]
+const [STEEL, DARK, PAPER, OAK, CASING] = [0x7d8385, 0x17181a, 0xcfcabb, 0x7a5a38, 0xb4b2a8]
+const PLATE_AND_POSTER_ROOM = 4.4
 
 function drawHoseCabinet(): Shapes {
   return [
-    slab(0x8c1a15, -0.36, 0.75, 0, 0.36, 1.45, 0.2),
-    rod(DARK, at(0, 1.1, 0.2), at(0, 1.1, 0.208), 0.27, 0.27, 20),
-    rod(0x5c1512, at(0, 1.1, 0.208), at(0, 1.1, 0.222), 0.2, 0.2, 20),
-    rod(STEEL, at(0, 1.1, 0.222), at(0, 1.1, 0.25), 0.05, 0.05),
-    slab(STEEL, 0.29, 1.02, 0.2, 0.315, 1.18, 0.225),
+    slab(CASING, -0.4, 0.75, 0, 0.4, 1.54, 0.24),
+    slab(DARK, -0.394, 0.756, 0.24, 0.394, 1.534, 0.244),
+    slab(CASING, -0.4, 0.75, 0.244, 0.4, 1.54, 0.265),
+    slab(0x9b2423, -0.33, 1.05, 0.265, -0.13, 1.25, 0.267),
+    ...[0, 1, 2, 3].map((turn) => slab(PAPER, -0.3, 1.1 + turn * 0.03, 0.267, -0.2, 1.118 + turn * 0.03, 0.268)),
+    slab(PAPER, -0.19, 1.09, 0.267, -0.175, 1.215, 0.268),
+    slab(STEEL, -0.41, 1.12, 0.244, -0.34, 1.16, 0.285),
   ]
 }
 
@@ -40,9 +44,13 @@ function drawCoatRail(seed: number): Shapes {
     ...worn.flatMap((x, index) => {
       const color = CLOTH[(seed + index * 2) % CLOTH.length]
       return [
-        rod(color, at(x, 0.92, 0), at(x, 1.52, 0), 0.19, 0.17, 9).scale(1, 1, 0.5),
-        rod(color, at(x, 1.52, 0), at(x, 1.7, 0), 0.17, 0.04, 9).scale(1, 1, 0.5),
-        ...[-1, 1].map((side) => rod(color, at(x + side * 0.21, 0.98, 0), at(x + side * 0.15, 1.52, 0), 0.05, 0.065, 7)),
+        rod(color, at(x, 0.88, 0), at(x, 1.42, 0), 0.2, 0.185, 11).scale(1, 1, 0.42),
+        rod(color, at(x, 1.42, 0), at(x, 1.55, 0), 0.185, 0.1, 11).scale(1, 1, 0.42),
+        rod(color, at(x, 1.53, 0), at(x, 1.64, 0), 0.085, 0.075, 9).scale(1, 1, 0.6),
+        rod(DARK, at(x, 1.635, 0), at(x, 1.642, 0), 0.06, 0.06, 9).scale(1, 1, 0.6),
+        slab(DARK, x - 0.006, 0.9, 0.07, x + 0.006, 1.5, 0.088),
+        rod(DARK, at(x, 1.62, -0.03), at(x, 1.71, -0.03), 0.006, 0.006, 5),
+        ...[-1, 1].map((side) => rod(color, at(x + side * 0.2, 0.95, 0.01), at(x + side * 0.15, 1.5, 0), 0.055, 0.07, 8)),
       ].map((shape) => shape.translate(0, 0, 0.11))
     }),
   ]
@@ -114,6 +122,8 @@ function dressWall({ floor, x, z, nx, nz, room }: WallSpot, seed: number): Shape
   return options[seed % options.length](seed).map((shape) => shape.rotateY(Math.atan2(nx, nz)).translate(x + nx * gap, floor * FLOOR_HEIGHT, z + nz * gap))
 }
 
+export const fittings = wallSpots(0.27, 2).filter(({ room, length }) => !isPassage(room) || length > PLATE_AND_POSTER_ROOM)
+
 export function buildDressing() {
   const piles = new Map<string, Shapes>()
   const add = (floor: number, shapes: Shapes) => {
@@ -123,7 +133,7 @@ export function buildDressing() {
       piles.set(chunk, [...(piles.get(chunk) ?? []), shape])
     }
   }
-  wallSpots(0.27, 2).forEach((spot, index) => add(spot.floor, dressWall(spot, index)))
+  fittings.forEach((spot, index) => add(spot.floor, dressWall(spot, index)))
   for (const prop of props) if (TABLES.has(prop.model)) add(prop.floor, dressTable(prop))
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
   return [...piles].map(([chunk, shapes]) => {

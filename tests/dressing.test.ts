@@ -1,13 +1,14 @@
 import { expect, it } from 'vitest'
 import { FLOOR_HEIGHT, doors } from '../shared/building.ts'
 import { props } from '../shared/furniture.ts'
-import { buildDressing } from '../src/render/dressing.ts'
+import { buildDressing, fittings } from '../src/render/dressing.ts'
+import { isPassage, labelled } from '../src/render/signs.ts'
 import { wallSpots } from '../src/render/wallSpots.ts'
 
 const dressing = buildDressing()
 
 it('hangs nothing across a door', () => {
-  const blocked = wallSpots(0.27, 2).filter(({ floor, x, z }) => doors.some((door) => door.floor === floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + 0.3))
+  const blocked = fittings.filter(({ floor, x, z }) => doors.some((door) => door.floor === floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + 0.3))
   expect(blocked).toEqual([])
 })
 
@@ -24,5 +25,16 @@ it('keeps each floor in one mesh per chunk and inside its own storey', () => {
 
 it('leaves room for the tall furniture along the walls', () => {
   const tall = props.filter((prop) => prop.height > 1)
-  for (const { floor, x, z } of wallSpots(0.27, 2)) expect(tall.some((prop) => prop.floor === floor && Math.hypot(prop.x - x, prop.z - z) < 2)).toBe(false)
+  for (const { floor, x, z } of fittings) expect(tall.some((prop) => prop.floor === floor && Math.hypot(prop.x - x, prop.z - z) < 2)).toBe(false)
+})
+
+it('covers neither a poster nor a door plate', () => {
+  const inPassage = fittings.filter(({ room }) => isPassage(room))
+  const posters = wallSpots(0.5, 1.2)
+  expect(inPassage.length).toBeGreaterThan(10)
+  for (const { floor, x, z, nx, nz } of inPassage) {
+    const reaches = (other: { x: number; z: number }, reach: number) => Math.abs((other.x - x) * nx + (other.z - z) * nz) < 0.1 && Math.hypot(other.x - x, other.z - z) < reach
+    expect(posters.some((poster) => poster.floor === floor && reaches(poster, 1))).toBe(false)
+    expect(labelled.some(({ door }) => door.floor === floor && reaches(door, door.width / 2 + 1.03))).toBe(false)
+  }
 })
