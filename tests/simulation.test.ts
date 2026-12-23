@@ -161,10 +161,10 @@ describe('players', () => {
     expect(bo.host).toBe(true)
   })
 
-  it('refuses a fifth player', () => {
+  it('takes five players and refuses a sixth', () => {
     const sim = new Simulation(1)
-    for (const id of ['a', 'b', 'c', 'd']) expect(sim.addPlayer(id, id)).not.toBeNull()
-    expect(sim.addPlayer('e', 'e')).toBeNull()
+    for (const id of ['a', 'b', 'c', 'd', 'e']) expect(sim.addPlayer(id, id)).not.toBeNull()
+    expect(sim.addPlayer('f', 'f')).toBeNull()
   })
 })
 

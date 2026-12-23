@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { prepareObjectives } from '../shared/objectives.ts'
 import { startServer } from './app.ts'
 
 const settings = z
@@ -10,6 +11,8 @@ const settings = z
     ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
   })
   .parse(process.env)
+
+prepareObjectives()
 
 const server = await startServer({
   host: settings.HOST,

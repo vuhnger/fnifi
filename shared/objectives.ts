@@ -1,7 +1,7 @@
 import type { Objective, Setting } from './objective.ts'
 import { launchers, planFor } from './plays.ts'
 import { type Rng, between } from './rng.ts'
-import { FAILURE_NOISE, NIGHT_SECONDS } from './rules.ts'
+import { FAILURE_NOISE, NIGHTS, NIGHT_SECONDS } from './rules.ts'
 import type { Simulation } from './simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { roomMeasurements, roomsFor } from './sites.ts'
@@ -16,6 +16,12 @@ const DAWN_MARGIN = 25
 const CREDIT_SHARE = 0.2
 
 type Ending = Exclude<Extract<GameEvent, { type: 'objective' }>['state'], 'started' | 'split'>
+
+export function prepareObjectives() {
+  for (const measure of roomMeasurements(NIGHTS)) while (!measure()) continue
+  for (const prepare of cutPreparations) prepare()
+  for (let night = 1; night <= NIGHTS; night++) roomsFor('safe', night)
+}
 
 export class Objectives {
   current: Objective | null = null

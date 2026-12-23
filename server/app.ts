@@ -20,7 +20,7 @@ const JOIN_DEADLINE_MS = 10 * 60_000
 type Seat = { room: Room; id: string }
 
 function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'input' | 'act' | 'proceed' }>) {
-  if (message.t === 'input') room.input(id, message.input)
+  if (message.t === 'input') room.input(id, message.input, message.corrections)
   else if (message.t === 'act') room.act(id, message.action)
   else room.proceed(id)
 }
@@ -105,7 +105,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       seat = null
     }
     const sit = (room: Room | null | undefined, name: string, failure: JoinFailure) => {
-      const id = room && !room.full ? room.join(name, send) : null
+      const id = room && !room.full ? room.join(name, send, () => client.bufferedAmount > 0) : null
       if (!room || !id) return refuse(failure)
       seat = { room, id }
       members.set(room, (members.get(room) ?? new Set()).add(client))

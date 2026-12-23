@@ -157,7 +157,7 @@ export class Game {
       handleEvent(this.reactions, event, snapshot)
     }
     const correction = session.correction()
-    if (correction) this.walker.place(correction)
+    if (correction) this.walker.correct(correction, this.world)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (frozen) return view.render(0)
     if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' })

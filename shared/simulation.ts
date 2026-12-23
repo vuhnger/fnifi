@@ -28,6 +28,7 @@ import {
   MAX_PLAYERS,
   MERCY_SECONDS,
   MICROWAVE_LOAD_SECONDS,
+  MOVE_BURST,
   NIGHTS,
   NIGHT_SECONDS,
   PLAYER_RADIUS,
@@ -44,7 +45,7 @@ import {
   rulesFor,
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
-import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
 export type Player = {
@@ -155,7 +156,7 @@ export class Simulation {
   addPlayer(id: string, name: string): Player | null {
     if (this.players.size >= MAX_PLAYERS) return null
     const taken = new Set([...this.players.values()].map((player) => player.color))
-    const color = [0, 1, 2, 3].find((entry) => !taken.has(entry))!
+    const color = Array.from({ length: MAX_PLAYERS }, (_, index) => index).find((entry) => !taken.has(entry))!
     const player: Player = { id, name, color, host: this.players.size === 0, ...this.fresh(color) }
     this.players.set(id, player)
     return player
@@ -173,7 +174,7 @@ export class Simulation {
 
   private fresh(color: number) {
     return {
-      body: { floor: START.floor, x: START.x + (color - 1.5) * 0.9, z: START.z },
+      body: { floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z },
       yaw: INWARD_YAW,
       pitch: 0,
       speed: 0,
@@ -190,7 +191,7 @@ export class Simulation {
       drugged: 0,
       recovering: false,
       hold: null,
-      allowance: 0.5,
+      allowance: MOVE_BURST,
       stride: 0,
     }
   }
@@ -358,7 +359,7 @@ export class Simulation {
     )
   }
 
-  applyInput(id: string, input: Input): Body | null {
+  applyInput(id: string, input: Input): Correction | null {
     const player = this.players.get(id)
     if (!player) return null
     player.yaw = input.yaw
@@ -368,18 +369,18 @@ export class Simulation {
     const canMove = this.phase === 'playing' && player.status === 'active' && !player.held
     if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
     player.height = canMove ? input.height : 0
-    if (!canMove) return near(player.body, input, 0.3) ? null : { ...player.body }
+    const correct = () => ({ body: { ...player.body }, asked: { floor: input.floor, x: input.x, z: input.z } })
+    if (!canMove) return near(player.body, input, 0.3) ? null : correct()
     const dx = input.x - player.body.x
     const dz = input.z - player.body.z
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-4 && input.floor === player.body.floor) return null
-    const allowed = Math.min(1, player.allowance / distance)
-    const moved = this.world.move(player.body, dx * allowed, dz * allowed, PLAYER_RADIUS - 0.03)
-    player.allowance -= distance * allowed
-    player.stride += distance * allowed
-    player.body = moved
+    if (distance > player.allowance) return correct()
+    player.body = this.world.move(player.body, dx, dz, PLAYER_RADIUS - 0.03)
+    player.allowance -= distance
+    player.stride += distance
     if (player.hold && distance > 0.05) player.hold = null
-    return Math.hypot(moved.x - input.x, moved.z - input.z) > 0.35 || moved.floor !== input.floor ? { ...moved } : null
+    return near(player.body, input, 0.35) ? null : correct()
   }
 
   act(id: string, action: Action) {
@@ -676,7 +677,7 @@ export class Simulation {
   }
 
   private updatePlayer(player: Player, dt: number) {
-    player.allowance = Math.min(2.6, player.allowance + SPEED.sprint * 1.25 * paceOf(this.ailments(player)) * dt)
+    player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
     if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - dt / BATTERY_SECONDS)

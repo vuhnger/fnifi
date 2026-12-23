@@ -3,10 +3,15 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 import { startServer } from '../server/app.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from '../server/limits.ts'
+import { Rooms } from '../server/rooms.ts'
 import { START } from '../shared/building.ts'
+import { patch } from '../shared/delta.ts'
 import { type ClientMessage, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
+import { MAX_PLAYERS } from '../shared/rules.ts'
+import type { Snapshot } from '../shared/state.ts'
 
-type Client = { socket: WebSocket; inbox: ServerMessage[]; send: (message: ClientMessage) => void; next: <T extends ServerMessage['t']>(type: T, accept?: (message: Extract<ServerMessage, { t: T }>) => boolean) => Promise<Extract<ServerMessage, { t: T }>> }
+type Seen = ServerMessage & { snapshot: Snapshot }
+type Client = { socket: WebSocket; inbox: Seen[]; send: (message: ClientMessage) => void; next: <T extends ServerMessage['t']>(type: T, accept?: (message: Extract<Seen, { t: T }>) => boolean) => Promise<Extract<Seen, { t: T }>> }
 
 let running: Awaited<ReturnType<typeof startServer>> | null = null
 const launch = async (maxRooms = 5, trustedProxy = '') => {
@@ -21,10 +26,13 @@ afterEach(async () => {
 
 async function connect(port: number, headers: Record<string, string> = {}): Promise<Client> {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers })
-  const inbox: ServerMessage[] = []
+  const inbox: Seen[] = []
+  let snapshot: Snapshot
   const waiters = new Set<() => void>()
   socket.on('message', (data) => {
-    inbox.push(JSON.parse(data.toString()))
+    const message: ServerMessage = JSON.parse(data.toString())
+    if (message.t === 'snapshot') snapshot = patch(snapshot, message.change)
+    inbox.push({ ...message, snapshot })
     for (const waiter of waiters) waiter()
   })
   await new Promise<void>((resolve, reject) => socket.once('open', resolve).once('error', reject))
@@ -60,7 +68,7 @@ describe('server', () => {
     ada.send({ t: 'proceed' })
     const started = await bo.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
     const self = started.snapshot.players.find((player) => player.id === id)!
-    ada.send({ t: 'input', input: { floor: 0, x: self.x, z: self.z + 0.4, yaw: 0, pitch: 0, crouched: true, height: 0.3, light: false } })
+    ada.send({ t: 'input', input: { floor: 0, x: self.x, z: self.z + 0.4, yaw: 0, pitch: 0, crouched: true, height: 0.3, light: false }, corrections: 0 })
     const seen = await bo.next('snapshot', ({ snapshot }) => snapshot.players.some((player) => player.id === id && player.crouched))
     const moved = seen.snapshot.players.find((player) => player.id === id)!
     expect(moved.z).toBeCloseTo(self.z + 0.4, 1)
@@ -74,26 +82,27 @@ describe('server', () => {
     await ada.next('joined')
     ada.send({ t: 'proceed' })
     await ada.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
-    ada.send({ t: 'input', input: { floor: 1, x: 0, z: 14, yaw: 0, pitch: 0, crouched: false, height: 0, light: true } })
+    ada.send({ t: 'input', input: { floor: 1, x: 0, z: 14, yaw: 0, pitch: 0, crouched: false, height: 0, light: true }, corrections: 0 })
     const { body } = await ada.next('correct')
     expect(Math.hypot(body.x - START.x, body.z - START.z)).toBeLessThan(5)
   })
 
   it('gives the same answer for unknown and full rooms, and caps rooms', async () => {
     const { port } = await launch(1)
-    const clients = await Promise.all(Array.from({ length: 6 }, () => connect(port)))
+    const clients = await Promise.all(Array.from({ length: MAX_PLAYERS + 2 }, () => connect(port)))
+    const [late, lost] = clients.slice(MAX_PLAYERS)
     clients[0].send({ t: 'create', name: 'Host' })
     const { code } = await clients[0].next('joined')
-    for (const guest of clients.slice(1, 4)) {
+    for (const guest of clients.slice(1, MAX_PLAYERS)) {
       guest.send({ t: 'join', name: 'Guest', code })
       await guest.next('joined')
     }
-    clients[4].send({ t: 'join', name: 'Late', code })
-    clients[5].send({ t: 'join', name: 'Lost', code: 'ZZZZZZ' })
-    expect((await clients[4].next('refused')).reason).toBe('unavailable')
-    expect((await clients[5].next('refused')).reason).toBe('unavailable')
-    clients[4].send({ t: 'create', name: 'Late' })
-    expect((await clients[4].next('refused')).reason).toBe('busy')
+    late.send({ t: 'join', name: 'Late', code })
+    lost.send({ t: 'join', name: 'Lost', code: 'ZZZZZZ' })
+    expect((await late.next('refused')).reason).toBe('unavailable')
+    expect((await lost.next('refused')).reason).toBe('unavailable')
+    late.send({ t: 'create', name: 'Late' })
+    expect((await late.next('refused')).reason).toBe('busy')
   })
 
   it('slows down people guessing codes', async () => {
@@ -181,6 +190,26 @@ describe('server', () => {
     const known = await fetch(url, { headers: { 'accept-encoding': 'br', 'if-none-match': small.headers.get('etag')! } })
     expect(known.status).toBe(304)
     expect(await known.text()).toBe('')
+  })
+})
+
+describe('a room with a member who cannot keep up', () => {
+  it('skips snapshots but keeps every event, and never lets them pile up', () => {
+    const rooms = new Rooms(1)
+    const room = rooms.create()!
+    const snapshots: { events: unknown[] }[] = []
+    const id = room.join('Slow', (message) => message.t === 'snapshot' && snapshots.push(message), () => true)!
+    expect(id).not.toBeNull()
+    const emit = (count: number) => {
+      for (let i = 0; i < count; i++) room.sim.emit({ type: 'voice', line: 'steal' })
+      room.update(0.05)
+    }
+    emit(150)
+    expect(snapshots).toHaveLength(0)
+    emit(150)
+    expect(snapshots.map(({ events }) => events.length)).toEqual([300])
+    emit(1)
+    expect(snapshots).toHaveLength(1)
   })
 })
 

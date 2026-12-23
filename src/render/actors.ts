@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { wrapAngle } from '../../shared/math.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
-import { Clock, type Pose, Track } from './track.ts'
+import { Clock, type Pose, Track, follow } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import { Character } from './character.ts'
@@ -36,13 +36,15 @@ function nameplate(name: string) {
 
 class Friend {
   readonly root = new THREE.Group()
-  readonly track = new Track()
+  track = new Track()
+  id = ''
+  private shown: Pose | null = null
   private readonly torch = new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6)
   private readonly stride = new Stride()
   private readonly assets: Assets
   private character: Character | null = null
   private plate: THREE.Sprite | null = null
-  private id = ''
+  private worn = ''
 
   constructor(assets: Assets) {
     this.assets = assets
@@ -50,9 +52,16 @@ class Friend {
     this.root.add(this.torch, this.torch.target)
   }
 
+  meet(id: string) {
+    if (this.id === id) return
+    this.id = id
+    this.track = new Track()
+    this.shown = null
+  }
+
   private wear(view: PlayerView) {
-    if (this.id === view.id) return
-    this.id = view.id
+    if (this.worn === view.id) return
+    this.worn = view.id
     if (this.character) this.root.remove(this.character.root)
     if (this.plate) this.root.remove(this.plate)
     this.character = new Character(this.assets, `student${(view.color % 4) + 1}` as 'student1')
@@ -61,7 +70,9 @@ class Friend {
   }
 
   update(dt: number, view: PlayerView | undefined, time: number, eye: THREE.Vector3, onStep: (footfall: Footfall) => void) {
-    const pose = view && this.track.at(time)
+    const goal = view && this.track.at(time)
+    const pose = goal && follow(this.shown, goal, dt)
+    this.shown = pose ?? null
     if (!view || !pose || view.status === 'hidden' || view.status === 'left') {
       this.torch.intensity = 0
       if (this.character) this.character.root.visible = this.plate!.visible = false
@@ -121,20 +132,22 @@ export class Actors {
     this.lamp.intensity = 0
   }
 
-  private present(id: string, players: PlayerView[]) {
-    return players.filter((player) => player.id !== id)
+  private seat(others: PlayerView[]) {
+    const free = this.friends.filter((friend) => !others.some((view) => view.id === friend.id))
+    for (const view of others) if (!this.friends.some((friend) => friend.id === view.id)) free.shift()?.meet(view.id)
+    return this.friends.map((friend) => ({ friend, view: others.find((entry) => entry.id === friend.id) }))
   }
 
   update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean) {
-    const others = this.present(selfId, snapshot.players)
+    const seated = this.seat(snapshot.players.filter((player) => player.id !== selfId))
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
       this.track.push(snapshot.time, snapshot.monster)
       this.surgeon.push(snapshot)
-      this.friends.forEach((friend, index) => others[index] && friend.track.push(snapshot.time, others[index]))
+      for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
-    this.friends.forEach((friend, index) => friend.update(dt, others[index], time, eye, this.onStep))
+    for (const { friend, view } of seated) friend.update(dt, view, time, eye, this.onStep)
     this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
   }

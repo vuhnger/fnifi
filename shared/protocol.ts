@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { floors } from './building.ts'
+import type { Change } from './delta.ts'
 import { JUMP } from './rules.ts'
-import type { GameEvent, Snapshot, WorldState } from './state.ts'
-import type { Body } from './world.ts'
+import type { Correction, GameEvent, WorldState } from './state.ts'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
@@ -57,7 +57,7 @@ const input = z.strictObject({
 const clientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('create'), name }),
   z.strictObject({ t: z.literal('join'), name, code: z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`)) }),
-  z.strictObject({ t: z.literal('input'), input }),
+  z.strictObject({ t: z.literal('input'), input, corrections: identifier }),
   z.strictObject({ t: z.literal('act'), action }),
   z.strictObject({ t: z.literal('proceed') }),
   z.strictObject({ t: z.literal('leave') }),
@@ -69,9 +69,9 @@ export type JoinFailure = 'unavailable' | 'busy' | 'slow'
 export type ServerMessage =
   | { t: 'joined'; id: string; code: string }
   | { t: 'refused'; reason: JoinFailure }
-  | { t: 'snapshot'; snapshot: Snapshot; events: GameEvent[] }
+  | { t: 'snapshot'; change?: Change; events: GameEvent[] }
   | { t: 'world'; world: WorldState }
-  | { t: 'correct'; body: Body }
+  | ({ t: 'correct' } & Correction)
 
 export function parseClientMessage(raw: string) {
   try {

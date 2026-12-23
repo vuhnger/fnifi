@@ -89,7 +89,7 @@ describe('the lift', () => {
     tick(sim, 7)
     expect(ada.body.floor).toBe(1)
     const stale = { ...cab(0), yaw: 0, pitch: 0, crouched: false, height: 0, light: false }
-    expect(sim.applyInput('a', stale)?.floor).toBe(1)
+    expect(sim.applyInput('a', stale)?.body.floor).toBe(1)
   })
 
   it('brings the monster up after a player it is chasing', () => {

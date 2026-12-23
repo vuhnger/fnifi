@@ -1,18 +1,21 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { diff, settle } from '../shared/delta.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/protocol.ts'
 import { MAX_PLAYERS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
-import type { Action, GameEvent, Input } from '../shared/state.ts'
+import type { Action, GameEvent, Input, Snapshot } from '../shared/state.ts'
 
 export type Send = (message: ServerMessage) => void
 
+type Member = { send: Send; isBehind: () => boolean; sent: Snapshot | null; events: GameEvent[]; corrections: number }
+
 const IDLE_SECONDS = 30 * 60
+const MAX_WAITING_EVENTS = 200
 
 export class Room {
   readonly code: string
   readonly sim: Simulation
-  private readonly members = new Map<string, Send>()
-  private pending: GameEvent[] = []
+  private readonly members = new Map<string, Member>()
   private sinceSnapshot = 0
   private sentRevision = -1
   private idle = 0
@@ -34,10 +37,10 @@ export class Room {
     return this.idle > IDLE_SECONDS
   }
 
-  join(name: string, send: Send): string | null {
+  join(name: string, send: Send, isBehind = () => false): string | null {
     const id = randomUUID()
     if (!this.sim.addPlayer(id, name)) return null
-    this.members.set(id, send)
+    this.members.set(id, { send, isBehind, sent: null, events: [], corrections: 0 })
     send({ t: 'joined', id, code: this.code })
     send({ t: 'world', world: this.sim.worldState() })
     return id
@@ -48,10 +51,16 @@ export class Room {
     this.sim.removePlayer(id)
   }
 
-  input(id: string, input: Input) {
+  input(id: string, input: Input, corrections: number) {
     this.idle = 0
-    const corrected = this.sim.applyInput(id, input)
-    if (corrected) this.members.get(id)?.({ t: 'correct', body: corrected })
+    const member = this.members.get(id)
+    const player = this.sim.players.get(id)
+    if (!member || !player) return
+    const isStale = corrections < member.corrections
+    const correction = this.sim.applyInput(id, isStale ? { ...input, ...player.body } : input)
+    if (!correction) return
+    member.corrections++
+    member.send({ t: 'correct', ...correction })
   }
 
   act(id: string, action: Action) {
@@ -67,20 +76,27 @@ export class Room {
   update(dt: number) {
     this.idle += dt
     this.sim.update(dt)
-    this.pending.push(...this.sim.drain())
+    const events = this.sim.drain()
+    for (const member of this.members.values()) member.events.push(...events)
     this.sinceSnapshot += dt
     if (this.sinceSnapshot < 1 / SNAPSHOT_RATE) return
-    this.sinceSnapshot = 0
+    this.sinceSnapshot %= 1 / SNAPSHOT_RATE
     if (this.sentRevision !== this.sim.worldRevision) {
       this.sentRevision = this.sim.worldRevision
       this.broadcast({ t: 'world', world: this.sim.worldState() })
     }
-    for (const [id, send] of this.members) send({ t: 'snapshot', snapshot: this.sim.snapshot(id), events: this.pending })
-    this.pending = []
+    for (const [id, member] of this.members) if (!member.isBehind() || member.events.length > MAX_WAITING_EVENTS) this.report(id, member)
+  }
+
+  private report(id: string, member: Member) {
+    const snapshot = settle(this.sim.snapshot(id))
+    member.send({ t: 'snapshot', change: diff(member.sent, snapshot), events: member.events })
+    member.sent = snapshot
+    member.events = []
   }
 
   private broadcast(message: ServerMessage) {
-    for (const send of this.members.values()) send(message)
+    for (const { send } of this.members.values()) send(message)
   }
 }
 

@@ -170,4 +170,6 @@ export type Action =
   | { type: 'nest' }
   | { type: 'throw'; yaw: number; pitch: number }
 
+export type Correction = { body: Body; asked: Body }
+
 export type Input = Body & { yaw: number; pitch: number; crouched: boolean; height: number; light: boolean }

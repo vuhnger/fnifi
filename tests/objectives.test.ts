@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Room } from '../server/rooms.ts'
 import { START, doors, rooms } from '../shared/building.ts'
+import { patch } from '../shared/delta.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, regionFrom } from '../shared/nav.ts'
 import { planFor } from '../shared/plays.ts'
@@ -399,7 +400,10 @@ describe('the secret code', () => {
     const ids = ['Ada', 'Bo', 'Cy'].map((name) => {
       const inbox: string[] = []
       inboxes.push(inbox)
-      return room.join(name, (message) => inbox.push(JSON.stringify(message)))!
+      let seen: unknown
+      return room.join(name, (message) => {
+        if (message.t === 'snapshot') inbox.push(JSON.stringify([(seen = patch(seen, message.change)), message.events]))
+      })!
     })
     const { sim } = room
     sim.startNight(2)

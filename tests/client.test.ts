@@ -3,13 +3,14 @@ import { startServer } from '../server/app.ts'
 import { EXIT, MACHINE, START, doors, insideExit } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
+import { createRng } from '../shared/rng.ts'
 import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { PlayerView } from '../shared/state.ts'
 import { World } from '../shared/world.ts'
 import { LocalSession, NetSession } from '../src/game/session.ts'
 import { type Surroundings, type View, findTarget } from '../src/game/targets.ts'
-import { Clock, type Pose, Track } from '../src/render/track.ts'
+import { Clock, type Pose, Track, follow } from '../src/render/track.ts'
 import { type Intent, Walker } from '../src/game/walker.ts'
 
 const still: Intent = { forward: 0, strafe: 0, sprint: false, crouch: false }
@@ -62,15 +63,55 @@ describe('track', () => {
     expect(track.at(1)!.x).toBe(7)
   })
 
+  it('catches up with a friend who was held up instead of jumping', () => {
+    let shown = follow(null, pose(0), 0.02)
+    expect(shown.x).toBe(0)
+    shown = follow(shown, pose(1), 0.02)
+    expect(shown.x).toBeCloseTo(0.15)
+    for (let i = 0; i < 10; i++) shown = follow(shown, pose(1), 0.02)
+    expect(shown.x).toBe(1)
+    expect(follow(shown, pose(20), 0.02).x).toBe(20)
+  })
+
   it('keeps the clock behind the latest snapshot and resyncs after a gap', () => {
     const clock = new Clock()
     expect(clock.update(0.016, 10, 0.1)).toBeCloseTo(9.9)
     expect(clock.update(0.016, 10.016, 0.1)).toBeCloseTo(9.916)
     expect(clock.update(0.016, 30, 0.1)).toBeCloseTo(29.9)
   })
+
+  it('plays snapshots that arrive unevenly at an even pace', () => {
+    const rng = createRng(3)
+    const clock = new Clock()
+    const frame = 1 / 60
+    const lateness = (sent: number) => (Math.floor(sent) % 3 === 2 && sent % 1 < 0.2 ? 0.2 - (sent % 1) : rng() * 0.03)
+    const arrivals = Array.from({ length: 600 }, (_, index) => ({ sent: index / 20, at: index / 20 + 0.05 + lateness(index / 20) }))
+    let before = 0
+    let frozen = 0
+    for (let now = 0.1; now < 29; now += frame) {
+      const latest = Math.max(...arrivals.filter(({ at }) => at <= now).map(({ sent }) => sent))
+      const time = clock.update(frame, latest, 0.05)
+      expect(time).toBeLessThanOrEqual(latest)
+      if (now > 8) {
+        expect(time - before).toBeLessThan(frame * 1.2)
+        expect(now - time).toBeLessThan(0.45)
+        if (time - before < frame * 0.8) frozen++
+      }
+      before = time
+    }
+    expect(frozen).toBeLessThan(10)
+  })
 })
 
 describe('walker', () => {
+  it('keeps the steps it took while a correction was on its way', () => {
+    const walker = new Walker({ ...corridor, x: corridor.x + 2 })
+    walker.correct({ asked: { ...corridor, x: corridor.x + 1 }, body: { ...corridor } }, new World())
+    expect(walker.body.x).toBeCloseTo(corridor.x + 1)
+    walker.correct({ asked: { ...corridor, x: corridor.x - 40 }, body: { ...corridor } }, new World())
+    expect(walker.body.x).toBeCloseTo(corridor.x)
+  })
+
   const run = (walker: Walker, seconds: number, intent: Intent, world = new World()) => {
     let steps = 0
     for (let time = 0; time < seconds; time += 1 / 60) if (walker.step(1 / 60, intent, world)) steps++

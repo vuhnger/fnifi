@@ -4,7 +4,7 @@ import { clamp } from './math.ts'
 import { distanceToWalkable } from './nav.ts'
 
 export const BAG_SIZE = 6
-export const MAX_PLAYERS = 4
+export const MAX_PLAYERS = 5
 export const NIGHTS = 5
 export const SURGEON_NIGHT = NIGHTS + 1
 export const FALSE_ENDING_SECONDS = 11
@@ -14,6 +14,7 @@ export const PLAYER_RADIUS = 0.28
 export const EYE_STANDING = 1.62
 export const EYE_CROUCHED = 0.92
 export const SPEED = { walk: 2.7, sprint: 5, crouch: 1.3 }
+export const MOVE_BURST = SPEED.sprint * 1.25
 export const JUMP = { speed: 3.1, gravity: 9.81, stamina: 0.08, noise: 7 }
 export const STAMINA_SECONDS = 5.5
 export const BATTERY_SECONDS = 230

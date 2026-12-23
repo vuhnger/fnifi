@@ -1,7 +1,7 @@
-import { INPUT_RATE, type ClientMessage, type JoinFailure, type ServerMessage, TICK_RATE } from '../../shared/protocol.ts'
+import { patch } from '../../shared/delta.ts'
+import { INPUT_RATE, type ClientMessage, type JoinFailure, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../../shared/protocol.ts'
 import { Simulation } from '../../shared/simulation.ts'
-import type { Action, GameEvent, Input, Snapshot, WorldState } from '../../shared/state.ts'
-import type { Body } from '../../shared/world.ts'
+import type { Action, Correction, GameEvent, Input, Snapshot, WorldState } from '../../shared/state.ts'
 
 export type ConnectFailure = JoinFailure | 'offline'
 
@@ -18,7 +18,7 @@ export interface Session {
   leave(): void
   update(dt: number): void
   drain(): GameEvent[]
-  correction(): Body | null
+  correction(): Correction | null
 }
 
 const TICK = 1 / TICK_RATE
@@ -35,7 +35,7 @@ export class LocalSession implements Session {
   world: WorldState
   readonly sim: Simulation
   private behind = 0
-  private corrected: Body | null = null
+  private corrected: Correction | null = null
   private events: GameEvent[] = []
 
   constructor(seed: number, name: string, night = 1) {
@@ -82,9 +82,9 @@ export class LocalSession implements Session {
   }
 
   correction() {
-    const body = this.corrected
+    const { corrected } = this
     this.corrected = null
-    return body
+    return corrected
   }
 
   private publish() {
@@ -97,13 +97,14 @@ export class LocalSession implements Session {
 export class NetSession implements Session {
   readonly id: string
   readonly code: string
-  readonly delay = 0.1
+  readonly delay = 1 / SNAPSHOT_RATE
   closed = false
   snapshot: Snapshot
   world: WorldState
   private readonly socket: WebSocket
   private events: GameEvent[]
-  private corrected: Body | null = null
+  private corrected: Correction | null = null
+  private corrections = 0
   private silent = 0
   private sinceInput = 0
   private latest: Input | null = null
@@ -143,7 +144,7 @@ export class NetSession implements Session {
         if (message.t !== 'snapshot' || !joined || !world) return
         clearTimeout(timer)
         socket.onerror = null
-        resolve(new NetSession(socket, joined.id, joined.code, message.snapshot, world, message.events))
+        resolve(new NetSession(socket, joined.id, joined.code, patch<unknown>(null, message.change) as Snapshot, world, message.events))
       }
     })
   }
@@ -184,14 +185,18 @@ export class NetSession implements Session {
   }
 
   correction() {
-    const body = this.corrected
+    const { corrected } = this
+    if (corrected) {
+      this.corrections++
+      this.latest = null
+    }
     this.corrected = null
-    return body
+    return corrected
   }
 
   private flush() {
     if (!this.latest) return
-    this.send({ t: 'input', input: this.latest })
+    this.send({ t: 'input', input: this.latest, corrections: this.corrections })
     this.latest = null
     this.sinceInput = 0
   }
@@ -203,9 +208,9 @@ export class NetSession implements Session {
   private receive(message: ServerMessage) {
     this.silent = 0
     if (message.t === 'snapshot') {
-      this.snapshot = message.snapshot
+      this.snapshot = patch(this.snapshot, message.change)
       this.events.push(...message.events)
     } else if (message.t === 'world') this.world = message.world
-    else if (message.t === 'correct') this.corrected = message.body
+    else if (message.t === 'correct') this.corrected = message
   }
 }

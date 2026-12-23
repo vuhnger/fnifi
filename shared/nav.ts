@@ -50,6 +50,7 @@ const walkable = new Uint8Array(cells)
 const extraCost = new Float32Array(cells)
 const doorOfCell = new Int16Array(cells).fill(-1)
 const links = new Map<number, { to: number; cost: number }[]>()
+const isLinked = new Uint8Array(cells)
 
 const cellFloor = (index: number): Floor => floors[gridOf[index]]
 
@@ -71,6 +72,7 @@ function segmentDistance(x: number, z: number, x1: number, z1: number, x2: numbe
 
 function connect(from: number, to: number) {
   walkable[from] = 1
+  isLinked[from] = 1
   links.set(from, [...(links.get(from) ?? []), { to, cost: STAIR_COST }])
 }
 
@@ -264,7 +266,7 @@ function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = 
     const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
     if (penalty !== Infinity) visit(next, step + penalty)
   }
-  if (climbs) for (const { to, cost } of links.get(index) ?? []) visit(to, cost)
+  if (climbs && isLinked[index]) for (const { to, cost } of links.get(index)!) visit(to, cost)
   if (lift !== undefined) eachRide(index, lift, visit)
 }
 
@@ -339,15 +341,15 @@ export function distancesFrom(from: Body, options: PathCost = {}): Distances {
 export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => boolean {
   const start = nearestCell(from.floor, from.x, from.z)
   const reached = new Uint8Array(cells)
-  const queue = start < 0 ? [] : [start]
-  if (start >= 0) reached[start] = 1
-  for (let head = 0; head < queue.length; head++) {
-    eachStep(queue[head], options, (next) => {
-      if (reached[next]) return
-      reached[next] = 1
-      queue.push(next)
-    })
+  const queue = new Int32Array(cells)
+  let found = 0
+  const reach = (index: number) => {
+    if (reached[index]) return
+    reached[index] = 1
+    queue[found++] = index
   }
+  if (start >= 0) reach(start)
+  for (let head = 0; head < found; head++) eachStep(queue[head], options, reach)
   return (body) => {
     const index = nearestCell(body.floor, body.x, body.z)
     return index >= 0 && reached[index] === 1

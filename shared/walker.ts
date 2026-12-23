@@ -96,6 +96,7 @@ export abstract class Walker {
     this.path = findPath(this.body, goal, this.passage(3)) ?? []
     this.step = 0
     this.considerRiding()
+    return this.path.length > 0
   }
 
   protected passage(closed: number): PathCost {

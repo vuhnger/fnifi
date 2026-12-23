@@ -1,10 +1,12 @@
 import { approach } from '../../shared/math.ts'
 import { EYE_CROUCHED, EYE_STANDING, JUMP, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../shared/rules.ts'
+import type { Correction } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
 
 export type Intent = { forward: number; strafe: number; sprint: boolean; crouch: boolean }
 
 const RECOVERY_SECONDS = 9
+const MAX_LEAD = 3
 const REST_SECONDS = 0.7
 const SECOND_WIND = 0.3
 const WINDED_PACE = 0.85
@@ -38,6 +40,13 @@ export class Walker {
     this.body = { ...body }
     this.yaw = yaw
     this.vx = this.vz = this.height = this.rise = 0
+  }
+
+  correct({ body, asked }: Correction, world: World) {
+    const x = this.body.x - asked.x
+    const z = this.body.z - asked.z
+    if (asked.floor !== this.body.floor || Math.hypot(x, z) > MAX_LEAD) return this.place(body)
+    this.body = world.move(body, x, z, PLAYER_RADIUS)
   }
 
   jump() {
