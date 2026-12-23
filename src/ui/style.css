@@ -16,7 +16,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; backgrou
 button, input { font: inherit; color: inherit; border-radius: 0; }
 button { border: 0; background: none; cursor: pointer; }
 #world, .hud, .menu { position: fixed; inset: 0; }
-#world { touch-action: none; user-select: none; }
+#world { user-select: none; }
 #world canvas { display: block; width: 100%; height: 100%; }
 
 .menu { display: grid; justify-content: start; align-items: start; padding-left: clamp(0rem, 9vw, 9rem); pointer-events: none; }
@@ -45,6 +45,7 @@ button { border: 0; background: none; cursor: pointer; }
 .receipt p { text-wrap: pretty; }
 .receipt.reading h1 { font-size: 1.9rem; }
 .receipt .stamp { color: var(--red); font-weight: 700; }
+.receipt .address { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
 .receipt .stamp:empty { display: none; }
 .receipt .warning { color: var(--faded); font-size: 0.875rem; margin: 1.5rem 0 0; }
 .receipt.lost h1 { color: var(--red); rotate: -3deg; font-size: 4rem; }
@@ -100,7 +101,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .prompt { top: calc(50% + 2.2rem); width: max-content; max-width: 88vw; text-wrap: balance; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
 .progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
-.radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; color: var(--lit); font: inherit; border: 0; white-space: nowrap; }
+.radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }
 .radio.on { display: flex; }
 .caption { bottom: 6.2rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
 .toast { top: 24%; opacity: 0; width: min(88vw, 30rem); transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
@@ -120,24 +121,6 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .hiding::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#030303 0 5.2vh, #030303d9 5.2vh 5.6vh, #0000 6vh 7.8vh, #030303d9 8.1vh 8.4vh); }
 .down::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 20%, #2a0503d9); }
 .attacked > * { visibility: hidden; }
-.pad { display: none; }
-
-.touch { position: absolute; inset: 0; }
-.touch button { position: absolute; width: 3.6rem; height: 3.6rem; padding: 0.8rem; pointer-events: auto; touch-action: none; background: #0b0c0a99; border: 1.5px solid #d9d6c699; border-radius: 50%; }
-.touch button:active, .touch button.on { background: var(--red); }
-.touch .use { right: var(--edge); bottom: 2rem; width: 5rem; height: 5rem; padding: 1.15rem; }
-.touch .light { right: calc(var(--edge) + 5.8rem); bottom: 1.8rem; }
-.touch .duck { right: calc(var(--edge) + 5rem); bottom: 6.2rem; }
-.touch .jump { right: calc(var(--edge) + 4.7rem); bottom: 10.6rem; }
-.touch .throw { right: calc(var(--edge) + 0.4rem); bottom: 7.9rem; }
-.touch .pause { right: var(--edge); top: 1rem; width: 2.75rem; height: 2.75rem; padding: 0.55rem; }
-
-@media (pointer: coarse) {
-  .crew { padding-right: 3.5rem; }
-  .radio.on { pointer-events: auto; z-index: 1; }
-  .pad.on { position: absolute; left: 50%; top: calc(50% + 4.6rem); translate: -50% 0; display: grid; grid-template-columns: repeat(3, 3rem); gap: 0.3rem; pointer-events: auto; z-index: 1; }
-  .pad button { height: 2.75rem; background: var(--paper); color: var(--ink); font-weight: 700; }
-}
 @media (max-width: 40rem) {
   .menu { padding-left: 0; justify-content: center; }
   .receipt { width: min(23rem, 94vw); }

@@ -14,14 +14,12 @@ import { loadAssets } from './render/assets.ts'
 import { measureFrameCap } from './render/quality.ts'
 import { Hud } from './ui/hud.ts'
 import { Menu } from './ui/menu.ts'
-import { TouchPad } from './ui/touch.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const world = document.querySelector<HTMLElement>('#world')!
 const settings = loadSettings()
 const sounds = new Sounds(settings.volume)
-const touch = matchMedia('(pointer: coarse)').matches
-const hud = new Hud(settings, touch)
+const hud = new Hud(settings)
 const track = createTracker(import.meta.env.VITE_POSTHOG_KEY)
 let game: Game | null = null
 let isNightRunning = false
@@ -83,19 +81,18 @@ const menu = new Menu(settings, {
     sounds.engine.setVolume(volume)
     game?.retune(quality)
   },
-}, touch)
+})
 
 app.append(hud.root, menu.root)
-menu.loading(0)
 
 async function start() {
+  menu.loading(0)
   const [assets, frameCap] = await Promise.all([loadAssets((share) => menu.loading(share)), measureFrameCap()])
   await document.fonts.ready
   const built = new Game(world, assets, frameCap, sounds, hud, settings, onCurtain)
   await built.view.warm()
   game = built
   if (import.meta.env.DEV) Object.assign(window, { fnifi: built })
-  if (touch) hud.root.append(new TouchPad(built.controls).root)
   built.run()
   menu.home()
   track('opened')
@@ -107,7 +104,10 @@ async function start() {
   }, 250)
 }
 
-start().catch((reason: unknown) => {
-  console.error(reason)
-  menu.broken(strings.menu.broken)
-})
+if (matchMedia('(hover: none) and (pointer: coarse)').matches) menu.phone()
+else {
+  start().catch((reason: unknown) => {
+    console.error(reason)
+    menu.broken(strings.menu.broken)
+  })
+}

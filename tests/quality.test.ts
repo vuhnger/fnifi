@@ -74,7 +74,7 @@ describe('lowerQuality', () => {
 })
 
 describe('gradeMachine', () => {
-  const machine = { renderer: '', cores: 8, memory: 8, mobile: false }
+  const machine = { renderer: '', cores: 8, memory: 8 }
   it.each([
     ['Google SwiftShader', 'potato'],
     ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11)', 'potato'],

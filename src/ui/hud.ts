@@ -47,10 +47,7 @@ const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `sca
 
 export class Hud {
   readonly root: HTMLElement
-  onDigit: (digit: string) => void = () => undefined
-  onRelay: () => void = () => undefined
   private readonly settings: Settings
-  private readonly touch: boolean
   private readonly bag = h('div', { class: 'bag', role: 'img' })
   private readonly slots: HTMLElement[]
   private readonly quota = h('p', { class: 'quota' })
@@ -76,7 +73,6 @@ export class Hud {
   private readonly crew = h('ul', { class: 'crew' })
   private readonly card = h('div', { class: 'night' })
   private readonly paper = h('article', { class: 'note' })
-  private readonly pad: HTMLElement
   private readonly radio: HTMLElement
   private readonly view = h('p', { class: 'spectating' })
   private readonly timers = new Map<HTMLElement, number>()
@@ -84,21 +80,19 @@ export class Hud {
   private crewKey = ''
   private reading = false
 
-  constructor(settings: Settings, touch: boolean) {
+  constructor(settings: Settings) {
     this.settings = settings
-    this.touch = touch
     this.slots = Array.from({ length: BAG_SIZE }, () => h('span'))
     this.bag.append(...this.slots)
-    this.prompt = h('div', { class: 'prompt' }, touch ? null : this.key, this.label)
+    this.prompt = h('div', { class: 'prompt' }, this.key, this.label)
     this.progress = h('div', { class: 'progress' }, this.bar)
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.way = h('p', { class: 'way' }, this.arrow, this.wayText)
     this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime, this.way)
-    this.pad = h('div', { class: 'pad' }, ...'123456789 0'.split('').map((digit) => (digit === ' ' ? h('span') : h('button', { type: 'button', click: () => this.onDigit(digit) }, digit))))
-    this.radio = h('button', { type: 'button', class: 'radio', tabindex: '-1', click: () => this.onRelay() }, touch ? null : h('kbd', {}, 'R'), h('span', {}, hud.relay))
+    this.radio = h('p', { class: 'radio' }, h('kbd', {}, 'R'), h('span', {}, hud.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota), this.task, this.crew),
-      this.dot, this.prompt, this.progress, this.radio, this.pad, this.caption, this.toast, this.view,
+      this.dot, this.prompt, this.progress, this.radio, this.caption, this.toast, this.view,
       h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.card, this.paper)
     this.show(false)
@@ -113,7 +107,7 @@ export class Hud {
   }
 
   night({ night, quota }: Snapshot) {
-    const keys = strings.controls[this.touch ? 'touch' : 'keys'].slice(0, KEYS_SHOWN)
+    const keys = strings.controls.keys.slice(0, KEYS_SHOWN)
     this.card.replaceChildren(
       h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota })),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
@@ -172,7 +166,6 @@ export class Hud {
     this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
     this.key.hidden = !isHidden && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
-    this.pad.classList.toggle('on', isTyping)
     this.dot.classList.toggle('near', target !== null)
   }
 

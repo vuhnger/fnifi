@@ -25,12 +25,12 @@ export const qualityNames = Object.keys(qualities) as QualityName[]
 export const lowerQuality = (name: QualityName) => qualityNames[qualityNames.indexOf(name) - 1]
 export const isQuality = (value: string | null): value is QualityName => value !== null && Object.hasOwn(qualities, value)
 
-export type Machine = { renderer: string; cores: number; memory: number; mobile: boolean }
+export type Machine = { renderer: string; cores: number; memory: number }
 
-export function gradeMachine({ renderer, cores, memory, mobile }: Machine): QualityName {
+export function gradeMachine({ renderer, cores, memory }: Machine): QualityName {
   if (!renderer || /swiftshader|llvmpipe|softpipe|basic render|software/i.test(renderer)) return 'potato'
   if (/(hd|uhd) graphics|gma|mali-[4gt]|adreno.*[3-5]\d\d|powervr/i.test(renderer) || cores <= 2 || memory <= 2) return /uhd/i.test(renderer) && cores > 4 ? 'low' : 'potato'
-  if (mobile || /iris|vega|radeon.*graphics|intel/i.test(renderer) || cores <= 4 || memory <= 4) return 'low'
+  if (/iris|vega|radeon.*graphics|intel/i.test(renderer) || cores <= 4 || memory <= 4) return 'low'
   if (/rtx|rx [5-9]\d{3}|apple m\d+ (pro|max|ultra)/i.test(renderer)) return 'high'
   return 'medium'
 }
@@ -44,7 +44,6 @@ export function detectQuality(): QualityName {
     renderer,
     cores: navigator.hardwareConcurrency || 4,
     memory: (navigator as { deviceMemory?: number }).deviceMemory ?? 8,
-    mobile: matchMedia('(pointer: coarse)').matches,
   })
 }
 

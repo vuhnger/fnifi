@@ -10,13 +10,12 @@ const [output, quality = 'low', size = '1280x720', ...wanted] = process.argv.sli
 if (!output) throw new Error('usage: node tools/play.ts <directory> [quality] [WxH] [menu|together|options|controls|credits|night|play|machine|terminal|ceiling|crawl|robot|lecture]...')
 mkdirSync(output, { recursive: true })
 const [width, height] = size.split('x').map(Number)
-const touch = width < 600
 const { browser, base, close } = await openBrowser()
 const began = Date.now()
 const log = (...parts: unknown[]) => console.log(((Date.now() - began) / 1000).toFixed(1), ...parts)
 
 try {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  const context = await browser.newContext({ viewport: { width, height } })
   await context.addInitScript((name) => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: name, name: 'Test', night: 1 })), quality)
   await context.addInitScript(() => {
     const lab = window as unknown as Lab

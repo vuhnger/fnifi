@@ -197,7 +197,7 @@ try {
     const gl = (window as unknown as Lab).fnifi.view.stage.renderer.getContext()
     return String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')!.UNMASKED_RENDERER_WEBGL))
   })
-  if (gradeMachine({ renderer, cores: 8, memory: 8, mobile: false }) === 'potato') throw new Error(`not a real GPU: ${renderer}`)
+  if (gradeMachine({ renderer, cores: 8, memory: 8 }) === 'potato') throw new Error(`not a real GPU: ${renderer}`)
   console.log(renderer)
   await page.waitForTimeout(1000)
   if (trace) await browser.startTracing(page, { path: trace, categories: ['devtools.timeline', 'v8', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.cpu_profiler', 'gpu', 'blink.user_timing'] })

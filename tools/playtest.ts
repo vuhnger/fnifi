@@ -1,4 +1,4 @@
-import type { Browser, Page } from 'playwright'
+import { type Browser, devices, type Page } from 'playwright'
 import { SPEED } from '../shared/rules.ts'
 import { openBrowser } from './browser.ts'
 
@@ -95,8 +95,20 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   return faults
 }
 
+async function openOnPhone(browser: Browser, base: string) {
+  const page = await browser.newPage(devices['iPhone 15'])
+  const assets: string[] = []
+  page.on('request', (request) => /\.(glb|webp|hdr)$/.test(new URL(request.url()).pathname) && assets.push(request.url()))
+  await page.goto(base)
+  const shown = await page.locator('[data-screen]').innerText()
+  const ok = shown.includes(new URL(base).host) && assets.length === 0
+  console.log(ok ? 'ok  ' : 'FAIL', 'phone', `${assets.length} assets`)
+  await page.close()
+  return ok ? [] : [`a phone was shown "${shown}" and loaded ${assets.length} assets`]
+}
+
 const { browser, base, close } = await openBrowser()
-const faults = (await Promise.all([walk(browser, base, false), walk(browser, base, true)])).flat()
+const faults = (await Promise.all([walk(browser, base, false), walk(browser, base, true), openOnPhone(browser, base)])).flat()
 await close()
 if (faults.length) console.error(faults.join('\n'))
 process.exit(faults.length ? 1 : 0)

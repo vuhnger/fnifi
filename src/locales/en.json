@@ -16,6 +16,8 @@
     "back": "Back",
     "warning": "This game has sudden loud sounds and flashing lights.",
     "disconnected": "The connection was lost.",
+    "computer": "You need a computer with a keyboard and mouse to play. Open this address there.",
+    "share": "Send the link",
     "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox."
   },
   "room": {
@@ -75,11 +77,6 @@
       ["R", "Read the code over the radio"],
       ["Esc", "Pause"]
     ],
-    "touch": [
-      ["Left half", "Drag to walk"],
-      ["Right half", "Drag to look"],
-      ["Drag far forward", "Run"]
-    ],
     "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."
   },
   "options": {
@@ -127,14 +124,6 @@
     "way": "{room}, {distance} m",
     "above": "{room}, upstairs, {distance} m",
     "below": "{room}, downstairs, {distance} m"
-  },
-  "touch": {
-    "crouch": "Crouch",
-    "jump": "Jump",
-    "throw": "Throw a bottle",
-    "light": "Flashlight",
-    "use": "Use",
-    "pause": "Pause"
   },
   "prompts": {
     "items": {

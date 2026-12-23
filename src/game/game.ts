@@ -88,8 +88,6 @@ export class Game {
     this.onCurtain = onCurtain
     this.controls = new Controls(host)
     this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
-    hud.onDigit = (digit) => (this.controls.digits += digit)
-    hud.onRelay = () => this.controls.send('relay')
     showBackdrop(this.view)
   }
 

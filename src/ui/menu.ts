@@ -31,13 +31,11 @@ export class Menu {
   private readonly settings: Settings
   private readonly actions: MenuActions
   private readonly paper = h('section', { class: 'receipt' })
-  private readonly touch: boolean
   private seatKey = ''
 
-  constructor(settings: Settings, actions: MenuActions, touch: boolean) {
+  constructor(settings: Settings, actions: MenuActions) {
     this.settings = settings
     this.actions = actions
-    this.touch = touch
     this.root.append(this.paper)
   }
 
@@ -55,6 +53,12 @@ export class Menu {
 
   broken(message: string) {
     this.print('failed', h('h1', {}, menu.closed), h('p', {}, message), row(menu.reload, () => location.reload()))
+  }
+
+  phone() {
+    const link = { title: strings.title, url: location.origin }
+    this.print('phone', h('h1', {}, strings.title), h('p', {}, menu.computer), h('p', { class: 'address' }, location.host),
+      'share' in navigator && row(menu.share, () => void navigator.share(link).catch(() => undefined)))
   }
 
   home(message = '') {
@@ -91,7 +95,7 @@ export class Menu {
     this.paper.style.animation = 'none'
     void this.paper.offsetWidth
     this.paper.style.animation = ''
-    if (!this.touch) this.paper.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
+    this.paper.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   }
 
   private together() {
@@ -189,7 +193,7 @@ export class Menu {
   }
 
   private controls(back: () => void) {
-    this.print('controls', h('h1', {}, menu.controls), h('dl', {}, ...(this.touch ? strings.controls.touch : strings.controls.keys).map(([key, use]) => line(key, use))),
+    this.print('controls', h('h1', {}, menu.controls), h('dl', {}, ...strings.controls.keys.map(([key, use]) => line(key, use))),
       h('p', {}, strings.controls.hiding), row(menu.back, back))
   }
 
