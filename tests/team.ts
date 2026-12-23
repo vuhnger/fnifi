@@ -104,6 +104,7 @@ export class Team {
 
   private hunted(player: Player, body: Body) {
     const { monster, world } = this.sim
+    if (this.stage() === 'choice') return false
     return (monster.state === 'chase' || (player.status === 'hidden' && monster.state !== 'absent')) && gap(body, monster.body) < (player.status === 'hidden' ? FEAR : DANGER) && !world.barred(body, monster.body)
   }
 

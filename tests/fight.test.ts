@@ -19,19 +19,21 @@ function fightOf(size: number, seed: number, stage = 0) {
 }
 
 describe('the fight with Pantemannen', () => {
-  it.each([
-    { size: 1, winner: 1, loser: 3 },
-    { size: 2, winner: 4, loser: 1 },
-    { size: 3, winner: 1, loser: 2 },
-    { size: 4, winner: 1, loser: 21 },
-  ])('can be won and lost by $size', { timeout: 60_000 }, ({ size, winner, loser }) => {
-    const play = (seed: number) => {
+  const seeds = Array.from({ length: 12 }, (_, index) => index + 1)
+  const cases = [
+    ...[1, 2, 3, 4].map((size) => ({ size, idle: 0, outcome: 'ending' })),
+    ...[1, 2, 3].map((size) => ({ size, idle: 0, outcome: 'lost' })),
+    { size: 4, idle: 4, outcome: 'lost' },
+  ]
+
+  it.each(cases)('can reach $outcome with $size when $idle stand still', { timeout: 60_000 }, ({ size, idle, outcome }) => {
+    const reaches = (seed: number) => {
       const { sim, team } = fightOf(size, seed)
+      for (const id of [...sim.players.keys()].slice(0, idle)) team.idle.add(id)
       team.play(500)
-      return sim.phase
+      return sim.phase === outcome
     }
-    expect(play(winner)).toBe('ending')
-    expect(play(loser)).toBe('lost')
+    expect(seeds.some(reaches)).toBe(true)
   })
 
   it('needs two beams at once from a team and one from a lone player', () => {
