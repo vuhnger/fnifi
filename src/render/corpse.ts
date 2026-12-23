@@ -88,7 +88,7 @@ export class Morgue {
 
   private materialOf(name: CharacterName, source: THREE.MeshStandardMaterial) {
     const key = `${name}:${source.name}`
-    const material = this.materials.get(key) ?? Object.assign(source.clone(), { vertexColors: true })
+    const material = this.materials.get(key) ?? Object.assign(source.clone(), source.alphaTest ? {} : { vertexColors: true, side: THREE.DoubleSide })
     this.materials.set(key, material)
     return material
   }
