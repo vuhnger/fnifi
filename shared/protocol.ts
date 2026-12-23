@@ -1,0 +1,73 @@
+import { z } from 'zod'
+import type { GameEvent, Snapshot, WorldState } from './state.ts'
+import type { Body } from './world.ts'
+
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const CODE_LENGTH = 6
+export const NAME_LENGTH = 16
+export const TICK_RATE = 30
+export const SNAPSHOT_RATE = 20
+export const INPUT_RATE = 20
+
+const angle = z.number().finite().min(-1000).max(1000)
+const identifier = z.number().int().min(0).max(1e9)
+
+const name = z
+  .string()
+  .max(64)
+  .transform((value) => value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, NAME_LENGTH))
+  .pipe(z.string().min(1))
+
+const action = z.union([
+  z.strictObject({ type: z.literal('item'), id: identifier }),
+  z.strictObject({ type: z.literal('door'), id: identifier }),
+  z.strictObject({ type: z.literal('locker'), id: identifier }),
+  z.strictObject({ type: z.literal('unhide') }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('machine') }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('breaker') }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('revive'), player: z.string().max(40) }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('objective'), site: identifier }),
+  z.strictObject({ type: z.literal('code'), site: identifier, digits: z.string().regex(/^[0-9]{4}$/) }),
+  z.strictObject({ type: z.literal('release') }),
+  z.strictObject({ type: z.literal('exit') }),
+  z.strictObject({ type: z.literal('nest') }),
+  z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
+])
+
+const input = z.strictObject({
+  floor: z.union([z.literal(0), z.literal(1)]),
+  x: z.number().finite().min(-200).max(300),
+  z: z.number().finite().min(-200).max(300),
+  yaw: angle,
+  pitch: angle,
+  crouched: z.boolean(),
+  light: z.boolean(),
+})
+
+export const clientMessage = z.discriminatedUnion('t', [
+  z.strictObject({ t: z.literal('create'), name }),
+  z.strictObject({ t: z.literal('join'), name, code: z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`)) }),
+  z.strictObject({ t: z.literal('input'), input }),
+  z.strictObject({ t: z.literal('act'), action }),
+  z.strictObject({ t: z.literal('proceed') }),
+  z.strictObject({ t: z.literal('leave') }),
+])
+
+export type ClientMessage = z.input<typeof clientMessage>
+export type JoinFailure = 'unavailable' | 'busy' | 'slow'
+
+export type ServerMessage =
+  | { t: 'joined'; id: string; code: string }
+  | { t: 'refused'; reason: JoinFailure }
+  | { t: 'snapshot'; snapshot: Snapshot; events: GameEvent[] }
+  | { t: 'world'; world: WorldState }
+  | { t: 'correct'; body: Body }
+
+export function parseClientMessage(raw: string) {
+  try {
+    const result = clientMessage.safeParse(JSON.parse(raw))
+    return result.success ? result.data : null
+  } catch {
+    return null
+  }
+}

@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest'
+import { EXIT, MACHINE, NEST, START } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { BAG_SIZE, BREAKER, NIGHT_SECONDS, isBottle, nightRules, quotaFor } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import type { GameEvent } from '../shared/state.ts'
+import { depositAll, tick, walkTo } from './bot.ts'
+
+function solo(night = 1, seed = 7) {
+  const sim = new Simulation(seed)
+  sim.addPlayer('a', 'Ada')
+  sim.startNight(night)
+  sim.drain()
+  return { sim, ada: sim.players.get('a')! }
+}
+
+const quiet = (sim: Simulation) => {
+  sim.monster.arrive = () => undefined
+}
+
+describe('a night', () => {
+  it('is winnable by collecting, depositing and leaving', () => {
+    const { sim, ada } = solo()
+    quiet(sim)
+    while (sim.deposited < sim.quota && sim.phase === 'playing') {
+      while (ada.bag.length < Math.min(BAG_SIZE, sim.quota - sim.deposited) && sim.phase === 'playing') {
+        const distance = (item: { floor: number; x: number; z: number }) => Math.hypot(item.x - ada.body.x, item.z - ada.body.z) + (item.floor === ada.body.floor ? 0 : 60)
+        const item = sim.items.filter((entry) => isBottle(entry.kind)).sort((a, b) => distance(a) - distance(b))[0]
+        walkTo(sim, 'a', item, 4)
+        const before = ada.bag.length
+        sim.act('a', { type: 'item', id: item.id })
+        expect(ada.bag.length).toBe(before + 1)
+      }
+      depositAll(sim, 'a')
+    }
+    expect(sim.exitOpen).toBe(true)
+    walkTo(sim, 'a', EXIT, 4)
+    sim.act('a', { type: 'exit' })
+    expect(sim.phase).toBe('won')
+    expect(sim.money).toBeGreaterThanOrEqual(sim.quota * 2)
+  })
+
+  it('keeps the exit shut until the quota is met', () => {
+    const { sim } = solo()
+    walkTo(sim, 'a', EXIT)
+    sim.act('a', { type: 'exit' })
+    expect(sim.phase).toBe('playing')
+  })
+
+  it('is lost at six in the morning without the quota', () => {
+    const { sim } = solo()
+    quiet(sim)
+    for (let i = 0; i <= NIGHT_SECONDS; i++) sim.update(1)
+    expect(sim.phase).toBe('lost')
+    expect(sim.loss).toBe('dawn')
+  })
+
+  it('does not keep money from a night that was lost', () => {
+    const { sim, ada } = solo()
+    sim.money = 12
+    sim.capture(ada)
+    expect(sim.phase).toBe('lost')
+    sim.startNight(1)
+    expect(sim.money).toBe(0)
+  })
+
+  it('opens the west wing on the second night', () => {
+    expect(solo(1).sim.world.doorLocked.some(Boolean)).toBe(true)
+    expect(solo(2).sim.world.doorLocked.some(Boolean)).toBe(false)
+  })
+
+  it('never hides quota bottles behind the locked door', () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const { sim } = solo(1, seed)
+      const reachable = sim.items.filter((item) => isBottle(item.kind) && !(item.floor === 1 && item.x < 0))
+      expect(reachable.length).toBeGreaterThanOrEqual(sim.quota)
+    }
+  })
+
+  it('asks for more bottles when more people play', () => {
+    for (let night = 1; night <= 5; night++) expect(quotaFor(night, 4)).toBeGreaterThan(quotaFor(night, 1))
+  })
+})
+
+describe('players', () => {
+  it('cannot move faster than running speed', () => {
+    const { sim, ada } = solo()
+    const corrected = sim.applyInput('a', { floor: 0, x: START.x - 20, z: START.z + 8, yaw: 0, pitch: 0, crouched: false, light: true })
+    expect(corrected).not.toBeNull()
+    expect(Math.hypot(ada.body.x - START.x, ada.body.z - START.z)).toBeLessThan(3)
+  })
+
+  it('cannot pick up things out of reach or carry more than the bag holds', () => {
+    const { sim, ada } = solo()
+    const item = sim.items.find((entry) => isBottle(entry.kind))!
+    sim.act('a', { type: 'item', id: item.id })
+    expect(ada.bag).toEqual([])
+    ada.bag = Array(BAG_SIZE).fill('can')
+    ada.body = { floor: item.floor, x: item.x, z: item.z }
+    sim.act('a', { type: 'item', id: item.id })
+    expect(ada.bag.length).toBe(BAG_SIZE)
+    expect(sim.drain().some((event) => event.type === 'full')).toBe(true)
+  })
+
+  it('needs power to use the machine and can restore it at the breaker', () => {
+    const { sim, ada } = solo(3)
+    quiet(sim)
+    sim.powered = false
+    ada.bag = ['can']
+    ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
+    sim.act('a', { type: 'hold', kind: 'machine' })
+    tick(sim, 3)
+    expect(sim.deposited).toBe(0)
+    ada.body = { ...BREAKER }
+    sim.act('a', { type: 'hold', kind: 'breaker' })
+    tick(sim, 3)
+    expect(sim.powered).toBe(true)
+  })
+
+  it('drops the bag when caught and can be revived by a friend', () => {
+    const sim = new Simulation(3)
+    const ada = sim.addPlayer('a', 'Ada')!
+    const bo = sim.addPlayer('b', 'Bo')!
+    sim.startNight(1)
+    quiet(sim)
+    ada.bag = ['bottle', 'can']
+    const before = sim.items.length
+    sim.capture(ada)
+    expect(sim.phase).toBe('playing')
+    expect(ada.status).toBe('downed')
+    expect(sim.items.length).toBe(before + 2)
+    bo.body = { ...ada.body, x: ada.body.x + 1 }
+    sim.act('b', { type: 'hold', kind: 'revive', player: 'a' })
+    tick(sim, 3.3)
+    expect(ada.status).toBe('active')
+  })
+
+  it('loses the night when everyone is down and hands over the host role', () => {
+    const sim = new Simulation(3)
+    sim.addPlayer('a', 'Ada')
+    const bo = sim.addPlayer('b', 'Bo')!
+    sim.startNight(1)
+    sim.capture(sim.players.get('a')!)
+    sim.capture(bo)
+    expect(sim.phase).toBe('lost')
+    sim.removePlayer('a')
+    expect(bo.host).toBe(true)
+  })
+
+  it('refuses a fifth player', () => {
+    const sim = new Simulation(1)
+    for (const id of ['a', 'b', 'c', 'd']) expect(sim.addPlayer(id, id)).not.toBeNull()
+    expect(sim.addPlayer('e', 'e')).toBeNull()
+  })
+})
+
+describe('the last bottle', () => {
+  const lastNight = () => {
+    const { sim, ada } = solo(5)
+    quiet(sim)
+    sim.deposited = sim.quota - 1
+    ada.bag = ['can']
+    ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
+    sim.act('a', { type: 'hold', kind: 'machine' })
+    tick(sim, 1)
+    const last = sim.items.find((item) => item.kind === 'last')!
+    expect(sim.exitOpen).toBe(false)
+    sim.act('a', { type: 'item', id: last.id })
+    expect(ada.bag).toEqual(['last'])
+    return { sim, ada }
+  }
+
+  it('makes the player the heir when it is fed to the machine', () => {
+    const { sim } = lastNight()
+    sim.act('a', { type: 'hold', kind: 'machine' })
+    tick(sim, 1)
+    expect(sim.ending).toBe('heir')
+  })
+
+  it('lets everyone go home when it is carried to the nest', () => {
+    const { sim, ada } = lastNight()
+    ada.body = { ...NEST }
+    sim.act('a', { type: 'nest' })
+    expect(sim.ending).toBe('home')
+  })
+})
+
+describe('Pantemannen', () => {
+  const corridor = (night = 2) => {
+    const made = solo(night)
+    made.sim.players.get('a')!.light = true
+    made.ada.body = { floor: 1, x: 70, z: 15 }
+    made.sim.monster.place({ floor: 1, x: 58, z: 14.6 }, false)
+    made.sim.monster.yaw = Math.PI / 2
+    return made
+  }
+
+  it('notices, chases and catches someone standing in the light', () => {
+    const { sim } = corridor()
+    tick(sim, 8)
+    const events = sim.drain()
+    expect(events.some((event) => event.type === 'chase')).toBe(true)
+    expect(events.some((event) => event.type === 'caught' && event.fatal)).toBe(true)
+    expect(sim.phase).toBe('lost')
+  })
+
+  it('does not see through walls', () => {
+    const { sim, ada } = corridor()
+    ada.body = { floor: 1, x: 70, z: 5 }
+    expect(sim.monster.sees(ada)).toBe(false)
+  })
+
+  it('can be stunned by a thrown bottle', () => {
+    const { sim, ada } = corridor()
+    ada.bag = ['bottle']
+    sim.act('a', { type: 'throw', yaw: Math.atan2(58 - 70, 14.6 - 15), pitch: 0 })
+    tick(sim, 1.4)
+    expect(sim.drain().some((event) => event.type === 'smash' && event.hit)).toBe(true)
+    expect(sim.monster.state).toBe('stunned')
+  })
+
+  it('pulls out a player it saw climbing into a locker', () => {
+    const { sim, ada } = solo(2)
+    const locker = lockers.find((entry) => entry.floor === 0)!
+    const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.8, z: locker.z + Math.cos(locker.yaw) * 0.8 }
+    ada.body = { ...front }
+    sim.monster.place({ ...front, x: front.x + Math.sin(locker.yaw) * 2.2, z: front.z + Math.cos(locker.yaw) * 2.2 }, false)
+    sim.monster.alert(ada)
+    sim.act('a', { type: 'locker', id: locker.id })
+    expect(ada.status).toBe('hidden')
+    tick(sim, 5)
+    expect(sim.phase).toBe('lost')
+  })
+
+  it('follows a noise', () => {
+    const { sim } = corridor()
+    sim.monster.yaw = -Math.PI / 2
+    sim.monster.hear({ floor: 1, x: 52, z: 14.6 }, 20)
+    expect(sim.monster.state).toBe('investigate')
+  })
+
+  it('keeps moving through the whole night without leaving the building or freezing', () => {
+    const { sim, ada } = solo(4, 21)
+    ada.status = 'hidden'
+    ada.locker = lockers.length - 1
+    ada.body = { ...lockers[ada.locker] }
+    const floors = new Set<number>()
+    const modes = new Set<boolean>()
+    let still = 0
+    let longest = 0
+    const events: GameEvent[] = []
+    for (let time = 0; time < 400 && sim.phase === 'playing'; time += 0.1) {
+      sim.update(0.1)
+      events.push(...sim.drain())
+      if (sim.monster.state === 'absent') continue
+      floors.add(sim.monster.body.floor)
+      modes.add(sim.monster.riding)
+      still = sim.monster.speed < 0.05 ? still + 0.1 : 0
+      longest = Math.max(longest, still)
+    }
+    expect(floors.size).toBe(2)
+    expect(modes.size).toBe(2)
+    expect(longest).toBeLessThan(12)
+  })
+
+  it('gets harder every night', () => {
+    for (let night = 1; night < nightRules.length; night++) {
+      expect(nightRules[night].run).toBeGreaterThan(nightRules[night - 1].run)
+      expect(nightRules[night].arrival).toBeLessThan(nightRules[night - 1].arrival)
+    }
+  })
+})
+
+describe('events', () => {
+  it('stages a variety of scares through a night', () => {
+    const { sim, ada } = solo(3, 5)
+    quiet(sim)
+    ada.body = { floor: 0, x: 80, z: 15.5 }
+    ada.yaw = -Math.PI / 2
+    const kinds = new Set<string>()
+    for (let i = 0; i < 460; i++) {
+      sim.update(1)
+      for (const event of sim.drain()) if (event.type === 'scare') kinds.add(event.kind)
+    }
+    expect(kinds.size).toBeGreaterThanOrEqual(6)
+  })
+})

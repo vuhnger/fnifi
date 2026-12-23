@@ -1,0 +1,39 @@
+import type { Recipe } from './dsp.ts'
+import { doorCreak, doorLocked, doorSlam, liftDoors, lockerClose, lockerOpen } from './doors.ts'
+import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash } from './impacts.ts'
+import { bikeBell, breaker, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, projector, receipt, robot } from './machines.ts'
+import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
+import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
+
+export type { Recipe } from './dsp.ts'
+
+export const oneShots = {
+  footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
+  doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
+  bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee,
+  whisper, mumble, rage, scream, cough, applause,
+  stingerCluster, stingerDrop, stingerScrape, heartbeat,
+} satisfies Record<string, Recipe>
+
+export const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase } satisfies Record<string, Recipe>
+
+export type OneShotName = keyof typeof oneShots
+export type LoopName = keyof typeof loops
+export type SoundName = OneShotName | LoopName
+
+export const oneShotNames = Object.keys(oneShots) as OneShotName[]
+export const loopNames = Object.keys(loops) as LoopName[]
+
+const variants: Partial<Record<SoundName, number>> = {
+  footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 2, pipeKnock: 3, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
+}
+
+export const variantCount = (name: SoundName) => variants[name] ?? 1
+
+export type Job = { name: SoundName | 'impulse'; variant: number; rate: number }
+
+const recipes: Record<Job['name'], Recipe> = { ...oneShots, ...loops, impulse }
+
+const seedOf = (name: string, variant: number) => [...name].reduce((hash, letter) => Math.imul(hash ^ letter.charCodeAt(0), 16777619), 2166136261 + variant * 7919)
+
+export const render = ({ name, variant, rate }: Job) => recipes[name](rate, seedOf(name, variant))

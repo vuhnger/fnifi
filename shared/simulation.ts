@@ -1,0 +1,599 @@
+import { type Door, EXIT, MACHINE, NEST, START, doors } from './building.ts'
+import { Director } from './director.ts'
+import { type Spot, lockers } from './furniture.ts'
+import { Monster } from './monster.ts'
+import { Objectives } from './objectives.ts'
+import { type Rng, createRng, pick, shuffled } from './rng.ts'
+import {
+  BAG_SIZE,
+  BATTERY_SECONDS,
+  BLEED_SECONDS,
+  BREAKER,
+  BREAKER_SECONDS,
+  DEPOSIT_SECONDS,
+  type Item,
+  type ItemKind,
+  MAX_PLAYERS,
+  NIGHTS,
+  NIGHT_SECONDS,
+  PLAYER_RADIUS,
+  REACH,
+  REVIVE_SECONDS,
+  SPEED,
+  bottleKinds,
+  inWestWing,
+  isBottle,
+  itemSpots,
+  nightRules,
+  pantValue,
+  quotaFor,
+} from './rules.ts'
+import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import { type Body, type Shutter, World } from './world.ts'
+
+export type Player = {
+  id: string
+  name: string
+  color: number
+  host: boolean
+  body: Body
+  yaw: number
+  pitch: number
+  speed: number
+  crouched: boolean
+  light: boolean
+  battery: number
+  bag: ItemKind[]
+  status: PlayerStatus
+  locker: number | null
+  bleed: number
+  hold: { kind: HoldKind; progress: number; subject: string | null } | null
+  allowance: number
+  stride: number
+}
+
+type Flight = { x: number; z: number; floor: 0 | 1; dirX: number; dirZ: number; left: number; owner: string }
+
+const THROW_SPEED = 11
+const STEP_SECONDS = 0.45
+const MAX_STEP = 0.1
+
+const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach
+
+export class Simulation {
+  readonly world = new World()
+  readonly players = new Map<string, Player>()
+  readonly monster: Monster
+  readonly director: Director
+  readonly objectives: Objectives
+  items: Item[] = []
+  notes: number[] = []
+  phase: Phase = 'lobby'
+  night = 1
+  elapsed = 0
+  time = 0
+  quota = 0
+  deposited = 0
+  money = 0
+  powered = true
+  lastBottle: 'none' | 'loose' | 'done' = 'none'
+  loss: LossReason | null = null
+  ending: Ending | null = null
+
+  private readonly rng: Rng
+  private events: GameEvent[] = []
+  private flights: Flight[] = []
+  private revision = 0
+  private nextItem = 1
+  private blackedOut = false
+  private banked = 0
+
+  constructor(seed: number) {
+    this.rng = createRng(seed)
+    this.monster = new Monster(this, this.rng)
+    this.director = new Director(this, this.rng)
+    this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
+  }
+
+  get rules() {
+    return nightRules[this.night - 1]
+  }
+
+  get exitOpen() {
+    return this.deposited >= this.quota && (this.night < NIGHTS || this.lastBottle === 'done')
+  }
+
+  emit(event: GameEvent) {
+    this.events.push(event)
+  }
+
+  drain(): GameEvent[] {
+    const events = this.events
+    this.events = []
+    return events
+  }
+
+  standing() {
+    return [...this.players.values()].filter((player) => player.status === 'active' || player.status === 'hidden')
+  }
+
+  addPlayer(id: string, name: string): Player | null {
+    if (this.players.size >= MAX_PLAYERS) return null
+    const taken = new Set([...this.players.values()].map((player) => player.color))
+    const color = [0, 1, 2, 3].find((entry) => !taken.has(entry))!
+    const player: Player = { id, name, color, host: this.players.size === 0, ...this.fresh(color) }
+    this.players.set(id, player)
+    return player
+  }
+
+  removePlayer(id: string) {
+    const player = this.players.get(id)
+    if (!player) return
+    for (const kind of player.bag) this.drop(kind, player.body)
+    this.players.delete(id)
+    const next = this.players.values().next().value
+    if (player.host && next) next.host = true
+    if (this.phase === 'playing') this.settle()
+  }
+
+  private fresh(color: number) {
+    return {
+      body: { floor: START.floor, x: START.x + (color - 1.5) * 0.9, z: START.z },
+      yaw: 0,
+      pitch: 0,
+      speed: 0,
+      crouched: false,
+      light: true,
+      battery: 1,
+      bag: [] as ItemKind[],
+      status: 'active' as PlayerStatus,
+      locker: null,
+      bleed: 0,
+      hold: null,
+      allowance: 0.5,
+      stride: 0,
+    }
+  }
+
+  startNight(night: number) {
+    this.night = Math.max(1, Math.min(NIGHTS, night))
+    if (this.night === 1) this.banked = 0
+    this.money = this.banked
+    this.phase = 'playing'
+    this.elapsed = 0
+    this.deposited = 0
+    this.quota = quotaFor(this.night, this.players.size)
+    this.powered = true
+    this.blackedOut = false
+    this.lastBottle = 'none'
+    this.loss = null
+    this.ending = null
+    this.flights = []
+    this.monster.reset()
+    this.director.reset()
+    this.world.shutters = []
+    for (const door of doors) {
+      this.world.doorLocked[door.id] = door.opensNight > this.night
+      this.world.doorOpen[door.id] = !this.world.doorLocked[door.id] && this.rng() < 0.3
+    }
+    for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
+    this.objectives.reset()
+    this.scatter()
+    this.revision++
+    this.emit({ type: 'night', night: this.night })
+  }
+
+  toLobby() {
+    this.phase = 'lobby'
+    this.monster.reset()
+  }
+
+  proceed(id: string) {
+    if (!this.players.get(id)?.host) return
+    if (this.phase === 'lobby') this.startNight(1)
+    else if (this.phase === 'lost') this.startNight(this.night)
+    else if (this.phase === 'won') this.startNight(this.night + 1)
+    else if (this.phase === 'ending') this.toLobby()
+  }
+
+  private scatter() {
+    this.items = []
+    const open = shuffled(this.rng, itemSpots.filter((spot) => this.night >= 2 || !inWestWing(spot)))
+    const perRoom = new Map<string, number>()
+    const spread = open
+      .map((spot) => {
+        const key = `${spot.floor}${spot.room}`
+        const order = perRoom.get(key) ?? 0
+        perRoom.set(key, order + 1)
+        return { spot, order }
+      })
+      .sort((a, b) => a.order - b.order)
+      .map((entry) => entry.spot)
+    const bottles = Math.ceil(this.quota * 1.7)
+    const batteries = 2 + this.players.size
+    const add = (kind: ItemKind, spot: Spot, note = 0) => this.items.push({ id: this.nextItem++, kind, floor: spot.floor, x: spot.x, y: spot.y, z: spot.z, note })
+    let index = 0
+    for (let i = 0; i < bottles; i++) add(pick(this.rng, bottleKinds), spread[index++])
+    for (let i = 0; i < batteries; i++) add('battery', spread[index++])
+    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) add('note', spread[index++], note)
+  }
+
+  private drop(kind: ItemKind, body: Body) {
+    const angle = this.rng() * Math.PI * 2
+    const at = this.world.reach(body.floor, body, angle, 0.7)
+    this.items.push({ id: this.nextItem++, kind, floor: body.floor, x: at.x, y: 0, z: at.z, note: 0 })
+    this.revision++
+  }
+
+  removeItem(id: number) {
+    this.items = this.items.filter((item) => item.id !== id)
+    this.revision++
+  }
+
+  canSpareBottle() {
+    const loose = this.items.filter((item) => isBottle(item.kind)).length
+    const carried = [...this.players.values()].reduce((sum, player) => sum + player.bag.filter(isBottle).length, 0)
+    return loose + carried > (this.quota - this.deposited) * 1.3 + 1
+  }
+
+  setDoor(id: number, open: boolean, slam: boolean) {
+    if (this.world.doorOpen[id] === open || this.world.doorLocked[id]) return
+    this.world.doorOpen[id] = open
+    this.revision++
+    this.emit({ type: 'door', door: id, open, slam })
+  }
+
+  lockDoors(ids: readonly number[], locked: boolean) {
+    for (const id of ids) {
+      if (locked) this.setDoor(id, false, true)
+      this.world.doorLocked[id] = locked || doors[id].opensNight > this.night
+    }
+    this.revision++
+    this.monster.reroute()
+  }
+
+  setShutters(shutters: readonly Shutter[]) {
+    this.world.shutters = shutters
+    this.revision++
+    this.monster.reroute()
+  }
+
+  nearestOpenDoor(body: Body, min: number, max: number): Door | null {
+    const distance = (door: Door) => Math.hypot(door.x - body.x, door.z - body.z)
+    const occupied = (door: Door) => [...this.players.values()].some((player) => near(player.body, door, 1.4)) || near(this.monster.body, door, 1.4)
+    return (
+      doors
+        .filter((door) => door.floor === body.floor && this.world.doorOpen[door.id] && distance(door) > min && distance(door) < max && !occupied(door))
+        .sort((a, b) => distance(a) - distance(b))[0] ?? null
+    )
+  }
+
+  applyInput(id: string, input: Input): Body | null {
+    const player = this.players.get(id)
+    if (!player) return null
+    player.yaw = input.yaw
+    player.pitch = input.pitch
+    player.crouched = input.crouched
+    player.light = input.light
+    if (this.phase !== 'playing' || player.status !== 'active') return near(player.body, input, 0.3) ? null : { ...player.body }
+    const dx = input.x - player.body.x
+    const dz = input.z - player.body.z
+    const distance = Math.hypot(dx, dz)
+    if (distance < 1e-4) return null
+    const allowed = Math.min(1, player.allowance / distance)
+    const moved = this.world.move(player.body, dx * allowed, dz * allowed, PLAYER_RADIUS - 0.03)
+    player.allowance -= distance * allowed
+    player.stride += distance * allowed
+    player.body = moved
+    if (player.hold && distance > 0.05) player.hold = null
+    return Math.hypot(moved.x - input.x, moved.z - input.z) > 0.35 || moved.floor !== input.floor ? { ...moved } : null
+  }
+
+  act(id: string, action: Action) {
+    const player = this.players.get(id)
+    if (!player || this.phase !== 'playing') return
+    if (action.type === 'release') {
+      player.hold = null
+      return
+    }
+    if (action.type === 'unhide') return this.leaveLocker(player)
+    if (player.status !== 'active') return
+    switch (action.type) {
+      case 'item':
+        return this.pickUp(player, action.id)
+      case 'door':
+        return this.useDoor(player, action.id)
+      case 'locker':
+        return this.enterLocker(player, action.id)
+      case 'hold':
+        if (action.kind === 'machine' && near(player.body, MACHINE) && player.bag.length > 0) player.hold = { kind: 'machine', progress: 0, subject: null }
+        if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered) player.hold = { kind: 'breaker', progress: 0, subject: null }
+        if (action.kind === 'revive') this.beginRevive(player, action.player)
+        if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
+        return
+      case 'code':
+        return this.objectives.current?.enter(player, action.site, action.digits)
+      case 'exit':
+        if (!near(player.body, EXIT, REACH + 0.6) || !this.exitOpen) return
+        player.status = 'left'
+        this.emit({ type: 'left', player: player.id })
+        return this.settle()
+      case 'nest':
+        if (!near(player.body, NEST, REACH + 0.6) || !player.bag.includes('last')) return
+        player.bag = player.bag.filter((kind) => kind !== 'last')
+        return this.finish('home')
+      case 'throw':
+        return this.throwBottle(player, action.yaw)
+    }
+  }
+
+  private pickUp(player: Player, id: number) {
+    const item = this.items.find((entry) => entry.id === id)
+    if (!item || !near(player.body, item)) return
+    if (item.kind === 'battery') player.battery = Math.min(1, player.battery + 0.5)
+    else if (item.kind === 'note') this.notes.push(item.note)
+    else if (player.bag.length >= BAG_SIZE) return this.emit({ type: 'full', player: player.id })
+    else player.bag.push(item.kind)
+    this.removeItem(id)
+    this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note })
+    if (isBottle(item.kind)) this.monster.hear(player.body, 5)
+  }
+
+  private useDoor(player: Player, id: number) {
+    const door = doors[id]
+    if (!door || !near(player.body, door)) return
+    if (this.world.doorLocked[id]) return this.emit({ type: 'locked', player: player.id })
+    const open = !this.world.doorOpen[id]
+    if (!open && [...this.players.values()].some((other) => near(other.body, door, 0.45))) return
+    this.setDoor(id, open, false)
+    this.monster.hear(player.body, player.crouched ? 3 : 8)
+  }
+
+  private enterLocker(player: Player, id: number) {
+    const locker = lockers[id]
+    if (!locker || !near(player.body, locker)) return
+    if ([...this.players.values()].some((other) => other.locker === id)) return
+    this.monster.sawHide(player, id)
+    player.status = 'hidden'
+    player.locker = id
+    player.speed = 0
+    player.hold = null
+    this.monster.hear(player.body, 5)
+    this.emit({ type: 'locker', player: player.id, locker: id, entered: true })
+  }
+
+  private leaveLocker(player: Player) {
+    if (player.status !== 'hidden' || player.locker === null) return
+    this.releaseLocker(player)
+    player.status = 'active'
+  }
+
+  private releaseLocker(player: Player) {
+    if (player.locker === null) return
+    const locker = lockers[player.locker]
+    player.body = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.7, z: locker.z + Math.cos(locker.yaw) * 0.7 }
+    this.emit({ type: 'locker', player: player.id, locker: player.locker, entered: false })
+    player.locker = null
+  }
+
+  private beginRevive(player: Player, subject: string) {
+    const other = this.players.get(subject)
+    if (other?.status === 'downed' && near(player.body, other.body)) player.hold = { kind: 'revive', progress: 0, subject }
+  }
+
+  private throwBottle(player: Player, yaw: number) {
+    const index = player.bag.findIndex(isBottle)
+    if (index < 0) return
+    player.bag.splice(index, 1)
+    const { floor, x, z } = player.body
+    const end = this.world.reach(floor, { x, z }, yaw, 13)
+    const distance = Math.hypot(end.x - x, end.z - z)
+    this.flights.push({ floor, x, z, dirX: Math.sin(yaw), dirZ: Math.cos(yaw), left: distance, owner: player.id })
+    this.emit({ type: 'throw', player: player.id, floor, x, y: 1.4, z, toX: end.x, toZ: end.z, seconds: distance / THROW_SPEED })
+  }
+
+  private fly(dt: number) {
+    for (const flight of this.flights) {
+      const travelled = Math.min(flight.left, THROW_SPEED * dt)
+      flight.x += flight.dirX * travelled
+      flight.z += flight.dirZ * travelled
+      flight.left -= travelled
+      const hit = this.monster.state !== 'absent' && near(this.monster.body, flight, 0.85)
+      if (hit) {
+        this.monster.stun()
+        flight.left = 0
+      } else if (flight.left <= 0) this.monster.hear(flight, 22)
+      if (flight.left <= 0) this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit })
+    }
+    this.flights = this.flights.filter((flight) => flight.left > 0)
+  }
+
+  capture(player: Player) {
+    this.releaseLocker(player)
+    player.hold = null
+    const fatal = this.players.size === 1
+    player.status = 'downed'
+    player.bleed = BLEED_SECONDS
+    this.emit({ type: 'caught', player: player.id, fatal })
+    for (const kind of player.bag) this.drop(kind, player.body)
+    player.bag = []
+    this.settle()
+  }
+
+  private settle() {
+    if (this.phase !== 'playing' || this.standing().length > 0) return
+    const escaped = [...this.players.values()].some((player) => player.status === 'left')
+    this.conclude(escaped ? 'won' : 'lost', 'caught')
+  }
+
+  private conclude(phase: 'won' | 'lost', reason: LossReason) {
+    this.phase = phase
+    this.loss = phase === 'lost' ? reason : null
+    if (phase === 'won') this.banked = this.money
+    this.emit({ type: 'over', phase })
+  }
+
+  private finish(ending: Ending) {
+    this.lastBottle = 'done'
+    this.ending = ending
+    this.phase = 'ending'
+    this.emit({ type: 'over', phase: 'ending' })
+  }
+
+  private deposit(player: Player) {
+    const kind = player.bag.includes('last') ? 'last' : player.bag[0]
+    if (!kind) return
+    player.bag.splice(player.bag.indexOf(kind), 1)
+    if (kind === 'last') return this.finish('heir')
+    this.deposited++
+    if (isBottle(kind)) this.money += pantValue[kind]
+    this.emit({ type: 'deposit', player: player.id, kind, deposited: this.deposited })
+    this.monster.hear(player.body, 22)
+    if (this.deposited === this.quota) this.quotaReached()
+  }
+
+  credit(amount: number) {
+    this.deposited += amount
+    this.money += amount * pantValue.bottle
+    for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
+    if (this.deposited === this.quota) this.quotaReached()
+  }
+
+  private quotaReached() {
+    if (this.night < NIGHTS) return this.emit({ type: 'quota' })
+    this.lastBottle = 'loose'
+    this.items.push({ id: this.nextItem++, kind: 'last', floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3, note: 0 })
+    this.revision++
+    this.emit({ type: 'returned' })
+  }
+
+  update(dt: number) {
+    let left = Math.min(dt, 1)
+    while (left > 1e-6) {
+      const step = Math.min(left, MAX_STEP)
+      this.tick(step)
+      left -= step
+    }
+  }
+
+  private tick(dt: number) {
+    this.time += dt
+    if (this.phase !== 'playing') return
+    const before = this.elapsed
+    this.elapsed += dt
+    const passed = (moment: number) => before < moment && this.elapsed >= moment
+    for (const player of this.players.values()) this.updatePlayer(player, dt)
+    if (this.phase !== 'playing') return
+    if (passed(this.rules.arrival)) this.monster.arrive()
+    if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
+    this.fly(dt)
+    this.monster.update(dt)
+    if (this.phase !== 'playing') return
+    this.director.update(dt)
+    this.objectives.update(dt)
+    if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
+  }
+
+  private blackout() {
+    this.blackedOut = true
+    this.powered = false
+    this.emit({ type: 'power', on: false })
+  }
+
+  private updatePlayer(player: Player, dt: number) {
+    player.allowance = Math.min(2.6, player.allowance + SPEED.sprint * 1.25 * dt)
+    if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - dt / BATTERY_SECONDS)
+    if (player.status === 'downed') {
+      const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
+      if (!helped) player.bleed -= dt
+      if (player.bleed <= 0) player.status = 'dead'
+    }
+    this.walkNoise(player, dt)
+    if (player.hold) this.progress(player, player.hold, dt)
+  }
+
+  private walkNoise(player: Player, dt: number) {
+    const smoothing = Math.min(1, dt * 6)
+    player.speed += (Math.min(SPEED.sprint, player.stride / dt) - player.speed) * smoothing
+    player.stride = 0
+    if (player.status !== 'active' || this.time % STEP_SECONDS > dt) return
+    const clink = player.bag.length * 0.7
+    if (player.speed > SPEED.walk + 0.7) this.monster.hear(player.body, 11 + clink)
+    else if (player.speed > SPEED.crouch + 0.4) this.monster.hear(player.body, 3.5 + clink * 0.4)
+  }
+
+  private progress(player: Player, hold: NonNullable<Player['hold']>, dt: number) {
+    if (hold.kind === 'objective') return
+    const seconds = { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS }[hold.kind]
+    if (hold.kind === 'machine' && !this.powered) return
+    hold.progress += dt / seconds
+    if (hold.progress < 1) return
+    hold.progress = 0
+    if (hold.kind === 'machine') {
+      this.deposit(player)
+      if (player.bag.length === 0) player.hold = null
+      return
+    }
+    player.hold = null
+    if (hold.kind === 'breaker') {
+      this.powered = true
+      this.emit({ type: 'power', on: true })
+      this.monster.hear(player.body, 26)
+      return
+    }
+    const other = this.players.get(hold.subject!)
+    if (other?.status !== 'downed') return
+    other.status = 'active'
+    other.battery = Math.max(other.battery, 0.25)
+    this.emit({ type: 'revived', player: other.id })
+  }
+
+  snapshot(viewer?: string): Snapshot {
+    const players = [...this.players.values()].map(
+      ({ id, name, color, body, yaw, pitch, speed, crouched, light, battery, bag, status, locker, bleed, hold, host }): PlayerView => ({
+        id,
+        name,
+        color,
+        ...body,
+        yaw,
+        pitch,
+        speed,
+        crouched,
+        light: light && battery > 0,
+        battery,
+        bag: [...bag],
+        status,
+        locker,
+        bleed,
+        hold: hold && { kind: hold.kind, progress: hold.progress },
+        host,
+      }),
+    )
+    return {
+      time: this.time,
+      phase: this.phase,
+      night: this.night,
+      elapsed: this.elapsed,
+      quota: this.quota,
+      deposited: this.deposited,
+      money: this.money,
+      powered: this.powered,
+      exitOpen: this.exitOpen,
+      players,
+      monster: this.monster.view(),
+      bike: { ...this.monster.bike },
+      loss: this.loss,
+      ending: this.ending,
+      objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,
+      objectives: { ...this.objectives.tally },
+    }
+  }
+
+  worldState(): WorldState {
+    return { revision: this.revision, doors: [...this.world.doorOpen], locked: [...this.world.doorLocked], shutters: [...this.world.shutters], items: this.items, notes: [...this.notes] }
+  }
+
+  get worldRevision() {
+    return this.revision
+  }
+}

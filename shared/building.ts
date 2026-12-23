@@ -1,0 +1,177 @@
+import { type Floor, type Rect, type Room, type Stair, SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
+
+export { type Floor, type Rect, type Room, type RoomKind, type Stair, SIMULA_POLYGON, rooms, stairs } from './plan.ts'
+
+export const FLOOR_HEIGHT = 4
+export const CEILING_HEIGHT = 3.2
+export const WALL_THICKNESS = 0.18
+
+export type WallKind = 'plaster' | 'partition' | 'window' | 'glass' | 'rail' | 'counter'
+export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
+export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
+export type Door = Opening & { id: number; double: boolean; opensNight: number; rooms: [string, string] }
+
+export const roomById = (floor: Floor, id: string) => rooms.find((entry) => entry.floor === floor && entry.id === id)!
+
+const SOLID = ['stairs', 'shaft', 'void']
+const OPEN_PLAN = [
+  ['entrance', 'corridor0'],
+  ['corridor1', 'mezzanine'],
+]
+const GLASS_FRONTS = new Set(['java', 'logo', 'terminal', 'scheme', 'eta', 'epsilon', 'delta', 'gamma', 'beta', 'alfa', 'r40', 'r2161', 'canteen'])
+const GLASS_FACADES = new Set(['corridor0', 'corridor1', 'entrance', 'canteen', 'void', 'mezzanine', 'west', 'cross', 'knhBridge', 'stairA', 'stairB', 'stairN', 'stairC'])
+const HALLS = ['corridor0', 'corridor1', 'west']
+const LEDGES = ['corridor1', 'mezzanine', 'stairA', 'stairB', 'stairN', 'stairC']
+
+const contains = (area: Rect, x: number, z: number) => x > area.x0 && x < area.x1 && z > area.z0 && z < area.z1
+
+function polygonContains(polygon: { x: number; z: number }[], x: number, z: number) {
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i]
+    const b = polygon[j]
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
+  }
+  return inside
+}
+
+export function roomAt(floor: Floor, x: number, z: number): Room | null {
+  let found: Room | null = null
+  for (const entry of rooms) {
+    if (entry.floor !== floor || !entry.rects.some((area) => contains(area, x, z))) continue
+    if (SOLID.includes(entry.kind)) return entry
+    found = entry
+  }
+  if (!found && floor === 0 && polygonContains(SIMULA_POLYGON, x, z)) return roomById(0, 'simula')
+  return found
+}
+
+type Side = Room | 'outside' | 'solid'
+
+function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): WallKind | null {
+  if (typeof a === 'string' || typeof b === 'string') {
+    const inner = typeof a === 'string' ? b : a
+    if (typeof inner === 'string') return null
+    if (a === 'solid' || b === 'solid') return 'plaster'
+    return GLASS_FACADES.has(inner.id) ? 'glass' : inner.kind === 'shaft' ? 'plaster' : 'window'
+  }
+  const has = (id: string) => a.id === id || b.id === id
+  if (OPEN_PLAN.some(([first, second]) => has(first) && has(second))) return null
+  if (a.kind === 'stairs' || b.kind === 'stairs') {
+    const stair = stairs.find((entry) => has(entry.id))!
+    const mouth = a.floor === 0 ? stair.low : stair.high
+    const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
+    return crosses ? null : 'rail'
+  }
+  if (has('void')) return LEDGES.some(has) ? 'rail' : has('java') ? 'partition' : 'plaster'
+  if (has('reception') && has('corridor0')) return 'counter'
+  if (HALLS.some(has) && (GLASS_FRONTS.has(a.id) || GLASS_FRONTS.has(b.id))) return 'partition'
+  return 'plaster'
+}
+
+function traceWalls(floor: Floor): Wall[] {
+  const floorRooms = rooms.filter((entry) => entry.floor === floor)
+  const unique = (values: number[]) => [...new Set(values.map((value) => Math.round(value * 1e4) / 1e4))].sort((a, b) => a - b)
+  const xs = unique(floorRooms.flatMap((entry) => entry.rects.flatMap((area) => [area.x0, area.x1])))
+  const zs = unique(floorRooms.flatMap((entry) => entry.rects.flatMap((area) => [area.z0, area.z1])))
+  const at = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i >= xs.length - 1 || j >= zs.length - 1) return null
+    const x = (xs[i] + xs[i + 1]) / 2
+    const z = (zs[j] + zs[j + 1]) / 2
+    const match = floorRooms.filter((entry) => entry.rects.some((area) => contains(area, x, z)))
+    return match.find((entry) => SOLID.includes(entry.kind)) ?? match[0] ?? null
+  }
+  const outside = new Set<string>()
+  const queue = [[-1, -1]]
+  while (queue.length) {
+    const [i, j] = queue.pop()!
+    if (i < -1 || j < -1 || i > xs.length - 1 || j > zs.length - 1 || outside.has(`${i},${j}`) || at(i, j)) continue
+    outside.add(`${i},${j}`)
+    queue.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1])
+  }
+  const side = (i: number, j: number): Side => at(i, j) ?? (outside.has(`${i},${j}`) ? 'outside' : 'solid')
+  const id = (entry: Side) => (typeof entry === 'string' ? '' : entry.id)
+  const walls: Wall[] = []
+  const push = (wall: Wall) => {
+    const last = walls.at(-1)
+    const joined =
+      last && last.kind === wall.kind && last.x2 === wall.x1 && last.z2 === wall.z1 && (last.x1 === wall.x2 || last.z1 === wall.z2) && last.rooms[0] === wall.rooms[0] && last.rooms[1] === wall.rooms[1]
+    if (joined) {
+      last.x2 = wall.x2
+      last.z2 = wall.z2
+    } else walls.push(wall)
+  }
+  const emit = (a: Side, b: Side, alongX: boolean, x1: number, z1: number, x2: number, z2: number) => {
+    if (a === b) return
+    const kind = wallKind(a, b, alongX, x1, z1)
+    if (kind) push({ floor, x1, z1, x2, z2, kind, rooms: [id(a), id(b)] })
+  }
+  for (let j = 0; j < zs.length; j++) for (let i = 0; i < xs.length - 1; i++) emit(side(i, j - 1), side(i, j), true, xs[i], zs[j], xs[i + 1], zs[j])
+  for (let i = 0; i < xs.length; i++) for (let j = 0; j < zs.length - 1; j++) emit(side(i - 1, j), side(i, j), false, xs[i], zs[j], xs[i], zs[j + 1])
+  if (floor === 1) return walls
+  const north = SIMULA_POLYGON
+  const slanted = [0, 1, 2].map((i): Wall => ({ floor, x1: north[i].x, z1: i === 0 ? 0 : north[i].z, x2: north[i + 1].x, z2: north[i + 1].z, kind: 'plaster', rooms: ['simula', ''] }))
+  return walls.filter((wall) => !(wall.z1 === 0 && wall.z2 === 0 && wall.rooms.includes('simula'))).concat(slanted)
+}
+
+export const doors: Door[] = []
+export const walls: Wall[] = [...traceWalls(0), ...traceWalls(1)]
+
+for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
+  const opening: Opening = { floor, x, z, alongX, width: width ?? (kind === 'double' ? 1.9 : 1.05) }
+  const half = opening.width / 2
+  const index = walls.findIndex((wall) => {
+    if (wall.floor !== floor) return false
+    const horizontal = Math.abs(wall.z1 - wall.z2) < 1e-6
+    if (horizontal !== alongX) return false
+    return alongX
+      ? Math.abs(wall.z1 - opening.z) < 0.01 && wall.x1 <= opening.x - half && wall.x2 >= opening.x + half
+      : Math.abs(wall.x1 - opening.x) < 0.01 && wall.z1 <= opening.z - half && wall.z2 >= opening.z + half
+  })
+  if (index < 0) throw new Error(`Door at ${floor}:${x},${z} does not fit a wall`)
+  const wall = walls[index]
+  const before = { ...wall, ...(alongX ? { x2: opening.x - half } : { z2: opening.z - half }) }
+  const after = { ...wall, ...(alongX ? { x1: opening.x + half } : { z1: opening.z + half }) }
+  walls.splice(index, 1, before, after)
+  if (kind !== 'open') doors.push({ ...opening, id: doors.length, double: kind === 'double', opensNight: opensNight ?? 1, rooms: wall.rooms })
+}
+
+export const EXIT = { floor: 0 as Floor, x: 98.35, z: 2.05 }
+export const START = { floor: 0 as Floor, x: 98.35, z: 6.6 }
+export const MACHINE = { floor: 0 as Floor, x: 123.75, z: 5, yaw: Math.PI / 2 }
+export const NEST = { floor: 1 as Floor, x: -18.2, z: 2.6 }
+
+const outline = rooms.flatMap((entry) => entry.rects)
+export const bounds = {
+  x0: Math.min(...outline.map((area) => area.x0)) - 0.5,
+  x1: Math.max(...outline.map((area) => area.x1)) + 0.5,
+  z0: Math.min(...outline.map((area) => area.z0)) - 0.5,
+  z1: Math.max(...outline.map((area) => area.z1)) + 0.5,
+}
+
+export function stairAt(x: number, z: number): Stair | null {
+  return stairs.find((stair) => x >= stair.rect.x0 && x <= stair.rect.x1 && z >= stair.rect.z0 && z <= stair.rect.z1) ?? null
+}
+
+export function stairProgress(stair: Stair, x: number, z: number) {
+  const along = stair.axis === 'x' ? x : z
+  return Math.min(1, Math.max(0, (along - stair.low) / (stair.high - stair.low)))
+}
+
+export function stairMouth(stair: Stair, floor: Floor, distance: number) {
+  const uphill = Math.sign(stair.high - stair.low)
+  const along = floor === 0 ? stair.low - uphill * distance : stair.high + uphill * distance
+  const { rect } = stair
+  return stair.axis === 'x' ? { x: along, z: (rect.z0 + rect.z1) / 2 } : { x: (rect.x0 + rect.x1) / 2, z: along }
+}
+
+export function heightAt(floor: Floor, x: number, z: number) {
+  const stair = stairAt(x, z)
+  return stair ? stairProgress(stair, x, z) * FLOOR_HEIGHT : floor * FLOOR_HEIGHT
+}
+
+export function floorAt(floor: Floor, x: number, z: number): Floor {
+  const stair = stairAt(x, z)
+  if (!stair) return floor
+  return stairProgress(stair, x, z) > 0.5 ? 1 : 0
+}

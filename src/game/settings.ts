@@ -1,0 +1,45 @@
+import { NAME_LENGTH } from '../../shared/protocol.ts'
+import { type QualityName, detectQuality, isQuality } from '../render/quality.ts'
+
+export type Settings = { name: string; volume: number; sensitivity: number; quality: QualityName; calm: boolean; captions: boolean; night: number }
+
+const KEY = 'fnifi.settings'
+const within = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && value >= min && value <= max ? value : fallback)
+
+export function parseSettings(raw: string | null, defaults: { quality: () => QualityName; calm: boolean }): Settings {
+  let saved: Record<string, unknown> = {}
+  try {
+    const parsed: unknown = JSON.parse(raw ?? '{}')
+    if (parsed && typeof parsed === 'object') saved = parsed as Record<string, unknown>
+  } catch {
+    saved = {}
+  }
+  const { name, quality, calm, captions } = saved
+  return {
+    name: typeof name === 'string' ? name.slice(0, NAME_LENGTH) : '',
+    volume: within(saved.volume, 0, 1, 0.8),
+    sensitivity: within(saved.sensitivity, 0.2, 3, 1),
+    quality: typeof quality === 'string' && isQuality(quality) ? quality : defaults.quality(),
+    calm: typeof calm === 'boolean' ? calm : defaults.calm,
+    captions: typeof captions === 'boolean' ? captions : true,
+    night: Math.round(within(saved.night, 1, 5, 1)),
+  }
+}
+
+export function loadSettings() {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(KEY)
+  } catch {
+    raw = null
+  }
+  return parseSettings(raw, { quality: detectQuality, calm: matchMedia('(prefers-reduced-motion: reduce)').matches })
+}
+
+export function saveSettings(settings: Settings) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings))
+  } catch {
+    return
+  }
+}

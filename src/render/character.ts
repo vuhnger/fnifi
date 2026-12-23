@@ -1,0 +1,119 @@
+import * as THREE from 'three'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import type { Assets, CharacterName, ClipName } from './assets.ts'
+import type { Bike } from './bike.ts'
+import { bendLimb } from './limb.ts'
+
+export const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
+
+export type Cast = Pick<Assets, 'characters' | 'clips'>
+
+const target = new THREE.Vector3()
+const pole = new THREE.Vector3()
+const facing = new THREE.Quaternion()
+const position = new THREE.Vector3()
+const lean = new THREE.Quaternion()
+const sideways = new THREE.Vector3(1, 0, 0)
+
+export class Character {
+  readonly root: THREE.Group
+  readonly materials: THREE.MeshStandardMaterial[] = []
+  private readonly mixer: THREE.AnimationMixer
+  private readonly actions = new Map<ClipName, THREE.AnimationAction>()
+  private readonly bones = new Map<string, THREE.Object3D>()
+  private readonly jawRest = new THREE.Quaternion()
+  private readonly assets: Cast
+  private current: ClipName | null = null
+  mouth = 0
+  protected pace = 1
+
+  constructor(assets: Cast, name: CharacterName) {
+    this.assets = assets
+    this.root = clone(assets.characters[name]) as THREE.Group
+    const owned = new Map<THREE.Material, THREE.MeshStandardMaterial>()
+    this.root.traverse((object) => {
+      if (object.name) this.bones.set(object.name, object)
+      if (!(object instanceof THREE.Mesh)) return
+      object.castShadow = object.receiveShadow = true
+      object.frustumCulled = false
+      const own = (material: THREE.Material) => {
+        const copy = owned.get(material) ?? (material.clone() as THREE.MeshStandardMaterial)
+        owned.set(material, copy)
+        return copy
+      }
+      object.material = Array.isArray(object.material) ? object.material.map(own) : own(object.material)
+    })
+    this.materials.push(...owned.values())
+    this.mixer = new THREE.AnimationMixer(this.root)
+    this.jawRest.copy(this.bone('MJaw').quaternion)
+  }
+
+  bone(name: string) {
+    return this.bones.get(name ? `Bip01_${name}` : 'Bip01') ?? this.root
+  }
+
+  play(name: ClipName, fade = 0.25) {
+    if (this.current === name) return
+    const next = this.action(name)
+    next.reset().play()
+    if (this.current && fade > 0) next.crossFadeFrom(this.action(this.current), fade, false)
+    else if (this.current) this.action(this.current).stop()
+    this.current = name
+  }
+
+  private action(name: ClipName) {
+    let action = this.actions.get(name)
+    if (!action) {
+      action = this.mixer.clipAction(this.assets.clips[name])
+      this.actions.set(name, action)
+    }
+    return action
+  }
+
+  update(dt: number, speed = 0) {
+    if (this.current) {
+      const natural = naturalSpeed[this.current]
+      this.action(this.current).timeScale = natural ? THREE.MathUtils.clamp(speed / natural, 0.35, 2.2) * this.pace : 1
+    }
+    this.mixer.update(dt)
+    if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.mouth * 0.75))
+  }
+
+  headPosition(out: THREE.Vector3) {
+    return this.bone('Head').getWorldPosition(out)
+  }
+
+  ride(bike: Bike) {
+    bike.root.updateWorldMatrix(true, true)
+    bike.root.getWorldQuaternion(facing)
+    bike.seat.getWorldPosition(target)
+    const hips = this.bones.get('Bip01')!
+    this.root.updateWorldMatrix(true, true)
+    hips.position.copy(this.root.worldToLocal(target))
+    this.tilt(this.bone('Spine'), 0.3)
+    this.tilt(this.bone('Spine1'), 0.2)
+    this.tilt(this.bone('Neck'), -0.42)
+    ;(['L', 'R'] as const).forEach((side, index) => {
+      const outward = index ? -1 : 1
+      bike.pedals[index].getWorldPosition(target)
+      target.y += 0.115
+      target.add(position.set(0, 0, -0.07).applyQuaternion(facing))
+      pole.set(outward * 0.28, 0.25, 1).applyQuaternion(facing)
+      bendLimb(this.bone(`${side}_Thigh`), this.bone(`${side}_Calf`), this.bone(`${side}_Foot`), target, pole)
+      bike.grips[index].getWorldPosition(target)
+      target.add(position.set(0, 0.012, -0.075).applyQuaternion(facing))
+      pole.set(outward * 0.8, -0.7, -0.4).applyQuaternion(facing)
+      bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+    })
+  }
+
+  tilt(bone: THREE.Object3D, angle: number, axis = sideways) {
+    bone.updateWorldMatrix(true, false)
+    const world = bone.getWorldQuaternion(new THREE.Quaternion())
+    const parent = bone.parent!.getWorldQuaternion(new THREE.Quaternion())
+    const heading = this.root.getWorldQuaternion(new THREE.Quaternion())
+    lean.setFromAxisAngle(position.copy(axis).applyQuaternion(heading), angle)
+    bone.quaternion.copy(parent.invert().multiply(lean.multiply(world)))
+    bone.updateWorldMatrix(false, true)
+  }
+}
