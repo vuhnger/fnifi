@@ -1,21 +1,18 @@
-import { type Floor, type Opening, CEILING_HEIGHT, EXIT, doors, roomAt, rooms, stairAt } from './building.ts'
+import { type Opening, CEILING_HEIGHT, EXIT, doors, roomAt, stairAt } from './building.ts'
 import { lockers } from './furniture.ts'
-import { type PathCost, doorAt, findPath, isWalkable, regionFrom, walkableLine } from './nav.ts'
-import { type Rng, between, pick } from './rng.ts'
+import { doorAt } from './nav.ts'
+import { between, pick } from './rng.ts'
 import { type NightRules, EYE_CROUCHED, EYE_STANDING, isBottle } from './rules.ts'
-import type { Player, Simulation } from './simulation.ts'
+import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './plan.ts'
+import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap, wrap } from './walker.ts'
 
-const FOOT = { radius: 0.27, turn: 9 }
-const BIKE = { radius: 0.3, turn: 2.8 }
-const MOUNT_SECONDS = 0.7
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
 const HEARING_THROUGH_FLOOR = 0.45
 const OFFSCREEN_BIKE_SECONDS = 7
-const WATCH_RANGE = 45
 const CRAWL_NIGHT = 4
 const LAST_NIGHT = 5
 const DOOR_EASE = 0.6
@@ -27,17 +24,11 @@ const POUNCE = 4.5
 const FACING = 1.2
 const DARK_SIGHT = 18
 const PRESENCE = 6
-const WARP_DISTANCE = 9.5
-const WARP_SAMPLES = 40
 const SATED_SECONDS = 30
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor'
 
-const gap = (a: Body, b: Body) => (a.floor === b.floor ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity)
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
-const flat = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
-const destinations = rooms.filter((room) => !['stairs', 'shaft', 'void'].includes(room.kind))
 
 function fromOpening({ x, z, alongX, width }: Opening, spot: { x: number; z: number }) {
   const along = Math.abs(alongX ? spot.x - x : spot.z - z)
@@ -51,11 +42,7 @@ export function clingable(body: Body) {
   return room ? !UNCLINGABLE.includes(room.kind) : doorAt(body) >= 0
 }
 
-export class Monster {
-  body: Body = { ...EXIT }
-  yaw = 0
-  speed = 0
-  riding = false
+export class Monster extends Walker {
   state: MonsterState = 'absent'
   bike: BikeView = { ...EXIT, yaw: 0 }
   target: string | null = null
@@ -71,16 +58,11 @@ export class Monster {
   private climbRest = 0
   private warpRest = 0
   private slipRest = 0
-  private path: Body[] = []
-  private step = 0
-  private goal: Body | null = null
   private pause = 0
   private stateTime = 0
   private repath = 0
   private unseen = 0
   private lastSeen: Body | null = null
-  private doorTimer = 0
-  private stuck = 0
   private bikeLost = 0
   private knownLocker: number | null = null
   private searchLeft = 0
@@ -88,12 +70,9 @@ export class Monster {
   private muttering = 8
   private fury = 0
   private readonly awareness = new Map<string, number>()
-  private readonly sim: Simulation
-  private readonly rng: Rng
 
-  constructor(sim: Simulation, rng: Rng) {
-    this.sim = sim
-    this.rng = rng
+  protected get rushing() {
+    return this.state === 'chase'
   }
 
   private get rules(): NightRules {
@@ -341,16 +320,6 @@ export class Monster {
     this.sim.emit({ type: 'warp', ...point })
   }
 
-  private present() {
-    return [...this.sim.players.values()].filter((player) => player.status !== 'dead')
-  }
-
-  private nearestTo(point: Body) {
-    const standing = this.sim.standing()
-    const cost = (player: Player) => flat(player.body, point) + (player.body.floor === point.floor ? 0 : 25)
-    return standing.reduce<Player | null>((best, player) => (best && cost(best) <= cost(player) ? best : player), null)
-  }
-
   private witnesses(player: Player) {
     const distance = gap(player.body, this.body)
     const bright = this.riding || this.sim.powered || (player.light && player.battery > 0)
@@ -359,37 +328,11 @@ export class Monster {
     return distance < PRESENCE || Math.abs(wrap(bearing - player.yaw)) < FACING
   }
 
-  private hideout(ideal: number): Body | null {
-    const reachable = regionFrom(this.body, this.passage(0))
-    const players = this.present()
-    let best: { point: Body; score: number } | null = null
-    for (let sample = 0; sample < WARP_SAMPLES; sample++) {
-      const point = this.pointIn(pick(this.rng, destinations))
-      if (!this.allowed(point.floor, point.x) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
-      if (players.some((player) => flat(player.body, point) < WARP_DISTANCE || this.watching(player, point))) continue
-      const nearest = this.nearestTo(point)
-      if (!nearest) return null
-      const ahead = Math.cos(Math.atan2(point.x - nearest.body.x, point.z - nearest.body.z) - nearest.yaw)
-      const score = Math.abs(flat(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : 20) - ahead * 8
-      if (!best || score < best.score) best = { point, score }
-    }
-    return best?.point ?? null
-  }
-
   private mutter(dt: number) {
     this.muttering -= dt
     if (this.muttering > 0 || this.aloft || !['patrol', 'idle', 'search'].includes(this.state)) return
     this.muttering = between(this.rng, 9, 20)
     this.sim.emit({ type: 'voice', line: 'mutter' })
-  }
-
-  private playerDistance(from: Body) {
-    let nearest = Infinity
-    const standing = this.sim.standing()
-    for (const player of standing.length > 0 ? standing : this.present()) {
-      nearest = Math.min(nearest, Math.hypot(player.body.x - from.x, player.body.z - from.z) + (player.body.floor === from.floor ? 0 : 25))
-    }
-    return nearest
   }
 
   private track(dt: number) {
@@ -475,19 +418,6 @@ export class Monster {
         return
       case 'retreat':
         if (this.follow(dt, this.rules.walk * 1.6) || this.stateTime > 25) this.enter('patrol')
-    }
-  }
-
-  private allowed(floor: Floor, x: number) {
-    return floor === 0 || x >= 0 || this.sim.night >= 2
-  }
-
-  private pointIn(room: (typeof rooms)[number]): Body {
-    const area = pick(this.rng, room.rects)
-    return {
-      floor: room.floor,
-      x: between(this.rng, area.x0 + 0.8, Math.max(area.x0 + 0.8, area.x1 - 0.8)),
-      z: between(this.rng, area.z0 + 0.8, Math.max(area.z0 + 0.8, area.z1 - 0.8)),
     }
   }
 
@@ -639,23 +569,7 @@ export class Monster {
     this.sim.capture(player)
   }
 
-  private travel(goal: Body) {
-    this.goal = { ...goal }
-    this.path = findPath(this.body, goal, this.passage(3)) ?? []
-    this.step = 0
-    this.considerRiding()
-  }
-
-  private passage(closed: number): PathCost {
-    const { doorLocked, doorOpen, shutters } = this.sim.world
-    return { doorPenalty: (door) => (doorLocked[door] ? Infinity : doorOpen[door] ? 0 : closed), shutters }
-  }
-
-  reroute() {
-    if (this.goal) this.travel(this.goal)
-  }
-
-  private considerRiding() {
+  protected considerRiding() {
     if (this.riding || this.grip !== 'none' || this.path.length < 34 || !canRide(this.body)) return
     if (gap(this.body, this.bike) > 2.2) return
     this.riding = true
@@ -663,7 +577,7 @@ export class Monster {
     this.doorTimer = -MOUNT_SECONDS
   }
 
-  private dismount() {
+  protected dismount() {
     if (!this.riding) return
     this.riding = false
     this.bike = { ...this.body, yaw: this.yaw }
@@ -677,75 +591,5 @@ export class Monster {
     this.bikeLost = 0
     this.bike = { ...this.body, yaw: this.yaw }
     this.riding = true
-  }
-
-  private watching(player: Player, body: Body) {
-    return gap(player.body, body) < WATCH_RANGE && this.sim.world.clear(body.floor, player.body, body, EYE_STANDING)
-  }
-
-  private follow(dt: number, speed: number): boolean {
-    if (this.doorTimer < 0) {
-      this.doorTimer = Math.min(0, this.doorTimer + dt)
-      return false
-    }
-    while (this.step < this.path.length && gap(this.path[this.step], this.body) < 0.5) this.step++
-    if (this.step >= this.path.length) return true
-    let aim = this.step
-    for (let ahead = this.step; ahead < Math.min(this.path.length, this.step + 9); ahead++) {
-      if (this.path[ahead].floor !== this.body.floor || !walkableLine(this.body.floor, this.body, this.path[ahead])) break
-      aim = ahead
-    }
-    let nearest = this.step
-    for (let ahead = this.step; ahead <= aim; ahead++) if (gap(this.path[ahead], this.body) < gap(this.path[nearest], this.body)) nearest = ahead
-    this.step = nearest
-    const next = this.path[aim]
-    if (this.riding && (next.floor !== this.body.floor || !canRide(next))) {
-      this.dismount()
-      this.doorTimer = -MOUNT_SECONDS * 0.6
-      return false
-    }
-    if (this.blockedByDoor(dt, next)) return false
-    const heading = Math.atan2(next.x - this.body.x, next.z - this.body.z)
-    const error = wrap(heading - this.yaw)
-    const { radius, turn } = this.riding ? BIKE : FOOT
-    this.yaw = wrap(this.yaw + Math.max(-turn * dt, Math.min(turn * dt, error)))
-    const pace = speed * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
-    const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
-    const distance = Math.min(pace * dt, Math.hypot(next.x - this.body.x, next.z - this.body.z) + 0.05)
-    const moved = this.sim.world.move(this.body, Math.sin(angle) * distance, Math.cos(angle) * distance, radius)
-    const progress = Math.hypot(moved.x - this.body.x, moved.z - this.body.z)
-    this.body = moved
-    this.speed = progress / dt
-    this.unstick(dt, progress < distance * 0.25, next)
-    return false
-  }
-
-  private blockedByDoor(dt: number, next: Body) {
-    const door = doors.find((entry) => {
-      if (entry.floor !== this.body.floor || this.sim.world.doorOpen[entry.id]) return false
-      const near = Math.hypot(entry.x - this.body.x, entry.z - this.body.z) < (this.riding ? 1.5 : 1.1)
-      const facing = (entry.x - this.body.x) * (next.x - this.body.x) + (entry.z - this.body.z) * (next.z - this.body.z) > 0
-      return near && facing && this.path.slice(this.step, this.step + 6).some((node) => Math.hypot(node.x - entry.x, node.z - entry.z) < 0.6)
-    })
-    if (!door) {
-      this.doorTimer = 0
-      return false
-    }
-    this.doorTimer += dt
-    if (this.doorTimer > (this.state === 'chase' ? 0.8 : 1.3)) {
-      this.doorTimer = 0
-      this.sim.setDoor(door.id, true, this.state === 'chase')
-    }
-    return true
-  }
-
-  private unstick(dt: number, blocked: boolean, next: Body) {
-    this.stuck = blocked ? this.stuck + dt : Math.max(0, this.stuck - dt * 2)
-    if (this.stuck < 0.8) return
-    this.dismount()
-    if (this.stuck < 2) return
-    this.stuck = 0
-    if (this.sim.world.barred(this.body, next)) this.path = []
-    else this.body = { ...next }
   }
 }
