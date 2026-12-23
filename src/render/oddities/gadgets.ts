@@ -441,6 +441,13 @@ export class Chairs implements Act {
   update() {}
 }
 
+const CUSHION = { sofa: 0.5, longSofa: 0.64 }
+
+function cushionAt({ floor, x, z }: OddityView) {
+  const long = props.some((prop) => prop.model === 'longSofa' && prop.floor === floor && Math.hypot(prop.x - x, prop.z - z) < 0.5)
+  return long ? CUSHION.longSofa : CUSHION.sofa
+}
+
 export class Sleeper implements Act {
   readonly root = new THREE.Group()
   private readonly lying: Character
@@ -466,7 +473,7 @@ export class Sleeper implements Act {
     this.lying.tilt(this.lying.bone('R_Thigh'), -0.12)
     this.lying.tilt(this.lying.bone('Head'), 0.9, at(0, 1, 0))
     this.lying.root.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ')
-    this.lying.root.position.set(0.84, 0.5, 0.06)
+    this.lying.root.position.set(0.84, CUSHION.sofa, 0.06)
     this.slumped = still('student2', 'sit')
     this.slumped.tilt(this.slumped.bone('Spine'), 0.42)
     this.slumped.tilt(this.slumped.bone('Spine1'), 0.3)
@@ -481,6 +488,7 @@ export class Sleeper implements Act {
     if (!view) return
     this.root.position.set(view.x, levelOf(view.floor), view.z)
     this.root.rotation.y = view.yaw
+    this.lying.root.position.y = cushionAt(view)
     this.lying.root.visible = view.variant === 0
     this.slumped.root.visible = view.variant !== 0
   }

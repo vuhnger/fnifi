@@ -1,0 +1,26 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+
+export async function openBrowser() {
+  const cache = join(homedir(), '.cache/ms-playwright')
+  const executablePath = existsSync(chromium.executablePath())
+    ? undefined
+    : readdirSync(cache)
+      .filter((name) => name.startsWith('chromium_headless_shell'))
+      .map((name) => join(cache, name, 'chrome-headless-shell-linux64/chrome-headless-shell'))
+      .find(existsSync)
+  const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' })
+  await server.listen()
+  const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
+  return {
+    browser,
+    base: server.resolvedUrls!.local[0],
+    async close() {
+      await browser.close()
+      await server.close()
+    },
+  }
+}

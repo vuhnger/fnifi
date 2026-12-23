@@ -1,25 +1,13 @@
-import { existsSync, mkdirSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Page, chromium } from 'playwright'
-import { createServer } from 'vite'
+import type { Page } from 'playwright'
+import { openBrowser } from './browser.ts'
 
 const [output, ...shots] = process.argv.slice(2)
 if (!output || !shots.length) throw new Error('usage: node tools/shoot.ts <directory> <name=path[@WxH]>...')
 mkdirSync(output, { recursive: true })
 
-const cache = join(homedir(), '.cache/ms-playwright')
-const executablePath = existsSync(chromium.executablePath())
-  ? undefined
-  : readdirSync(cache)
-    .filter((name) => name.startsWith('chromium_headless_shell'))
-    .map((name) => join(cache, name, 'chrome-headless-shell-linux64/chrome-headless-shell'))
-    .find(existsSync)
-
-const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' })
-await server.listen()
-const base = server.resolvedUrls!.local[0]
-const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const { browser, base, close } = await openBrowser()
 let page: Page | null = null
 let loaded = ''
 try {
@@ -46,6 +34,5 @@ try {
     console.log(name, 'saved', Date.now() - began, await page.getAttribute('body', 'data-ready'))
   }
 } finally {
-  await browser.close()
-  await server.close()
+  await close()
 }

@@ -1,0 +1,109 @@
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Game } from '../src/game/game.ts'
+import type { LocalSession } from '../src/game/session.ts'
+import { openBrowser } from './browser.ts'
+
+type Lab = Window & { fnifi: Game; beat: FrameRequestCallback | null; clock: number }
+
+const [output, quality = 'low', size = '1280x720', ...wanted] = process.argv.slice(2)
+if (!output) throw new Error('usage: node tools/play.ts <directory> [quality] [WxH] [menu|together|options|play|dark|locker|chase|won|lost|note]...')
+mkdirSync(output, { recursive: true })
+const [width, height] = size.split('x').map(Number)
+const touch = width < 600
+const { browser, base, close } = await openBrowser()
+const began = Date.now()
+const log = (...parts: unknown[]) => console.log(((Date.now() - began) / 1000).toFixed(1), ...parts)
+
+try {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  await context.addInitScript((name) => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: name, name: 'Test', night: 1 })), quality)
+  await context.addInitScript(() => {
+    const lab = window as unknown as Lab
+    lab.beat = null
+    lab.clock = performance.now()
+    const native = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (callback) => {
+      if (callback.name !== 'loop') return native(callback)
+      lab.beat = callback
+      return 1
+    }
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => log('pageerror', error.message, error.stack?.split('\n')[1]))
+  page.on('console', (message) => ['error', 'warning'].includes(message.type()) && !message.text().includes('GPU stall') && log(message.type(), message.text().slice(0, 300)))
+  page.on('requestfailed', (request) => log('failed', request.url()))
+  await page.goto(base)
+  await page.waitForSelector('body[data-ready]', { timeout: 90_000 })
+  log('ready')
+  const step = (seconds: number) => page.evaluate((span) => {
+    const lab = window as unknown as Lab
+    const { stage } = lab.fnifi.view
+    const frames = Math.max(1, Math.round(span * 30))
+    const render = stage.render
+    const began = performance.now()
+    for (let index = 0; index < frames; index++) {
+      stage.render = index === frames - 1 ? render : () => undefined
+      const beat = lab.beat!
+      lab.beat = null
+      beat((lab.clock += 1000 / 30))
+    }
+    stage.render = render
+    return Math.round(performance.now() - began)
+  }, seconds)
+  const shoot = async (name: string) => {
+    if (wanted.length && !wanted.includes(name)) return
+    await page.evaluate(async () => {
+      const { renderer } = (window as unknown as Lab).fnifi.view.stage as unknown as { renderer: { getContext(): WebGL2RenderingContext } }
+      const gl = renderer.getContext()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      await document.fonts.ready
+      for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+    })
+    await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 })
+    log(name)
+  }
+  const place = (floor: 0 | 1, x: number, z: number, yaw: number) =>
+    page.evaluate(([f, px, pz, turn]) => {
+      const { fnifi } = window as unknown as Lab
+      const { sim, id } = fnifi.session as LocalSession
+      Object.assign((sim as unknown as { players: Map<string, { body: object }> }).players.get(id)!.body, { floor: f, x: px, z: pz })
+      const walker = (fnifi as unknown as { walker: { place(body: object, yaw?: number): void; yaw: number } }).walker
+      walker.place({ floor: f, x: px, z: pz })
+      walker.yaw = turn
+    }, [floor, x, z, yaw] as const)
+  log('first frame', await step(0.03), 'ms, second', await step(0.03), 'ms')
+  await page.waitForTimeout(900)
+  await shoot('menu')
+  for (const [name, label] of [['together', 'Spill sammen'], ['options', 'Innstillinger']] as const) {
+    if (wanted.length && !wanted.includes(name)) continue
+    await page.getByRole('button', { name: label }).click()
+    await page.waitForTimeout(900)
+    await shoot(name)
+    await page.getByRole('button', { name: 'Tilbake' }).click()
+  }
+  await page.getByRole('button', { name: 'Spill alene' }).click()
+  await page.waitForFunction(() => (window as unknown as Lab).fnifi.session, null, { timeout: 10_000 })
+  log('playing', await step(0.2), 'ms')
+  await shoot('night')
+  log('seven seconds', await step(7), 'ms')
+  await page.waitForTimeout(200)
+  await shoot('play')
+  await page.keyboard.down('KeyW')
+  await step(2)
+  await page.keyboard.up('KeyW')
+  log('state', await page.evaluate(() => {
+    const { session, view } = (window as unknown as Lab).fnifi
+    const [{ floor, x, z, status }] = session!.snapshot.players
+    const { info } = (view.stage as unknown as { renderer: { info: { render: { calls: number; triangles: number } } } }).renderer
+    return JSON.stringify({ floor, x, z, status, elapsed: session!.snapshot.elapsed, render: info.render, quality: view.name, canvas: [view.canvas.width, view.canvas.height] })
+  }))
+  await place(0, 116, 10, Math.PI / 2)
+  await step(1)
+  await shoot('machine')
+  await place(1, 55, 6, 0)
+  await step(1)
+  await shoot('terminal')
+} finally {
+  await close()
+}

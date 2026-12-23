@@ -233,7 +233,7 @@ export class Robot implements Act {
     const streaks = smear()
     streaks.wrapS = THREE.RepeatWrapping
     this.wet = new Ribbon(MARKS, new THREE.MeshStandardMaterial({ map: streaks, color: new THREE.Color(3.4, 1.15, 0.95), roughness: 0.5, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
-    this.scarf = new Ribbon(LINKS, new THREE.MeshStandardMaterial({ color: 0x6d1512, roughness: 0.96, side: THREE.DoubleSide }))
+    this.scarf = new Ribbon(LINKS, new THREE.MeshStandardMaterial({ color: 0x3f0e0c, roughness: 0.96, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))
     this.root.add(this.machine, this.wet.mesh, this.scarf.mesh)
     this.machine.visible = this.wet.mesh.visible = this.scarf.mesh.visible = false
   }
@@ -292,7 +292,7 @@ export class Robot implements Act {
       const [leader, link] = [this.links[i - 1], this.links[i]]
       const distance = Math.hypot(leader.x - link.x, leader.z - link.z) || LINK
       const pull = Math.min(1, LINK / distance)
-      link.set(leader.x + (link.x - leader.x) * pull, this.machine.position.y + 0.014 + Math.max(0, 0.03 - i * 0.012), leader.z + (link.z - leader.z) * pull)
+      link.set(leader.x + (link.x - leader.x) * pull, this.machine.position.y + 0.022 + Math.max(0, 0.03 - i * 0.012), leader.z + (link.z - leader.z) * pull)
     }
     const folded = this.links.map((link, index) => link.clone().setY(link.y + (0.5 + 0.5 * Math.sin(index * 2.4)) * 0.022))
     this.scarf.lay(folded, (index) => 0.17 + Math.sin(index * 1.9) * 0.035 + (index > LINKS - 3 ? 0.04 : 0))
