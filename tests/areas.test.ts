@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest'
+import { areaAt, areaOf } from '../shared/areas.ts'
+import { rooms } from '../shared/building.ts'
+import { Glimpse, isLookingAt } from '../shared/glimpse.ts'
+import { AreaSounds } from '../src/audio/areas.ts'
+import type { LoopName } from '../src/audio/synth.ts'
+import { swayOf, toneOf } from '../src/render/tones.ts'
+import { placeLamps } from '../src/render/lampLayout.ts'
+
+const DT = 0.1
+
+function recordLoops() {
+  const running: LoopName[] = []
+  const engine = {
+    loop: vi.fn((name: LoopName) => {
+      running.push(name)
+      return { gain: vi.fn(), rate: vi.fn(), move: vi.fn(), stop: () => void running.splice(running.indexOf(name), 1) }
+    }),
+  }
+  return { running, sounds: new AreaSounds(engine as never) }
+}
+
+describe('areas', () => {
+  it('finds the area someone stands in', () => {
+    expect(areaAt(0, 130, 10)).toBe('canteen')
+    expect(areaAt(0, 60, 17)).toBe('seminars')
+    expect(areaAt(1, 60, 17)).toBe('bridge')
+    expect(areaAt(2, 110, 16)).toBe('thirdFloor')
+    expect(areaAt(-1, 100, 3)).toBe('basement')
+    expect(areaAt(0, -500, 0)).toBeNull()
+  })
+
+  it('has a room in the building for every area', () => {
+    const found = new Set(rooms.map(areaOf))
+    for (const area of ['canteen', 'computers', 'seminars', 'bridge', 'library', 'thirdFloor', 'basement'] as const) expect(found).toContain(area)
+  })
+
+  it('gives every area a light of its own', () => {
+    const lit = [...new Set(placeLamps().map(({ area }) => area))]
+    expect(lit).toHaveLength(9)
+    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(9)
+  })
+
+  it('never sways a lamp above its full strength or below darkness', () => {
+    for (const spot of placeLamps()) {
+      for (let time = 0; time < 40; time += 0.37) {
+        expect(swayOf(spot, time)).toBeGreaterThanOrEqual(0)
+        expect(swayOf(spot, time)).toBeLessThanOrEqual(1.0001)
+      }
+    }
+  })
+
+  it('plays one bed at a time and stops the electric ones without power', () => {
+    const { running, sounds } = recordLoops()
+    sounds.update({ floor: 0, x: 130, z: 10, powered: true })
+    sounds.update({ floor: 0, x: 131, z: 10, powered: true })
+    expect(running).toEqual(['fridges'])
+    sounds.update({ floor: 0, x: 60, z: 17, powered: true })
+    expect(running).toEqual(['clocks'])
+    sounds.update({ floor: 2, x: 110, z: 16, powered: false })
+    expect(running).toEqual([])
+    sounds.update({ floor: 0, x: 60, z: 17, powered: false })
+    sounds.end()
+    expect(running).toEqual([])
+  })
+})
+
+describe('glimpse', () => {
+  const watch = (glimpse: Glimpse, seconds: number, isWatched: boolean) => {
+    let hasTurned = false
+    for (let time = 0; time < seconds; time += DT) hasTurned = glimpse.hasTurnedAway(DT, isWatched)
+    return hasTurned
+  }
+
+  it('waits for a real look and then a real turn away', () => {
+    const glimpse = new Glimpse()
+    expect(watch(glimpse, 10, false)).toBe(false)
+    expect(watch(glimpse, 2, true)).toBe(false)
+    expect(watch(glimpse, 1, false)).toBe(false)
+    expect(watch(glimpse, 3, false)).toBe(true)
+    glimpse.forget()
+    expect(watch(glimpse, 10, false)).toBe(false)
+  })
+
+  it('sees only what is ahead, near and on the same floor', () => {
+    const watcher = { floor: 0 as const, x: 0, z: 0, yaw: 0 }
+    expect(isLookingAt(watcher, 0, { x: 0, z: 5 })).toBe(true)
+    expect(isLookingAt(watcher, 0, { x: 0, z: -5 })).toBe(false)
+    expect(isLookingAt(watcher, 0, { x: 0, z: 30 })).toBe(false)
+    expect(isLookingAt(watcher, 1, { x: 0, z: 5 })).toBe(false)
+  })
+})

@@ -1,6 +1,8 @@
+import { type Area, areaOf } from '../../shared/areas.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, roomAt, rooms, servesFloor, stairs } from '../../shared/building.ts'
 
-export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean; cold: boolean }
+export type LitArea = Area | 'archive'
+export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean; area: LitArea | null }
 
 const SPACING: Partial<Record<Room['kind'], [number, number]>> = {
   corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5], technical: [6, 5], storage: [5, 4], archive: [6.8, 3.9],
@@ -22,7 +24,7 @@ function createSpot(room: Room, x: number, z: number): LampSpot {
   const isUnderVoid = room.id === 'canteen' && roomAt(room.floor + 1, x, z)?.kind === 'void'
   const isHanging = HANGING.has(room.kind)
   const height = CEILING_HEIGHT + (isUnderVoid ? FLOOR_HEIGHT - VOID_DROP : 0) - (isHanging ? WIRE_LENGTH : 0)
-  return { floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + height, z, hung: isHanging && !isUnderVoid, bright: room.kind === 'corridor' || room.kind === 'canteen', cold: room.kind === 'archive' }
+  return { floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + height, z, hung: isHanging && !isUnderVoid, bright: room.kind === 'corridor' || room.kind === 'canteen', area: room.kind === 'archive' ? 'archive' : areaOf(room) }
 }
 
 function placeInArea(room: Room, area: Rect, [gapX, gapZ]: [number, number]) {

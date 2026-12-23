@@ -1,0 +1,45 @@
+import { type Area, areaAt } from '../../shared/areas.ts'
+import type { Floor } from '../../shared/building.ts'
+import type { AudioEngine, LoopHandle } from './engine.ts'
+import type { SoundscapeState } from './mood.ts'
+import type { LoopName } from './synth.ts'
+
+type Bed = { loop: LoopName; gain: number; needsPower: boolean }
+
+const FADE_SECONDS = 1.6
+
+const beds: Record<Area, Bed> = {
+  canteen: { loop: 'fridges', gain: 0.8, needsPower: true },
+  computers: { loop: 'fans', gain: 0.75, needsPower: true },
+  seminars: { loop: 'clocks', gain: 0.5, needsPower: false },
+  bridge: { loop: 'panes', gain: 0.8, needsPower: false },
+  library: { loop: 'pages', gain: 0.6, needsPower: false },
+  thirdFloor: { loop: 'ballast', gain: 0.7, needsPower: true },
+  basement: { loop: 'pipes', gain: 0.9, needsPower: false },
+}
+
+export class AreaSounds {
+  private readonly engine: Pick<AudioEngine, 'loop'>
+  private bed: Bed | null = null
+  private loop: LoopHandle | null = null
+
+  constructor(engine: Pick<AudioEngine, 'loop'>) {
+    this.engine = engine
+  }
+
+  update({ floor, x, z, powered }: Pick<SoundscapeState, 'floor' | 'x' | 'z' | 'powered'>) {
+    const area = areaAt(floor as Floor, x, z)
+    const wanted = area && (powered || !beds[area].needsPower) ? beds[area] : null
+    if (wanted === this.bed) return
+    this.end()
+    this.bed = wanted
+    if (!wanted) return
+    this.loop = this.engine.loop(wanted.loop, { gain: 0 })
+    this.loop.gain(wanted.gain, FADE_SECONDS)
+  }
+
+  end() {
+    this.loop?.stop(FADE_SECONDS)
+    this.loop = this.bed = null
+  }
+}

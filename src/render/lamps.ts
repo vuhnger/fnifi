@@ -9,6 +9,7 @@ import { pubGlows } from './pub.ts'
 import { qualities } from './quality.ts'
 import { gateGlow } from './space/gate.ts'
 import type { ExitSign } from './signs.ts'
+import { swayOf, toneOf } from './tones.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'fixed'
 type Lamp = LampSpot & { mood: Mood; seed: number; level: number; distance: number; color: number; strength: number }
@@ -16,12 +17,12 @@ type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fad
 
 const REACH = 26
 const PANEL_REACH = 60
+const PANEL_DARK = 0.05
+const PANEL_GAIN = 2.75
 const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
 const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2]
 const COLD_SHARE = 0.5
-const WARM = 0xdfe9c0
-const COLD = 0x9dbfe6
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
 const drawMood = (roll: number, steadyShare: number, litShare: number): Mood => {
@@ -32,7 +33,7 @@ const drawMood = (roll: number, steadyShare: number, litShare: number): Mood => 
 function createPanels(spots: LampSpot[]) {
   const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.045, 0.26), new THREE.MeshBasicMaterial(), spots.length)
   const matrix = new THREE.Matrix4()
-  const unlit = new THREE.Color().setScalar(0.05)
+  const unlit = new THREE.Color().setScalar(PANEL_DARK)
   spots.forEach(({ x, y, z }, index) => {
     panels.setMatrixAt(index, matrix.makeTranslation(x, y - 0.02, z))
     panels.setColorAt(index, unlit)
@@ -61,7 +62,7 @@ function createLight() {
   return light
 }
 
-const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, cold: false, mood: 'fixed', seed: 0, level: 1, distance: 0 })
+const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, distance: 0 })
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -85,8 +86,8 @@ export class Lamps {
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
-    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: spot.cold ? COLD : WARM, strength: 9 }))
-    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, cold: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
+    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, ...toneOf(spot.area) }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
     this.glows = [...pubGlows, hotTubGlow, gateGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
@@ -107,7 +108,7 @@ export class Lamps {
     const rng = createRng(night * 977)
     const share = LIT_SHARE[night - 1] ?? 0.5
     for (const lamp of this.ceiling) {
-      lamp.mood = lamp.cold ? drawMood(rng(), 0, COLD_SHARE) : drawMood(rng(), 0.78, lamp.bright ? share : share * 0.42)
+      lamp.mood = lamp.area === 'archive' ? drawMood(rng(), 0, COLD_SHARE) : drawMood(rng(), 0.78, lamp.bright ? share : share * 0.42)
     }
   }
 
@@ -160,7 +161,7 @@ export class Lamps {
   private setLevel(lamp: Lamp, index: number, level: number) {
     if (level === lamp.level) return
     lamp.level = level
-    this.panels.setColorAt(index, this.color.setRGB(0.05 + level * 2.05, 0.05 + level * 2.2, 0.05 + level * 1.7))
+    this.panels.setColorAt(index, this.color.set(lamp.color).multiplyScalar(level * PANEL_GAIN).addScalar(PANEL_DARK))
     this.panels.instanceColor!.needsUpdate = true
   }
 
@@ -173,7 +174,7 @@ export class Lamps {
     if (!this.powered) return 0
     if (this.isDisturbed(lamp)) return Math.sin(this.time * 47 + lamp.seed) + Math.sin(this.time * 31) > 1.1 && this.outage.left < 1.4 ? 0.9 : 0
     if (lamp.mood === 'dead') return 0
-    if (lamp.mood === 'steady') return 0.94 + Math.sin(this.time * 11 + lamp.seed) * 0.03
+    if (lamp.mood === 'steady') return (0.94 + Math.sin(this.time * 11 + lamp.seed) * 0.03) * swayOf(lamp, this.time)
     const phase = (this.time * 0.31 + lamp.seed) % 3
     if (phase < 1.7) return 0.8
     return Math.sin(this.time * 38 + lamp.seed) + Math.sin(this.time * 17.3 + lamp.seed * 2) > 0.2 ? 0.75 : 0.04

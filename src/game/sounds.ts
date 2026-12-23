@@ -1,5 +1,6 @@
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
+import { AreaSounds } from '../audio/areas.ts'
 import { Bubbling } from '../audio/bubbling.ts'
 import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
@@ -23,6 +24,7 @@ export class Sounds {
   private illusions: Illusions | null = null
   private readonly bubbling: Bubbling
   private readonly flies: Flies
+  private readonly areas: AreaSounds
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
@@ -38,6 +40,7 @@ export class Sounds {
     this.haunts = new Haunts(this.engine)
     this.bubbling = new Bubbling(this.engine)
     this.flies = new Flies(this.engine)
+    this.areas = new AreaSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
   }
@@ -57,6 +60,7 @@ export class Sounds {
     this.shots.clear()
     this.bubbling.end()
     this.flies.end()
+    this.areas.end()
     this.surgeon?.end()
     this.microwave.end()
     this.weeping?.end()
@@ -87,6 +91,7 @@ export class Sounds {
     this.illusions?.update(dt, state, monster, occluded)
     this.bubbling.update(state)
     this.flies.update(state, state.stench)
+    this.areas.update(state)
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
