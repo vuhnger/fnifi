@@ -8,6 +8,7 @@ import { type Curtain, Game } from './game/game.ts'
 import { type ConnectFailure, LocalSession, NetSession, type Session } from './game/session.ts'
 import { loadSettings, saveSettings } from './game/settings.ts'
 import { Sounds } from './game/sounds.ts'
+import { createTracker } from './game/tracking.ts'
 import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/assets.ts'
 import { Hud } from './ui/hud.ts'
@@ -20,12 +21,22 @@ const settings = loadSettings()
 const sounds = new Sounds(settings.volume)
 const touch = matchMedia('(pointer: coarse)').matches
 const hud = new Hud(settings, touch)
+const track = createTracker(import.meta.env.VITE_POSTHOG_KEY)
 let game: Game | null = null
+let isNightRunning = false
 
 const seat = (session: Session) => ({ id: session.id, code: session.code, notes: session.world.notes })
 
+function trackNight(curtain: Curtain, { night, players }: Snapshot) {
+  const hasEnded = curtain === 'won' || curtain === 'lost' || curtain === 'ending'
+  if (curtain === 'playing' && !isNightRunning) track('night started', { night, players: players.length })
+  if (hasEnded) track('night ended', { night, players: players.length, result: curtain })
+  isNightRunning = (isNightRunning || curtain === 'playing') && !hasEnded
+}
+
 function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
   const session = game?.session ?? null
+  if (snapshot) trackNight(curtain, snapshot)
   if (session && session.code === null && snapshot) {
     if (curtain === 'won') settings.night = Math.min(NIGHTS, snapshot.night + 1)
     if (curtain === 'ending') settings.night = 1
@@ -39,6 +50,7 @@ async function enter(open: () => Session | Promise<Session>): Promise<string | n
   void sounds.engine.resume()
   try {
     const session = await open()
+    isNightRunning = false
     await game.begin(session)
     return null
   } catch (reason) {
@@ -84,6 +96,7 @@ async function start() {
   if (touch) hud.root.append(new TouchPad(built.controls).root)
   built.run()
   menu.home()
+  track('opened')
   document.body.dataset.ready = 'true'
   addEventListener('pointerdown', () => void sounds.engine.prepare(), { once: true })
   setInterval(() => {

@@ -6,6 +6,7 @@ import type { Body } from './world.ts'
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
 export const NAME_LENGTH = 16
+export const TRACKING_ORIGIN = 'https://eu.i.posthog.com'
 export const TICK_RATE = 30
 export const SNAPSHOT_RATE = 20
 export const INPUT_RATE = 20
