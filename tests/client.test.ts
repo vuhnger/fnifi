@@ -1,0 +1,184 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { startServer } from '../server/app.ts'
+import { EXIT, MACHINE, START, doors } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import type { PlayerView } from '../shared/state.ts'
+import { World } from '../shared/world.ts'
+import { LocalSession, NetSession } from '../src/game/session.ts'
+import { type Surroundings, type View, findTarget } from '../src/game/targets.ts'
+import { Clock, type Pose, Track } from '../src/game/track.ts'
+import { type Intent, Walker } from '../src/game/walker.ts'
+
+const still: Intent = { forward: 0, strafe: 0, sprint: false, crouch: false }
+const corridor = { floor: 0 as const, x: 75, z: 15.4 }
+
+describe('proceed', () => {
+  it('only lets the host start and advances one night after a win', () => {
+    const sim = new Simulation(4)
+    sim.addPlayer('host', 'A')
+    sim.addPlayer('guest', 'B')
+    sim.proceed('guest')
+    expect(sim.phase).toBe('lobby')
+    sim.proceed('host')
+    expect([sim.phase, sim.night]).toEqual(['playing', 1])
+    sim.phase = 'won'
+    sim.proceed('host')
+    expect([sim.phase, sim.night]).toEqual(['playing', 2])
+    sim.phase = 'lost'
+    sim.proceed('host')
+    expect([sim.phase, sim.night]).toEqual(['playing', 2])
+    sim.phase = 'ending'
+    sim.proceed('host')
+    expect(sim.phase).toBe('lobby')
+  })
+})
+
+describe('track', () => {
+  const pose = (x: number, yaw = 0): Pose => ({ floor: 0, x, z: 0, yaw, speed: 1 })
+
+  it('blends between samples and turns the short way round', () => {
+    const track = new Track()
+    track.push(1, pose(0, 3))
+    track.push(2, pose(2, -3))
+    const middle = track.at(1.5)!
+    expect(middle.x).toBeCloseTo(1)
+    expect(Math.abs(Math.atan2(Math.sin(middle.yaw), Math.cos(middle.yaw)))).toBeCloseTo(Math.PI, 1)
+  })
+
+  it('does not slide across a teleport', () => {
+    const track = new Track()
+    track.push(1, pose(0))
+    track.push(2, pose(50))
+    expect(track.at(1.2)!.x).toBe(50)
+  })
+
+  it('starts over when time restarts', () => {
+    const track = new Track()
+    track.push(100, pose(0))
+    track.push(1, pose(7))
+    expect(track.at(1)!.x).toBe(7)
+  })
+
+  it('keeps the clock behind the latest snapshot and resyncs after a gap', () => {
+    const clock = new Clock()
+    expect(clock.update(0.016, 10, 0.1)).toBeCloseTo(9.9)
+    expect(clock.update(0.016, 10.016, 0.1)).toBeCloseTo(9.916)
+    expect(clock.update(0.016, 30, 0.1)).toBeCloseTo(29.9)
+  })
+})
+
+describe('walker', () => {
+  const run = (walker: Walker, seconds: number, intent: Intent, world = new World()) => {
+    let steps = 0
+    for (let time = 0; time < seconds; time += 1 / 60) if (walker.step(1 / 60, intent, world)) steps++
+    return steps
+  }
+
+  it('walks where it looks and strafes to the right hand side', () => {
+    const walker = new Walker(corridor)
+    walker.yaw = Math.PI / 2
+    const steps = run(walker, 2, { ...still, forward: 1 })
+    expect(walker.body.x - corridor.x).toBeGreaterThan(SPEED.walk * 1.7)
+    expect(steps).toBeGreaterThan(4)
+    walker.place(corridor)
+    run(walker, 0.3, { ...still, strafe: 1 })
+    expect(walker.body.z).toBeGreaterThan(corridor.z)
+  })
+
+  it('runs out of breath and has to recover before sprinting again', () => {
+    const walker = new Walker({ floor: 0, x: 3, z: 15.4 })
+    walker.yaw = Math.PI / 2
+    const sprint = { ...still, forward: 1, sprint: true }
+    run(walker, STAMINA_SECONDS + 1, sprint)
+    expect(walker.winded).toBe(true)
+    expect(walker.sprinting).toBe(false)
+    run(walker, 5, still)
+    expect(walker.winded).toBe(false)
+  })
+
+  it('is stopped by walls', () => {
+    const walker = new Walker(corridor)
+    walker.yaw = 0
+    run(walker, 5, { ...still, forward: 1 })
+    expect(walker.body.z).toBeLessThan(17.8)
+  })
+})
+
+describe('targets', () => {
+  const self = { id: 'me', bag: [], status: 'active' } as unknown as PlayerView
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, ...changes })
+  const facing = (from: { floor: 0 | 1; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
+    const eye = from.floor * 4 + 1.62
+    return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
+  }
+  const can = { id: 9, kind: 'can' as const, floor: 0 as const, x: corridor.x + 1.2, y: 0, z: corridor.z, note: 0 }
+
+  it('finds the bottle under the crosshair but not one behind the back', () => {
+    expect(findTarget(facing(corridor, can), around({ items: [can] }))).toMatchObject({ kind: 'item', action: { type: 'item', id: 9 } })
+    expect(findTarget(facing(corridor, { x: corridor.x - 3, z: corridor.z }), around({ items: [can] }))).toBeNull()
+  })
+
+  it('does not reach through walls', () => {
+    const door = doors.find((entry) => entry.floor === 0 && entry.alongX && !entry.double)!
+    const beside = { floor: 0 as const, x: door.x + door.width / 2 + 0.6, z: door.z + 0.6 }
+    const behind = { ...can, x: beside.x, z: door.z - 0.6 }
+    expect(findTarget(facing(beside, behind), around({ items: [behind] }))?.kind).not.toBe('item')
+  })
+
+  it('offers doors, lockers and the machine from in front of them', () => {
+    const door = doors.find((entry) => entry.floor === 0 && entry.alongX)!
+    expect(findTarget(facing({ floor: 0, x: door.x, z: door.z + 1.2 }, door, 1.4), around())).toMatchObject({ kind: 'door', action: { id: door.id } })
+    const locker = lockers[0]
+    const spot = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 1.4, z: locker.z + Math.cos(locker.yaw) * 1.4 }
+    expect(findTarget(facing(spot, locker, 1.2 + locker.floor * 4), around())).toMatchObject({ kind: 'locker', action: { id: locker.id } })
+    const front = { floor: 0 as const, x: MACHINE.x + 1.5, z: MACHINE.z }
+    expect(findTarget(facing(front, MACHINE, 1.2), around({ powered: false }))).toMatchObject({ kind: 'machine', ready: 'dark' })
+  })
+
+  it('knows whether the way out is open', () => {
+    expect(findTarget(facing(START, EXIT, 1.4), around({ exitOpen: true }))?.kind).toBeUndefined()
+    expect(findTarget(facing({ floor: 0, x: EXIT.x, z: EXIT.z + 1.8 }, EXIT, 1.4), around({ exitOpen: true }))).toMatchObject({ kind: 'exit', open: true })
+  })
+})
+
+describe('sessions', () => {
+  let server: Awaited<ReturnType<typeof startServer>> | null = null
+  afterEach(async () => {
+    await server?.close()
+    server = null
+  })
+
+  it('runs a local night and reports what happened', () => {
+    const session = new LocalSession(1, 'A')
+    expect(session.snapshot.phase).toBe('playing')
+    expect(session.drain().map((event) => event.type)).toContain('night')
+    for (let i = 0; i < 60; i++) session.update(1 / 60)
+    expect(session.snapshot.elapsed).toBeCloseTo(1, 1)
+    session.input({ ...START, x: START.x + 40, yaw: 0, pitch: 0, crouched: false, light: true })
+    expect(session.correction()).not.toBeNull()
+  })
+
+  it('lets two clients share a night over the network', async () => {
+    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustProxy: false, origins: [], maxRooms: 5 })
+    const url = `ws://127.0.0.1:${server.port}/ws`
+    const host = await NetSession.open(url, 'A', null)
+    const guest = await NetSession.open(url, 'B', host.code)
+    host.proceed()
+    await expect.poll(() => guest.snapshot.phase).toBe('playing')
+    const start = guest.snapshot.players.find((player) => player.id === guest.id)!
+    guest.input({ floor: start.floor, x: start.x, z: start.z + 0.2, yaw: 1, pitch: 0, crouched: true, light: false })
+    guest.update(1)
+    await expect.poll(() => host.snapshot.players.find((player) => player.id === guest.id)?.crouched).toBe(true)
+    guest.leave()
+    await expect.poll(() => host.snapshot.players.length).toBe(1)
+    host.leave()
+  })
+
+  it('explains why joining failed', async () => {
+    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustProxy: false, origins: [], maxRooms: 5 })
+    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, 'A', 'ZZZZZZ')).rejects.toBe('unavailable')
+    await expect(NetSession.open('ws://127.0.0.1:1/ws', 'A', null)).rejects.toBe('offline')
+  })
+})

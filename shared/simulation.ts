@@ -183,6 +183,14 @@ export class Simulation {
     this.monster.reset()
   }
 
+  proceed(id: string) {
+    if (!this.players.get(id)?.host) return
+    if (this.phase === 'lobby') this.startNight(1)
+    else if (this.phase === 'lost') this.startNight(this.night)
+    else if (this.phase === 'won') this.startNight(this.night + 1)
+    else if (this.phase === 'ending') this.toLobby()
+  }
+
   private scatter() {
     this.items = []
     const open = shuffled(this.rng, itemSpots.filter((spot) => this.night >= 2 || !inWestWing(spot)))

@@ -41,8 +41,8 @@ try {
       await page.goto(new URL(path, base).href)
       loaded = address
     }
-    await page.waitForSelector('body[data-ready]', { timeout: 90_000 })
-    await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 })
+    await page.waitForSelector('body[data-ready]', { timeout: 400_000 })
+    await page.screenshot({ path: join(output, `${name}.png`), timeout: 200_000 })
     console.log(name, 'saved', Date.now() - began, await page.getAttribute('body', 'data-ready'))
   }
 } finally {

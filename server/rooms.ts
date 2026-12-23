@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/protocol.ts'
-import { MAX_PLAYERS, NIGHTS } from '../shared/rules.ts'
+import { MAX_PLAYERS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { Action, GameEvent, Input } from '../shared/state.ts'
 
@@ -61,11 +61,7 @@ export class Room {
 
   proceed(id: string) {
     this.idle = 0
-    if (!this.sim.players.get(id)?.host) return
-    if (this.sim.phase === 'lobby') this.sim.startNight(1)
-    else if (this.sim.phase === 'lost') this.sim.startNight(this.sim.night)
-    else if (this.sim.phase === 'won') this.sim.startNight(Math.min(NIGHTS, this.sim.night + 1))
-    else if (this.sim.phase === 'ending') this.sim.toLobby()
+    this.sim.proceed(id)
   }
 
   update(dt: number) {
