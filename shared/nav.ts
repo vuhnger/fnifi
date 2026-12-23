@@ -67,8 +67,8 @@ function build() {
     }
   }
   for (const stair of stairs) {
-    const foot = stairMouth(stair, 0, 0.6)
-    const head = stairMouth(stair, 1, 0.6)
+    const foot = stairMouth(stair, 0)
+    const head = stairMouth(stair, 1)
     const low = cellAt(0, foot.x, foot.z)
     const high = cellAt(1, head.x, head.z)
     walkable[low] = 1

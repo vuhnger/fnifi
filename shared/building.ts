@@ -159,7 +159,7 @@ function stairProgress(stair: Stair, x: number, z: number) {
   return Math.min(1, Math.max(0, (along - stair.low) / (stair.high - stair.low)))
 }
 
-export function stairMouth(stair: Stair, floor: Floor, distance: number) {
+export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
   const uphill = Math.sign(stair.high - stair.low)
   const along = floor === 0 ? stair.low - uphill * distance : stair.high + uphill * distance
   const { rect } = stair

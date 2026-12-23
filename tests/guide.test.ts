@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
-import { BAG_SIZE, BREAKER } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { PlayerView, SiteView, Snapshot } from '../shared/state.ts'
-import { World } from '../shared/world.ts'
+import { type Body, World } from '../shared/world.ts'
 import { type Goal, findGuide, goalsFor, turnTowards } from '../src/game/guide.ts'
 
 function firstNight(name = 'a') {
@@ -46,6 +46,23 @@ describe('the way', () => {
     expect(guide.distance).toBeGreaterThan(Math.hypot(MACHINE.x - START.x, MACHINE.z - START.z) - 1)
     expect(Math.hypot(guide.ahead.x - START.x, guide.ahead.z - START.z)).toBeLessThan(6)
     expect(guide.room).not.toBe('')
+  })
+
+  it('brings a player who only follows the arrow to both floors and back down', () => {
+    const world = new World()
+    world.doorOpen.fill(true)
+    const upstairs = itemSpots.filter(({ floor }) => floor === 1)
+    const step = SPEED.walk / 60
+    let body: Body = START
+    for (const place of [MACHINE, upstairs[0], BREAKER, upstairs[upstairs.length - 1], EXIT]) {
+      const wayTo = () => findGuide(body, [{ kind: 'collect', places: [place] }], world)!
+      let frames = (wayTo().distance / step) * 1.6
+      for (let way = wayTo(); way.distance > 1.6 && frames > 0; way = wayTo()) {
+        const heading = Math.atan2(way.ahead.x - body.x, way.ahead.z - body.z)
+        for (let i = 0; i < 12; i++, frames--) body = world.move(body, Math.sin(heading) * step, Math.cos(heading) * step, PLAYER_RADIUS)
+      }
+      expect(wayTo().distance).toBeLessThanOrEqual(1.6)
+    }
   })
 
   it('moves on to the next goal when every way is locked', () => {

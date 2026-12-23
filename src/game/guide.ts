@@ -1,6 +1,6 @@
-import { EXIT, MACHINE, NEST, roomAt } from '../../shared/building.ts'
+import { EXIT, MACHINE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
-import { findPath } from '../../shared/nav.ts'
+import { findPath, walkableLine } from '../../shared/nav.ts'
 import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import type { PlayerView, SiteView, Snapshot } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
@@ -11,6 +11,8 @@ export type Guide = { kind: GoalKind; floor: number; room: string; distance: num
 
 const FLOOR_PENALTY = 25
 const LOOKAHEAD = 3
+const REACHED = 0.5
+const STAIR_REACH = 1
 const CANDIDATES = 3
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
@@ -36,26 +38,38 @@ export function goalsFor({ monster, players, powered, exitOpen, objective, depos
 
 export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Math.atan2(x - from.x, z - from.z)
 
-const separation = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
+const flatGap = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
+const separation = (a: Body, b: Body) => flatGap(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
-function follow(path: readonly Body[]) {
-  let distance = 0
-  let ahead = path[path.length - 1]
+function entryTo(from: Body): Body {
+  const stair = stairAt(from.x, from.z)
+  return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
+}
+
+function follow(from: Body, entry: Body, path: readonly Body[]) {
+  const climb = path.findIndex((cell, i) => i > 0 && cell.floor !== path[i - 1].floor)
+  const isAtStair = climb > 0 && flatGap(entry, path[climb - 1]) < STAIR_REACH
+  const next = isAtStair ? climb : entry === from ? path.findIndex((cell) => flatGap(from, cell) > REACHED) : 0
+  let ahead = path.at(next)!
+  let distance = flatGap(from, path[0])
+  let isStraight = true
   for (let i = 1; i < path.length; i++) {
-    const before = distance
-    distance += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z)
-    if (before < LOOKAHEAD && distance >= LOOKAHEAD) ahead = path[i]
+    distance += flatGap(path[i], path[i - 1])
+    if (i <= next) continue
+    isStraight &&= distance < LOOKAHEAD && path[i].floor === from.floor && walkableLine(from.floor, from, path[i])
+    if (isStraight) ahead = path[i]
   }
   return { distance, ahead }
 }
 
 export function findGuide(from: Body, goals: readonly Goal[], world: World): Guide | null {
   const options = { doorPenalty: (door: number) => (world.doorLocked[door] ? Infinity : 0), shutters: world.shutters }
+  const entry = entryTo(from)
   for (const { kind, places } of goals) {
     const nearest = [...places].sort((a, b) => separation(from, a) - separation(from, b)).slice(0, CANDIDATES)
     for (const { floor, x, z } of nearest) {
-      const path = findPath(from, { floor, x, z }, options)
-      if (path) return { kind, floor, room: roomAt(floor, x, z)?.name ?? '', ...follow(path) }
+      const path = findPath(entry, { floor, x, z }, options)
+      if (path) return { kind, floor, room: roomAt(floor, x, z)?.name ?? '', ...follow(from, entry, path) }
     }
   }
   return null
