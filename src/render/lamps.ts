@@ -52,13 +52,15 @@ function createLight() {
   return light
 }
 
+const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 })
+
 export class Lamps {
   readonly root = new THREE.Group()
   readonly slots: Slot[] = Array.from({ length: MAX_LAMPS }, () => ({ light: createLight(), lamp: null, next: null, fade: 0 }))
   private readonly ceiling: Lamp[]
   private readonly exits: Lamp[]
   private readonly glows: Lamp[]
-  private readonly microwave: Lamp = { ...microwaveGlow, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }
+  private readonly microwave: Lamp = createGlow(microwaveGlow)
   private readonly near: Lamp[] = []
   private readonly stale: Slot[] = []
   private readonly panels: THREE.InstancedMesh
@@ -76,7 +78,7 @@ export class Lamps {
     const spots = placeLamps()
     this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: 0xdfe9c0, strength: 9 }))
     this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
-    this.glows = [...pubGlows, hotTubGlow].map((glow) => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }))
+    this.glows = [...pubGlows, hotTubGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
     this.arrange(MAX_LAMPS, false)

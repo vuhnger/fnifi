@@ -18,7 +18,7 @@ const DOOR_WIDTH = WIDTH - PANEL
 const WINDOW = { width: 0.27, height: 0.17 }
 const PLATE_SPEED = 0.63
 
-export const microwaveGlow = { floor: MICROWAVE.floor, x: MICROWAVE.x, y: MICROWAVE.floor * FLOOR_HEIGHT + MICROWAVE.y + 0.2, z: MICROWAVE.z + 0.45, color: 0xffb765, strength: 1.6 }
+export const microwaveGlow = { floor: MICROWAVE.floor, x: MICROWAVE.x, y: MICROWAVE.y + 0.12, z: MICROWAVE.z + 0.65, color: 0xffb765, strength: 0.35 }
 
 function screenMesh() {
   const { canvas, context } = canvasOf(512, 320)
@@ -39,13 +39,13 @@ function notice() {
   context.fillStyle = '#1b1d24'
   context.textAlign = 'center'
   strings.microwaveNotice.forEach((line, index) => {
-    context.font = `${index === 0 ? 74 : 44}px "Reenie Beanie", cursive`
+    context.font = `${index === 0 ? 74 : 44}px "Reenie Beanie", "Comic Sans MS", cursive`
     context.fillText(line, 210, 100 + index * 58, 390)
   })
   return textureOf(canvas)
 }
 
-function casing() {
+function casing(lining: THREE.Material) {
   const enamel = new THREE.MeshStandardMaterial({ color: 0xcfccc2, roughness: 0.42 })
   const rubber = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.55 })
   const metal = new THREE.MeshStandardMaterial({ color: 0xa7a59d, roughness: 0.35, metalness: 0.6 })
@@ -58,11 +58,18 @@ function casing() {
   box(SHELL, HEIGHT, DEPTH, enamel, (SHELL - WIDTH) / 2, middle, 0)
   box(PANEL, HEIGHT, DEPTH, enamel, (WIDTH - PANEL) / 2, middle, 0)
   box(WIDTH, HEIGHT, SHELL, enamel, 0, middle, -FRONT)
+  const [inner, open] = [DOOR_WIDTH - SHELL, HEIGHT - SHELL * 2]
+  const centre = DOOR_X + SHELL / 2
+  box(inner, open, 0.002, lining, centre, middle, SHELL / 2 - FRONT + 0.001)
+  for (const sign of [-1, 1]) {
+    box(inner, 0.002, DEPTH - SHELL, lining, centre, middle + (sign * open) / 2, SHELL / 2)
+    box(0.002, open, DEPTH - SHELL, lining, centre + (sign * inner) / 2, middle, SHELL / 2)
+  }
   const side = (DOOR_WIDTH - WINDOW.width) / 2
   const rail = (HEIGHT - WINDOW.height) / 2
   for (const sign of [-1, 1]) {
     box(side, HEIGHT - 0.004, 0.024, enamel, DOOR_X + (sign * (DOOR_WIDTH - side)) / 2, middle, FRONT + 0.012)
-    box(WINDOW.width, rail, 0.024, enamel, DOOR_X, middle + (sign * (HEIGHT - rail)) / 2, FRONT + 0.012)
+    box(WINDOW.width, rail, 0.024, enamel, DOOR_X, middle + (sign * (HEIGHT - 0.004 - rail)) / 2, FRONT + 0.012)
     for (const z of [-0.13, 0.13]) add(new THREE.CylinderGeometry(0.012, 0.012, FEET, 10), rubber, sign * 0.2, -FEET / 2, z)
   }
   box(0.016, 0.2, 0.016, metal, DOOR_X + DOOR_WIDTH / 2 - 0.022, middle, FRONT + 0.05)
@@ -85,27 +92,24 @@ export class MicrowaveOven {
   readonly root = new THREE.Group()
   private readonly plate = new THREE.Group()
   private readonly socks = createSocks()
-  private readonly cavity = new THREE.MeshStandardMaterial({ color: 0x8b8a84, roughness: 0.6, side: THREE.BackSide, emissive: 0xffb45a })
+  private readonly cavity = new THREE.MeshStandardMaterial({ color: 0x8b8a84, roughness: 0.6, emissive: 0xffb45a })
   private readonly display = canvasOf(128, 64)
   private readonly texture = textureOf(this.display.canvas)
   private shown = ''
 
   constructor() {
-    const inside = new THREE.Mesh(new THREE.BoxGeometry(DOOR_WIDTH - SHELL * 2, HEIGHT - SHELL * 2, DEPTH - SHELL), this.cavity)
-    inside.position.set(DOOR_X + SHELL / 2, HEIGHT / 2 + FEET, 0.008)
-    const glass = new THREE.MeshStandardMaterial({ color: 0xb9c8c4, roughness: 0.1, transparent: true, opacity: 0.4 })
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.008, 36), glass)
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.008, 36), new THREE.MeshStandardMaterial({ color: 0x9aa5a2, roughness: 0.15 }))
     this.socks.scale.setScalar(0.72)
     this.socks.position.y = 0.005
     this.plate.add(disc, this.socks)
-    this.plate.position.set(inside.position.x, FEET + SHELL + 0.014, 0)
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.height), new THREE.MeshStandardMaterial({ map: screenMesh(), roughness: 0.15, transparent: true }))
+    this.plate.position.set(DOOR_X + SHELL / 2, FEET + SHELL + 0.014, 0)
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.height), new THREE.MeshStandardMaterial({ map: screenMesh(), roughness: 0.4, transparent: true }))
     door.position.set(DOOR_X, HEIGHT / 2 + FEET, FRONT + 0.014)
     const digits = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.04), new THREE.MeshBasicMaterial({ map: this.texture }))
     digits.position.set((WIDTH - PANEL) / 2, HEIGHT - 0.05 + FEET, FRONT + 0.004)
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.297, 0.21), new THREE.MeshStandardMaterial({ map: notice(), roughness: 0.95 }))
     paper.position.set(0, -0.26, 0.325)
-    this.root.add(...casing(), inside, this.plate, door, digits, paper)
+    this.root.add(...casing(this.cavity), this.plate, door, digits, paper)
     this.root.position.set(MICROWAVE.x, MICROWAVE.floor * FLOOR_HEIGHT + MICROWAVE.y, MICROWAVE.z)
     this.root.rotation.y = MICROWAVE.yaw
     this.show({ stage: 'empty', left: 0, wanted: false }, true, 0)
@@ -114,7 +118,7 @@ export class MicrowaveOven {
   show({ stage, left }: MicrowaveView, powered: boolean, dt: number) {
     const isRunning = stage === 'running' && powered
     this.socks.visible = stage !== 'empty'
-    this.cavity.emissiveIntensity = isRunning ? 0.9 : 0
+    this.cavity.emissiveIntensity = isRunning ? 1.3 : 0
     if (isRunning) this.plate.rotation.y += PLATE_SPEED * dt
     this.write(powered ? formatLeft(left) : '')
   }

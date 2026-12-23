@@ -369,12 +369,7 @@ export class Simulation {
       case 'locker':
         return this.enterLocker(player, action.id)
       case 'hold':
-        if (action.kind === 'machine' && near(player.body, MACHINE) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
-        if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
-        if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
-        if (action.kind === 'revive') this.beginRevive(player, action.player)
-        if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
-        return
+        return this.beginHold(player, action)
       case 'code':
         return this.objectives.current?.enter(player, action.site, action.digits)
       case 'relay':
@@ -391,6 +386,14 @@ export class Simulation {
       case 'throw':
         return this.throwBottle(player, action.yaw)
     }
+  }
+
+  private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
+    if (action.kind === 'machine' && near(player.body, MACHINE) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
+    if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
+    if (action.kind === 'revive') this.beginRevive(player, action.player)
+    if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
   }
 
   private pickUp(player: Player, id: number) {
