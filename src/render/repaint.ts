@@ -4,10 +4,12 @@ import { canvasOf } from './canvas.ts'
 
 type Rgb = [number, number, number]
 export type Box = [left: number, top: number, right: number, bottom: number]
-type Cloth = 'skin' | 'hair' | 'jacket' | 'trousers'
+const CLOTHS = ['skin', 'hair', 'jacket', 'trousers'] as const
+type Cloth = (typeof CLOTHS)[number]
 type Share = [cloth: Cloth | null, weight: number]
 type Sort = (u: number, v: number, color: Rgb) => Share
 type Cut = { skin: Box[]; trousers: Box[]; kept: Box[]; shirt: Box[]; neck: Box[]; isStriped: boolean; sortHead: Sort }
+type Dye = { cloths: Uint8Array; weights: Uint8Array; averages: Rgb[] }
 
 const PALETTE: Record<Cloth, number[]> = {
   skin: [0xe8bf9f, 0xd9a47e, 0xc08a62, 0x8a5a3c, 0x5a3a28],
@@ -65,46 +67,62 @@ function readPixels(image: CanvasImageSource & { width: number; height: number }
   return context.getImageData(0, 0, image.width, image.height)
 }
 
-function averageColors(shares: Share[], colorAt: (index: number) => Rgb, isPainted: (index: number) => boolean) {
-  const sums = new Map<Cloth, { color: Rgb; weight: number }>()
-  shares.forEach(([cloth, weight], index) => {
-    if (!cloth || !isPainted(index)) return
-    const sum = sums.get(cloth) ?? { color: [0, 0, 0], weight: 0 }
-    colorAt(index).forEach((value, i) => (sum.color[i] += value * weight))
-    sum.weight += weight
-    sums.set(cloth, sum)
-  })
-  return new Map([...sums].map(([cloth, { color, weight }]) => [cloth, color.map((value) => value / Math.max(1, weight)) as Rgb]))
+function dye({ data, width, height }: ImageData, sort: Sort): Dye {
+  const cloths = new Uint8Array(width * height)
+  const weights = new Uint8Array(width * height)
+  const sums = Array.from(CLOTHS, () => [0, 0, 0, 0])
+  const color: Rgb = [0, 0, 0]
+  for (let i = 0; i < cloths.length; i++) {
+    for (let j = 0; j < 3; j++) color[j] = data[i * 4 + j]
+    const [cloth, weight] = sort((i % width) / width, Math.floor(i / width) / height, color)
+    if (!cloth) continue
+    cloths[i] = CLOTHS.indexOf(cloth)
+    weights[i] = weight * 255
+    if (data[i * 4 + 3] < 128 || luminance(color) <= UNPAINTED) continue
+    const sum = sums[cloths[i]]
+    for (let j = 0; j < 3; j++) sum[j] += color[j] * weight
+    sum[3] += weight
+  }
+  return { cloths, weights, averages: sums.map(([red, green, blue, weight]) => [red, green, blue].map((value) => value / Math.max(1, weight)) as Rgb) }
 }
 
-function repaint({ data, width, height }: ImageData, sort: Sort, look: Look) {
-  const colorAt = (index: number): Rgb => [data[index * 4], data[index * 4 + 1], data[index * 4 + 2]]
-  const isSolid = (index: number) => data[index * 4 + 3] > 127
-  const shares = Array.from({ length: width * height }, (_, index) => sort((index % width) / width, Math.floor(index / width) / height, colorAt(index)))
-  const averages = averageColors(shares, colorAt, (index) => isSolid(index) && luminance(colorAt(index)) > UNPAINTED)
-  shares.forEach(([cloth, weight], index) => {
-    if (!cloth) return
-    const color = colorAt(index)
-    const average = averages.get(cloth)!
-    const target = channels(PALETTE[cloth][look[cloth]])
-    const light = isSolid(index) ? luminance(color) / luminance(average) : 1
-    target.forEach((value, i) => {
-      const share = cloth === 'skin' ? Math.min(BRIGHTEST_SKIN, color[i] / Math.max(1, average[i])) : Math.min(BRIGHTEST, light)
-      data[index * 4 + i] = color[i] * (1 - weight) + value * share * weight
-    })
-  })
+function repaint({ data }: ImageData, { cloths, weights, averages }: Dye, look: Look) {
+  const targets = CLOTHS.map((cloth) => channels(PALETTE[cloth][look[cloth]]))
+  const lights = averages.map(luminance)
+  const skin = CLOTHS.indexOf('skin')
+  const color: Rgb = [0, 0, 0]
+  for (let i = 0; i < cloths.length; i++) {
+    const weight = weights[i] / 255
+    if (weight === 0) continue
+    const cloth = cloths[i]
+    for (let j = 0; j < 3; j++) color[j] = data[i * 4 + j]
+    const light = data[i * 4 + 3] > 127 ? Math.min(BRIGHTEST, luminance(color) / lights[cloth]) : 1
+    for (let j = 0; j < 3; j++) {
+      const share = cloth === skin ? Math.min(BRIGHTEST_SKIN, color[j] / Math.max(1, averages[cloth][j])) : light
+      data[i * 4 + j] = color[j] * (1 - weight) + targets[cloth][j] * share * weight
+    }
+  }
+}
+
+const dyes = new Map<string, Dye>()
+
+function dyeOf(figure: number, name: string, pixels: ImageData) {
+  const key = `${figure}/${name}`
+  const cut = cuts[figure]
+  const sorts: Record<string, Sort> = { body: sortBody(cut), head: cut.sortHead, opacity: sortStrands }
+  const known = dyes.get(key) ?? dye(pixels, sorts[name])
+  dyes.set(key, known)
+  return known
 }
 
 export const clothColor = (cloth: Cloth, look: Look) => PALETTE[cloth][look[cloth]]
 
 export function repaintFigure(materials: THREE.MeshStandardMaterial[], look: Look) {
-  const cut = cuts[look.figure]
-  const sorts: Record<string, Sort> = { body: sortBody(cut), head: cut.sortHead, opacity: sortStrands }
   return materials.flatMap((material) => {
     const { map, name } = material
     if (!map) return []
     const pixels = readPixels(map.image as HTMLCanvasElement)
-    repaint(pixels, sorts[name], look)
+    repaint(pixels, dyeOf(look.figure, name, pixels), look)
     const texture = new THREE.DataTexture(pixels.data, pixels.width, pixels.height)
     texture.colorSpace = map.colorSpace
     texture.wrapS = map.wrapS
