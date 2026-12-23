@@ -39,11 +39,11 @@ export const FAILURE_NOISE = 30
 export const RING_SECONDS = 6
 
 export const BEAM = { range: 11, angle: 0.32 }
-export const BURN = { alone: 12, together: 18, beams: 2, rounds: 3, provokeSeconds: 8, batteries: 3, cans: 6, minimumBattery: 0.5 }
+export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSeconds: 4, batteries: 3, cans: 6, minimumBattery: 0.5 }
 export const LURE_SECONDS = 45
 export const MOURNERS = { perNight: [2, 2, 3, 4, 5], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
-export const SURGEON_ARRIVAL = 14
+export const SURGEON_ARRIVAL = 38
 export const DISARM_BOTTLES = 8
 export const GLIMPSE = { fromNight: 4, at: 210 }
 export const POND = { wait: [40, 100] as [number, number], near: 26, sight: 45, cone: 1.1, seen: 1, unseen: 4, patience: 40 }
@@ -145,15 +145,23 @@ export type NightRules = {
 
 export const nightRules: NightRules[] = [
   { quota: 6, arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
-  { quota: 8, arrival: 50, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
-  { quota: 10, arrival: 40, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
-  { quota: 12, arrival: 30, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
-  { quota: 13, arrival: 20, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
+  { quota: 8, arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
+  { quota: 10, arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
+  { quota: 12, arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
+  { quota: 13, arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
 const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], quota: 0, arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
 
-const easeRules = (ease: number): NightRules[] => nightRules.map((rules) => ({
+const EASE = [
+  [1, 1, 1.2, 1.2, 1.1],
+  [0.5, 0.5, 0.9, 0.9, 1],
+  [0, 0, 0.3, 0.4, 0.4],
+  [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0],
+]
+
+const easeRules = (rules: NightRules, ease: number): NightRules => ({
   ...rules,
   quota: rules.quota * (1 - 0.3 * ease),
   arrival: rules.arrival * (1 + 0.5 * ease),
@@ -164,9 +172,9 @@ const easeRules = (ease: number): NightRules[] => nightRules.map((rules) => ({
   run: rules.run * (1 - 0.12 * ease),
   ride: rules.ride * (1 - 0.2 * ease),
   lockerChance: rules.lockerChance * (1 - 0.5 * ease),
-}))
+})
 
-const teamRules = [easeRules(1), easeRules(0.5), nightRules]
+const teamRules = EASE.map((team) => nightRules.map((rules, index) => easeRules(rules, team[index])))
 export const rulesFor = (night: number, players: number) => (night === SURGEON_NIGHT ? surgeonNightRules : teamRules[clamp(players, 1, teamRules.length) - 1][night - 1])
 export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.45 * (Math.max(1, players) - 1)))
 

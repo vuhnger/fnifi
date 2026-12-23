@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { START } from '../shared/building.ts'
-import { BLEED_SECONDS, NIGHTS, RESPAWN_SECONDS, SHELTER_SECONDS, WARNING_SECONDS, isBottle } from '../shared/rules.ts'
+import { BLEED_SECONDS, NIGHTS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../shared/rules.ts'
 import type { GameEvent } from '../shared/state.ts'
 import { tick } from './bot.ts'
 import { teamOf } from './team.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
 const beside = { ...hall, x: hall.x + 0.6 }
+const sizes = [1, 2, 3, 4, 5]
 
 function meeting(size: number, night: number) {
   const { sim } = teamOf(size, 1, night)
@@ -26,6 +27,11 @@ function secondsUntil(sim: ReturnType<typeof meeting>['sim'], type: GameEvent['t
 }
 
 describe('a fair night', () => {
+  it('leaves everyone alone for the first 40 seconds', () => {
+    for (const size of sizes) for (let night = 1; night <= NIGHTS; night++) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
+    expect(SURGEON_ARRIVAL + SURGEON.noticeSeconds + weaponRules.syringe.windUp).toBeGreaterThan(39)
+  })
+
   it('can still be won when every bottle has been thrown', () => {
     const { sim } = teamOf(2, 1, 2)
     sim.monster.arrive = () => undefined
