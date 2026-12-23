@@ -1,7 +1,7 @@
 import type { Browser, Page } from 'playwright'
 import { openBrowser } from './browser.ts'
 
-type Probe = { fnifi: { time: number; session: { snapshot: { phase: string } } | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
+type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }
 
 const walks: Expect[] = [
@@ -71,7 +71,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
       check()
     })
   }, seconds)
-  await page.waitForFunction(() => (window as unknown as Probe).fnifi.session?.snapshot.phase === 'playing', undefined, { timeout: 60000 })
+  await page.waitForFunction(() => (window as unknown as Probe).fnifi.phase === 'playing', undefined, { timeout: 60000 })
   for (const { keys, forward, right, least, most } of walks) {
     for (const key of keys) await page.keyboard.down(key)
     const { from, to } = await watchFor(0.9)
