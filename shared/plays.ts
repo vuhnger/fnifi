@@ -1,6 +1,7 @@
 import { doors } from './building.ts'
 import { Objective, type Setting, type Site, clamp, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from './rng.ts'
+import { RELAY_NOISE } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Placement, canUse, doorsOf, place, placeApart, standAt, walkBetween, walkFrom } from './sites.ts'
@@ -62,6 +63,7 @@ class Rounds extends Objective {
 class Code extends Objective {
   readonly kind = 'code'
   private code: string | null = null
+  private shared = false
 
   constructor(setting: Setting, sites: readonly Placement[]) {
     super(setting, sites, [1, 1], limitFor(setting.sim, sites))
@@ -78,14 +80,24 @@ class Code extends Objective {
 
   protected engage() {
     this.code = randomDigits(this.rng, CODE_DIGITS)
+    this.shared = false
   }
 
   protected disengage() {
     this.code = null
+    this.shared = false
   }
 
   protected codeFor(viewer: string | undefined) {
-    return viewer !== undefined && this.sites[0].holder === viewer ? this.code : null
+    return viewer !== undefined && (this.shared || this.sites[0].holder === viewer) ? this.code : null
+  }
+
+  relay(player: Player, id: number) {
+    const terminal = this.sites[0]
+    if (this.code === null || this.shared || terminal.id !== id || terminal.holder !== player.id) return
+    this.shared = true
+    this.sim.emit({ type: 'radio', digits: this.code, player: player.id })
+    this.sim.monster.hear(player.body, RELAY_NOISE)
   }
 
   enter(player: Player, id: number, digits: string) {

@@ -1,4 +1,5 @@
 import type { Floor } from './building.ts'
+import type { OddityEvent, OddityView } from './oddities.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Body, Shutter } from './world.ts'
 
@@ -33,7 +34,7 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null }
+export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number }
 export type BikeView = Body & { yaw: number }
 
 export type SiteView = Body & {
@@ -82,6 +83,8 @@ export type Snapshot = {
   ending: Ending | null
   objective: ObjectiveView | null
   objectives: ObjectiveTally
+  oddities: OddityView[]
+  mercy: boolean
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -114,6 +117,9 @@ export type GameEvent =
   | { type: 'site'; id: number; kind: SiteKind; state: 'engaged' | 'released' | 'done' | 'denied' | 'ring'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
   | { type: 'over'; phase: Phase }
+  | { type: 'warp'; floor: Floor; x: number; z: number }
+  | { type: 'radio'; digits: string; player: string }
+  | OddityEvent
 
 export type Action =
   | { type: 'item'; id: number }
@@ -125,6 +131,7 @@ export type Action =
   | { type: 'hold'; kind: 'revive'; player: string }
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'code'; site: number; digits: string }
+  | { type: 'relay'; site: number }
   | { type: 'release' }
   | { type: 'exit' }
   | { type: 'nest' }

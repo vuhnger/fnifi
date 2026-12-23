@@ -144,6 +144,9 @@ export abstract class Objective {
   enter(player: Player, site: number, digits: string): void
   enter() {}
 
+  relay(player: Player, site: number): void
+  relay() {}
+
   protected codeFor(viewer: string | undefined): string | null
   protected codeFor(): string | null {
     return null
