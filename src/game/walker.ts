@@ -52,11 +52,11 @@ export class Walker {
     this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy))
   }
 
-  step(dt: number, intent: Intent, world: World): boolean {
+  step(dt: number, intent: Intent, world: World, share = 1): boolean {
     this.crouched = intent.crouch
     this.sprinting = intent.sprint && !this.crouched && !this.winded && intent.forward > 0.3 && this.stamina > 0
     const gait = this.crouched ? 'crouch' : this.sprinting ? 'sprint' : 'walk'
-    this.steer(dt, intent, SPEED[gait] * (this.winded && gait === 'walk' ? WINDED_PACE : 1))
+    this.steer(dt, intent, SPEED[gait] * (this.winded && gait === 'walk' ? WINDED_PACE : 1) * share)
     const before = this.body
     this.body = world.move(before, this.vx * dt, this.vz * dt, PLAYER_RADIUS)
     const travelled = Math.hypot(this.body.x - before.x, this.body.z - before.z)

@@ -3,7 +3,7 @@ import { roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
-import { EYE_STANDING, isBottle, MAX_STEP } from '../../shared/rules.ts'
+import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
@@ -210,7 +210,7 @@ export class Game {
 
   private startAttack(night: number) {
     this.attack = FACE_SECONDS
-    this.view.scares.attack(this.view.stage.camera, variantFor(night, 1), this.settings.calm)
+    this.view.scares.attack(this.view.stage.camera, night === SURGEON_NIGHT ? null : variantFor(night, 1), this.settings.calm)
     this.sounds.attack()
   }
 
@@ -254,7 +254,7 @@ export class Game {
     this.view.stage.snap()
   }
 
-  private move({ dt, isActive }: Moment) {
+  private move({ dt, self, isActive }: Moment) {
     const { walker, controls, sounds } = this
     const { x: turn, y: tilt } = controls.look()
     if (this.attack > 0) {
@@ -264,7 +264,7 @@ export class Game {
     if (this.paused) return
     walker.look(turn, tilt)
     if (!isActive) return
-    if (walker.step(dt, controls.intent(), this.world)) sounds.ownStep(walker.crouched, walker.sprinting)
+    if (walker.step(dt, controls.intent(), this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
     if (walker.hasLanded) sounds.ownLanding()
   }
 
@@ -272,7 +272,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, objective: snapshot.objective,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective,
     })
   }
 
@@ -289,17 +289,17 @@ export class Game {
     this.sendIn = 1 / INPUT_RATE
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
-    const { stage, scares } = this.view
-    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera))
+    const { stage, scares, actors } = this.view
+    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera), actors.surgeon.body.distanceAhead(stage.camera))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
   }
 
-  private flicker({ dt, snapshot, watched }: Moment, { distance, isPresent }: Threat) {
-    const { night, monster, powered } = snapshot
+  private flicker({ dt, snapshot, watched }: Moment, { place, distance, isPresent }: Threat) {
+    const { night, powered } = snapshot
     this.flickerIn -= dt
-    if (this.flickerIn > 0 || night < 2 || !powered || !isPresent || monster.floor !== watched.floor || distance > FLICKER_RANGE) return
+    if (this.flickerIn > 0 || night < 2 || !powered || !isPresent || place.floor !== watched.floor || distance > FLICKER_RANGE) return
     this.flickerIn = 1.6 + Math.random() * 3
-    this.disturbLamps(monster.floor, monster.x, monster.z, 0.25 + Math.random() * 0.4)
+    this.disturbLamps(place.floor, place.x, place.z, 0.25 + Math.random() * 0.4)
   }
 
   private beamStrength({ self, isActive }: Moment) {
@@ -310,11 +310,11 @@ export class Game {
 
   private draw(moment: Moment, { isSeen }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, traps } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
-    building.machine.show(`${snapshot.deposited} / ${snapshot.quota}`, snapshot.powered)
+    building.machine.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
@@ -323,6 +323,7 @@ export class Game {
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen)
+    traps.update(dt, snapshot.traps, eye)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
@@ -376,7 +377,7 @@ export class Game {
   private perform(command: Command, moment: Moment, target: Target | null) {
     const { session, snapshot, self } = moment
     const { yaw, pitch } = this.walker
-    if (command === 'jump' && self.status === 'active') this.walker.jump()
+    if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
     if (command === 'light') this.light = !this.light
     if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw, pitch })
     if (command === 'relay') {

@@ -27,8 +27,8 @@ const KEYS_SHOWN = 7
 const DAWN = 6
 const LOW_BATTERY = 0.15
 
-function formatClock(elapsed: number) {
-  const hours = clockHours(elapsed)
+function formatClock({ night, elapsed }: Snapshot) {
+  const hours = night > NIGHTS ? DAWN : clockHours(elapsed)
   const minutes = Math.floor((hours % 1) * 6) * 10
   return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
@@ -42,6 +42,11 @@ function describeCondition({ mercy }: Snapshot, { status, bleed, name }: PlayerV
 function describeMate({ name, status }: PlayerView) {
   if (status === 'downed') return fill(hud.needsHelp, { name })
   return status === 'dead' ? fill(hud.isGone, { name }) : name
+}
+
+function describeQuota({ exitOpen, deposited, quota }: Snapshot) {
+  if (exitOpen) return hud.exitOpen
+  return quota > 0 ? fill(hud.quota, { count: deposited, quota }) : ''
 }
 
 const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
@@ -110,7 +115,7 @@ export class Hud {
   night({ night, quota }: Snapshot) {
     const keys = strings.controls.keys.slice(0, KEYS_SHOWN)
     this.card.replaceChildren(
-      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota })),
+      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
     this.flash(this.card, night === 1 ? 8 : 5)
   }
@@ -136,9 +141,11 @@ export class Hud {
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
     this.root.classList.toggle('down', self.status === 'downed')
+    this.root.classList.toggle('wounded', self.wounded)
+    this.root.classList.toggle('drugged', self.drugged)
     this.radio.classList.toggle('on', relay)
-    text(this.clock, formatClock(snapshot.elapsed))
-    text(this.quota, snapshot.exitOpen ? hud.exitOpen : fill(hud.quota, { count: snapshot.deposited, quota: snapshot.quota }))
+    text(this.clock, formatClock(snapshot))
+    text(this.quota, describeQuota(snapshot))
     text(this.view, describeCondition(snapshot, self, spectating))
     this.updateBars(state)
     this.updateBag(self.bag)
@@ -176,7 +183,7 @@ export class Hud {
     text(this.taskTitle, task?.title ?? '')
     text(this.taskText, task?.text ?? '')
     text(this.taskTime, task?.status ?? '')
-    this.way.hidden = guide === null
+    this.way.hidden = guide === null || guide.kind === 'trapped'
     if (!guide) return
     const { way, above, below } = strings.guide
     text(this.wayText, fill(guide.floor === self.floor ? way : guide.floor > self.floor ? above : below, { room: guide.room, distance: Math.ceil(guide.distance) }))

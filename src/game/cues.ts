@@ -34,6 +34,13 @@ const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Lis
   done: (spot) => [['depositBeep', { ...at(spot), gain: 0.4, rate: 1.25 }]],
 }
 
+const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act'], (spot: Listener) => Cue[]>> = {
+  scream: (spot) => [['scream', { ...at(spot, 1.6), gain: 1, rate: 0.62 }]],
+  charge: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1, rate: 1.35 }]],
+  hit: (spot) => [['drag', { ...at(spot, 1.1), rate: 1.8 }]],
+  crash: (spot) => [['doorSlam', { ...at(spot), rate: 0.6 }]],
+}
+
 const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
 
 const eventCues: EventHandlers<Ears, Cue[]> = {
@@ -61,6 +68,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
+  surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
   scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
 }
 

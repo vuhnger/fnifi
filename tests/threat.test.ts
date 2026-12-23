@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Simulation } from '../shared/simulation.ts'
-import type { MonsterView } from '../shared/state.ts'
+import type { MonsterView, SurgeonView } from '../shared/state.ts'
 import { World } from '../shared/world.ts'
 import { easeTension, occlusionOf, senseThreat } from '../src/game/threat.ts'
 
@@ -11,7 +11,7 @@ const west = { x: -1, y: 0, z: 0 }
 
 function sense(change: Partial<MonsterView>, facing = east) {
   const monster = { ...idle, state: 'patrol' as const, floor: 0 as const, x: 80, z: 15.4, ...change }
-  return senseThreat({ monster }, 'a', 0, eye, facing, new World())
+  return senseThreat({ monster, surgeon: null }, 'a', 0, eye, facing, new World())
 }
 
 function settle(tension: number, threat: ReturnType<typeof sense>) {
@@ -36,6 +36,14 @@ describe('the threat', () => {
   it('chases only the player he is after', () => {
     expect(sense({ state: 'chase', target: 'a' }).isChasing).toBe(true)
     expect(sense({ state: 'chase', target: 'b' }).isChasing).toBe(false)
+  })
+
+  it('is the Surgeon once Pantemannen is gone', () => {
+    const surgeon: SurgeonView = { floor: 0, x: 80, z: 15.4, yaw: 0, speed: 0, state: 'hunt', weapon: 'saw', target: 'a' }
+    const senseSurgeon = (change: Partial<SurgeonView>) => senseThreat({ monster: idle, surgeon: { ...surgeon, ...change } }, 'a', 0, eye, east, new World())
+    expect(senseSurgeon({})).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
+    expect(senseSurgeon({ target: 'b' }).isChasing).toBe(false)
+    expect(senseSurgeon({ state: 'stalk' }).isChasing).toBe(false)
   })
 
   it('muffles more through a floor than through a wall', () => {

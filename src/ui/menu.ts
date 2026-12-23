@@ -191,13 +191,13 @@ export class Menu {
   private lost(snapshot: Snapshot, seat: Seat) {
     this.print('lost', h('h1', {}, snapshot.loss === 'dawn' ? result.dawn : result.caught),
       h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : pick(strings.caught)),
-      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: NIGHTS })), line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))),
+      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: Math.max(NIGHTS, snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }
 
   private ending(snapshot: Snapshot, seat: Seat) {
     const ending = strings.endings[snapshot.ending ?? 'heir']
-    this.print('ending', h('h1', {}, ending.title), ...ending.lines.map((text) => h('p', {}, text)),
+    this.print(snapshot.ending === 'morning' ? 'ending' : 'ending false', h('h1', {}, ending.title), ...ending.lines.map((text) => h('p', {}, text)),
       h('dl', {}, line(result.payout, fill(result.money, { money: snapshot.money }))),
       seat.code !== null && this.onward(snapshot, seat, result.toRoom), row(result.toMenu, this.actions.quit))
   }

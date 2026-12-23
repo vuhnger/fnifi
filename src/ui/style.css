@@ -38,6 +38,8 @@ button { border: 0; background: none; cursor: pointer; }
   animation: feed 0.7s steps(14) both;
 }
 @keyframes feed { from { transform: translateY(-101%); } }
+.receipt.false { animation: feed 0.7s steps(14) both, swallow 2.6s 6.4s steps(11) forwards; }
+@keyframes swallow { 30% { transform: translateY(-6%); } 55% { transform: translateY(-4%); } 100% { transform: translateY(-101%); } }
 
 .receipt h1 { font: 900 clamp(2.4rem, 9vw, 3.1rem)/0.95 'Doto Variable', monospace; letter-spacing: -0.03em; text-wrap: balance; margin-bottom: 1.75rem; }
 .receipt p + p, .receipt dl + p, .receipt p + dl { margin-top: 1rem; }
@@ -120,6 +122,8 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .note.hand p { font: 400 2.1rem/1.02 'Reenie Beanie', cursive; }
 .hiding::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#030303 0 5.2vh, #030303d9 5.2vh 5.6vh, #0000 6vh 7.8vh, #030303d9 8.1vh 8.4vh); }
 .down::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 20%, #2a0503d9); }
+.wounded::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 62%, #4a0703b0); }
+.drugged::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 8%, #0c1408f2 78%); }
 .attacked > * { visibility: hidden; }
 @media (max-width: 40rem) {
   .menu { padding-left: 0; justify-content: center; }
@@ -129,7 +133,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .way { justify-content: flex-start; }
 }
 @media (max-height: 34rem) { .receipt { padding-top: 2rem; } .receipt h1 { margin-bottom: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .receipt { animation: none; } .note, .night { transition-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .receipt, .receipt.false { animation: none; } .note, .night { transition-duration: 0.01s; } }
 
 .keyboard {
   position: fixed;

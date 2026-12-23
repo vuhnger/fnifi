@@ -1,11 +1,12 @@
 import { heightAt } from '../../shared/building.ts'
 import { approach } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
-import type { Snapshot } from '../../shared/state.ts'
+import type { Snapshot, SurgeonState } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
 
 type Vector = { x: number; y: number; z: number }
-export type Threat = { distance: number; isPresent: boolean; isVisible: boolean; isSeen: boolean; isChasing: boolean; occlusion: number }
+type Foes = Pick<Snapshot, 'monster' | 'surgeon'>
+export type Threat = { place: Body; distance: number; isPresent: boolean; isVisible: boolean; isSeen: boolean; isChasing: boolean; occlusion: number }
 
 const ABSENT_DISTANCE = 99
 const FLOOR_DISTANCE = 14
@@ -13,6 +14,10 @@ const CHEST_HEIGHT = 1.4
 const VIEW_CONE = 0.6
 const RISE_RATE = 2.5
 const CALM_RATE = 0.35
+const PURSUITS = new Set<SurgeonState>(['hunt', 'charge', 'attack'])
+
+export const isHunted = ({ monster, surgeon }: Foes, self: string) =>
+  (monster.state === 'chase' && monster.target === self) || (surgeon !== null && PURSUITS.has(surgeon.state) && surgeon.target === self)
 
 function isAhead(target: Vector, eye: Vector, facing: Vector) {
   const [x, y, z] = [target.x - eye.x, target.y - eye.y, target.z - eye.z]
@@ -24,18 +29,20 @@ export function occlusionOf(place: Body, floor: number, isVisible: boolean) {
   return isVisible ? 0 : 0.65
 }
 
-export function senseThreat({ monster }: Pick<Snapshot, 'monster'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
-  const isPresent = monster.state !== 'absent'
-  if (!isPresent) return { distance: ABSENT_DISTANCE, isPresent, isVisible: false, isSeen: false, isChasing: false, occlusion: 0 }
-  const isVisible = monster.floor === floor && world.clear(floor, eye, monster, EYE_STANDING)
-  const chest = { x: monster.x, y: heightAt(monster.floor, monster.x, monster.z) + CHEST_HEIGHT, z: monster.z }
+export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
+  const place = monster.state === 'absent' && surgeon ? surgeon : monster
+  const isPresent = place.state !== 'absent'
+  if (!isPresent) return { place, distance: ABSENT_DISTANCE, isPresent, isVisible: false, isSeen: false, isChasing: false, occlusion: 0 }
+  const isVisible = place.floor === floor && world.clear(floor, eye, place, EYE_STANDING)
+  const chest = { x: place.x, y: heightAt(place.floor, place.x, place.z) + CHEST_HEIGHT, z: place.z }
   return {
-    distance: Math.hypot(monster.x - eye.x, monster.z - eye.z) + (monster.floor === floor ? 0 : FLOOR_DISTANCE),
+    place,
+    distance: Math.hypot(place.x - eye.x, place.z - eye.z) + (place.floor === floor ? 0 : FLOOR_DISTANCE),
     isPresent,
     isVisible,
     isSeen: isVisible && isAhead(chest, eye, facing),
-    isChasing: monster.state === 'chase' && monster.target === self,
-    occlusion: occlusionOf(monster, floor, isVisible),
+    isChasing: isHunted({ monster, surgeon }, self),
+    occlusion: occlusionOf(place, floor, isVisible),
   }
 }
 

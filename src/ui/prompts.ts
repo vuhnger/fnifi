@@ -36,6 +36,11 @@ function describeSite({ usable, site }: TargetOf<'site'>) {
   return (site.state === 'waiting' && waiting) || busy
 }
 
+function describeTrap(target: TargetOf<'trap'>) {
+  if (target.use === 'free') return fill(prompts.trapFree, { name: target.name })
+  return target.use === 'struggle' ? prompts.trapStruggle : prompts.trapDisarm
+}
+
 export function describeTarget(target: Target, bag: ItemKind[]): string {
   switch (target.kind) {
     case 'item': return prompts.items[target.item.kind]
@@ -46,6 +51,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'microwave': return describeMicrowave(target)
     case 'breaker': return hold(prompts.breaker)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
+    case 'trap': return hold(describeTrap(target))
     case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked
     case 'nest': return prompts.nest
     case 'site': return describeSite(target)

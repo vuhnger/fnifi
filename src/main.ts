@@ -2,7 +2,6 @@ import '@fontsource-variable/doto/index.css'
 import '@fontsource-variable/sometype-mono/index.css'
 import '@fontsource/reenie-beanie/index.css'
 import './ui/style.css'
-import { NIGHTS } from '../shared/rules.ts'
 import type { Snapshot } from '../shared/state.ts'
 import { type Curtain, Game } from './game/game.ts'
 import { type ConnectFailure, LocalSession, NetSession, type Session } from './game/session.ts'
@@ -38,8 +37,7 @@ function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
   const session = game?.session ?? null
   if (snapshot) trackNight(curtain, snapshot)
   if (session && session.code === null && snapshot) {
-    if (curtain === 'won') settings.night = Math.min(NIGHTS, snapshot.night + 1)
-    if (curtain === 'ending') settings.night = 1
+    if (curtain === 'won' || curtain === 'ending') settings.night = snapshot.ending === 'morning' ? 1 : snapshot.night + 1
     saveSettings(settings)
   }
   menu.curtain(curtain, snapshot, session && seat(session))

@@ -4,8 +4,9 @@ import { findPath, walkableLine } from '../../shared/nav.ts'
 import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
+import { isHunted } from './threat.ts'
 
-export type GoalKind = 'socks' | 'hide' | 'revive' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect'
+export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 export type Guide = { kind: GoalKind; floor: number; room: string; distance: number; ahead: Body }
 
@@ -18,6 +19,8 @@ const CANDIDATES = 3
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
 
+const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
+
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
@@ -27,15 +30,19 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const bottles = self.bag.filter(isBottle).length
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
+  const captives = players.filter(({ id, held }) => id !== self.id && held)
   const goals: [boolean, GoalKind, readonly Body[]][] = [
+    [self.held, 'trapped', [self]],
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
-    [monster.state === 'chase' && stage !== 'light' && monster.target === self.id, 'hide', lockers],
+    [isHunted(snapshot, self.id) && !isFacedOff(stage), 'hide', lockers],
     [downed.length > 0, 'revive', downed],
+    [captives.length > 0, 'free', captives],
     [self.bag.includes('last'), 'last', [NEST]],
-    [exitOpen, 'leave', [EXIT]],
+    [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
     [!powered && finale === null, 'power', [BREAKER]],
     [objective !== null, 'objective', objective?.sites.filter((site) => isUsable(site, objective.named, self.id)) ?? []],
     [stage === 'light', 'stage', [monster]],
+    [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
     [isIdle && bottles > 0 && (self.bag.length >= BAG_SIZE || (missing > 0 && bottles >= missing)), 'deposit', [MACHINE]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],

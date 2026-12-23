@@ -1,8 +1,8 @@
-import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors } from '../../shared/building.ts'
+import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
 import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
-import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
+import type { Action, LiftView, MicrowaveView, ObjectiveKind, ObjectiveView, PlayerView, SiteView, TrapView } from '../../shared/state.ts'
 import { canUse } from '../../shared/sites.ts'
 import type { World } from '../../shared/world.ts'
 
@@ -17,15 +17,17 @@ export type Target =
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'breaker'; action: Action }
   | { kind: 'revive'; name: string; action: Action }
+  | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
+  | { kind: 'trap'; use: 'free'; name: string; action: Action }
   | { kind: 'exit'; open: boolean; action: Action }
   | { kind: 'nest'; action: Action }
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; objective?: ObjectiveView | null }
 
-const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap'])
 export const isHold = (target: Target) => holds.has(target.kind)
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
@@ -47,9 +49,17 @@ function liftTarget(floor: Floor, { world, powered, lift }: Surroundings, free: 
   return { kind: 'lift', floor, state, action: { type: 'lift', floor } }
 }
 
+function trapTarget({ id, held }: TrapView, self: PlayerView, players: readonly PlayerView[]): Target {
+  const action: Action = { type: 'hold', kind: 'trap', trap: id }
+  if (held === null) return { kind: 'trap', use: 'disarm', action }
+  if (held === self.id) return { kind: 'trap', use: 'struggle', action }
+  return { kind: 'trap', use: 'free', name: players.find((player) => player.id === held)?.name ?? '', action }
+}
+
 type Point = { floor: number; x: number; y: number; z: number }
 
 type Aim = { upright?: boolean; reach?: number }
+type Consider = (at: Point, radius: number, target: () => Target, aim?: Aim & { blocked?: boolean }) => void
 
 function aimScore(view: View, at: Point, radius: number, { upright = false, reach = REACH }: Aim) {
   const dx = at.x - view.x
@@ -63,12 +73,23 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 
+function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave }: Surroundings) {
+  const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
+  consider({ ...MACHINE, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
+  if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
+  consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
+  if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
+}
+
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
-  const { world, items, players, self, powered, exitOpen, microwave, objective } = surroundings
+  const { world, items, players, self, traps, objective } = surroundings
+  const snare = traps.find(({ held }) => held === self.id)
+  if (snare) return trapTarget(snare, self, players)
   let best: Target | null = null
   let lowest = Infinity
 
-  const consider = (at: Point, radius: number, target: () => Target, { blocked = true, ...aim }: Aim & { blocked?: boolean } = {}) => {
+  const consider: Consider = (at, radius, target, { blocked = true, ...aim } = {}) => {
     const score = aimScore(view, at, radius, aim)
     if (score >= lowest) return
     if (blocked && !world.clear(view.floor, view, at, 1.5)) return
@@ -99,15 +120,14 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     if (player.id === self.id || player.status !== 'downed') continue
     consider({ ...player, y: player.floor * FLOOR_HEIGHT + 0.3 }, 0.7, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
   }
+  for (const trap of traps) {
+    if (trap.state !== 'armed' && trap.held === null) continue
+    consider({ ...trap, y: heightAt(trap.floor, trap.x, trap.z) + 0.1 }, 0.6, () => trapTarget(trap, self, players))
+  }
   for (const site of objective?.sites ?? []) {
     if (site.state === 'done' || !canUse(view, site)) continue
     consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
   }
-  const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
-  consider({ ...MACHINE, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
-  consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
-  if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
-  consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
-  if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
+  considerFixtures(consider, surroundings)
   return best
 }
