@@ -16,9 +16,9 @@ Then open http://localhost:8787.
 
 ## Public game
 
-Run these on the machine that hosts it. The first ships the newest commit on `main` that passed CI, the second goes back to the version before it. Both print the address, and both end the games in progress.
+Run these on the machine that hosts it. A push to `main` changes nothing here. The first command gives the newest commit on `main` that passed CI a version number and ships it as soon as no co-op room is open. The second goes back to the version before it at once, even if someone is playing. Both print the address.
 
 ```
-deploy/release.sh
+deploy/release.sh v1.2.3
 deploy/release.sh rollback
 ```

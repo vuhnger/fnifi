@@ -41,6 +41,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       response.end()
       return
     }
+    if (request.url === '/rooms') return response.end(String(rooms.size))
     serveStatic(options.root, request, response).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()

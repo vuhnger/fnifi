@@ -133,6 +133,18 @@ describe('server', () => {
     clearInterval(poke)
   })
 
+  it('tells a release how many rooms are in use', async () => {
+    const { port } = await launch()
+    const count = async () => (await fetch(`http://127.0.0.1:${port}/rooms`)).text()
+    expect(await count()).toBe('0')
+    const ada = await connect(port)
+    ada.send({ t: 'create', name: 'Ada' })
+    await ada.next('joined')
+    expect(await count()).toBe('1')
+    ada.socket.close()
+    await expect.poll(count).toBe('0')
+  })
+
   it('removes the room when the last player leaves', async () => {
     const { port, rooms } = await launch()
     const ada = await connect(port)
