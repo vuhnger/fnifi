@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createGeometry } from './geometry.ts'
 
-export const CHUNK = 24
+const CHUNK = 24
 export const chunkOf = (floor: number, x: number) => `${floor}:${Math.floor(x / CHUNK)}`
 
 type Point = [x: number, y: number, z: number]
