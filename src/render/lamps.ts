@@ -1,80 +1,75 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Room, roomAt, rooms, stairs } from '../../shared/building.ts'
+import { FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
 import { createRng } from '../../shared/rng.ts'
+import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
 import { qualities } from './quality.ts'
 import type { ExitSign } from './signs.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'exit'
-type Lamp = { floor: Floor; x: number; y: number; z: number; mood: Mood; seed: number; level: number; panel: number }
+type Lamp = LampSpot & { mood: Mood; seed: number; level: number; distance: number }
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
 
-const spacing: Partial<Record<Room['kind'], [number, number]>> = {
-  corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5],
-}
 const REACH = 26
-const HANGING = new Set(['corridor', 'canteen', 'lounge', 'wardrobe'])
-const DROP = 0.42
+const PANEL_REACH = 60
+const OUTAGE_REACH = 17
+const FADES_PER_SECOND = 4
+const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26]
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
+
+function createPanels(spots: LampSpot[]) {
+  const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.045, 0.26), new THREE.MeshBasicMaterial(), spots.length)
+  const matrix = new THREE.Matrix4()
+  const unlit = new THREE.Color().setScalar(0.05)
+  spots.forEach(({ x, y, z }, index) => {
+    panels.setMatrixAt(index, matrix.makeTranslation(x, y - 0.02, z))
+    panels.setColorAt(index, unlit)
+  })
+  panels.frustumCulled = false
+  return panels
+}
+
+function createWires(spots: LampSpot[]) {
+  const wires = new THREE.InstancedMesh(new THREE.BoxGeometry(0.008, 1, 0.008), new THREE.MeshBasicMaterial({ color: 0x050505 }), spots.length * 2)
+  const matrix = new THREE.Matrix4()
+  spots.forEach(({ x, y, z }, index) => {
+    for (const side of [0, 1]) wires.setMatrixAt(index * 2 + side, matrix.makeScale(1, WIRE_LENGTH, 1).setPosition(x + side * 1.3 - 0.65, y + WIRE_LENGTH / 2, z))
+  })
+  wires.frustumCulled = false
+  return wires
+}
+
+function createLight() {
+  const light = new THREE.PointLight(0xffffff, 0, 13, 1.7)
+  light.shadow.mapSize.set(256, 256)
+  light.shadow.autoUpdate = false
+  light.shadow.bias = -0.004
+  light.shadow.normalBias = 0.03
+  light.shadow.camera.near = 0.12
+  return light
+}
 
 export class Lamps {
   readonly root = new THREE.Group()
-  readonly slots: Slot[]
-  private readonly lamps: Lamp[] = []
+  readonly slots: Slot[] = Array.from({ length: MAX_LAMPS }, () => ({ light: createLight(), lamp: null, next: null, fade: 0 }))
+  private readonly ceiling: Lamp[]
+  private readonly exits: Lamp[]
+  private readonly near: Lamp[] = []
+  private readonly stale: Slot[] = []
   private readonly panels: THREE.InstancedMesh
   private readonly color = new THREE.Color()
   private readonly indirect = new THREE.HemisphereLight(0xc9cdb8, 0x6b6455, 0)
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
-  private powered = 1
+  private powered = true
   private time = 0
   private count = 0
+  private spill = 0
 
   constructor(exits: ExitSign[]) {
-    for (const room of rooms) {
-      const gaps = spacing[room.kind]
-      if (!gaps) continue
-      for (const area of room.rects) {
-        const columns = Math.max(1, Math.round((area.x1 - area.x0) / gaps[0]))
-        const rows = room.kind === 'corridor' ? 1 : Math.max(1, Math.round((area.z1 - area.z0) / gaps[1]))
-        for (let column = 0; column < columns; column++) {
-          for (let row = 0; row < rows; row++) {
-            const x = area.x0 + ((column + 0.5) * (area.x1 - area.x0)) / columns
-            const z = area.z0 + ((row + 0.5) * (area.z1 - area.z0)) / rows + (room.id.startsWith('corridor') ? 0.1 : 0)
-            const high = room.id === 'canteen' && roomAt(1, x, z)?.kind === 'void'
-            if (stairs.some(({ rect }) => x > rect.x0 - 0.7 && x < rect.x1 + 0.7 && z > rect.z0 - 0.3 && z < rect.z1 + 0.3)) continue
-            this.lamps.push({ floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + CEILING_HEIGHT + (high ? FLOOR_HEIGHT - 1.4 : 0) - (HANGING.has(room.kind) ? DROP : 0), z, mood: 'dead', seed: this.lamps.length * 7.31, level: 0, panel: this.lamps.length })
-          }
-        }
-      }
-    }
-    const geometry = new THREE.BoxGeometry(1.5, 0.045, 0.26)
-    this.panels = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), this.lamps.length)
-    const matrix = new THREE.Matrix4()
-    for (const lamp of this.lamps) {
-      this.panels.setMatrixAt(lamp.panel, matrix.makeTranslation(lamp.x, lamp.y - 0.02, lamp.z))
-      this.panels.setColorAt(lamp.panel, this.color.setScalar(0.05))
-    }
-    const hung = this.lamps.filter((lamp) => lamp.y % FLOOR_HEIGHT < CEILING_HEIGHT - 0.1 && lamp.y % FLOOR_HEIGHT > 1.9)
-    const wires = new THREE.InstancedMesh(new THREE.BoxGeometry(0.008, 1, 0.008), new THREE.MeshBasicMaterial({ color: 0x050505 }), hung.length * 2)
-    hung.forEach((lamp, index) => {
-      for (const side of [0, 1]) wires.setMatrixAt(index * 2 + side, matrix.makeScale(1, DROP, 1).setPosition(lamp.x + side * 1.3 - 0.65, lamp.y + DROP / 2, lamp.z))
-    })
-    wires.frustumCulled = false
-    this.root.add(wires)
-    this.panels.frustumCulled = false
-    this.root.add(this.panels)
-    for (const { floor, x, y, z } of exits) this.lamps.push({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, mood: 'exit', seed: 0, level: 1, panel: -1 })
-
-    this.slots = Array.from({ length: MAX_LAMPS }, () => {
-      const light = new THREE.PointLight(0xffffff, 0, 13, 1.7)
-      light.shadow.mapSize.set(256, 256)
-      light.shadow.autoUpdate = false
-      light.shadow.bias = -0.004
-      light.shadow.normalBias = 0.03
-      light.shadow.camera.near = 0.12
-      this.root.add(light)
-      return { light, lamp: null, next: null, fade: 0 }
-    })
-    this.root.add(this.indirect)
+    const spots = placeLamps()
+    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0 }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'exit', seed: 0, level: 1, distance: 0 }))
+    this.panels = createPanels(spots)
+    this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
     this.arrange(MAX_LAMPS, false)
     this.setNight(1)
   }
@@ -84,24 +79,22 @@ export class Lamps {
     this.slots.forEach(({ light }, index) => {
       light.visible = index < count
       light.castShadow = shadows
-      light.shadow.needsUpdate = true
     })
+    this.refreshShadows()
   }
 
   setNight(night: number) {
     const rng = createRng(night * 977)
-    const share = [0.62, 0.5, 0.42, 0.34, 0.26][night - 1] ?? 0.5
-    for (const lamp of this.lamps) {
-      if (lamp.mood === 'exit') continue
-      const room = roomAt(lamp.floor, lamp.x, lamp.z)
-      const chance = room?.kind === 'corridor' || room?.kind === 'canteen' ? share : share * 0.42
+    const share = LIT_SHARE[night - 1] ?? 0.5
+    for (const lamp of this.ceiling) {
+      const chance = lamp.bright ? share : share * 0.42
       const roll = rng()
       lamp.mood = roll < chance * 0.78 ? 'steady' : roll < chance ? 'failing' : 'dead'
     }
   }
 
   setPower(on: boolean) {
-    this.powered = on ? 1 : 0
+    this.powered = on
   }
 
   disturb(floor: Floor, x: number, z: number, seconds: number) {
@@ -109,64 +102,102 @@ export class Lamps {
   }
 
   refreshShadows() {
+    this.stale.length = 0
     for (const { light } of this.slots) light.shadow.needsUpdate = true
   }
 
   refreshNear(x: number, z: number, range: number) {
-    for (const { light, lamp } of this.slots) if (lamp && Math.hypot(lamp.x - x, lamp.z - z) < range) light.shadow.needsUpdate = true
-  }
-
-  private levelOf(lamp: Lamp) {
-    if (lamp.mood === 'exit') return 1
-    if (!this.powered) return 0
-    const { outage, time } = this
-    if (outage.left > 0 && lamp.floor === outage.floor && Math.hypot(lamp.x - outage.x, lamp.z - outage.z) < 17) return Math.sin(time * 47 + lamp.seed) + Math.sin(time * 31) > 1.1 && outage.left < 1.4 ? 0.9 : 0
-    if (lamp.mood === 'dead') return 0
-    if (lamp.mood === 'steady') return 0.94 + Math.sin(time * 11 + lamp.seed) * 0.03
-    const phase = (time * 0.31 + lamp.seed) % 3
-    if (phase < 1.7) return 0.8
-    return Math.sin(time * 38 + lamp.seed) + Math.sin(time * 17.3 + lamp.seed * 2) > 0.2 ? 0.75 : 0.04
+    for (const slot of this.slots) {
+      if (slot.lamp && Math.hypot(slot.lamp.x - x, slot.lamp.z - z) < range && !this.stale.includes(slot)) this.stale.push(slot)
+    }
   }
 
   update(dt: number, floor: Floor, x: number, y: number, z: number) {
     this.time += dt
     this.outage.left -= dt
-    let spill = 0
-    const near: { lamp: Lamp; distance: number }[] = []
-    for (const lamp of this.lamps) {
-      const before = lamp.level
-      lamp.level = this.levelOf(lamp)
-      if (lamp.panel >= 0 && lamp.level !== before && Math.abs(lamp.x - x) < 60) {
-        this.panels.setColorAt(lamp.panel, this.color.setRGB(0.05 + lamp.level * 2.05, 0.05 + lamp.level * 2.2, 0.05 + lamp.level * 1.7))
-        this.panels.instanceColor!.needsUpdate = true
-      }
-      if (lamp.mood === 'dead' || (!this.powered && lamp.mood !== 'exit')) continue
-      const distance = Math.hypot(lamp.x - x, (lamp.y - y) * (lamp.floor === floor ? 1 : 2.4), lamp.z - z) + (lamp.mood === 'exit' ? 4 : 0)
-      if (lamp.mood !== 'exit') spill += lamp.level * Math.exp(-distance / 4.5)
-      if (distance < REACH) near.push({ lamp, distance })
+    this.spill = 0
+    this.near.length = 0
+    this.updateCeiling(floor, x, y, z)
+    for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
+    this.near.sort((a, b) => a.distance - b.distance)
+    this.indirect.intensity += (0.045 + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * (1 - Math.exp(-dt * 9))
+    for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)
+    const slot = this.stale.shift()
+    if (slot) slot.light.shadow.needsUpdate = true
+  }
+
+  private updateCeiling(floor: Floor, x: number, y: number, z: number) {
+    for (let index = 0; index < this.ceiling.length; index++) {
+      const lamp = this.ceiling[index]!
+      if (Math.abs(lamp.floor - floor) > 1 || Math.abs(lamp.x - x) > PANEL_REACH) continue
+      this.setLevel(lamp, index, this.levelOf(lamp))
+      if (!this.powered || lamp.mood === 'dead') continue
+      this.addNear(lamp, floor, x, y, z, 0)
+      this.spill += lamp.level * Math.exp(-lamp.distance / 4.5)
     }
-    this.indirect.intensity += (0.045 + Math.min(1.6, spill) * 0.26 - this.indirect.intensity) * (1 - Math.exp(-dt * 9))
-    near.sort((a, b) => a.distance - b.distance)
-    const wanted = near.slice(0, this.count).map(({ lamp }) => lamp)
-    const keep = new Set(near.slice(0, this.count + 1).map(({ lamp }) => lamp))
-    const active = this.slots.slice(0, this.count)
-    const taken = new Set(active.map(({ lamp, next }) => next ?? lamp))
-    const waiting = wanted.filter((lamp) => !taken.has(lamp))
-    for (const slot of active) {
-      if (slot.lamp && !slot.next && !keep.has(slot.lamp)) slot.next = waiting.shift() ?? null
-      if (!slot.lamp && !slot.next) slot.next = waiting.shift() ?? null
-      const leaving = slot.next !== null || (slot.lamp !== null && !keep.has(slot.lamp))
-      slot.fade = Math.max(0, Math.min(1, slot.fade + (leaving ? -dt : dt) * 4))
-      if (leaving && slot.fade === 0) {
-        slot.lamp = slot.next
-        slot.next = null
-        if (slot.lamp) {
-          slot.light.position.set(slot.lamp.x, slot.lamp.y - 0.16, slot.lamp.z)
-          slot.light.color.set(slot.lamp.mood === 'exit' ? 0x3cff8c : 0xdfe9c0)
-          slot.light.shadow.needsUpdate = true
-        }
-      }
-      slot.light.intensity = slot.lamp ? slot.fade * slot.lamp.level * (slot.lamp.mood === 'exit' ? 1.1 : 9) : 0
+  }
+
+  private setLevel(lamp: Lamp, index: number, level: number) {
+    if (level === lamp.level) return
+    lamp.level = level
+    this.panels.setColorAt(index, this.color.setRGB(0.05 + level * 2.05, 0.05 + level * 2.2, 0.05 + level * 1.7))
+    this.panels.instanceColor!.needsUpdate = true
+  }
+
+  private addNear(lamp: Lamp, floor: Floor, x: number, y: number, z: number, handicap: number) {
+    lamp.distance = Math.hypot(lamp.x - x, (lamp.y - y) * (lamp.floor === floor ? 1 : 2.4), lamp.z - z) + handicap
+    if (lamp.distance < REACH) this.near.push(lamp)
+  }
+
+  private levelOf(lamp: Lamp) {
+    if (!this.powered) return 0
+    if (this.isDisturbed(lamp)) return Math.sin(this.time * 47 + lamp.seed) + Math.sin(this.time * 31) > 1.1 && this.outage.left < 1.4 ? 0.9 : 0
+    if (lamp.mood === 'dead') return 0
+    if (lamp.mood === 'steady') return 0.94 + Math.sin(this.time * 11 + lamp.seed) * 0.03
+    const phase = (this.time * 0.31 + lamp.seed) % 3
+    if (phase < 1.7) return 0.8
+    return Math.sin(this.time * 38 + lamp.seed) + Math.sin(this.time * 17.3 + lamp.seed * 2) > 0.2 ? 0.75 : 0.04
+  }
+
+  private isDisturbed({ floor, x, z }: Lamp) {
+    return this.outage.left > 0 && floor === this.outage.floor && Math.hypot(x - this.outage.x, z - this.outage.z) < OUTAGE_REACH
+  }
+
+  private updateSlot(slot: Slot, dt: number) {
+    const isOutOfRange = slot.lamp !== null && !this.isAmongNearest(slot.lamp, this.count + 1)
+    if (!slot.next && (!slot.lamp || isOutOfRange)) slot.next = this.findWaiting()
+    const isLeaving = slot.next !== null || isOutOfRange
+    slot.fade = Math.max(0, Math.min(1, slot.fade + (isLeaving ? -dt : dt) * FADES_PER_SECOND))
+    if (isLeaving && slot.fade === 0) this.moveToNext(slot)
+    slot.light.intensity = slot.lamp ? slot.fade * slot.lamp.level * (slot.lamp.mood === 'exit' ? 1.1 : 9) : 0
+  }
+
+  private isAmongNearest(lamp: Lamp, count: number) {
+    const rank = this.near.indexOf(lamp)
+    return rank >= 0 && rank < count
+  }
+
+  private findWaiting() {
+    for (let rank = 0; rank < Math.min(this.count, this.near.length); rank++) {
+      if (!this.isTaken(this.near[rank]!)) return this.near[rank]!
     }
+    return null
+  }
+
+  private isTaken(lamp: Lamp) {
+    for (let index = 0; index < this.count; index++) {
+      const slot = this.slots[index]!
+      if ((slot.next ?? slot.lamp) === lamp) return true
+    }
+    return false
+  }
+
+  private moveToNext(slot: Slot) {
+    slot.lamp = slot.next
+    slot.next = null
+    if (!slot.lamp) return
+    slot.light.position.set(slot.lamp.x, slot.lamp.y - 0.16, slot.lamp.z)
+    slot.light.color.set(slot.lamp.mood === 'exit' ? 0x3cff8c : 0xdfe9c0)
+    if (!this.stale.includes(slot)) this.stale.unshift(slot)
   }
 }

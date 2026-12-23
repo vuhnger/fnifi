@@ -13,6 +13,7 @@ export async function createViewer() {
   const building = new Building(assets, stage.quality)
   const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0)
   stage.scene.add(building.root, fill)
+  Object.assign(window, { stage, building })
 
   function readView() {
     const query = new URLSearchParams(location.hash.slice(1))
