@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { doors, roomAt, rooms } from '../shared/building.ts'
-import { findPath, isWalkable, nearestCell, cellCenter } from '../shared/nav.ts'
+import { findPath, isWalkable, nearestCell, cellCenter, isOpenOn } from '../shared/nav.ts'
 import { Oddities, type OddityContext, CHASE_QUIET, oddityNights } from '../shared/oddities.ts'
 import { type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, ROBOT_SPEED, oddityKinds } from '../shared/oddity.ts'
 import { lectureSeats } from '../shared/odditySites.ts'
@@ -20,10 +20,12 @@ type Night = { starts: Start[]; events: (OddityEvent & { time: number })[]; fram
 class Wanderer {
   readonly body: OddityPlayer
   private readonly rng
+  private readonly night: number
   private path: Body[] = []
   private rest = 0
 
-  constructor(id: string, seed: number) {
+  constructor(id: string, seed: number, night = 5) {
+    this.night = night
     this.rng = createRng(seed)
     this.body = { id, ...this.somewhere(), yaw: 0, light: true }
   }
@@ -33,7 +35,7 @@ class Wanderer {
       const room = pick(this.rng, rooms.filter(({ kind }) => kind !== 'shaft' && kind !== 'void'))
       const rect = pick(this.rng, room.rects)
       const cell = nearestCell(room.floor, between(this.rng, rect.x0, rect.x1), between(this.rng, rect.z0, rect.z1))
-      if (cell >= 0) return cellCenter(cell)
+      if (cell >= 0 && isOpenOn(this.night, cellCenter(cell))) return cellCenter(cell)
     }
     throw new Error('no walkable cell')
   }
@@ -69,7 +71,7 @@ const isChasing = (monster: OddityContext['monster']) => monster?.state === 'cha
 function live(night: number, seed: number, options: { players?: number; monster?: (time: number, player: Body) => OddityContext['monster']; powered?: (time: number) => boolean } = {}): Night {
   const world = new World()
   const oddities = new Oddities(seed, night, world)
-  const wanderers = Array.from({ length: options.players ?? 1 }, (_, index) => new Wanderer(`p${index}`, seed * 100 + night * 10 + index))
+  const wanderers = Array.from({ length: options.players ?? 1 }, (_, index) => new Wanderer(`p${index}`, seed * 100 + night * 10 + index, night))
   const result: Night = { starts: [], events: [], frames: [], slowest: 0, average: 0 }
   const known = new Set<number>()
   let lastChase = -Infinity

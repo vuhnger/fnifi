@@ -99,16 +99,3 @@ export function place(rng: Rng, kind: SiteKind, night: number, fits: (mount: Mou
   }
   return null
 }
-
-export function placeApart(rng: Rng, kinds: readonly SiteKind[], night: number, apart: number): Placement[] | null {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const chosen: Placement[] = []
-    for (const kind of kinds) {
-      const next = place(rng, kind, night, (mount) => chosen.every((other) => walkBetween(other, mount) >= apart))
-      if (!next) break
-      chosen.push(next)
-    }
-    if (chosen.length === kinds.length) return chosen
-  }
-  return null
-}

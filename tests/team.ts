@@ -17,7 +17,7 @@ const DANGER = 20
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
 type Walk = { key: string; barriers: string; path: Body[]; index: number; stalled: number; last: Body }
 
-const gap = (a: Body, b: Body) => (a.floor === b.floor ? 0 : 40) + Math.hypot(a.x - b.x, a.z - b.z)
+const gap = (a: Body, b: Body) => Math.abs(a.floor - b.floor) * 40 + Math.hypot(a.x - b.x, a.z - b.z)
 
 
 function footing(body: Body): Body {

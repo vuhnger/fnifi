@@ -269,27 +269,29 @@ describe('Pantemannen', () => {
   })
 
   it('keeps moving through the whole night without leaving the building or freezing', () => {
-    const { sim, ada } = solo(4, 21)
-    ada.status = 'hidden'
-    ada.locker = lockers.length - 1
-    ada.body = { ...lockers[ada.locker] }
     const visited = new Set<number>()
-    const modes = new Set<boolean>()
-    let still = 0
-    let longest = 0
-    const events: GameEvent[] = []
-    for (let time = 0; time < 400 && sim.phase === 'playing'; time += 0.1) {
-      sim.update(0.1)
-      events.push(...sim.drain())
-      if (sim.monster.state === 'absent') continue
-      visited.add(sim.monster.body.floor)
-      modes.add(sim.monster.riding)
-      still = sim.monster.speed < 0.05 ? still + 0.1 : 0
-      longest = Math.max(longest, still)
+    for (const locker of [lockers.findIndex(({ floor }) => floor === -1), lockers.length - 1]) {
+      const { sim, ada } = solo(4, 21)
+      ada.status = 'hidden'
+      ada.locker = locker
+      ada.body = { ...lockers[locker] }
+      const modes = new Set<boolean>()
+      let still = 0
+      let longest = 0
+      const events: GameEvent[] = []
+      for (let time = 0; time < 400 && sim.phase === 'playing'; time += 0.1) {
+        sim.update(0.1)
+        events.push(...sim.drain())
+        if (sim.monster.state === 'absent') continue
+        visited.add(sim.monster.body.floor)
+        modes.add(sim.monster.riding)
+        still = sim.monster.speed < 0.05 ? still + 0.1 : 0
+        longest = Math.max(longest, still)
+      }
+      expect(modes.size).toBe(2)
+      expect(longest).toBeLessThan(12)
     }
     expect(visited.size).toBe(floors.length)
-    expect(modes.size).toBe(2)
-    expect(longest).toBeLessThan(12)
   })
 
   it('gets harder every night', () => {

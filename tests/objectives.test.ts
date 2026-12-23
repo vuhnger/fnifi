@@ -9,7 +9,7 @@ import { createRng } from '../shared/rng.ts'
 import { BLEED_SECONDS, PLAYER_RADIUS } from '../shared/rules.ts'
 import type { Simulation } from '../shared/simulation.ts'
 import { chooseCut } from '../shared/shutters.ts'
-import { canUse, mountsIn, roomsFor, siteRooms, standAt, walkBetween } from '../shared/sites.ts'
+import { canUse, mountsIn, roomsFor, siteRooms, standAt, walkBetween, walkFrom } from '../shared/sites.ts'
 import { type GameEvent, type PlannedKind, type SiteKind, type SiteView, objectiveKinds } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 import { findTarget } from '../src/game/targets.ts'
@@ -118,8 +118,22 @@ describe('sites', () => {
         const [first, second] = sim.objectives.current!.sites
         expect(first.room === second.room && first.floor === second.floor, kind).toBe(false)
         expect(walkBetween(first, second), kind).toBeGreaterThan(kind === 'shutter' ? 12 : 34)
+        if (kind !== 'shutter') expect(walkBetween(first, second), kind).toBeLessThanOrEqual(110)
       }
     }
+  })
+
+  it('stay within a walk the time limit allows, also for a player on top of the tower', () => {
+    let launched = 0
+    for (let seed = 1; seed <= 8; seed++) {
+      const { sim } = teamOf(1, seed, 5)
+      const [player] = sim.standing()
+      player.body = { floor: 9, x: -20, z: -12 }
+      if (!sim.objectives.launch('switches')) continue
+      launched++
+      for (const site of sim.objectives.current!.sites) expect(walkFrom(site, player.body)).toBeLessThanOrEqual(170)
+    }
+    expect(launched).toBeGreaterThan(4)
   })
 
   it('refuse a player who is not there and ids that do not exist', () => {

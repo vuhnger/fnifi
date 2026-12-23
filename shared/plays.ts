@@ -3,7 +3,7 @@ import { pick, shuffled } from './rng.ts'
 import { RELAY_NOISE, RING_SECONDS } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
-import { type Placement, canUse, doorsOf, place, placeApart, standAt, walkBetween, walkFrom } from './sites.ts'
+import { type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { PlannedKind, SiteKind } from './state.ts'
 import { clamp } from './math.ts'
 
@@ -11,7 +11,11 @@ export const CODE_DIGITS = 4
 const SPLIT_SECONDS = 90
 const CRANK_SECONDS = 5
 const PRIVACY = 12
+const APPROACH = 170
+const SPREAD = 110
+const PLACE_ATTEMPTS = 6
 
+const isWithin = (value: number, low: number, high: number) => value >= low && value <= high
 const isSolo = (sim: Simulation) => sim.standing().length === 1
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
 
@@ -309,23 +313,34 @@ class Call extends Objective {
   }
 }
 
+const placeNear = ({ sim, rng }: Setting, kind: SiteKind, fits: (mount: Mount) => boolean) =>
+  place(rng, kind, sim.night, (mount) => sim.standing().some((player) => walkFrom(mount, player.body) <= APPROACH) && fits(mount))
+
 function pair(setting: Setting, kinds: readonly SiteKind[], together: number, alone: number) {
-  return placeApart(setting.rng, kinds, setting.sim.night, isSolo(setting.sim) ? alone : together)
+  const apart = isSolo(setting.sim) ? alone : together
+  for (let attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
+    const chosen: Placement[] = []
+    for (const kind of kinds) {
+      const next = placeNear(setting, kind, (mount) => chosen.every((other) => isWithin(walkBetween(other, mount), apart, SPREAD)))
+      if (next) chosen.push(next)
+    }
+    if (chosen.length === kinds.length) return chosen
+  }
+  return null
 }
 
 function launchVault(setting: Setting) {
-  const { sim, rng } = setting
+  const { sim } = setting
   const bodies = presentBodies(sim)
-  const safe = place(rng, 'safe', sim.night, (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(bodies, doorsOf(mount).map((door) => door.id)))
-  const release = safe && place(rng, 'release', sim.night, (mount) => walkBetween(safe, mount) >= (isSolo(sim) ? 20 : 35))
+  const safe = placeNear(setting, 'safe', (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(bodies, doorsOf(mount).map((door) => door.id)))
+  const release = safe && placeNear(setting, 'release', (mount) => isWithin(walkBetween(safe, mount), isSolo(sim) ? 20 : 35, SPREAD))
   return release && new Vault(setting, [release, safe])
 }
 
 function launchShutter(setting: Setting) {
-  const { sim, rng } = setting
-  const cut = chooseCut(rng)
+  const cut = chooseCut(setting.rng)
   if (!cut) return null
-  const on = (side: Side) => place(rng, 'crank', sim.night, (mount) => cut.sideOf(standAt(mount)) === side && Math.min(...cut.shutters.map(({ x1 }) => Math.abs(mount.x - x1))) > 6)
+  const on = (side: Side) => placeNear(setting, 'crank', (mount) => cut.sideOf(standAt(mount)) === side && Math.min(...cut.shutters.map(({ x1 }) => Math.abs(mount.x - x1))) > 6)
   const west = on(0)
   const east = on(1)
   return west && east && new ShutterDrop(setting, [west, east], cut)
@@ -334,7 +349,7 @@ function launchShutter(setting: Setting) {
 function launchCall(setting: Setting) {
   const { sim, rng } = setting
   const called = pick(rng, sim.standing())
-  const phone = place(rng, 'phone', sim.night, (mount) => walkFrom(mount, called.body) >= 25 && walkFrom(mount, called.body) <= 90)
+  const phone = place(rng, 'phone', sim.night, (mount) => isWithin(walkFrom(mount, called.body), 25, 90))
   return phone && new Call(setting, [phone], called)
 }
 
