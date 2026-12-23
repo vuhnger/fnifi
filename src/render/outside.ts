@@ -28,16 +28,16 @@ function snowfall(centerZ: number) {
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { time: { value: 0 }, near: { value: 0 }, patch: { value: PATCH }, middle: { value: centerZ } },
+    uniforms: { time: { value: 0 }, near: { value: 0 }, extent: { value: PATCH }, middle: { value: centerZ } },
     vertexShader: `
-      uniform float time; uniform float near; uniform vec3 patch; uniform float middle;
+      uniform float time; uniform float near; uniform vec3 extent; uniform float middle;
       varying float shine;
       void main() {
-        vec3 place = position * patch;
-        place.y = mod(place.y - time * (0.7 + position.x * 0.5), patch.y);
+        vec3 place = position * extent;
+        place.y = mod(place.y - time * (0.7 + position.x * 0.5), extent.y);
         place.x += sin(time * 0.6 + position.z * 40.0) * 0.5 + time * 0.35;
-        place.x = near - patch.x * 0.5 + mod(place.x - near, patch.x);
-        place.z += middle - patch.z * 0.5;
+        place.x = near - extent.x * 0.5 + mod(place.x - near, extent.x);
+        place.z += middle - extent.z * 0.5;
         vec4 view = viewMatrix * vec4(place, 1.0);
         shine = 0.25 + 0.75 * smoothstep(16.0, 2.0, place.y);
         gl_PointSize = clamp(26.0 / -view.z, 1.0, 7.0);
