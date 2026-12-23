@@ -1,6 +1,7 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { BAG_SIZE, NIGHTS, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
+import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Guide } from '../game/guide.ts'
 import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
@@ -9,6 +10,7 @@ import { h, svg, text } from './dom.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { describeTask } from './task.ts'
+import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
 export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null }
 
@@ -58,6 +60,8 @@ export class Hud {
   private readonly slots: HTMLElement[]
   private readonly quota = h('p', { class: 'quota' })
   private readonly clock = h('p', { class: 'clock' })
+  private readonly trace = h('p')
+  private readonly question = new QuestionPanel()
   private readonly battery = h('i')
   private readonly lungs = h('i')
   private readonly lungsBox: HTMLElement
@@ -97,10 +101,10 @@ export class Hud {
     this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime, this.way)
     this.radio = h('p', { class: 'radio' }, h('kbd', {}, 'R'), h('span', {}, hud.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.quota), this.task, this.crew),
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), this.task, this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.toast, this.view,
       h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-      this.card, this.paper)
+      this.question.root, this.card, this.paper)
     this.show(false)
   }
 
@@ -147,6 +151,8 @@ export class Hud {
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
     text(this.view, describeCondition(snapshot, self, spectating))
+    text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
+    this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state)
     this.updateBag(self.bag)
     this.updatePrompt(state)
@@ -186,7 +192,7 @@ export class Hud {
     this.way.hidden = guide === null || guide.kind === 'trapped'
     if (!guide) return
     const { way, above, below } = strings.guide
-    text(this.wayText, fill(guide.floor === self.floor ? way : guide.floor > self.floor ? above : below, { room: guide.room, distance: Math.ceil(guide.distance) }))
+    text(this.wayText, fill(guide.floor === self.floor ? way : guide.floor > self.floor ? above : below, { room: nameGoal(guide), distance: Math.ceil(guide.distance) }))
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`
   }
 

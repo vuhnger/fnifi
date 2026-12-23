@@ -8,7 +8,7 @@ import { type QualityName, Stage } from '../../src/render/stage.ts'
 
 type Pose = { x: number; z: number; yaw: number; beam: number }
 
-export async function createViewer() {
+export async function createViewer(home: Floor = 0) {
   const quality = (new URLSearchParams(location.search).get('quality') as QualityName) ?? 'low'
   const [assets] = await Promise.all([loadAssets(), document.fonts.ready])
   const stage = new Stage(document.querySelector('canvas')!, assets, quality)
@@ -21,7 +21,7 @@ export async function createViewer() {
   function readView() {
     const query = new URLSearchParams(location.hash.slice(1))
     const number = (key: string, fallback: number) => Number(query.get(key) ?? fallback)
-    return { query, number, floor: number('floor', 0) as Floor }
+    return { query, number, floor: number('floor', home) }
   }
 
   function placeCamera(defaults: Pose) {

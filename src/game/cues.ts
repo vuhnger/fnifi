@@ -66,6 +66,8 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   site: (event) => siteCues[event.state](event),
   shutter: (event) => [['doorSlam', { ...at(event), rate: 0.7 }]],
   objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
+  gate: ({ state, player }, { self }) => (player === self ? [['liftDing', { gain: 0.5, rate: state === 'entered' ? 0.45 : 0.6 }], ['powerUp', { gain: 0.6, rate: 1.4 }]] : []),
+  answer: ({ player, isRight, isLooted }, { self }) => (isLooted ? [['receipt', { gain: 0.6 }], ['liftDing', { gain: 0.5 }]] : player === self ? [[isRight ? 'depositBeep' : 'doorLocked', { gain: 0.7 }]] : []),
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],

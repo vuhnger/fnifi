@@ -1,20 +1,22 @@
 import { EXIT, MACHINE, MICROWAVE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { findPath, walkableLine } from '../../shared/nav.ts'
-import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
+import { BAG_SIZE, BREAKER, type Item, NIGHT_SECONDS, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
+import { type PlanetName, SPACE_GATE, planets } from '../../shared/universe.ts'
 import type { Body, World } from '../../shared/world.ts'
 import { isHunted } from './threat.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect'
+export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
-export type Guide = { kind: GoalKind; floor: number; room: string; distance: number; ahead: Body }
+export type Guide = { planet?: PlanetName; kind: GoalKind; floor: number; room: string; distance: number; ahead: Body }
 
 const FLOOR_PENALTY = 25
 const LOOKAHEAD = 3
 const REACHED = 0.5
 const STAIR_REACH = 1
 const CANDIDATES = 3
+const RETURN_SECONDS = 90
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
@@ -75,6 +77,14 @@ function follow(from: Body, entry: Body, path: readonly Body[]) {
     if (isStraight) ahead = path[i]
   }
   return { distance, ahead }
+}
+
+export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe'], elapsed: number): Guide {
+  const open = planets.filter((_, index) => views[index].question !== null)
+  const [nearest] = open.sort((a, b) => flatGap(from, { floor: from.floor, ...a }) - flatGap(from, { floor: from.floor, ...b }))
+  const isLeaving = !nearest || elapsed > NIGHT_SECONDS - RETURN_SECONDS
+  const goal = isLeaving ? SPACE_GATE : { floor: from.floor, x: nearest.x, z: nearest.z }
+  return { kind: isLeaving ? 'home' : 'planet', planet: isLeaving ? undefined : nearest.name, floor: from.floor, room: '', distance: flatGap(from, goal), ahead: goal }
 }
 
 export function findGuide(from: Body, goals: readonly Goal[], world: World): Guide | null {

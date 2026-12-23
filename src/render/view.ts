@@ -9,6 +9,7 @@ import { OddityField } from './oddities.ts'
 import { type Build, Pacer, type QualityName, buildOf, lowerQuality, qualities, sameBuild } from './quality.ts'
 import { Scares } from './scares.ts'
 import { Sites } from './sites.ts'
+import { Space } from './space.ts'
 import { Stage } from './stage.ts'
 import { Traps } from './traps.ts'
 
@@ -22,6 +23,7 @@ export class View {
   readonly building: Building
   readonly items: Items
   readonly sites = new Sites()
+  readonly space = new Space()
   readonly scares: Scares
   readonly oddities: OddityField
   readonly traps = new Traps()
@@ -54,7 +56,7 @@ export class View {
     this.oddities = new OddityField(assets, this.building.root)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.traps.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.traps.root, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

@@ -46,6 +46,8 @@ import {
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import { isInSpace } from './universe.ts'
+import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
 export type Player = {
@@ -92,6 +94,7 @@ export class Simulation {
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
   readonly lift = new Lift(this)
+  readonly universe: Universe
   items: Item[] = []
   notes: number[] = []
   phase: Phase = 'lobby'
@@ -128,6 +131,7 @@ export class Simulation {
     this.traps = new Traps(this, surgeonRng)
     this.director = new Director(this, createRng(~seed))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
+    this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
   }
 
   get rules() {
@@ -150,6 +154,10 @@ export class Simulation {
   }
 
   standing() {
+    return this.unharmed().filter(({ body }) => !isInSpace(body))
+  }
+
+  private unharmed() {
     return [...this.players.values()].filter((player) => player.status === 'active' || player.status === 'hidden')
   }
 
@@ -165,7 +173,7 @@ export class Simulation {
   removePlayer(id: string) {
     const player = this.players.get(id)
     if (!player) return
-    for (const kind of player.bag) this.drop(kind, player.body)
+    for (const kind of player.bag) this.drop(kind, this.universe.returnFrom(player.body))
     this.players.delete(id)
     const next = this.players.values().next().value
     if (player.host && next) next.host = true
@@ -220,6 +228,7 @@ export class Simulation {
       this.world.doorOpen[door.id] = !this.world.doorLocked[door.id] && this.rng() < 0.3
     }
     this.lift.reset()
+    this.universe.reset()
     for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
@@ -407,6 +416,10 @@ export class Simulation {
         return this.objectives.current?.enter(player, action.site, action.digits)
       case 'relay':
         return this.objectives.current?.relay(player, action.site)
+      case 'gate':
+        return this.universe.cross(player)
+      case 'answer':
+        return this.universe.answer(player, action.question, action.choice)
       case 'exit':
         if (!near(player.body, EXIT, REACH + 0.6) || !this.exitOpen) return
         player.status = 'left'
@@ -550,7 +563,7 @@ export class Simulation {
   }
 
   private settle() {
-    if (this.phase !== 'playing' || this.standing().length > 0) return
+    if (this.phase !== 'playing' || this.unharmed().length > 0) return
     if ([...this.players.values()].some((player) => player.recovering)) return
     const escaped = [...this.players.values()].some((player) => player.status === 'left')
     if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
@@ -631,6 +644,7 @@ export class Simulation {
     this.director.update(dt)
     if (this.finale) this.finale.update(dt)
     else this.objectives.update(dt)
+    this.universe.update(dt)
     this.haunt(dt)
     if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
   }
@@ -680,7 +694,7 @@ export class Simulation {
     player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
-    if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - dt / BATTERY_SECONDS)
+    if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
     if (player.status === 'downed') {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
       if (!helped) player.bleed -= dt
@@ -787,6 +801,7 @@ export class Simulation {
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),
+      universe: this.universe.view(viewer),
     }
   }
 

@@ -618,7 +618,7 @@ export class Monster extends Walker {
 
   private pursue(dt: number) {
     const player = this.target ? this.sim.players.get(this.target) : undefined
-    if (!player || (player.status !== 'active' && player.status !== 'hidden')) {
+    if (!player || !this.sim.standing().includes(player)) {
       this.target = null
       return this.beginSearch(this.body)
     }

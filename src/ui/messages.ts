@@ -3,11 +3,12 @@ import { NIGHTS } from '../../shared/rules.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
+import { describeAnswer } from './universe.ts'
 
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy' | 'finale'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { toasts, captions, robot, objectives, finale, room } = strings
+const { toasts, captions, robot, objectives, finale, room, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -29,6 +30,8 @@ const messages: EventHandlers<Audience, Message | null> = {
   revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: toasts.mercy, seconds: 6 } : null),
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(player, audience), digits: [...digits].join(' ') }), seconds: 7 }),
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
+  gate: ({ state, player }, { self }) => (player === null || player === self ? { text: universe.gate[state], seconds: 7 } : null),
+  answer: (event, { self }) => describeAnswer(event, self),
   objective: ({ kind, state }) => (state === 'started' ? null : { text: objectives[kind][state], seconds: 6 }),
 }
 

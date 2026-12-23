@@ -3,6 +3,7 @@ import { floors } from './building.ts'
 import type { Change } from './delta.ts'
 import { JUMP } from './rules.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
+import { SPACE_FLOOR } from './universe.ts'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
@@ -39,12 +40,14 @@ const action = z.union([
   z.strictObject({ type: z.literal('relay'), site: identifier }),
   z.strictObject({ type: z.literal('release') }),
   z.strictObject({ type: z.literal('exit') }),
+  z.strictObject({ type: z.literal('gate') }),
+  z.strictObject({ type: z.literal('answer'), question: identifier, choice: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('nest') }),
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
 ])
 
 const input = z.strictObject({
-  floor,
+  floor: floor.or(z.literal(SPACE_FLOOR)),
   x: z.number().finite().min(-200).max(300),
   z: z.number().finite().min(-200).max(300),
   yaw: angle,

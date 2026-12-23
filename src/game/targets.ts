@@ -2,10 +2,13 @@ import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors, height
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
 import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
-import type { Action, LiftView, MicrowaveView, ObjectiveKind, ObjectiveView, PlayerView, SiteView, TrapView } from '../../shared/state.ts'
+import { GATE, SPACE_GATE, isInSpace, planets } from '../../shared/universe.ts'
+import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../shared/state.ts'
+import { distance } from '../../shared/math.ts'
 import { canUse } from '../../shared/sites.ts'
 import type { World } from '../../shared/world.ts'
 
+type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
 
 export type Target =
@@ -21,11 +24,13 @@ export type Target =
   | { kind: 'trap'; use: 'free'; name: string; action: Action }
   | { kind: 'exit'; open: boolean; action: Action }
   | { kind: 'nest'; action: Action }
+  | { kind: 'gate'; ready: GateReady; action: Action }
+  | { kind: 'station'; planet: PlanetView; action: Extract<Action, { type: 'answer' }> }
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; finale?: Snapshot['finale']; objective?: ObjectiveView | null }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap'])
 export const isHold = (target: Target) => holds.has(target.kind)
@@ -56,6 +61,16 @@ function trapTarget({ id, held }: TrapView, self: PlayerView, players: readonly 
   return { kind: 'trap', use: 'free', name: players.find((player) => player.id === held)?.name ?? '', action }
 }
 
+function gateTarget({ universe, finale }: Surroundings): Target {
+  return { kind: 'gate', ready: universe.isOpen ? 'enter' : finale ? 'shut' : 'closed', action: { type: 'gate' } }
+}
+
+function findSpaceTarget(view: View, { universe }: Surroundings): Target | null {
+  if (aimScore(view, { ...SPACE_GATE, y: 0 }, 1.1, { upright: true }) < Infinity) return { kind: 'gate', ready: 'leave', action: { type: 'gate' } }
+  const planet = universe.planets.find((_, index) => distance(planets[index], view) <= REACH)
+  return planet ? { kind: 'station', planet, action: { type: 'answer', question: planet.question?.id ?? 0, choice: 0 } } : null
+}
+
 type Point = { floor: number; x: number; y: number; z: number }
 
 type Aim = { upright?: boolean; reach?: number }
@@ -83,6 +98,7 @@ function considerFixtures(consider: Consider, { self, powered, exitOpen, microwa
 }
 
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
+  if (isInSpace(view)) return findSpaceTarget(view, surroundings)
   const { world, items, players, self, traps, objective } = surroundings
   const snare = traps.find(({ held }) => held === self.id)
   if (snare) return trapTarget(snare, self, players)
@@ -128,6 +144,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     if (site.state === 'done' || !canUse(view, site)) continue
     consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
   }
+  consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
   return best
 }

@@ -1,6 +1,7 @@
 import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
 import { stageHeightAt } from './pub.ts'
 import type { Floor, Rect, Room, Stair } from './shapes.ts'
+import { isInSpace, spaceHeightAt } from './universe.ts'
 
 export { SIMULA_POLYGON, rooms, stairs } from './plan.ts'
 export type { Floor, Rect, Room, RoomKind, Stair } from './shapes.ts'
@@ -219,6 +220,7 @@ export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
 }
 
 export function heightAt(floor: Floor, x: number, z: number) {
+  if (isInSpace({ floor })) return floor * FLOOR_HEIGHT + spaceHeightAt({ x, z })
   const stair = stairAt(floor, x, z)
   return (stair ? stair.floor + stairProgress(stair, floor, x, z) : floor) * FLOOR_HEIGHT + (floor < 0 ? stageHeightAt(x, z) : 0)
 }

@@ -1,6 +1,7 @@
 import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 import { clamp } from './math.ts'
+import { isInSpace, keepInSpace } from './universe.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
 export type Shutter = Segment & { floor: Floor }
@@ -134,7 +135,8 @@ export class World {
     for (let step = 0; step < steps; step++) {
       point.x += dx / steps
       point.z += dz / steps
-      for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius)
+      if (isInSpace({ floor })) keepInSpace(point, radius)
+      else for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius)
       floor = floorAt(floor, point.x, point.z)
     }
     return { floor, x: point.x, z: point.z }

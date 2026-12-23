@@ -125,6 +125,15 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .wounded::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 62%, #4a0703b0); }
 .drugged::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 8%, #0c1408f2 78%); }
 .attacked > * { visibility: hidden; }
+.question { position: absolute; left: 50%; bottom: 7.5rem; translate: -50% 0; width: min(34rem, 92vw); padding: 1rem 1.25rem; background: #03090df2; border: 1px solid #8fd8ff66; display: none; gap: 0.6rem; }
+.question.on { display: grid; }
+.question h2 { font-size: 0.95rem; color: #8fd8ff; }
+.question p { font-size: 1.1rem; text-wrap: balance; }
+.question pre { font: 700 1.25rem/1.35 'Sometype Mono Variable', monospace; white-space: pre-wrap; margin: 0; }
+.question pre:empty { display: none; }
+.question ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; }
+.question li { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; }
+.question .answer { font-size: 0.85rem; opacity: 0.75; }
 @media (max-width: 40rem) {
   .menu { padding-left: 0; justify-content: center; }
   .receipt { width: min(23rem, 94vw); }

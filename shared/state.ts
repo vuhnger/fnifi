@@ -1,6 +1,8 @@
 import type { Floor } from './building.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
 import type { Item, ItemKind } from './rules.ts'
+import type { Question } from './questions.ts'
+import type { PlanetName } from './universe.ts'
 import type { Body, Shutter } from './world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
@@ -88,6 +90,10 @@ export type ObjectiveTally = { completed: number; failed: number; planned: numbe
 
 export type LiftView = { floor: Floor; stops: Floor[] }
 
+export type QuestionView = Omit<Question, 'answer'> & { id: number }
+export type PlanetView = { name: PlanetName; solved: number; question: QuestionView | null }
+export type UniverseView = { isOpen: boolean; planets: PlanetView[] }
+
 export type Snapshot = {
   time: number
   phase: Phase
@@ -112,6 +118,7 @@ export type Snapshot = {
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
+  universe: UniverseView
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -149,6 +156,8 @@ export type GameEvent =
   | { type: 'warp'; floor: Floor; x: number; z: number }
   | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
   | { type: 'radio'; digits: string; player: string }
+  | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
+  | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
   | OddityEvent
 
 export type Action =
@@ -167,6 +176,8 @@ export type Action =
   | { type: 'relay'; site: number }
   | { type: 'release' }
   | { type: 'exit' }
+  | { type: 'gate' }
+  | { type: 'answer'; question: number; choice: number }
   | { type: 'nest' }
   | { type: 'throw'; yaw: number; pitch: number }
 

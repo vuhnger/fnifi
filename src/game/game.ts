@@ -4,7 +4,8 @@ import { lockers } from '../../shared/furniture.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
-import type { PlayerView, Snapshot } from '../../shared/state.ts'
+import type { Correction, PlayerView, Snapshot, WorldState } from '../../shared/state.ts'
+import { isInSpace } from '../../shared/universe.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
 import { beamLength } from '../render/beam.ts'
@@ -16,7 +17,7 @@ import type { Hud } from '../ui/hud.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
 import { type Command, Controls } from './controls.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
-import { type Guide, findGuide, goalsFor, turnTowards } from './guide.ts'
+import { type Guide, findGuide, findSpaceGuide, goalsFor, turnTowards } from './guide.ts'
 import { Head, watchedPlayer } from './head.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
@@ -157,11 +158,17 @@ export class Game {
       handleEvent(this.reactions, event, snapshot)
     }
     const correction = session.correction()
-    if (correction) this.walker.correct(correction, this.world)
+    if (correction) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (frozen) return view.render(0)
     if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' })
     this.sounds.tick(dt)
+  }
+
+  private relocate(correction: Correction) {
+    const isElsewhere = isInSpace(correction.body) !== isInSpace(this.walker.body)
+    this.walker.correct(correction, this.world)
+    if (isElsewhere) this.guideIn = 0
   }
 
   private enter(snapshot: Snapshot, self: PlayerView | undefined) {
@@ -272,7 +279,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale,
     })
   }
 
@@ -280,7 +287,12 @@ export class Game {
     this.guideIn -= dt
     if (this.guideIn > 0 && isActive) return
     this.guideIn = GUIDE_SECONDS
-    this.guide = isActive ? findGuide(this.walker.body, goalsFor(snapshot, self, session.world.items), this.world) : null
+    this.guide = isActive ? this.chooseGuide(snapshot, self, session.world.items) : null
+  }
+
+  private chooseGuide(snapshot: Snapshot, self: PlayerView, items: WorldState['items']) {
+    const { body } = this.walker
+    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe, snapshot.elapsed) : findGuide(body, goalsFor(snapshot, self, items), this.world)
   }
 
   private report({ dt, session, self, watched, isActive }: Moment) {
@@ -310,7 +322,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities, traps } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, traps, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
@@ -320,6 +332,8 @@ export class Game {
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
     building.memes.watch(dt, snapshot.players.filter(({ status }) => status === 'active' || status === 'hidden'))
     building.update(dt, watched.floor, eye)
+    space.update(this.time, watched.floor, eye, snapshot.universe)
+    stage.setDaylight(isInSpace(watched))
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen)
@@ -370,8 +384,14 @@ export class Game {
   private enterCode(session: Session, target: Target | null) {
     const { controls } = this
     if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
+    if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
     if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
     controls.digits = ''
+  }
+
+  private answer(session: Session, { planet: { question }, action }: Extract<Target, { kind: 'station' }>, digit: number) {
+    if (!question || !(digit >= 1 && digit <= question.choices.length)) return
+    session.act({ ...action, choice: digit - 1 })
   }
 
   private perform(command: Command, moment: Moment, target: Target | null) {
@@ -393,7 +413,7 @@ export class Game {
       return
     }
     if (self.status === 'hidden') return session.act({ type: 'unhide' })
-    if (!target || target.kind === 'keypad' || (target.kind === 'site' && !target.usable)) return
+    if (!target || target.kind === 'keypad' || target.kind === 'station' || (target.kind === 'site' && !target.usable)) return
     session.act(target.action)
     this.holding = isHold(target)
   }

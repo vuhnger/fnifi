@@ -7,6 +7,7 @@ import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
 import { microwaveGlow } from './microwave.ts'
 import { pubGlows } from './pub.ts'
 import { qualities } from './quality.ts'
+import { gateGlow } from './space/gate.ts'
 import type { ExitSign } from './signs.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'fixed'
@@ -78,7 +79,7 @@ export class Lamps {
     const spots = placeLamps()
     this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: 0xdfe9c0, strength: 9 }))
     this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
-    this.glows = [...pubGlows, hotTubGlow].map(createGlow)
+    this.glows = [...pubGlows, hotTubGlow, gateGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
     this.arrange(MAX_LAMPS, false)

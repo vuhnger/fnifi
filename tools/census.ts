@@ -20,6 +20,8 @@ const VIEWS = {
   passage: 'room.html#floor=0&x=-15.2&z=13&yaw=3.14&beam=1',
   servers: 'room.html#floor=3&x=-18.5&z=-9&yaw=3.5&beam=1',
   exam: 'room.html#floor=4&x=-18.4&z=-9.5&yaw=3.7&beam=1',
+  universe: 'space.html#crew=1&yaw=2.4',
+  gate: 'space.html#floor=0&x=24.1&z=13.2&yaw=3.14&beam=1',
   lecture: 'oddities.html#kind=lecture&beam=1',
   robot: 'oddities.html#kind=robot&beam=1',
 }

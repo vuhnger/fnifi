@@ -131,6 +131,77 @@
     "above": "{room}, upstairs, {distance} m",
     "below": "{room}, downstairs, {distance} m"
   },
+  "universe": {
+    "planets": {
+      "mars": { "name": "Mars", "topic": "Numbers", "loot": "Three bottles are already counted." },
+      "europa": { "name": "Europa", "topic": "Logic gates", "loot": "Every flashlight is full, and lasts twice as long tonight." },
+      "saturn": { "name": "Saturn", "topic": "Inside the machine", "loot": "His clock runs slower. So does he, all night." },
+      "earth": { "name": "Earth", "topic": "Networks", "loot": "You can trace him. Look below the clock." }
+    },
+    "questions": {
+      "decimal": "What is this binary number in decimal?",
+      "hex": "What is this binary number in hexadecimal?",
+      "binary": "What is this hexadecimal number in binary?",
+      "gate": "Which gate gives this truth table?",
+      "inputs": "Which inputs make {gate} give {output}?",
+      "program": "What is in R1 when the program ends?",
+      "part": "Which part of the computer is this?",
+      "subnet": "Which address is in the same network?",
+      "service": "Which protocol does this?"
+    },
+    "clues": {
+      "adds": "It adds, subtracts and compares.",
+      "next": "It holds the address of the next instruction.",
+      "forgets": "It keeps running programs, and forgets everything when the power goes.",
+      "closest": "The smallest and fastest storage, inside the processor.",
+      "decodes": "It decodes each instruction and tells the other parts what to do.",
+      "copies": "It keeps copies of recently used memory close to the processor.",
+      "names": "It turns a name like uio.no into an IP address.",
+      "address": "It gives a new machine on the network an IP address.",
+      "pages": "A browser uses it to ask for a web page.",
+      "delivery": "It resends lost packets and puts them in order.",
+      "secrecy": "It encrypts the connection, and puts the S in HTTPS.",
+      "mail": "It sends e-mail from server to server."
+    },
+    "terms": {
+      "alu": "ALU",
+      "counter": "Program counter",
+      "ram": "RAM",
+      "registers": "Registers",
+      "control": "Control unit",
+      "cache": "Cache",
+      "dns": "DNS",
+      "dhcp": "DHCP",
+      "http": "HTTP",
+      "tcp": "TCP",
+      "tls": "TLS",
+      "smtp": "SMTP"
+    },
+    "table": { "head": "A B  out", "row": "{inputs}   {output}" },
+    "progress": "{topic}, {solved} of {total}",
+    "answer": "Press 1, 2, 3 or 4",
+    "right": "Right. One more here.",
+    "wrong": "No, it was {right}. It cost you some battery. Here is a new one.",
+    "looted": "{planet} is solved. {loot}",
+    "gate": {
+      "name": "The gate",
+      "enter": "Step into the universe",
+      "leave": "Step back into the building",
+      "closed": "The gate is resting. Try again soon",
+      "shut": "The gate is shut",
+      "found": "Something is glowing in Scheme, far west on the ground floor.",
+      "entered": "Four planets, four subjects. Each one gives the whole team something. The night does not wait for you.",
+      "returned": "You are back in Scheme.",
+      "moved": "He was waiting by the gate. It let you out at the main entrance."
+    },
+    "station": { "ask": "The question is on the screen", "done": "This planet is solved" },
+    "trace": "He is {distance} m away",
+    "traceAbove": "He is {distance} m away, above you",
+    "traceBelow": "He is {distance} m away, below you",
+    "traceNone": "He is not in the building",
+    "planet": { "title": "Learn to survive", "text": "Answer the questions on the planet. Be quick, the clock is running." },
+    "home": { "title": "Go back", "text": "Step through the gate in the middle, back into the building." }
+  },
   "prompts": {
     "items": {
       "bottle": "Take the bottle",

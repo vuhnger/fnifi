@@ -5,7 +5,7 @@ import { siteText } from './objectives.ts'
 
 type TargetOf<Kind extends Target['kind']> = Extract<Target, { kind: Kind }>
 
-const { prompts } = strings
+const { prompts, universe } = strings
 
 const hold = (action: string) => fill(strings.hud.holding, { action })
 
@@ -56,6 +56,8 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'nest': return prompts.nest
     case 'site': return describeSite(target)
     case 'keypad': return siteText.keypad.prompt
+    case 'gate': return universe.gate[target.ready]
+    case 'station': return target.planet.question ? '' : universe.station.done
   }
 }
 
@@ -67,6 +69,8 @@ export function canUse(target: Target) {
     case 'microwave': return isMicrowaveUsable(target.ready)
     case 'exit': return target.open
     case 'site': return target.usable
+    case 'gate': return target.ready === 'enter' || target.ready === 'leave'
+    case 'station':
     case 'keypad': return false
     default: return true
   }

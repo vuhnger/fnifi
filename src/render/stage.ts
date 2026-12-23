@@ -12,6 +12,8 @@ import { canvasOf, textureOf } from './canvas.ts'
 export type { QualityName }
 
 const DUST_MOTES = 420
+const NIGHT_LIGHT = 0.16
+const SUN_LIGHT = 2.4
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)
@@ -89,7 +91,7 @@ export class Stage {
     this.renderer.info.autoReset = false
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
-    this.scene.environmentIntensity = 0.16
+    this.setDaylight(false)
     this.scene.fog = this.fog
 
     this.torch = new THREE.SpotLight(0xfff1dc, 0, 38, 0.56, 0.6, 1.45)
@@ -104,6 +106,10 @@ export class Stage {
     this.wear(buildOf(this.quality))
     this.tune(name)
     this.route(this.effects)
+  }
+
+  setDaylight(isOn: boolean) {
+    this.scene.environmentIntensity = isOn ? SUN_LIGHT : NIGHT_LIGHT
   }
 
   wear({ effects, torch }: Build) {
