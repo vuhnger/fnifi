@@ -7,8 +7,10 @@ type Point = [x: number, y: number, z: number]
 type Facade = { bay: number; storey: number; width: number; share: number }
 
 const STYLES: Record<Style, Facade & { paints: number[]; crown: number }> = {
-  brick: { paints: [0x74483a], crown: 0xb5b0a4, bay: 2.7, storey: 3.6, width: 0.52, share: 0.045 },
-  plaster: { paints: [0xa8977a, 0x8f8a80], crown: 0x6d675d, bay: 2.9, storey: 3.5, width: 0.46, share: 0.05 },
+  brick: { paints: [0x74483a], crown: 0x5e3c31, bay: 2.7, storey: 3.6, width: 0.52, share: 0.045 },
+  tile: { paints: [0x74483a], crown: 0xb5b0a4, bay: 2.7, storey: 3.6, width: 0.52, share: 0.045 },
+  render: { paints: [0xc3c5c1], crown: 0x34564b, bay: 2.4, storey: 3.7, width: 0.6, share: 0.06 },
+  plaster: { paints: [0x8f8a80, 0xa8977a], crown: 0x6d675d, bay: 2.9, storey: 3.5, width: 0.46, share: 0.05 },
   office: { paints: [0x4c5359, 0x5f564c], crown: 0x33383d, bay: 1.8, storey: 3.7, width: 0.9, share: 0.06 },
   timber: { paints: [0xa58a4c, 0x7a2d22, 0xb9b5a8, 0x5c6b5e], crown: 0x2c2a29, bay: 2.6, storey: 2.9, width: 0.36, share: 0.14 },
 }
@@ -88,7 +90,7 @@ export function createScenery(material: THREE.Material) {
       const base = Math.min(...points.map(([, z]) => groundHeight(z)))
       const top = base + Math.max(levels * storey, 3) + (points.some(([, z]) => groundHeight(z) > base + 1) ? 2 : 0)
       const facade = [bay, storey, width, share].join()
-      const crowned = style === 'brick' && levels > 2 ? top - storey : top
+      const crowned = style === 'tile' ? top - storey : top
       eachEdge(points, (from, to) => {
         const length = Math.hypot(to[0] - from[0], to[1] - from[1])
         const count = Math.round(length / bay)

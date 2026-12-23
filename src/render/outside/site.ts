@@ -2,7 +2,7 @@ import { ease } from '../oddities/shapes.ts'
 import data from './site.json' with { type: 'json' }
 
 export type Spot = [x: number, z: number]
-export type Style = 'brick' | 'plaster' | 'office' | 'timber'
+export type Style = 'brick' | 'tile' | 'render' | 'plaster' | 'office' | 'timber'
 type Site = {
   buildings: { levels: number; style: Style; points: Spot[] }[]
   roads: { width: number; points: Spot[] }[]
