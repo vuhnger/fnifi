@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { strings } from '../../locales/strings.ts'
+import { bearing, clamp, distance } from '../../../shared/math.ts'
 import { FLOOR_HEIGHT, WALL_THICKNESS, roomAt, rooms } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import type { OddityView } from '../../../shared/oddity.ts'
@@ -23,7 +24,7 @@ const LIFT_REACH = 60
 const MACHINE = at(-0.72, 0.92, -0.04)
 
 const near = (view: OddityView, model: Prop['model']) =>
-  props.filter((prop) => prop.model === model && prop.floor === view.floor).sort((a, b) => Math.hypot(a.x - view.x, a.z - view.z) - Math.hypot(b.x - view.x, b.z - view.z))[0]
+  props.filter((prop) => prop.model === model && prop.floor === view.floor).sort((a, b) => distance(a, view) - distance(b, view))[0]
 
 function pageTexture() {
   const { canvas, context } = canvasOf(256, 362)
@@ -93,7 +94,7 @@ export class Printer implements Act {
     this.pages.count = Math.ceil(printed)
     for (let i = 0; i < this.pages.count; i++) {
       const age = (printed - i) / PAGE_RATE
-      const fall = Math.min(1, Math.max(0, (age - 0.38) / 0.85))
+      const fall = clamp((age - 0.38) / 0.85, 0, 1)
       const [spread, aside, spin] = [Math.sin(i * 12.99), Math.sin(i * 78.23), Math.sin(i * 37.7)]
       const slide = Math.min(1, age / 0.38)
       spot.set(OUTLET.x + spread * 0.75 * fall, (OUTLET.y - 0.02) * (1 - fall * fall) + 0.012 + i * 0.0011, OUTLET.z - 0.12 + slide * 0.2 + (0.2 + (aside + 1) * 0.42) * fall)
@@ -163,7 +164,7 @@ export class Coffee implements Act {
   show(view: OddityView | null) {
     if (view?.id !== this.view?.id) {
       this.rest()
-      this.index = view ? this.counters.findIndex((prop) => prop.floor === view.floor && Math.hypot(prop.x - view.x, prop.z - view.z) < 0.3) : -1
+      this.index = view ? this.counters.findIndex((prop) => prop.floor === view.floor && distance(prop, view) < 0.3) : -1
       if (this.index >= 0) this.glow.position.setFromMatrixPosition(this.homes[this.index]).y += 0.75
     }
     this.view = view
@@ -296,7 +297,7 @@ export class Lift implements Act {
     for (const { group } of this.cars) group.visible = Math.abs(group.position.y - eye.y) < FLOOR_HEIGHT * 1.5 && group.position.distanceTo(eye) < LIFT_REACH
     const { view } = this
     if (!view) return
-    const car = this.cars.find((entry) => entry.floor === view.floor && Math.hypot(entry.x - view.x, entry.z - view.z) < 0.6)
+    const car = this.cars.find((entry) => entry.floor === view.floor && distance(entry, view) < 0.6)
     if (!car) return
     this.since += dt
     const open = view.phase === 'open' ? ease(this.since / 1.5) : view.phase === 'close' ? 1 - ease(this.since / 1.8) : 0
@@ -422,7 +423,7 @@ export class Chairs implements Act {
     const door = at(view.x + Math.sin(view.yaw) * 30, 0, view.z + Math.cos(view.yaw) * 30)
     const homes = chairs.map((prop) => ({
       home: placement(prop),
-      turned: placement({ ...prop, yaw: Math.atan2(door.x - prop.x, door.z - prop.z) }).multiply(placement(prop).invert()),
+      turned: placement({ ...prop, yaw: bearing(prop, door) }).multiply(placement(prop).invert()),
     }))
     const matrix = new THREE.Matrix4()
     const [spot, home] = [at(0, 0, 0), at(0, 0, 0)]
@@ -445,7 +446,7 @@ export class Chairs implements Act {
 const CUSHION = { sofa: 0.5, longSofa: 0.64 }
 
 function cushionAt({ floor, x, z }: OddityView) {
-  const long = props.some((prop) => prop.model === 'longSofa' && prop.floor === floor && Math.hypot(prop.x - x, prop.z - z) < 0.5)
+  const long = props.some((prop) => prop.model === 'longSofa' && prop.floor === floor && distance(prop, { x, z }) < 0.5)
   return long ? CUSHION.longSofa : CUSHION.sofa
 }
 

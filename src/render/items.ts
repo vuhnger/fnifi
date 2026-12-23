@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { distance } from '../../shared/math.ts'
 import { FLOOR_HEIGHT } from '../../shared/building.ts'
 import { type Item, type ItemKind, itemKinds } from '../../shared/rules.ts'
 import { createItem } from './bottles.ts'
@@ -57,8 +58,7 @@ export class Items {
 
   update(eye: THREE.Vector3) {
     for (const { object } of this.shown.values()) {
-      const { x, y, z } = object.position
-      object.visible = Math.abs(y - eye.y) < FLOOR_HEIGHT && Math.hypot(x - eye.x, z - eye.z) < this.reach
+      object.visible = Math.abs(object.position.y - eye.y) < FLOOR_HEIGHT && distance(object.position, eye) < this.reach
     }
   }
 }

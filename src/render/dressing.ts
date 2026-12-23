@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { distance } from '../../shared/math.ts'
 import { FLOOR_HEIGHT, type Room, WALL_THICKNESS } from '../../shared/building.ts'
 import { type Prop, type PropModel, props, spots } from '../../shared/furniture.ts'
 import { chunkOf } from './batch.ts'
@@ -97,9 +98,9 @@ function drawLaptop(): Shapes {
 const leftBehind = [drawMug, drawPapers, drawLaptop, drawPapers, drawMug]
 const TABLES = new Set<PropModel>(['seminarTable', 'roundTable', 'longTable', 'coffeeTable', 'officeDesk', 'barTable'])
 
-const isTaken = ({ floor }: Prop, { x, z }: THREE.Vector3) =>
-  spots.some((spot) => spot.floor === floor && spot.y > 0 && Math.hypot(spot.x - x, spot.z - z) < 0.3)
-  || props.some((other) => other.floor === floor && other.y > 0 && other.y < 1 && Math.hypot(other.x - x, other.z - z) < 0.42)
+const isTaken = ({ floor }: Prop, point: THREE.Vector3) =>
+  spots.some((spot) => spot.floor === floor && spot.y > 0 && distance(spot, point) < 0.3)
+  || props.some((other) => other.floor === floor && other.y > 0 && other.y < 1 && distance(other, point) < 0.42)
 
 function dressTable(table: Prop): Shapes {
   const seed = table.id

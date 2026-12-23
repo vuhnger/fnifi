@@ -1,3 +1,4 @@
+import { distance } from '../../shared/math.ts'
 import type { SurgeonState, SurgeonView, SurgeonWeapon, TrapKind, TrapView } from '../../shared/state.ts'
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
@@ -77,7 +78,7 @@ export class SurgeonSounds {
   private walk(surgeon: SurgeonView, occluded: number) {
     const { previous } = this
     if (!previous || previous.floor !== surgeon.floor) return
-    this.walked += Math.min(STRIDE, Math.hypot(surgeon.x - previous.x, surgeon.z - previous.z))
+    this.walked += Math.min(STRIDE, distance(surgeon, previous))
     if (this.walked < STRIDE) return
     this.walked -= STRIDE
     this.engine.play('hardStep', { ...spotAbove(surgeon, 0), gain: surgeon.speed > RUN_SPEED ? 1.2 : 0.5, occluded })

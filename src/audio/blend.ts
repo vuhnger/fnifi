@@ -1,3 +1,4 @@
+import { clamp } from '../../shared/math.ts'
 import type { LoopName, OneShotName, SoundName } from './synth.ts'
 
 export type Quality = 'low' | 'high'
@@ -34,7 +35,10 @@ export const traits: Record<SoundName, Trait> = { ...oneShotTraits, ...loopTrait
 
 export const attenuation = (distance: number, near: number) => near / (near + 1.35 * Math.max(0, distance - near))
 
-export const muffle = (occluded: number) => ({ cutoff: 11000 * (380 / 11000) ** Math.min(1, Math.max(0, occluded)), gain: 1 - 0.45 * Math.min(1, Math.max(0, occluded)) })
+export function muffle(occluded: number) {
+  const share = clamp(occluded, 0, 1)
+  return { cutoff: 11000 * (380 / 11000) ** share, gain: 1 - 0.45 * share }
+}
 
 export const roomShare = (distance: number, near: number) => 0.1 + 0.5 * (1 - attenuation(distance, near))
 

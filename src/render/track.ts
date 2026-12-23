@@ -1,4 +1,4 @@
-import { wrapAngle } from '../../shared/math.ts'
+import { distance, wrapAngle } from '../../shared/math.ts'
 import type { Body } from '../../shared/world.ts'
 
 export type Pose = Body & { yaw: number; speed: number }
@@ -30,7 +30,7 @@ export class Track {
     const a = this.samples[index - 1]
     const b = this.samples[index]
     const share = (time - a.time) / (b.time - a.time)
-    if (Math.hypot(a.pose.x - b.pose.x, a.pose.z - b.pose.z) > JUMP) return b.pose
+    if (distance(a.pose, b.pose) > JUMP) return b.pose
     return {
       floor: share < 0.5 ? a.pose.floor : b.pose.floor,
       x: a.pose.x + (b.pose.x - a.pose.x) * share,

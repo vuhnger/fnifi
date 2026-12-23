@@ -102,26 +102,33 @@ const terrazzo = () =>
     }
   })
 
+function brickPaint(relief: boolean, tone: number, shade: number) {
+  if (relief) return `hsl(0 0% ${70 + shade * 25}%)`
+  if (tone < 0.12) return `hsl(8 30% ${16 + shade * 8}%)`
+  return `hsl(${9 + tone * 9} ${50 + shade * 14}% ${29 + shade * 13}%)`
+}
+
+function speckle(context: CanvasRenderingContext2D, random: () => number, size: number) {
+  for (let i = 0; i < 9000; i++) {
+    context.fillStyle = random() > 0.55 ? 'rgba(20,8,5,0.3)' : 'rgba(226,150,112,0.16)'
+    context.fillRect(random() * size, random() * size, 1 + random() * 5, 1 + random() * 2)
+  }
+}
+
 function bricks(relief: boolean) {
   const [rows, columns, size] = [28, 6, 1024]
+  const [high, wide] = [size / rows, size / columns]
   return painted(size, (context, random) => {
     context.fillStyle = relief ? '#000' : '#2a211d'
     context.fillRect(0, 0, size, size)
-    const [high, wide] = [size / rows, size / columns]
     for (let row = 0; row < rows; row++) {
       const shift = [0, 0.5, 0.25, 0.75][row % 4]
       for (let column = -1; column < columns; column++) {
-        const tone = random()
-        const shade = random()
-        context.fillStyle = relief ? `hsl(0 0% ${70 + shade * 25}%)` : tone < 0.12 ? `hsl(8 30% ${16 + shade * 8}%)` : `hsl(${9 + tone * 9} ${50 + shade * 14}% ${29 + shade * 13}%)`
+        context.fillStyle = brickPaint(relief, random(), random())
         for (const wrap of [0, size]) context.fillRect((column + shift) * wide + 3 + (column < 0 ? wrap : 0), row * high + 4, wide - 6, high - 7)
       }
     }
-    if (relief) return
-    for (let i = 0; i < 9000; i++) {
-      context.fillStyle = random() > 0.55 ? 'rgba(20,8,5,0.3)' : 'rgba(226,150,112,0.16)'
-      context.fillRect(random() * size, random() * size, 1 + random() * 5, 1 + random() * 2)
-    }
+    if (!relief) speckle(context, random, size)
   }, !relief)
 }
 

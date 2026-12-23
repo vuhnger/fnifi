@@ -18,9 +18,6 @@
       }
     },
     "shared/monster.ts": {
-      "complexity_high": {
-        "count": 1
-      },
       "complexity_moderate": {
         "count": 1
       }
@@ -61,11 +58,6 @@
       }
     },
     "src/render/landmarks.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/render/materials.ts": {
       "complexity_moderate": {
         "count": 1
       }

@@ -1,4 +1,4 @@
-import { TAU } from '../../shared/math.ts'
+import { clamp, TAU } from '../../shared/math.ts'
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import { echo, filter, finish, mix, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander } from './dsp.ts'
 import { hall } from './materials.ts'
@@ -66,7 +66,7 @@ export const wrongHum: Recipe = (rate, seed) => {
   const base = between(rng, 118, 150)
   let step = 5
   const notes = Array.from({ length: 6 }, (_, index) => {
-    step = Math.min(10, Math.max(-2, step + [-5, -2, 2, 3][Math.floor(rng() * 4)]))
+    step = clamp(step + [-5, -2, 2, 3][Math.floor(rng() * 4)], -2, 10)
     return { pitch: base * 2 ** (step / 12), seconds: between(rng, 0.34, 0.5) * (index % 3 === 2 ? 1.8 : 1) }
   })
   const total = notes.reduce((sum, { seconds }) => sum + seconds, 0)

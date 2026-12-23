@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { bearing } from '../../../shared/math.ts'
 import { type Room, heightAt, roomAt } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import type { OddityView, Seat } from '../../../shared/oddity.ts'
@@ -143,7 +144,7 @@ export class Lecture implements Act {
       pivot.makeTranslation(figure.neck)
       back.makeTranslation(figure.neck.clone().negate())
       seats.forEach((seat, index) => {
-        const toward = eye ? turnTo(seat.yaw, Math.atan2(eye.x - seat.x, eye.z - seat.z)) : 0
+        const toward = eye ? turnTo(seat.yaw, bearing(seat, eye)) : 0
         const sway = Math.sin(time * 0.9) * 0.05
         const jerk = turned > 0.98 ? Math.sin(time * 41 + index) * 0.012 : 0
         tilt.set((1 - turned) * (0.2 + seat.delay * 0.12), toward * turned + sway * (1 - turned) + jerk, turned * (seat.delay - 0.5) * 0.55 + sway * (1 - turned))
@@ -206,8 +207,7 @@ export class Lecture implements Act {
     lecturer.tilt(lecturer.bone('R_Forearm'), -0.34 + Math.sin(time * 8.7) * 0.09 * strokes)
     lecturer.tilt(lecturer.bone('R_UpperArm'), 0.18 + Math.sin(time * 1.1) * 0.16 * strokes, at(0, 1, 0))
     lecturer.tilt(neck, 0.3 * strokes)
-    const { x, z } = lecturer.root.position
-    const toward = turnTo(lecturer.root.rotation.y, Math.atan2(eye.x - x, eye.z - z)) * turned
+    const toward = turnTo(lecturer.root.rotation.y, bearing(lecturer.root.position, eye)) * turned
     lecturer.tilt(neck, toward * 0.35, at(0, 1, 0))
     lecturer.tilt(head, toward * 0.65, at(0, 1, 0))
     lecturer.tilt(head, 0.45 * turned, at(0, 0, 1))

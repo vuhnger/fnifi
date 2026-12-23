@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../../shared/building.ts'
 import { strings } from '../../locales/strings.ts'
-import { approach, clamp } from '../../../shared/math.ts'
+import { approach, clamp, distance } from '../../../shared/math.ts'
 import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../shared/oddity.ts'
 import { smear } from '../art.ts'
 import type { Assets } from '../assets.ts'
@@ -178,7 +178,7 @@ class Ribbon {
     points.forEach((point, index) => {
       const before = points[Math.max(0, index - 1)]
       const after = points[Math.min(points.length - 1, index + 1)]
-      const length = Math.hypot(after.x - before.x, after.z - before.z) || 1
+      const length = distance(before, after) || 1
       const across = widthOf(index) / 2
       const [sideX, sideZ] = [((after.z - before.z) / length) * across, (-(after.x - before.x) / length) * across]
       this.position.setXYZ(index * 2, point.x + sideX, point.y, point.z + sideZ)
@@ -271,7 +271,7 @@ export class Robot implements Act {
 
   private follow(view: OddityView, dt: number) {
     const { position, rotation } = this.machine
-    if (view.floor !== this.floor || Math.hypot(view.x - position.x, view.z - position.z) > 3) this.arrive(view)
+    if (view.floor !== this.floor || distance(view, position) > 3) this.arrive(view)
     const blend = approach(dt, 11)
     position.x += (view.x - position.x) * blend
     position.z += (view.z - position.z) * blend
@@ -293,8 +293,7 @@ export class Robot implements Act {
     this.links[0].copy(this.behind(0.47)).y += 0.045
     for (let i = 1; i < LINKS; i++) {
       const [leader, link] = [this.links[i - 1], this.links[i]]
-      const distance = Math.hypot(leader.x - link.x, leader.z - link.z) || LINK
-      const pull = Math.min(1, LINK / distance)
+      const pull = Math.min(1, LINK / (distance(leader, link) || LINK))
       link.set(leader.x + (link.x - leader.x) * pull, this.machine.position.y + 0.022 + Math.max(0, 0.03 - i * 0.012), leader.z + (link.z - leader.z) * pull)
     }
     const folded = this.links.map((link, index) => link.clone().setY(link.y + (0.5 + 0.5 * Math.sin(index * 2.4)) * 0.022))
