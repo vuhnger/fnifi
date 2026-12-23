@@ -22,6 +22,7 @@ export abstract class Walker {
   yaw = 0
   speed = 0
   riding = false
+  drag = 1
   protected path: Body[] = []
   protected step = 0
   protected goal: Body | null = null
@@ -136,7 +137,7 @@ export abstract class Walker {
     const error = wrapAngle(heading - this.yaw)
     const { radius, turn } = this.riding ? BIKE : FOOT
     this.yaw = wrapAngle(this.yaw + Math.max(-turn * dt, Math.min(turn * dt, error)))
-    const pace = speed * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
+    const pace = speed * this.drag * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
     const distance = Math.min(pace * dt, Math.hypot(next.x - this.body.x, next.z - this.body.z) + 0.05)
     const moved = this.sim.world.move(this.body, Math.sin(angle) * distance, Math.cos(angle) * distance, radius)

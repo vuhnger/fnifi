@@ -1,10 +1,11 @@
 import { EXIT, MACHINE, NEST, doors, stairAt, stairMouth } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
+import { inRoom } from '../shared/objective.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
 import { standAt } from '../shared/sites.ts'
-import type { GameEvent, ObjectiveView } from '../shared/state.ts'
+import { type GameEvent, type ObjectiveView, finaleStages } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 
 const STEP = 0.1
@@ -62,11 +63,36 @@ export class Team {
       if (!this.hunted(player, player.body)) this.sim.act(player.id, { type: 'unhide' })
       return
     }
+    if (this.stage() === 'light') return this.shine(player)
     this.defend(player)
     const goal = this.refuge(player) ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
+  }
+
+  private stage() {
+    const finale = this.sim.finale?.view()
+    return finale?.foe === 'pantemannen' ? finaleStages.pantemannen[finale.stage] : null
+  }
+
+  private shine(player: Player) {
+    const { monster, world } = this.sim
+    const distance = gap(player.body, monster.body)
+    if (distance > 9 || !world.clear(player.body.floor, player.body, monster.body, 1.4)) return this.walk(player, { key: 'foe', at: monster.body, near: 8, arrive: () => {} })
+    const yaw = Math.atan2(monster.body.x - player.body.x, monster.body.z - player.body.z)
+    const step = distance < 6 ? WALK * STEP : 0
+    const next = world.move(player.body, -Math.sin(yaw) * step, -Math.cos(yaw) * step, PLAYER_RADIUS)
+    this.sim.applyInput(player.id, { ...next, yaw, pitch: 0, crouched: false, height: 0, light: true })
+  }
+
+  private leaveCage(player: Player, objective: ObjectiveView): Goal | null {
+    const [phone] = objective.sites
+    if (phone.state !== 'engaged') return null
+    const spot = lockers
+      .filter((locker) => !inRoom(locker, phone) && !this.isShunned(`locker${locker.id}`))
+      .sort((a, b) => gap(a, player.body) - gap(b, player.body))[0]
+    return this.enterLocker(player, spot)
   }
 
   private defend(player: Player) {
@@ -89,6 +115,11 @@ export class Team {
       .filter(({ locker }) => gap(monster.body, locker) > 6 && !this.isShunned(`locker${locker.id}`))
       .sort((a, b) => a.cost - b.cost)[0]?.locker
     if (!spot) return null
+    return this.enterLocker(player, spot)
+  }
+
+  private enterLocker(player: Player, spot: (typeof lockers)[number]): Goal {
+    const { monster } = this.sim
     const at = { floor: spot.floor, x: spot.x + Math.sin(spot.yaw) * 0.8, z: spot.z + Math.cos(spot.yaw) * 0.8 }
     const arrive = () => {
       if (monster.sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
@@ -110,6 +141,7 @@ export class Team {
     const { objective } = sim.snapshot(player.id)
     const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
     if (duty) return duty
+    if (objective?.kind === 'cage') return this.leaveCage(player, objective)
     const last = sim.items.find((item) => item.kind === 'last')
     if (last) return this.fetch(player, last)
     const bottles = player.bag.filter(isBottle).length
@@ -117,7 +149,7 @@ export class Team {
     const enough = sim.deposited + carried >= sim.quota
     const item = bottles >= BAG_SIZE || (enough && bottles > 0) ? null : this.nextItem(player, objective)
     if (item) return this.fetch(player, item)
-    if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.8, arrive: () => this.hold(player, 'breaker') }
+    if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
     if (bottles === 0) return null
     return { key: 'machine', at: { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }, near: 0.7, arrive: () => this.hold(player, 'machine') }
   }

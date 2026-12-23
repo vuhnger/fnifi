@@ -11,7 +11,8 @@ export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'searc
 export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective'
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
-export type ObjectiveKind = (typeof objectiveKinds)[number]
+export type PlannedKind = (typeof objectiveKinds)[number]
+export type ObjectiveKind = PlannedKind | 'cage'
 export type ObjectiveStage = 'active' | 'gather' | 'split'
 export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
@@ -70,7 +71,10 @@ export type SurgeonWeapon = 'knife' | 'saw' | 'syringe'
 export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
 export type TrapKind = 'snare' | 'wire' | 'gas'
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
-export type FinaleView = { foe: 'pantemannen' | 'surgeon'; stage: number; stages: number; progress: number; vulnerable: boolean }
+
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'] } as const
+export type Foe = keyof typeof finaleStages
+export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean }
 
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
 
@@ -112,6 +116,7 @@ export type GameEvent =
   | { type: 'deposit'; player: string; kind: ItemKind; deposited: number }
   | { type: 'quota' }
   | { type: 'returned' }
+  | { type: 'stage'; foe: Foe; stage: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean }
   | { type: 'voice'; line: 'mutter' | 'spot' | 'lost' | 'hear' | 'rage' | 'steal' }

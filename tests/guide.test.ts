@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
-import type { PlayerView, SiteView, Snapshot } from '../shared/state.ts'
+import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../shared/state.ts'
 import { type Body, World } from '../shared/world.ts'
 import { type Goal, findGuide, goalsFor, turnTowards } from '../src/game/guide.ts'
 
@@ -36,6 +36,10 @@ describe('the next goal', () => {
   it('carries the last bottle west', () => expect(firstGoal({ deposited: quota }, { bag: ['last'] })).toEqual({ kind: 'last', places: [NEST] }))
   it('points at the sites that still need somebody', () => expect(firstGoal({ objective })).toEqual({ kind: 'objective', places: [site] }))
   it('stays silent about sites that somebody else holds', () => expect(firstGoal({ objective: { ...objective!, sites: [{ ...site, holder: 'b' }] } })).toBeUndefined())
+  it('sends the lights at him, even while he chases', () => {
+    const finale = { foe: 'pantemannen' as const, stage: finaleStages.pantemannen.indexOf('light'), stages: 4, progress: 0, vulnerable: true }
+    expect(firstGoal({ finale, powered: false, monster: chasing })).toEqual({ kind: 'stage', places: [chasing] })
+  })
 })
 
 describe('the way', () => {

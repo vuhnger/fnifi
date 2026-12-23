@@ -10,7 +10,7 @@ import { BLEED_SECONDS, PLAYER_RADIUS } from '../shared/rules.ts'
 import type { Simulation } from '../shared/simulation.ts'
 import { chooseCut } from '../shared/shutters.ts'
 import { canUse, mountsIn, roomsFor, siteRooms, standAt, walkBetween } from '../shared/sites.ts'
-import { type GameEvent, type ObjectiveKind, type SiteKind, type SiteView, objectiveKinds } from '../shared/state.ts'
+import { type GameEvent, type PlannedKind, type SiteKind, type SiteView, objectiveKinds } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 import { findTarget } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
@@ -18,8 +18,8 @@ import { objectiveBrief, siteText } from '../src/ui/objectives.ts'
 import { type Team, teamOf } from './team.ts'
 
 const nights = [1, 2, 3, 4, 5]
-const nightOf: Record<ObjectiveKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3 }
-const splitting: readonly ObjectiveKind[] = objectiveKinds.filter((kind) => kind !== 'rounds')
+const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3 }
+const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !== 'rounds')
 const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
@@ -27,7 +27,7 @@ type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 const outcomes = (events: readonly GameEvent[]): Outcome[] => events.flatMap((event) => (event.type === 'objective' ? [event.state] : []))
 const locksOf = (night: number) => doors.map((door) => door.opensNight > night)
 
-function started(kind: ObjectiveKind, size: number, seed = 1) {
+function started(kind: PlannedKind, size: number, seed = 1) {
   const { sim, team } = teamOf(size, seed, nightOf[kind])
   sim.monster.arrive = () => undefined
   expect(sim.objectives.launch(kind)).toBe(true)
@@ -222,7 +222,7 @@ describe('playing an objective', () => {
 describe('losing somebody mid-objective', () => {
   const engagedBy = (sim: Simulation) => sim.objectives.current?.sites.find((site) => site.holder)?.holder ?? null
 
-  function interrupted(kind: ObjectiveKind, size: number) {
+  function interrupted(kind: PlannedKind, size: number) {
     const { sim, team } = started(kind, size)
     team.play(200, () => engagedBy(sim) !== null)
     const id = engagedBy(sim)
@@ -521,7 +521,7 @@ describe('client messages', () => {
 })
 
 describe('targeting a site', () => {
-  function facing(kind: ObjectiveKind, index: number, id = 'p0') {
+  function facing(kind: PlannedKind, index: number, id = 'p0') {
     const { sim } = started(kind, 2)
     const site = sitesOf(sim)[index]
     const stand = standAt(site)

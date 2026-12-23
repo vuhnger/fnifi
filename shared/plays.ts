@@ -1,24 +1,19 @@
-import { doors } from './building.ts'
-import { Objective, type Setting, type Site, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
+import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from './rng.ts'
-import { RELAY_NOISE } from './rules.ts'
+import { RELAY_NOISE, RING_SECONDS } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Placement, canUse, doorsOf, place, placeApart, standAt, walkBetween, walkFrom } from './sites.ts'
-import type { ObjectiveKind, SiteKind } from './state.ts'
+import type { PlannedKind, SiteKind } from './state.ts'
 import { clamp } from './math.ts'
 
 export const CODE_DIGITS = 4
 const SPLIT_SECONDS = 90
 const CRANK_SECONDS = 5
 const PRIVACY = 12
-const RING_SECONDS = 6
 
 const isSolo = (sim: Simulation) => sim.standing().length === 1
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
-
-const doorwaysClear = (sim: Simulation, ids: readonly number[]) =>
-  presentBodies(sim).every((body) => ids.every((id) => body.floor !== doors[id].floor || Math.hypot(body.x - doors[id].x, body.z - doors[id].z) > doors[id].width / 2 + 0.7))
 
 class Switches extends Objective {
   readonly kind = 'switches'
@@ -155,7 +150,7 @@ class Vault extends Objective {
       return
     }
     if (this.shut && release.engaged) this.open(true)
-    else if (!this.shut && !release.engaged && presentBodies(this.sim).every((body) => !inRoom(body, safe)) && doorwaysClear(this.sim, this.doorIds)) this.seal()
+    else if (!this.shut && !release.engaged && presentBodies(this.sim).every((body) => !inRoom(body, safe)) && doorwaysClear(presentBodies(this.sim), this.doorIds)) this.seal()
   }
 
   private open(wide: boolean) {
@@ -202,7 +197,7 @@ class ShutterDrop extends Objective {
     return { sealed: null, barriers: this.cut.shutters }
   }
 
-  protected get completion() {
+  get completion() {
     return this.progress
   }
 
@@ -238,7 +233,7 @@ class ShutterDrop extends Objective {
 
   private clear() {
     const line = ({ floor, x1 }: { floor: number; x1: number }) => presentBodies(this.sim).every((body) => body.floor !== floor || Math.abs(body.x - x1) > 1)
-    return this.cut.shutters.every(line) && doorwaysClear(this.sim, this.cut.doors)
+    return this.cut.shutters.every(line) && doorwaysClear(presentBodies(this.sim), this.cut.doors)
   }
 
   private drop() {
@@ -288,7 +283,7 @@ class Call extends Objective {
     return this.sites[0].holder !== null && this.sim.standing().length > 1 && this.alone()
   }
 
-  protected get completion() {
+  get completion() {
     return this.sites[0].charge
   }
 
@@ -321,7 +316,7 @@ function pair(setting: Setting, kinds: readonly SiteKind[], together: number, al
 function launchVault(setting: Setting) {
   const { sim, rng } = setting
   const bodies = presentBodies(sim)
-  const safe = place(rng, 'safe', sim.night, (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(sim, doorsOf(mount).map((door) => door.id)))
+  const safe = place(rng, 'safe', sim.night, (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(bodies, doorsOf(mount).map((door) => door.id)))
   const release = safe && place(rng, 'release', sim.night, (mount) => walkBetween(safe, mount) >= (isSolo(sim) ? 20 : 35))
   return release && new Vault(setting, [release, safe])
 }
@@ -343,7 +338,7 @@ function launchCall(setting: Setting) {
   return phone && new Call(setting, [phone], called)
 }
 
-export const launchers: Record<ObjectiveKind, (setting: Setting) => Objective | null> = {
+export const launchers: Record<PlannedKind, (setting: Setting) => Objective | null> = {
   switches: (setting) => {
     const sites = pair(setting, repeat<SiteKind>('switch', setting.sim.standing().length === 4 ? 3 : 2), 40, 30)
     return sites && new Switches(setting, sites)
@@ -361,8 +356,8 @@ export const launchers: Record<ObjectiveKind, (setting: Setting) => Objective | 
   call: launchCall,
 }
 
-export function planFor(rng: Setting['rng'], night: number): ObjectiveKind[] {
-  const one = (...kinds: ObjectiveKind[]) => pick(rng, kinds)
+export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
+  const one = (...kinds: PlannedKind[]) => pick(rng, kinds)
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches'), 'vault']

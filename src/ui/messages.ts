@@ -4,10 +4,10 @@ import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
 
-type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy'> }
+type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy' | 'finale'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { toasts, captions, robot, objectives, room } = strings
+const { toasts, captions, robot, objectives, finale, room } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -18,8 +18,9 @@ const messages: EventHandlers<Audience, Message | null> = {
   full: ({ player }, { self }) => (player === self ? { text: toasts.full, seconds: 3 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
-  returned: () => ({ text: toasts.returned, seconds: 6 }),
-  power: ({ on }) => ({ text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
+  stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
+  returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
+  power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: toasts.mercy, seconds: 6 } : null),

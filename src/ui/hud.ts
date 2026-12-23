@@ -7,8 +7,8 @@ import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
 import { messageFor } from './messages.ts'
-import { objectiveBrief } from './objectives.ts'
 import { canUse, describeTarget } from './prompts.ts'
+import { describeTask } from './task.ts'
 
 export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null }
 
@@ -176,17 +176,12 @@ export class Hud {
     this.dot.classList.toggle('near', target !== null)
   }
 
-  private updateTask({ snapshot: { objective, players }, self, guide, turn }: HudState) {
-    const goal = guide && guide.kind !== 'objective' ? strings.guide[guide.kind] : null
-    this.task.classList.toggle('on', goal !== null || objective !== null)
-    if (goal) {
-      text(this.taskTitle, goal.title)
-      text(this.taskText, goal.text)
-    } else if (objective) {
-      text(this.taskTitle, strings.objectives[objective.kind].title)
-      text(this.taskText, objectiveBrief(objective, players, self.id))
-    }
-    text(this.taskTime, objective && !goal ? fill(hud.seconds, { seconds: Math.ceil(objective.left) }) : '')
+  private updateTask({ snapshot, self, guide, turn }: HudState) {
+    const task = describeTask(snapshot, self.id, guide)
+    this.task.classList.toggle('on', task !== null)
+    text(this.taskTitle, task?.title ?? '')
+    text(this.taskText, task?.text ?? '')
+    text(this.taskTime, task?.status ?? '')
     this.way.hidden = guide === null
     if (!guide) return
     const { way, above, below } = strings.guide

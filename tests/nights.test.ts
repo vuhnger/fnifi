@@ -10,7 +10,7 @@ describe('every night with its objectives', () => {
     for (const seed of [1, 2]) {
       const { sim, team } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
-      team.play(600)
+      team.play(900)
       const failures = team.events.filter((event) => event.type === 'objective' && event.state === 'failed')
       expect(sim.phase, `seed ${seed}`).toBe(night === 5 ? 'ending' : 'won')
       expect(sim.objectives.tally.completed, `seed ${seed}`).toBeGreaterThan(0)

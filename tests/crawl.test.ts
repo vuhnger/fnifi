@@ -145,8 +145,8 @@ describe('crawling', () => {
   it('chases along the floor on the last night, and slips away over the ceiling', () => {
     let crawled = 0
     let slipped = 0
-    for (let seed = 1; seed <= 6; seed++) {
-      const { sim, team } = teamOf(2, seed, 5)
+    for (let seed = 1; seed <= 6 && !(crawled && slipped); seed++) {
+      const { sim, team } = teamOf(3, seed, 5)
       let chased = -Infinity
       let before = sim.monster.view()
       team.play(240, () => {
@@ -155,7 +155,7 @@ describe('crawling', () => {
         if (after.state === 'chase' && after.cling === 0) crawled++
         if (before.cling <= 0 && after.cling > 0 && sim.time - chased < 0.5) slipped++
         before = after
-        return false
+        return crawled > 0 && slipped > 0
       })
     }
     expect(crawled).toBeGreaterThan(0)

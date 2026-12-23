@@ -3,7 +3,7 @@ import { EXIT, MACHINE, NEST, START, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { BAG_SIZE, BREAKER, NIGHTS, NIGHT_SECONDS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
-import type { GameEvent } from '../shared/state.ts'
+import { type GameEvent, finaleStages } from '../shared/state.ts'
 import { depositAll, tick, walkTo } from './bot.ts'
 
 function solo(night = 1, seed = 7) {
@@ -176,6 +176,7 @@ describe('the last bottle', () => {
     ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
     sim.act('a', { type: 'hold', kind: 'machine' })
     tick(sim, 1)
+    while (sim.finale!.view().stage < finaleStages.pantemannen.indexOf('choice')) sim.finale!.next()
     const last = sim.items.find((item) => item.kind === 'last')!
     expect(sim.exitOpen).toBe(false)
     sim.act('a', { type: 'item', id: last.id })

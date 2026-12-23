@@ -273,7 +273,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
     })
   }
 

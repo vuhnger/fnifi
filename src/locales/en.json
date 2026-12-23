@@ -106,6 +106,7 @@
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
     "seconds": "{seconds} s",
+    "share": "{percent} %",
     "relay": "Read the code over the radio",
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
@@ -283,7 +284,24 @@
       "completed": "The call is over. The voice was your own.",
       "failed": "It stopped ringing. Someone else answered.",
       "lapsed": "It is no longer ringing."
+    },
+    "cage": {
+      "title": "The cage",
+      "together": "One of you rings the phone. Get out before he comes, and let the others hold the cranks until the shutters fall.",
+      "alone": "Wind the crank first. Then ring the phone and get out before he comes.",
+      "split": "Hold the crank until he is inside.",
+      "completed": "The shutters are down. He is behind them.",
+      "failed": "The phone went dead. He is still out here.",
+      "lapsed": "The phone is silent."
     }
+  },
+  "finale": {
+    "pantemannen": [
+      { "title": "Overload the grid", "text": "Close the switches to blow the lights.", "started": "He is not leaving. Blow the lights and end this." },
+      { "title": "Burn him", "text": "Keep your flashlights on him together. One beam only slows him.", "started": "It is dark. He cannot stand a flashlight." },
+      { "title": "The cage", "text": "Lure him behind the shutters.", "started": "He is weak now. Lock him in." },
+      { "title": "The last bottle", "text": "Pick it up at the machine.", "started": "He is locked in. The machine gave something back." }
+    ]
   },
   "brief": {
     "code": "The code is {code}",

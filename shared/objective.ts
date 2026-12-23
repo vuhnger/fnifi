@@ -1,4 +1,4 @@
-import { roomAt } from './building.ts'
+import { doors, roomAt } from './building.ts'
 import { type Rng, between } from './rng.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
@@ -27,7 +27,6 @@ const REGROUP_SECONDS = 20
 const DENIED_SECONDS = 4
 const SITES_PER_OBJECTIVE = 10
 
-
 function tourOf(sites: readonly Placement[]) {
   let total = 0
   let current = sites[0]
@@ -51,6 +50,9 @@ export const presentBodies = (sim: Simulation): Body[] => [
   ...[...sim.players.values()].filter((player) => player.status !== 'dead' && player.status !== 'left').map((player) => player.body),
   ...(sim.monster.state === 'absent' ? [] : [sim.monster.body]),
 ]
+
+export const doorwaysClear = (bodies: readonly Body[], ids: readonly number[]) =>
+  bodies.every((body) => ids.every((id) => body.floor !== doors[id].floor || Math.hypot(body.x - doors[id].x, body.z - doors[id].z) > doors[id].width / 2 + 0.7))
 
 export const inRoom = (body: Body, site: { floor: number; room: string }) => body.floor === site.floor && roomAt(body.floor, body.x, body.z)?.id === site.room
 
@@ -274,7 +276,7 @@ export abstract class Objective {
     return site.holder ? 'held' : 'idle'
   }
 
-  protected get completion() {
+  get completion() {
     return this.sites.filter((site) => site.done || site.engaged).length / this.sites.length
   }
 

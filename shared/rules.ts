@@ -1,5 +1,6 @@
 import { type Floor, roomAt, stairAt } from './building.ts'
 import { type Spot, spots } from './furniture.ts'
+import { clamp } from './math.ts'
 import { distanceToWalkable } from './nav.ts'
 
 export const BAG_SIZE = 6
@@ -20,6 +21,12 @@ export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
 export const MERCY_SECONDS = 7
 export const RELAY_NOISE = 14
+export const FAILURE_NOISE = 30
+export const RING_SECONDS = 6
+
+export const BEAM = { range: 11, angle: 0.32 }
+export const BURN = { alone: 12, together: 18, beams: 2, rounds: 3, provokeSeconds: 8, batteries: 3, cans: 6, minimumBattery: 0.5 }
+export const LURE_SECONDS = 45
 
 export const BREAKER = { floor: 0, x: 103, z: 11 }
 
@@ -49,20 +56,21 @@ export const nightRules: NightRules[] = [
   { quota: 13, arrival: 20, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
-const soloRules: NightRules[] = nightRules.map((rules) => ({
+const easeRules = (ease: number): NightRules[] => nightRules.map((rules) => ({
   ...rules,
-  quota: rules.quota * 0.7,
-  arrival: rules.arrival * 1.5,
-  sight: rules.sight * 0.7,
-  hearing: rules.hearing * 0.7,
-  noticeSeconds: rules.noticeSeconds * 1.6,
-  searchSeconds: rules.searchSeconds * 0.6,
-  run: rules.run * 0.88,
-  ride: rules.ride * 0.8,
-  lockerChance: rules.lockerChance * 0.5,
+  quota: rules.quota * (1 - 0.3 * ease),
+  arrival: rules.arrival * (1 + 0.5 * ease),
+  sight: rules.sight * (1 - 0.3 * ease),
+  hearing: rules.hearing * (1 - 0.3 * ease),
+  noticeSeconds: rules.noticeSeconds * (1 + 0.6 * ease),
+  searchSeconds: rules.searchSeconds * (1 - 0.4 * ease),
+  run: rules.run * (1 - 0.12 * ease),
+  ride: rules.ride * (1 - 0.2 * ease),
+  lockerChance: rules.lockerChance * (1 - 0.5 * ease),
 }))
 
-export const rulesFor = (night: number, players: number) => (players > 1 ? nightRules : soloRules)[night - 1]
+const teamRules = [easeRules(1), easeRules(0.5), nightRules]
+export const rulesFor = (night: number, players: number) => teamRules[clamp(players, 1, teamRules.length) - 1][night - 1]
 export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.45 * (Math.max(1, players) - 1)))
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const

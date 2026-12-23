@@ -1,6 +1,8 @@
 import { type Door, type Floor, EXIT, MACHINE, NEST, START, doors } from './building.ts'
 import { Director } from './director.ts'
-import { type Spot, lockers } from './furniture.ts'
+import { lockers } from './furniture.ts'
+import type { Finale } from './finale.ts'
+import { startFight } from './fight.ts'
 import { Monster } from './monster.ts'
 import { isOpenOn } from './nav.ts'
 import { Objectives } from './objectives.ts'
@@ -83,6 +85,7 @@ export class Simulation {
   loss: LossReason | null = null
   ending: Ending | null = null
   mercy = false
+  finale: Finale | null = null
 
   private readonly seed: number
   private readonly rng: Rng
@@ -178,6 +181,7 @@ export class Simulation {
     this.loss = null
     this.ending = null
     this.mercy = false
+    this.finale = null
     this.flights = []
     this.monster.reset()
     this.director.reset()
@@ -202,9 +206,17 @@ export class Simulation {
   proceed(id: string) {
     if (!this.players.get(id)?.host) return
     if (this.phase === 'lobby') this.startNight(1)
-    else if (this.phase === 'lost') this.startNight(this.night)
+    else if (this.phase === 'lost') this.retry()
     else if (this.phase === 'won') this.startNight(this.night + 1)
     else if (this.phase === 'ending') this.toLobby()
+  }
+
+  private retry() {
+    const isRematch = this.finale !== null
+    this.startNight(this.night)
+    if (!isRematch) return
+    this.deposited = this.quota
+    this.quotaReached()
   }
 
   private scatter() {
@@ -222,19 +234,32 @@ export class Simulation {
       .map((entry) => entry.spot)
     const bottles = Math.ceil(this.quota * 1.7)
     const batteries = 2 + this.players.size
-    const add = (kind: ItemKind, spot: Spot, note = 0) => this.items.push({ id: this.nextItem++, kind, floor: spot.floor, x: spot.x, y: spot.y, z: spot.z, note })
     let index = 0
-    for (let i = 0; i < bottles; i++) add(pick(this.rng, bottleKinds), spread[index++])
-    for (let i = 0; i < batteries; i++) add('battery', spread[index++])
-    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) add('note', spread[index++], note)
+    for (let i = 0; i < bottles; i++) this.lay(pick(this.rng, bottleKinds), spread[index++])
+    for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
+    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
+  }
+
+  private freeSpots() {
+    return shuffled(this.rng, itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1))))
+  }
+
+  restock(kind: ItemKind, count: number) {
+    const missing = count - this.items.filter((item) => item.kind === kind).length
+    if (missing <= 0) return
+    for (const spot of this.freeSpots().slice(0, missing)) this.lay(kind, spot)
+    this.revision++
+  }
+
+  private lay(kind: ItemKind, { floor, x, y, z }: Pick<Item, 'floor' | 'x' | 'y' | 'z'>, note = 0) {
+    this.items.push({ id: this.nextItem++, kind, floor, x, y, z, note })
   }
 
   private scatterBag(player: Player) {
-    const free = itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1)))
-    const spots = shuffled(this.rng, free)
+    const spots = this.freeSpots()
     for (const kind of player.bag) {
       const spot = kind === 'last' ? undefined : spots.pop()
-      if (spot) this.items.push({ id: this.nextItem++, kind, floor: spot.floor, x: spot.x, y: spot.y, z: spot.z, note: 0 })
+      if (spot) this.lay(kind, spot)
       else if (kind === 'last') this.returnLast()
       else this.drop(kind, player.body)
     }
@@ -242,14 +267,14 @@ export class Simulation {
   }
 
   private returnLast() {
-    this.items.push({ id: this.nextItem++, kind: 'last', floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3, note: 0 })
+    this.lay('last', { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 })
     this.revision++
   }
 
   private drop(kind: ItemKind, body: Body) {
     const angle = this.rng() * Math.PI * 2
     const at = this.world.reach(body.floor, body, angle, 0.7)
-    this.items.push({ id: this.nextItem++, kind, floor: body.floor, x: at.x, y: 0, z: at.z, note: 0 })
+    this.lay(kind, { floor: body.floor, x: at.x, y: 0, z: at.z })
     this.revision++
   }
 
@@ -338,7 +363,7 @@ export class Simulation {
         return this.enterLocker(player, action.id)
       case 'hold':
         if (action.kind === 'machine' && near(player.body, MACHINE) && player.bag.length > 0) player.hold = { kind: 'machine', progress: 0, subject: null }
-        if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered) player.hold = { kind: 'breaker', progress: 0, subject: null }
+        if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
         if (action.kind === 'revive') this.beginRevive(player, action.player)
         if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
         return
@@ -502,6 +527,10 @@ export class Simulation {
 
   private quotaReached() {
     if (this.night < NIGHTS) return this.emit({ type: 'quota' })
+    this.finale = startFight(this)
+  }
+
+  offerLastBottle() {
     this.lastBottle = 'loose'
     this.returnLast()
     this.emit({ type: 'returned' })
@@ -520,7 +549,7 @@ export class Simulation {
     this.time += dt
     if (this.phase !== 'playing') return
     const before = this.elapsed
-    this.elapsed += dt
+    if (!this.finale) this.elapsed += dt
     const passed = (moment: number) => before < moment && this.elapsed >= moment
     for (const player of this.players.values()) this.updatePlayer(player, dt)
     if (this.phase !== 'playing') return
@@ -530,7 +559,8 @@ export class Simulation {
     this.monster.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
-    this.objectives.update(dt)
+    if (this.finale) this.finale.update(dt)
+    else this.objectives.update(dt)
     this.haunt(dt)
     if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
   }
@@ -554,8 +584,13 @@ export class Simulation {
 
   private blackout() {
     this.blackedOut = true
-    this.powered = false
-    this.emit({ type: 'power', on: false })
+    this.setPower(false)
+  }
+
+  setPower(on: boolean) {
+    if (this.powered === on) return
+    this.powered = on
+    this.emit({ type: 'power', on })
   }
 
   private updatePlayer(player: Player, dt: number) {
@@ -603,8 +638,7 @@ export class Simulation {
     }
     player.hold = null
     if (hold.kind === 'breaker') {
-      this.powered = true
-      this.emit({ type: 'power', on: true })
+      this.setPower(true)
       this.monster.hear(player.body, 26)
       return
     }
@@ -656,7 +690,7 @@ export class Simulation {
       mercy: this.mercy,
       surgeon: null,
       traps: [],
-      finale: null,
+      finale: this.finale?.view() ?? null,
     }
   }
 

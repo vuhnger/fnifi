@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { START } from '../shared/building.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
-import type { GameEvent, SiteView, Snapshot } from '../shared/state.ts'
+import type { FinaleView, GameEvent, SiteView, Snapshot } from '../shared/state.ts'
 import type { Target } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
 import { messageFor } from '../src/ui/messages.ts'
 import { canUse, describeTarget } from '../src/ui/prompts.ts'
+import { describeTask } from '../src/ui/task.ts'
 
 const { toasts, prompts } = strings
 
@@ -59,5 +60,22 @@ describe('prompts', () => {
   it('offers the key only for what can be used', () => {
     expect([door(false), machine('feed'), place(true)].map(canUse)).toEqual([true, true, true])
     expect([door(true), machine('dark'), machine('empty'), place(false)].map(canUse)).toEqual([false, false, false, false])
+  })
+})
+
+describe('the task card', () => {
+  const finale = (stage: number, progress = 0) => ({ objective: null, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
+
+  it('names every stage of the fight and says how far it is', () => {
+    strings.finale.pantemannen.forEach(({ title, text }, stage) => expect(describeTask(finale(stage), 'a', null)).toMatchObject({ title, text, status: '' }))
+    expect(describeTask(finale(1, 0.5), 'a', null)?.status).toContain('50')
+  })
+
+  it('puts an urgent goal before the stage', () => {
+    expect(describeTask(finale(1), 'a', { kind: 'hide', floor: 0, room: '', distance: 4, ahead: { floor: 0, x: 0, z: 0 } })).toBe(strings.guide.hide)
+  })
+
+  it('announces the stage that begins', () => {
+    expect(hear({ type: 'stage', foe: 'pantemannen', stage: 1 })?.text).toBe(strings.finale.pantemannen[1].started)
   })
 })
