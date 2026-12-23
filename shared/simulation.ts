@@ -650,6 +650,9 @@ export class Simulation {
       objectives: { ...this.objectives.tally },
       oddities: this.odditiesNear(viewer),
       mercy: this.mercy,
+      surgeon: null,
+      traps: [],
+      finale: null,
     }
   }
 

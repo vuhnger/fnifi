@@ -64,6 +64,13 @@ export type ObjectiveView = {
   sites: SiteView[]
 }
 
+export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
+export type SurgeonWeapon = 'knife' | 'saw' | 'syringe'
+export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
+export type TrapKind = 'snare' | 'wire' | 'gas'
+export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
+export type FinaleView = { foe: 'pantemannen' | 'surgeon'; stage: number; stages: number; progress: number; vulnerable: boolean }
+
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
 
 export type Snapshot = {
@@ -85,6 +92,9 @@ export type Snapshot = {
   objectives: ObjectiveTally
   oddities: OddityView[]
   mercy: boolean
+  surgeon: SurgeonView | null
+  traps: TrapView[]
+  finale: FinaleView | null
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
