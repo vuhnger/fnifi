@@ -57,11 +57,6 @@
         "count": 2
       }
     },
-    "src/render/models.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "src/render/pantemannen.ts": {
       "complexity_moderate": {
         "count": 1
