@@ -8,6 +8,7 @@ import { microwaveDoor, microwaveHum, microwavePing } from './microwave.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from './objects.ts'
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { flies } from './flies.ts'
+import { weeping } from './sobs.ts'
 import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
 
 const oneShots = {
@@ -21,7 +22,7 @@ const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, flies } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, flies, weeping } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

@@ -29,6 +29,7 @@ const loopTraits: Record<LoopName, Trait> = {
   freewheel: effect(0.75, 3, 2.4), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
   breathing: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
   maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6), microwaveHum: effect(0.55, 1, 2.4), flies: effect(0.55, 2, 2.6),
+  weeping: effect(0.7, 1, 3),
 }
 
 export const traits: Record<SoundName, Trait> = { ...oneShotTraits, ...loopTraits }

@@ -9,6 +9,7 @@ import { spotAbove as at } from '../audio/places.ts'
 import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
+import { Weeping } from '../audio/weeping.ts'
 import type { Footfall } from '../render/motion.ts'
 import { cuesFor } from './cues.ts'
 import { Haunts } from './haunts.ts'
@@ -24,6 +25,7 @@ export class Sounds {
   private readonly flies: Flies
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
+  private weeping: Weeping | null = null
   private freewheel: LoopHandle | null = null
   private chain: LoopHandle | null = null
   private monster: SoundOptions = {}
@@ -46,6 +48,7 @@ export class Sounds {
     this.illusions = new Illusions(this.engine, seed)
     this.calls = new Calls(this.engine, seed)
     this.surgeon = new SurgeonSounds(this.engine, seed)
+    this.weeping = new Weeping(this.engine, seed)
   }
 
   end() {
@@ -56,9 +59,10 @@ export class Sounds {
     this.flies.end()
     this.surgeon?.end()
     this.microwave.end()
+    this.weeping?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
-    this.scape = this.illusions = this.calls = this.surgeon = this.freewheel = this.chain = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.weeping = this.freewheel = this.chain = null
   }
 
   step({ monster, speed, ...spot }: Footfall) {
@@ -86,6 +90,7 @@ export class Sounds {
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
+    this.weeping?.update(dt, state, monster)
     const { x, y, z } = at(monster, 0.4)
     if (monster.riding && monster.state !== 'absent') {
       this.freewheel ??= this.engine.loop('freewheel', { x, y, z, gain: 0 })
