@@ -13,6 +13,7 @@ import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/assets.ts'
 import { measureFrameCap } from './render/quality.ts'
 import { Hud } from './ui/hud.ts'
+import { readInvite, showRoom } from './ui/invite.ts'
 import { Menu } from './ui/menu.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -51,6 +52,7 @@ async function enter(open: () => Session | Promise<Session>): Promise<string | n
     const session = await open()
     isNightRunning = false
     await game.begin(session)
+    showRoom(session.code)
     return null
   } catch (reason) {
     const failure = reason instanceof Error ? reason.message : String(reason)
@@ -75,6 +77,7 @@ const menu = new Menu(settings, {
   resume: () => game?.pause(false),
   quit: () => {
     game?.quit()
+    showRoom(null)
     menu.home()
   },
   apply: ({ volume, quality }) => {
@@ -94,7 +97,9 @@ async function start() {
   game = built
   if (import.meta.env.DEV) Object.assign(window, { fnifi: built })
   built.run()
-  menu.home()
+  const invite = readInvite(location.search)
+  if (invite) menu.invited(invite)
+  else menu.home()
   track('opened')
   document.body.dataset.ready = 'true'
   addEventListener('pointerdown', () => void sounds.engine.prepare(), { once: true })

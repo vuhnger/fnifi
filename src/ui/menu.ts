@@ -1,4 +1,4 @@
-import { CODE_ALPHABET, CODE_LENGTH, NAME_LENGTH } from '../../shared/protocol.ts'
+import { CODE_LENGTH, NAME_LENGTH } from '../../shared/protocol.ts'
 import { MAX_PLAYERS, NIGHTS } from '../../shared/rules.ts'
 import type { Snapshot } from '../../shared/state.ts'
 import type { Curtain } from '../game/game.ts'
@@ -6,6 +6,7 @@ import { type Settings, saveSettings } from '../game/settings.ts'
 import { qualityNames } from '../render/quality.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
+import { cleanCode, copyInvite, inviteAddress, readInvite } from './invite.ts'
 
 const { menu, options, paused, result, room } = strings
 
@@ -56,7 +57,7 @@ export class Menu {
   }
 
   phone() {
-    const link = { title: strings.title, url: location.origin }
+    const link = { title: strings.title, url: inviteAddress(location.origin, readInvite(location.search)) }
     this.print('phone', h('h1', {}, strings.title), h('p', {}, menu.computer), h('p', { class: 'address' }, location.host),
       'share' in navigator && row(menu.share, () => void navigator.share(link).catch(() => undefined)))
   }
@@ -98,18 +99,22 @@ export class Menu {
     this.paper.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   }
 
-  private together() {
+  invited(code: string) {
+    const entry = this.entry()
+    this.print('together', h('h1', {}, fill(room.invited, { code })), entry.status,
+      h('form', { submit: (event) => { event.preventDefault(); void entry.send((name) => this.actions.join(name, code)) } },
+        ...entry.name, h('button', { class: 'row' }, room.join)),
+      row(menu.back, this.actions.quit))
+  }
+
+  private entry() {
     const status = h('p', { class: 'stamp', role: 'alert' })
-    const name = h('input', { id: 'name', maxlength: NAME_LENGTH, autocomplete: 'nickname', value: this.settings.name })
-    const code = h('input', { id: 'code', maxlength: CODE_LENGTH, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' })
-    code.addEventListener('input', () => {
-      code.value = [...code.value.toUpperCase()].filter((letter) => CODE_ALPHABET.includes(letter)).join('')
-    })
+    const input = h('input', { id: 'name', maxlength: NAME_LENGTH, autocomplete: 'nickname', value: this.settings.name })
     const send = async (go: (name: string) => Promise<string | null>) => {
-      const chosen = name.value.trim()
+      const chosen = input.value.trim()
       if (!chosen) {
         status.textContent = room.nameMissing
-        return name.focus()
+        return input.focus()
       }
       this.settings.name = chosen
       saveSettings(this.settings)
@@ -119,13 +124,22 @@ export class Menu {
       this.paper.inert = false
       if (failure) status.textContent = failure
     }
+    return { status, send, name: [h('label', { for: 'name' }, room.name), input] }
+  }
+
+  private together() {
+    const { status, send, name } = this.entry()
+    const code = h('input', { id: 'code', maxlength: CODE_LENGTH, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' })
+    code.addEventListener('input', () => {
+      code.value = cleanCode(code.value)
+    })
     const join = () => {
       if (code.value.length === CODE_LENGTH) return void send((chosen) => this.actions.join(chosen, code.value))
       status.textContent = fill(room.codeLength, { length: CODE_LENGTH })
       code.focus()
     }
     const form = h('form', { submit: (event) => { event.preventDefault(); join() } },
-      h('label', { for: 'name' }, room.name), name,
+      ...name,
       row(room.create, () => void send((chosen) => this.actions.create(chosen))),
       h('label', { for: 'code' }, room.code), code,
       h('button', { class: 'row' }, room.join))
@@ -141,9 +155,18 @@ export class Menu {
     this.print('lobby',
       h('h1', { class: 'code', 'aria-label': room.code }, seat.code ?? ''),
       h('p', {}, room.share),
+      seat.code && this.copier(seat.code),
       h('ol', {}, ...players.map(({ id, name }) => h('li', { class: id === seat.id ? 'self' : '' }, name))),
       host?.id === seat.id ? row(room.start, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host })),
       row(room.leave, this.actions.quit))
+  }
+
+  private copier(code: string) {
+    const button = row(room.copy, () => void copyInvite(code).then((isCopied) => {
+      if (isCopied) button.textContent = room.copied
+      else button.replaceWith(h('p', { class: 'address' }, inviteAddress(location.origin, code)))
+    }))
+    return button
   }
 
   private paused(seat: Seat) {
