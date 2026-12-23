@@ -59,6 +59,20 @@ export const equipment = {
       box('dark', x + 0.7, 0.8, 0.565, x + 0.74, 1, 0.6)
     }
   },
+  serverRack({ box }) {
+    box('ebony', -0.4, 0, -0.5, 0.4, 2.1, 0.5)
+    for (let unit = 0; unit < 12; unit++) {
+      const y = 0.14 + unit * 0.158
+      for (const z of [-0.515, 0.5]) box(unit % 5 === 3 ? 'steel' : 'dark', -0.34, y, z, 0.34, y + 0.13, z + 0.015)
+    }
+  },
+  examDesk({ box }) {
+    box('laminate', -0.35, 0.71, -0.275, 0.35, 0.74, 0.275)
+    for (const x of [-0.32, 0.29]) {
+      box('steel', x, 0, -0.02, x + 0.03, 0.71, 0.02)
+      box('steel', x, 0, -0.25, x + 0.03, 0.03, 0.25)
+    }
+  },
   tree({ box }) {
     box('dark', -0.1, 0, -0.1, 0.1, 5, 0.1)
   },

@@ -1,5 +1,5 @@
 import { clamp } from './math.ts'
-import type { Rect } from './plan.ts'
+import type { Rect } from './shapes.ts'
 
 type Place = { x: number; z: number }
 

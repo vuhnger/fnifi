@@ -1,7 +1,9 @@
-import { type Floor, type Rect, type Room, type Stair, SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
+import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
 import { stageHeightAt } from './pub.ts'
+import type { Floor, Rect, Room, Stair } from './shapes.ts'
 
-export { type Floor, type Rect, type Room, type RoomKind, type Stair, SIMULA_POLYGON, rooms, stairs } from './plan.ts'
+export { SIMULA_POLYGON, rooms, stairs } from './plan.ts'
+export type { Floor, Rect, Room, RoomKind, Stair } from './shapes.ts'
 
 export const FLOOR_HEIGHT = 4
 export const CEILING_HEIGHT = 3.2
@@ -27,7 +29,7 @@ const GLASS_FACADES = new Set(['corridor0', 'corridor1', 'entrance', 'canteen', 
 const HALLS = ['corridor0', 'corridor1', 'west']
 const LEDGES = ['corridor1', 'mezzanine', 'stairA', 'stairB', 'stairN', 'stairC']
 
-const contains = (area: Rect, x: number, z: number) => x > area.x0 && x < area.x1 && z > area.z0 && z < area.z1
+const contains = (area: Rect, x: number, z: number) => x >= area.x0 && x < area.x1 && z >= area.z0 && z < area.z1
 
 function polygonContains(polygon: { x: number; z: number }[], x: number, z: number) {
   let inside = false
@@ -65,7 +67,13 @@ function stairWall(stair: Stair, floor: Floor, alongX: boolean, x: number, z: nu
   return stair.isEnclosed ? 'plaster' : 'rail'
 }
 
+const isOutdoor = (side: Side) => typeof side !== 'string' && side.kind === 'outdoor'
+
 function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): WallKind | null {
+  if (isOutdoor(a) || isOutdoor(b)) {
+    const other = isOutdoor(a) ? b : a
+    return typeof other === 'string' || isOutdoor(other) ? 'rail' : outerWall(other)
+  }
   if (typeof a === 'string' || typeof b === 'string') {
     const inner = typeof a === 'string' ? b : a
     if (typeof inner === 'string') return null

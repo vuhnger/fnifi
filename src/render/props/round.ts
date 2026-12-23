@@ -39,6 +39,15 @@ const part = (geometry: THREE.BufferGeometry, material: THREE.Material): Part =>
 const pillar = (radius: number) => new THREE.CylinderGeometry(radius, radius, 3.2, 24, 1, true).translate(0, 1.6, 0)
 const barrel = (radius: number, height: number, y = 0) => new THREE.CylinderGeometry(radius, radius, height, 16).translate(0, height / 2 + y, 0)
 
+const beam = (x0: number, y0: number, x1: number, y1: number, radius: number) => rod(new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x1, y1, 0), radius)
+const joint = (x: number, y: number, radius: number) => new THREE.CylinderGeometry(radius, radius, 0.16, 12).rotateX(Math.PI / 2).translate(x, y, 0)
+
+function createRobotArm(paints: Record<Paint, THREE.Material>) {
+  const limbs = [barrel(0.13, 0.1), barrel(0.08, 0.24), beam(0, 0.26, -0.14, 0.62, 0.05), beam(-0.14, 0.62, 0.26, 0.74, 0.04), beam(0.26, 0.74, 0.32, 0.5, 0.028)]
+  const joints = [joint(0, 0.26, 0.08), joint(-0.14, 0.62, 0.07), joint(0.26, 0.74, 0.05), beam(0.3, 0.5, 0.27, 0.4, 0.01), beam(0.34, 0.5, 0.37, 0.4, 0.01)]
+  return [...limbs.map((limb) => part(limb, paints.white)), ...joints.map((entry) => part(entry, paints.dark))]
+}
+
 export function createRoundParts({ surfaces }: Assets, paints: Record<Paint, THREE.Material>) {
   const { map, normalMap, armMap } = surfaces.brushed_concrete
   const seat = shell()
@@ -53,6 +62,7 @@ export function createRoundParts({ surfaces }: Assets, paints: Record<Paint, THR
     column: [part(pillar(0.22), new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: armMap, color: 0xa9a69e }))],
     post: [part(pillar(0.08), paints.ebony)],
     keg: [part(barrel(0.19, 0.6), paints.steel), part(barrel(0.205, 0.04, 0.2), paints.dark)],
+    robotArm: createRobotArm(paints),
     tank: [part(barrel(0.52, 2.3), paints.white), part(barrel(0.53, 0.05, 1.5), paints.steel), part(barrel(0.09, 0.9, 2.3).translate(0.2, 0, 0), paints.steel)],
   }
 }

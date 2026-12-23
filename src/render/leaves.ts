@@ -1,5 +1,5 @@
 import { type Door, roomById, walls } from '../../shared/building.ts'
-import { DOOR_HEIGHT } from '../../shared/plan.ts'
+import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import type { Batch } from './batch.ts'
 import type { Finish } from './materials.ts'
 

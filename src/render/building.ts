@@ -17,6 +17,7 @@ import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
 import { buildStructure } from './structure.ts'
+import { createTowerShell } from './tower.ts'
 
 const SHADOW_REACH = 40
 
@@ -57,7 +58,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }

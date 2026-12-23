@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
 import { createOutline, mergeGeometries } from './geometry.ts'
-import { holesAbove } from './structure.ts'
+import { skyAbove } from './structure.ts'
 
 export type Reach = Record<'structure' | 'detail' | 'shadow', number>
 type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean }
@@ -13,7 +13,7 @@ const OTHER_FLOOR_REACH = 26
 const OPENING_MARGIN = 6
 const IN_PLACE = new THREE.Matrix4()
 const shadowMaterial = new THREE.MeshBasicMaterial()
-const holes = floors.map((floor) => ({ floor, spans: holesAbove(floor) }))
+const holes = floors.map((floor) => ({ floor, spans: skyAbove(floor) }))
 
 function findViewers(floor: Floor, from: number, to: number): Floor[] {
   const isOpenAbove = (level: Floor) => holes.some((hole) => hole.floor === level && hole.spans.some(({ x0, x1 }) => from < x1 + OPENING_MARGIN && to > x0 - OPENING_MARGIN))

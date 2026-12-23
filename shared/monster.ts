@@ -7,7 +7,7 @@ import { type NightRules, EYE_CROUCHED, EYE_STANDING, isBottle } from './rules.t
 import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
-import { DOOR_HEIGHT } from './plan.ts'
+import { DOOR_HEIGHT } from './shapes.ts'
 import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
 
 const STUN_SECONDS = 3

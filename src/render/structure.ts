@@ -5,7 +5,8 @@ import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import { cutOut } from './rects.ts'
 import { addSpiral } from './spiral.ts'
-import { DOOR_HEIGHT } from '../../shared/plan.ts'
+import { DOOR_HEIGHT } from '../../shared/shapes.ts'
+import { isInTower } from '../../shared/tower.ts'
 
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
 const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])
@@ -33,6 +34,21 @@ const looks: Record<Room['kind'], Look> = {
   technical: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
   archive: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
   storage: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
+  outdoor: { floor: 'snow', wall: 'facade', ceiling: 'concrete' },
+  lift: { floor: 'step', wall: 'steel', ceiling: 'steel' },
+  dining: { floor: 'oakFloor', wall: 'oak', ceiling: 'slats' },
+  server: { floor: 'tile', wall: 'paintedSteel', ceiling: 'blackCeiling' },
+  exam: { floor: 'linoleum', wall: 'ochrePlaster', ceiling: 'ceilingTile' },
+  lab: { floor: 'concreteFloor', wall: 'whitePlaster', ceiling: 'blackCeiling' },
+  master: { floor: 'redCarpet', wall: 'darkOak', ceiling: 'blackCeiling' },
+}
+const towerCorridors: Partial<Record<Floor, Look>> = {
+  1: looks.dining,
+  2: { floor: 'carpet', wall: 'greenPlaster', ceiling: 'ceilingTile' },
+  4: looks.exam,
+  6: looks.office,
+  7: looks.archive,
+  8: looks.technical,
 }
 
 const upstairs: Partial<Record<Room['kind'], Look>> = {
@@ -47,6 +63,7 @@ const lookOf = (room: Room): Look => {
   if (room.id === 'spiral' && room.floor === 0) return looks.library
   if (room.id === 'foyer') return { ...looks.lounge, wall: 'redBrick' }
   if (room.id === 'west' || room.id === 'cross') return { floor: 'linoleum', wall: 'concrete', ceiling: 'blackCeiling' }
+  if (isInTower(room) && room.kind === 'corridor') return towerCorridors[room.floor] ?? looks.corridor
   if (room.floor < 0 && room.kind === 'corridor') return looks.technical
   return (room.floor === 1 && upstairs[room.kind]) || looks[room.kind]
 }
@@ -66,11 +83,13 @@ export const holesAbove = (floor: Floor): Rect[] => [
   ...rooms.filter((room) => room.floor === floor + 1 && room.kind === 'void').flatMap(({ rects }) => rects),
   ...stairs.filter((stair) => stair.floor === floor).map(({ rect }) => rect),
 ]
+export const skyAbove = (floor: Floor): Rect[] => [...holesAbove(floor), ...rooms.filter((room) => room.floor === floor && room.kind === 'outdoor').flatMap(({ rects }) => rects)]
 const inHole = (holes: Rect[], x: number, z: number) => holes.some((hole) => x > hole.x0 && x < hole.x1 && z > hole.z0 && z < hole.z1)
 const exposed = (holes: Rect[], from: number, to: number, beyond: (at: number) => [number, number]) => {
   const cuts = [...new Set([from, to, ...holes.flatMap(({ x0, x1, z0, z1 }) => [x0, x1, z0, z1]).filter((cut) => cut > from && cut < to)])].sort((a, b) => a - b)
   return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([start, end]) => !inHole(holes, ...beyond((start + end) / 2)))
 }
+const overhangOf = ({ floor, rects }: Room) => (floor < 1 ? [] : cutOut(rects, rooms.filter((room) => room.floor === floor - 1 && room.kind !== 'outdoor').flatMap((room) => room.rects)))
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02
 
 export function buildStructure(materials: Materials) {
@@ -93,8 +112,10 @@ export function buildStructure(materials: Materials) {
       }
       const floorParts = cutOut([area], holesAbove(room.floor - 1))
       for (const part of floorParts) plane(look.floor, room.floor, part, base, true)
+      if (room.kind === 'outdoor') continue
       for (const part of cutOut(floorParts, holesAbove(room.floor))) plane(look.ceiling, room.floor, part, base + CEILING_HEIGHT, false)
     }
+    for (const { x0, x1, z0, z1 } of overhangOf(room)) batch.box('concrete', chunkOf(room.floor - 1, x0), x0, base - FLOOR_HEIGHT + CEILING_HEIGHT, z0, x1, base - 0.02, z1)
   }
 
   const shape = new THREE.Shape(SIMULA_POLYGON.filter(({ z }) => z < 0).concat([{ x: SIMULA_POLYGON[4].x, z: 0 }, { x: SIMULA_POLYGON[0].x, z: 0 }]).map(({ x, z }) => new THREE.Vector2(x, z)))

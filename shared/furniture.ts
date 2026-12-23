@@ -1,204 +1,15 @@
-import { type Floor, type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, doors, roomAt, rooms, servesFloor, stairs, walls } from './building.ts'
-import { SCREEN, STAGE_DOOR, TABLE_HEIGHT, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
+import { type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, roomAt, rooms, walls } from './building.ts'
+import { type PropModel, backed, depth, locker, middle, overlaps, place, props, spot, spots, width } from './placement.ts'
+import { SCREEN, STAGE_DOOR, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
+import { isInTower } from './tower.ts'
+import { furnishTower } from './towerFurniture.ts'
 
-export type PropModel =
-  | 'seminarTable'
-  | 'chair'
-  | 'diningChair'
-  | 'roundTable'
-  | 'sofa'
-  | 'longSofa'
-  | 'armChair'
-  | 'coffeeTable'
-  | 'plant'
-  | 'bush'
-  | 'trashbag'
-  | 'box'
-  | 'extinguisher'
-  | 'camera'
-  | 'clock'
-  | 'bookshelf'
-  | 'books'
-  | 'bin'
-  | 'cabinet'
-  | 'officeDesk'
-  | 'locker'
-  | 'machine'
-  | 'whiteboard'
-  | 'projector'
-  | 'screen'
-  | 'monitor'
-  | 'printer'
-  | 'kitchenCounter'
-  | 'servingCounter'
-  | 'fridge'
-  | 'seatRow'
-  | 'mattress'
-  | 'receptionDesk'
-  | 'tree'
-  | 'longTable'
-  | 'shellChair'
-  | 'redChair'
-  | 'oakBench'
-  | 'barTable'
-  | 'barStool'
-  | 'lectern'
-  | 'board'
-  | 'column'
-  | 'post'
-  | 'eyeCube'
-  | 'pubTable'
-  | 'fixture'
-  | 'keg'
-  | 'rack'
-  | 'stack'
-  | 'tank'
-  | 'airUnit'
-  | 'toiletBowl'
-  | 'stall'
-  | 'washbasin'
-
-export type Prop = {
-  id: number
-  model: PropModel
-  floor: Floor
-  x: number
-  y: number
-  z: number
-  yaw: number
-  collider: Rect | null
-  height: number
-  room: string
-}
-export type Locker = { id: number; floor: Floor; x: number; z: number; yaw: number }
-export type Spot = { floor: Floor; x: number; y: number; z: number; room: string }
-
-const SIZES: Record<PropModel, [width: number, depth: number, height: number, solid: boolean]> = {
-  seminarTable: [1.6, 0.7, 0.74, true],
-  chair: [0.56, 0.6, 0.9, false],
-  diningChair: [0.44, 0.55, 0.9, false],
-  roundTable: [1.05, 1.05, 0.76, true],
-  sofa: [1.8, 0.8, 0.71, true],
-  longSofa: [2.7, 0.9, 0.9, true],
-  armChair: [0.8, 0.9, 0.95, true],
-  coffeeTable: [0.6, 1.2, 0.39, true],
-  plant: [0.5, 0.5, 1.3, true],
-  bush: [0.5, 0.5, 0.84, false],
-  trashbag: [0.5, 0.45, 0.57, false],
-  box: [0.38, 0.5, 0.34, false],
-  extinguisher: [0.3, 0.3, 0.66, false],
-  camera: [0.2, 0.5, 0.2, false],
-  clock: [0.3, 0.05, 0.3, false],
-  bookshelf: [2, 0.6, 2.06, true],
-  books: [0.55, 0.16, 0.24, false],
-  bin: [0.45, 0.45, 0.9, true],
-  cabinet: [1.14, 0.5, 1.88, true],
-  officeDesk: [2, 0.95, 0.79, true],
-  locker: [0.62, 0.55, 2.02, true],
-  machine: [1, 0.8, 1.95, true],
-  whiteboard: [3, 0.06, 1.2, false],
-  projector: [0.4, 0.35, 0.15, false],
-  screen: [3.4, 0.05, 2, false],
-  monitor: [0.56, 0.2, 0.45, false],
-  printer: [0.75, 0.7, 1.15, true],
-  kitchenCounter: [2.4, 0.65, 0.92, true],
-  servingCounter: [2.4, 0.8, 1.05, true],
-  fridge: [0.75, 0.7, 2, true],
-  seatRow: [3.2, 0.9, 0.85, true],
-  mattress: [0.9, 2, 0.16, false],
-  receptionDesk: [2.6, 0.8, 1.05, true],
-  tree: [1, 1, 5, false],
-  longTable: [4.8, 0.9, 0.75, true],
-  shellChair: [0.5, 0.52, 0.86, false],
-  redChair: [0.5, 0.52, 0.86, false],
-  oakBench: [2, 0.6, 0.45, true],
-  barTable: [2.4, 0.5, 1.1, true],
-  barStool: [0.36, 0.36, 0.76, false],
-  lectern: [1.5, 0.75, 1.08, true],
-  board: [7.4, 0.1, 1.9, false],
-  column: [0.46, 0.46, 3.2, true],
-  post: [0.2, 0.2, 3.2, true],
-  pubTable: [0.7, 0.7, TABLE_HEIGHT, true],
-  fixture: [0, 0, 0, true],
-  keg: [0.42, 0.42, 0.6, true],
-  rack: [2, 0.55, 2.1, true],
-  stack: [1.2, 0.6, 2.35, true],
-  tank: [1.1, 1.1, 2.3, true],
-  airUnit: [2.6, 1.1, 2.1, true],
-  eyeCube: [2.1, 2.1, 2.8, true],
-  toiletBowl: [0.4, 0.66, 0.8, true],
-  stall: [0.95, 1.35, 2.05, true],
-  washbasin: [0.6, 0.48, 0.9, true],
-}
+export { type Locker, type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
 
 const STACK_UNITS = 3
 const STACK_STEP = 1.23
 const STACK_PITCH = 1.7
-
-export const props: Prop[] = []
-export const lockers: Locker[] = []
-export const spots: Spot[] = []
-
-function footprint(model: PropModel, x: number, z: number, yaw: number): Rect {
-  const [width, depth] = SIZES[model]
-  const turned = Math.abs(Math.sin(yaw)) > 0.7
-  const halfX = (turned ? depth : width) / 2
-  const halfZ = (turned ? width : depth) / 2
-  return { x0: x - halfX, z0: z - halfZ, x1: x + halfX, z1: z + halfZ }
-}
-
-const overlaps = (a: Rect, b: Rect, margin: number) => a.x0 < b.x1 + margin && a.x1 > b.x0 - margin && a.z0 < b.z1 + margin && a.z1 > b.z0 - margin
-
-const entrances = walls
-  .filter((wall) => wall.kind === 'entrance')
-  .map((wall) => ({ floor: wall.floor, x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2, width: Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1), alongX: wall.z1 === wall.z2 }))
-const doorways = [...doors, ...entrances]
-
-function blocksDoor(floor: Floor, area: Rect) {
-  const nearDoor = doorways.some((door) => {
-    const reach = door.width / 2 + 0.15
-    const zone = door.alongX
-      ? { x0: door.x - reach, x1: door.x + reach, z0: door.z - 1.25, z1: door.z + 1.25 }
-      : { x0: door.x - 1.25, x1: door.x + 1.25, z0: door.z - reach, z1: door.z + reach }
-    return door.floor === floor && overlaps(area, zone, 0)
-  })
-  return nearDoor || stairs.filter((stair) => servesFloor(stair, floor)).some(({ axis, rect }) => overlaps(area, axis === 'x' ? { ...rect, x0: rect.x0 - 2, x1: rect.x1 + 2 } : { ...rect, z0: rect.z0 - 2, z1: rect.z1 + 2 }, 0.1))
-}
-
-const holds = (room: Room, x: number, z: number) => roomAt(room.floor, x, z)?.id === room.id
-
-function fits(room: Room, area: Rect) {
-  const inset = 0.06
-  return [area.x0 + inset, area.x1 - inset].every((x) => [area.z0 + inset, area.z1 - inset].every((z) => holds(room, x, z)))
-}
-
-const backed = (floor: Floor, x: number, z: number) =>
-  walls.some((wall) => wall.floor === floor && wall.kind === 'plaster' && wall.z1 === wall.z2 && Math.abs(wall.z1 - z) < 0.7 && x > Math.min(wall.x1, wall.x2) + 0.3 && x < Math.max(wall.x1, wall.x2) - 0.3)
-
-function place(room: Room, model: PropModel, x: number, z: number, yaw = 0, y = 0, area = footprint(model, x, z, yaw), height = SIZES[model][2]): boolean {
-  const solid = SIZES[model][3]
-  if (!holds(room, x, z)) return false
-  if (y === 0 && solid) {
-    if (!fits(room, area)) return false
-    if (blocksDoor(room.floor, area)) return false
-    if (props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false
-  }
-  props.push({ id: props.length, model, floor: room.floor, x, y, z, yaw, collider: solid && y === 0 ? area : null, height, room: room.id })
-  return true
-}
-
-function spot(room: Room, x: number, z: number, y = 0) {
-  if (holds(room, x, z)) spots.push({ floor: room.floor, x, y, z, room: room.id })
-}
-
-function locker(room: Room, x: number, z: number, yaw: number) {
-  if (place(room, 'locker', x, z, yaw)) lockers.push({ id: lockers.length, floor: room.floor, x, z, yaw })
-}
-
-const width = (area: Rect) => area.x1 - area.x0
-const depth = (area: Rect) => area.z1 - area.z0
-const middle = (area: Rect) => ({ x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 })
 
 function corners(room: Room, area: Rect, rng: Rng) {
   const inset = 0.45
@@ -620,7 +431,7 @@ function furnish(room: Room) {
     nest: () => nest(room),
     toilet: () => toilet(room, area, rng),
   }
-  layouts[room.kind]?.()
+  if (!isInTower(room) || !furnishTower(room, rng)) layouts[room.kind]?.()
 }
 
 rooms.forEach(furnish)

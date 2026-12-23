@@ -1,41 +1,5 @@
-export type Floor = number
-export type Rect = { x0: number; z0: number; x1: number; z1: number }
-export type RoomKind =
-  | 'corridor'
-  | 'seminar'
-  | 'library'
-  | 'auditorium'
-  | 'canteen'
-  | 'kitchen'
-  | 'office'
-  | 'group'
-  | 'wardrobe'
-  | 'lounge'
-  | 'toilet'
-  | 'stairs'
-  | 'void'
-  | 'shaft'
-  | 'nest'
-  | 'print'
-  | 'terminal'
-  | 'pub'
-  | 'technical'
-  | 'storage'
-  | 'archive'
-export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
-export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean; isSpiral: boolean }
-export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
-
-type Box = [x0: number, z0: number, x1: number, z1: number]
-
-const room = (floor: Floor, id: string, name: string, kind: RoomKind, boxes: Box[], number?: string): Room => ({
-  id,
-  name,
-  floor,
-  kind,
-  rects: boxes.map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 })),
-  number,
-})
+import { type DoorPlan, type Flight, type Room, type Stair, alongX, alongZ, flight, room } from './shapes.ts'
+import { towerDoors, towerFlights, towerRooms } from './tower.ts'
 
 export const rooms: Room[] = [
   room(0, 'corridor0', 'Korridor', 'corridor', [
@@ -288,20 +252,10 @@ export const rooms: Room[] = [
   room(-1, 'archive', 'Arkiv', 'archive', [[39, 5.6, 73.55, 17.2]]),
   room(-1, 'archiveLanding', 'Trapperom', 'corridor', [[73.55, 5.6, 76.65, 7.6]]),
   room(-1, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
+  ...towerRooms,
 ]
 
-const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number, isEnclosed = false, isSpiral = false): Stair => ({
-  id,
-  floor,
-  axis,
-  low,
-  high,
-  isEnclosed,
-  isSpiral,
-  rect: rooms.find((entry) => entry.id === id)!.rects[0],
-})
-
-export const stairs: Stair[] = [
+const flights: Flight[] = [
   flight(0, 'stairA', 'x', 29.5, 36.6),
   flight(0, 'stairB', 'x', 109.2, 116.3),
   flight(0, 'stairN', 'x', 15.7, 5.9),
@@ -310,7 +264,10 @@ export const stairs: Stair[] = [
   flight(-1, 'stairV', 'x', 119.3, 112.5, true),
   flight(-1, 'spiral', 'z', 3.4, 0, false, true),
   flight(-1, 'coreStair2', 'z', 7.6, 14.4, true),
+  ...towerFlights,
 ]
+
+export const stairs: Stair[] = flights.map((entry) => ({ ...entry, rect: rooms.find(({ id }) => id === entry.id)!.rects[0] }))
 
 export const SIMULA_POLYGON = [
   { x: 68.9, z: 6 },
@@ -319,10 +276,6 @@ export const SIMULA_POLYGON = [
   { x: 90.25, z: 0 },
   { x: 90.25, z: 6 },
 ]
-
-type Extra = { width?: number; opensNight?: number }
-const alongX = (floor: Floor, x: number, z: number, kind: DoorPlan['kind'] = 'single', extra: Extra = {}): DoorPlan => ({ floor, x, z, alongX: true, kind, ...extra })
-const alongZ = (floor: Floor, x: number, z: number, kind: DoorPlan['kind'] = 'single', extra: Extra = {}): DoorPlan => ({ floor, x, z, alongX: false, kind, ...extra })
 
 export const doorPlans: DoorPlan[] = [
   alongX(0, 3.8, 13.35),
@@ -414,6 +367,5 @@ export const doorPlans: DoorPlan[] = [
   alongX(-1, 43.95, 3.4, 'open', { width: 1.3 }),
   alongX(-1, 43.1, 5.6, 'single', { opensNight: 3 }),
   alongZ(-1, 73.55, 6.6, 'single', { opensNight: 3 }),
+  ...towerDoors,
 ]
-
-export const DOOR_HEIGHT = 2.12
