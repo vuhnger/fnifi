@@ -8,9 +8,9 @@ export type SurfaceName = (typeof surfaceNames)[number]
 export type Surface = { map: THREE.Texture; normalMap: THREE.Texture; armMap: THREE.Texture }
 
 export const modelNames = [
-  'SchoolChair_01', 'SchoolDesk_01', 'dining_chair_02', 'round_wooden_table_01', 'sofa_02', 'sofa_03', 'modern_arm_chair_01', 'modern_coffee_table_01',
+  'SchoolChair_01', 'dining_chair_02', 'round_wooden_table_01', 'sofa_02', 'sofa_03', 'modern_arm_chair_01', 'modern_coffee_table_01',
   'potted_plant_01', 'potted_plant_02', 'trashbag', 'cardboard_box_01', 'korean_fire_extinguisher_01', 'security_camera_01', 'wall_clock',
-  'wooden_bookshelf_worn', 'metal_trash_can', 'drawer_cabinet', 'book_encyclopedia_set_01', 'metal_office_desk',
+  'wooden_bookshelf_worn', 'drawer_cabinet', 'book_encyclopedia_set_01', 'metal_office_desk',
 ] as const
 export type ModelName = (typeof modelNames)[number]
 

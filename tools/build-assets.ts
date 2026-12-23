@@ -9,6 +9,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, flatten, join, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
+import { FloatType } from 'three'
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 
 const run = promisify(execFile)
 const CACHE = process.env.ASSET_CACHE ?? path.join(homedir(), '.cache/fnifi-assets')
@@ -28,25 +30,25 @@ const TEXTURES = [
   'brick_wall_006',
 ]
 
+const TEXTURE_QUALITY = { diff: 72, nor: 76, arm: 60 }
+
 const MODELS: Record<string, { triangles: number; texture: number }> = {
-  SchoolChair_01: { triangles: 1800, texture: 512 },
-  SchoolDesk_01: { triangles: 1800, texture: 512 },
-  dining_chair_02: { triangles: 2500, texture: 512 },
+  SchoolChair_01: { triangles: 1100, texture: 512 },
+  dining_chair_02: { triangles: 1200, texture: 512 },
   round_wooden_table_01: { triangles: 2500, texture: 512 },
-  sofa_02: { triangles: 2700, texture: 1024 },
-  sofa_03: { triangles: 4000, texture: 1024 },
+  sofa_02: { triangles: 2700, texture: 512 },
+  sofa_03: { triangles: 4000, texture: 512 },
   modern_arm_chair_01: { triangles: 4000, texture: 512 },
   modern_coffee_table_01: { triangles: 2500, texture: 512 },
-  potted_plant_01: { triangles: 14000, texture: 512 },
-  potted_plant_02: { triangles: 14000, texture: 512 },
-  trashbag: { triangles: 3000, texture: 1024 },
-  cardboard_box_01: { triangles: 3000, texture: 512 },
+  potted_plant_01: { triangles: 7000, texture: 512 },
+  potted_plant_02: { triangles: 7000, texture: 512 },
+  trashbag: { triangles: 2000, texture: 512 },
+  cardboard_box_01: { triangles: 1500, texture: 512 },
   korean_fire_extinguisher_01: { triangles: 4000, texture: 512 },
   security_camera_01: { triangles: 3500, texture: 512 },
   wall_clock: { triangles: 2500, texture: 512 },
-  wooden_bookshelf_worn: { triangles: 5000, texture: 1024 },
-  metal_trash_can: { triangles: 4000, texture: 512 },
-  drawer_cabinet: { triangles: 5000, texture: 512 },
+  wooden_bookshelf_worn: { triangles: 3000, texture: 512 },
+  drawer_cabinet: { triangles: 3000, texture: 512 },
   book_encyclopedia_set_01: { triangles: 3500, texture: 512 },
   metal_office_desk: { triangles: 3500, texture: 512 },
 }
@@ -109,7 +111,7 @@ async function buildTexture(name: string) {
   await Promise.all(
     Object.entries(maps).map(async ([suffix, entry]) => {
       const source = await download(entry['1k'].jpg.url)
-      await sharp(source).webp({ quality: suffix === 'nor' ? 88 : 80 }).toFile(path.join(OUT, 'tex', `${name}_${suffix}.webp`))
+      await sharp(source).webp({ quality: TEXTURE_QUALITY[suffix as keyof typeof maps] }).toFile(path.join(OUT, 'tex', `${name}_${suffix}.webp`))
     }),
   )
 }
@@ -181,6 +183,19 @@ function decodeTga(buffer: Buffer) {
   }
   const image = sharp(pixels, { raw: { width, height, channels: channels as 3 | 4 } })
   return topDown ? image : image.flip()
+}
+
+function halveHdr(source: Buffer<ArrayBuffer>) {
+  const { width = 0, height = 0, data = [] } = new HDRLoader().setDataType(FloatType).parse(source.buffer.slice(source.byteOffset, source.byteOffset + source.length))
+  const [columns, rows] = [width / 2, height / 2]
+  const pixels = Buffer.alloc(columns * rows * 4)
+  for (let i = 0; i < columns * rows; i++) {
+    const corner = (Math.floor(i / columns) * 2 * width + (i % columns) * 2) * 4
+    const color = [0, 1, 2].map((channel) => [0, 4, width * 4, width * 4 + 4].reduce((sum, offset) => sum + data[corner + offset + channel], 0) / 4)
+    const exponent = Math.ceil(Math.log2(Math.max(...color, 1e-9)) + 1e-6)
+    pixels.set([...color.map((value) => Math.min(255, Math.floor((value * 256) / 2 ** exponent))), exponent + 128], i * 4)
+  }
+  return Buffer.concat([Buffer.from(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${rows} +X ${columns}\n`), pixels])
 }
 
 async function toGltf(fbx: string) {
@@ -266,7 +281,7 @@ if (selected('textures')) await Promise.all(TEXTURES.map(buildTexture))
 if (selected('models')) await Promise.all(Object.keys(MODELS).map(buildModel))
 if (selected('env')) {
   const files = await manifest(HDRI)
-  await writeFile(path.join(OUT, 'env', 'night.hdr'), await readFile(await download(files.hdri['1k'].hdr.url)))
+  await writeFile(path.join(OUT, 'env', 'night.hdr'), halveHdr(await readFile(await download(files.hdri['1k'].hdr.url))))
 }
 if (selected('characters')) for (const name of Object.keys(CHARACTERS)) await buildCharacter(name)
 if (selected('clips')) await buildClips()
