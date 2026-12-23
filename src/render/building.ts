@@ -3,6 +3,7 @@ import { type Floor, roomById, stairs } from '../../shared/building.ts'
 import type { Assets } from './assets.ts'
 import { CHUNK } from './batch.ts'
 import { Doors } from './doors.ts'
+import { buildDressing } from './dressing.ts'
 import { BreakerBox, MachineFace } from './fixtures.ts'
 import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
@@ -51,6 +52,7 @@ export class Building {
       place(mesh, chunk, false, CHUNK)
     }
     for (const { mesh, chunk } of buildProps(parts)) place(mesh, chunk, true, PROP_CHUNK)
+    for (const { mesh, chunk } of buildDressing()) place(mesh, chunk, true, CHUNK)
     const signs = buildSigns()
     this.doors = new Doors(this.materials)
     this.entrances = new RevolvingDoors(this.materials)

@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { FLOOR_HEIGHT, WALL_THICKNESS, roomAt, walls } from '../../shared/building.ts'
+import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { strings } from '../locales/strings.ts'
 import { placement } from './props.ts'
 import { canvasOf, plate, textureOf } from './signs.ts'
+import { wallSpots } from './wallSpots.ts'
 
 type Brush = CanvasRenderingContext2D
 type Style = keyof typeof strings.posters
@@ -154,23 +155,10 @@ function stain(brush: Brush, seed: number) {
   }
 }
 
-function posterSpots() {
-  return walls.flatMap((wall) => {
-    const alongX = wall.z1 === wall.z2
-    if (wall.kind !== 'plaster' || (!alongX && wall.x1 !== wall.x2)) return []
-    if (Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1) < 2.6) return []
-    const x = (wall.x1 + wall.x2) / 2
-    const z = (wall.z1 + wall.z2) / 2
-    if (props.some((prop) => prop.floor === wall.floor && prop.height > 1 && Math.hypot(prop.x - x, prop.z - z) < 1.2)) return []
-    return [-1, 1].map((side) => ({ floor: wall.floor, x, z, nx: alongX ? 0 : side, nz: alongX ? side : 0 }))
-      .filter((spot) => roomAt(spot.floor, x + spot.nx * 0.4, z + spot.nz * 0.4)?.kind === 'corridor')
-  })
-}
-
 function posterWalls() {
   const rows = Math.ceil(posters.length / COLUMNS)
   const { canvas, context } = canvasOf(WIDTH * COLUMNS, HEIGHT * rows)
-  const spots = posterSpots()
+  const spots = wallSpots(0.5, 1.2).filter(({ room }) => room.kind === 'corridor')
   const gap = WALL_THICKNESS / 2 + 0.006
   const sheets = posters.slice(0, spots.length).map((poster, order) => {
     const column = order % COLUMNS
