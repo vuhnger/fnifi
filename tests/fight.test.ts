@@ -19,14 +19,14 @@ function fightOf(size: number, seed: number, stage = 0) {
 }
 
 describe('the fight with Pantemannen', () => {
-  const seeds = Array.from({ length: 12 }, (_, index) => index + 1)
+  const seeds = Array.from({ length: 40 }, (_, index) => index + 1)
   const cases = [
     ...[1, 2, 3, 4].map((size) => ({ size, idle: 0, outcome: 'ending' })),
     ...[1, 2, 3].map((size) => ({ size, idle: 0, outcome: 'lost' })),
     { size: 4, idle: 4, outcome: 'lost' },
   ]
 
-  it.each(cases)('can reach $outcome with $size when $idle stand still', { timeout: 60_000 }, ({ size, idle, outcome }) => {
+  it.each(cases)('can reach $outcome with $size when $idle stand still', { timeout: 120_000 }, ({ size, idle, outcome }) => {
     const reaches = (seed: number) => {
       const { sim, team } = fightOf(size, seed)
       for (const id of [...sim.players.keys()].slice(0, idle)) team.idle.add(id)
