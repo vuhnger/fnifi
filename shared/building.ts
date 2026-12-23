@@ -15,7 +15,7 @@ export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sor
 
 export const roomById = (floor: Floor, id: string) => rooms.find((entry) => entry.floor === floor && entry.id === id)!
 
-const SOLID = ['stairs', 'shaft', 'void']
+export const isSolid = (entry: Room) => ['stairs', 'shaft', 'void'].includes(entry.kind)
 const OPEN_PLAN = [
   ['entrance', 'corridor0'],
   ['corridor1', 'mezzanine'],
@@ -41,7 +41,7 @@ export function roomAt(floor: Floor, x: number, z: number): Room | null {
   let found: Room | null = null
   for (const entry of rooms) {
     if (entry.floor !== floor || !entry.rects.some((area) => contains(area, x, z))) continue
-    if (SOLID.includes(entry.kind)) return entry
+    if (isSolid(entry)) return entry
     found = entry
   }
   if (!found && floor === 0 && polygonContains(SIMULA_POLYGON, x, z)) return roomById(0, 'simula')
@@ -55,6 +55,7 @@ function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): Wall
     const inner = typeof a === 'string' ? b : a
     if (typeof inner === 'string') return null
     if (a === 'solid' || b === 'solid') return 'plaster'
+    if (inner.floor < 0) return inner.id === 'escape' && alongX ? 'window' : 'plaster'
     return GLASS_FACADES.has(inner.id) ? 'glass' : inner.kind === 'shaft' ? 'plaster' : 'window'
   }
   const has = (id: string) => a.id === id || b.id === id
@@ -63,7 +64,7 @@ function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): Wall
     const stair = stairs.find((entry) => has(entry.id))!
     const mouth = a.floor === stair.floor ? stair.low : stair.high
     const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
-    return crosses ? null : 'rail'
+    return crosses ? null : stair.isEnclosed ? 'plaster' : 'rail'
   }
   if (has('void')) return LEDGES.some(has) ? 'rail' : has('java') ? 'partition' : 'plaster'
   if (has('reception') && has('corridor0')) return 'counter'
@@ -81,7 +82,7 @@ function traceWalls(floor: Floor): Wall[] {
     const x = (xs[i] + xs[i + 1]) / 2
     const z = (zs[j] + zs[j + 1]) / 2
     const match = floorRooms.filter((entry) => entry.rects.some((area) => contains(area, x, z)))
-    return match.find((entry) => SOLID.includes(entry.kind)) ?? match[0] ?? null
+    return match.find(isSolid) ?? match[0] ?? null
   }
   const outside = new Set<string>()
   const queue = [[-1, -1]]

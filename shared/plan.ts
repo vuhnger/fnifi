@@ -18,8 +18,11 @@ export type RoomKind =
   | 'nest'
   | 'print'
   | 'terminal'
+  | 'pub'
+  | 'technical'
+  | 'storage'
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
-export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number }
+export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean }
 export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
 
 type Box = [x0: number, z0: number, x1: number, z1: number]
@@ -100,7 +103,7 @@ export const rooms: Room[] = [
     '1219',
   ),
   room(0, 'wardrobe', 'Garderobe', 'wardrobe', [[103.6, 7.6, 107.85, 14.4]], '1216'),
-  room(0, 'coreStair3', 'Rømningstrapp', 'shaft', [[107.85, 7.6, 110.95, 14.4]]),
+  room(0, 'stairU', 'Kjellertrapp', 'stairs', [[107.85, 7.6, 110.95, 14.4]]),
   room(0, 'lobby3', 'Heishall', 'corridor', [[110.95, 7.6, 113.55, 14.4]]),
   room(0, 'lift3', 'Heis', 'shaft', [[113.55, 11.8, 116.5, 14.4]]),
   room(0, 'smalltalk', 'Smalltalk', 'seminar', [[104.3, -13.3, 118.3, -2.3]], '1416'),
@@ -124,6 +127,7 @@ export const rooms: Room[] = [
   room(0, 'stairB', 'Trapp', 'stairs', [[109.2, 17.8, 116.3, 20.3]]),
   room(0, 'stairN', 'Trapp', 'stairs', [[5.9, 16.4, 15.7, 19.5]]),
   room(0, 'stairC', 'Kantinetrapp', 'stairs', [[124.6, 7.6, 125.95, 14.4]]),
+  room(0, 'stairV', 'Varetrapp', 'stairs', [[112.5, -2.3, 119.3, -0.8]]),
 
   room(1, 'corridor1', 'Korridor', 'corridor', [
     [15.7, 14.4, 116.5, 17.8],
@@ -258,14 +262,34 @@ export const rooms: Room[] = [
   room(1, 'stairB', 'Trapp', 'stairs', [[109.2, 17.8, 116.3, 20.3]]),
   room(1, 'stairN', 'Trapp', 'stairs', [[5.9, 16.4, 15.7, 19.5]]),
   room(1, 'stairC', 'Kantinetrapp', 'stairs', [[124.6, 7.6, 125.95, 14.4]]),
+  room(-1, 'stairU', 'Kjellertrapp', 'stairs', [[107.85, 7.6, 110.95, 14.4]]),
+  room(-1, 'stairV', 'Varetrapp', 'stairs', [[112.5, -2.3, 119.3, -0.8]]),
+  room(-1, 'landing', 'Trapperom', 'corridor', [[107.85, 5.4, 110.95, 7.6]]),
+  room(-1, 'culvert', 'Kulvert', 'corridor', [
+    [92, 1.7, 124.6, 3.9],
+    [107.85, 3.9, 110.95, 5.4],
+    [107.85, -2.3, 110.25, 1.7],
+  ]),
+  room(-1, 'escape', 'Escape', 'pub', [[104.3, -13.3, 118.3, -2.3]], '0711'),
+  room(-1, 'escapeToilets', 'WC', 'toilet', [[103.6, -2.3, 107.85, 1.7]]),
+  room(-1, 'beerStore', 'Ølkjeller', 'storage', [
+    [110.25, -0.8, 119.3, 1.7],
+    [110.25, -2.3, 112.5, -0.8],
+  ]),
+  room(-1, 'goods', 'Varemottak', 'storage', [[119.3, -2.3, 124.6, 1.7]]),
+  room(-1, 'ventilation', 'Ventilasjon', 'technical', [[110.95, 3.9, 117, 10]]),
+  room(-1, 'plant', 'Teknisk rom', 'technical', [[117, 3.9, 124.6, 10]]),
+  room(-1, 'basementStore', 'Lager', 'storage', [[103.6, 3.9, 107.85, 9]]),
+  room(-1, 'lockups', 'Bodkjeller', 'storage', [[92, 3.9, 103.6, 11]]),
 ]
 
-const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number): Stair => ({
+const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number, isEnclosed = false): Stair => ({
   id,
   floor,
   axis,
   low,
   high,
+  isEnclosed,
   rect: rooms.find((entry) => entry.id === id)!.rects[0],
 })
 
@@ -274,6 +298,8 @@ export const stairs: Stair[] = [
   flight(0, 'stairB', 'x', 109.2, 116.3),
   flight(0, 'stairN', 'x', 15.7, 5.9),
   flight(0, 'stairC', 'z', 14.4, 7.6),
+  flight(-1, 'stairU', 'z', 7.6, 14.4, true),
+  flight(-1, 'stairV', 'x', 119.3, 112.5, true),
 ]
 
 export const SIMULA_POLYGON = [
@@ -362,6 +388,18 @@ export const doorPlans: DoorPlan[] = [
   alongZ(1, -21.8, 8.7),
   alongZ(1, -14.55, 6.8),
   alongX(1, -18, 5.6),
+  alongX(-1, 109.4, 5.4, 'double', { opensNight: 2 }),
+  alongX(-1, 109.05, -2.3, 'double'),
+  alongX(-1, 111.35, -2.3),
+  alongZ(-1, 119.3, 0.5, 'single', { opensNight: 2 }),
+  alongX(-1, 122, 1.7, 'double', { opensNight: 2 }),
+  alongZ(-1, 107.85, -0.4),
+  alongX(-1, 113.4, 3.9),
+  alongZ(-1, 117, 8.2),
+  alongX(-1, 121, 3.9),
+  alongX(-1, 105.4, 3.9),
+  alongX(-1, 94, 3.9),
+  alongX(-1, 101.6, 3.9),
 ]
 
 export const DOOR_HEIGHT = 2.12

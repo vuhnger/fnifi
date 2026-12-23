@@ -1,6 +1,7 @@
 import { type Door, type Floor, type Room, type RoomKind, MACHINE, START, WALL_THICKNESS, doors, roomAt, rooms, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
-import { distancesFrom, isWalkable, regionFrom } from './nav.ts'
+import { memoize } from './math.ts'
+import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
 import { type Rng, pick, shuffled } from './rng.ts'
 import { BREAKER, REACH } from './rules.ts'
 import type { SiteKind } from './state.ts'
@@ -16,22 +17,14 @@ const MOUNTS_PER_ROOM = 3
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
-  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal'],
-  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal'],
+  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage'],
+  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub'],
   terminal: ['terminal', 'office', 'library'],
-  keypad: ['seminar', 'kitchen', 'canteen', 'print'],
-  release: ['lounge', 'office', 'print', 'wardrobe', 'terminal'],
-  safe: ['group', 'seminar', 'kitchen'],
-  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen'],
-  phone: ['group', 'lounge', 'office', 'wardrobe'],
-}
-
-const memoize = <K, V>(compute: (key: K) => V) => {
-  const known = new Map<K, V>()
-  return (key: K): V => {
-    if (!known.has(key)) known.set(key, compute(key))
-    return known.get(key)!
-  }
+  keypad: ['seminar', 'kitchen', 'canteen', 'print', 'storage'],
+  release: ['lounge', 'office', 'print', 'wardrobe', 'terminal', 'technical'],
+  safe: ['group', 'seminar', 'kitchen', 'pub', 'storage'],
+  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical'],
+  phone: ['group', 'lounge', 'office', 'wardrobe', 'pub'],
 }
 
 const ahead = (mount: Body & { yaw: number }, distance: number): Body => ({
@@ -76,12 +69,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
   return Array.from({ length: Math.min(MOUNTS_PER_ROOM, found.length) }, (_, index) => found[Math.floor((index + 0.5) * spread)])
 })
 
-const lockedOn = (night: number) => (door: number) => (doors[door].opensNight > night ? Infinity : 0)
-
-const roomsOn = memoize((night: number) => {
-  const open = regionFrom(START, { doorPenalty: lockedOn(night) })
-  return rooms.filter((room) => mountsIn(room).length > 0 && mountsIn(room).every((mount) => open(standAt(mount))))
-})
+const roomsOn = memoize((night: number) => rooms.filter((room) => mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
 export const roomsFor = (kind: SiteKind, night: number) => roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)))
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { lockers, props } from '../shared/furniture.ts'
-import { findPath, nearestCell } from '../shared/nav.ts'
+import { findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
 import { type Body, World } from '../shared/world.ts'
 
@@ -41,7 +41,7 @@ describe('building', () => {
   })
 
   it('gives every walkable room at least one reachable cell', () => {
-    for (const room of rooms.filter((entry) => !['stairs', 'void', 'shaft'].includes(entry.kind))) {
+    for (const room of rooms.filter((entry) => entry.kind !== 'stairs' && !isSolid(entry))) {
       const [area] = room.rects
       const target = { floor: room.floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }
       expect(findPath(start, target), room.id).not.toBeNull()
@@ -51,6 +51,12 @@ describe('building', () => {
   it('routes around a door that is locked', () => {
     const bridge = doors.find((door) => door.opensNight > 1)!
     expect(findPath(start, NEST, { doorPenalty: (door) => (door === bridge.id ? Infinity : 0) })).toBeNull()
+  })
+
+  it('opens the basement on the second night', () => {
+    const escape = { floor: -1, x: 109.5, z: -3.5 }
+    expect(roomAt(escape.floor, escape.x, escape.z)?.id).toBe('escape')
+    expect([1, 2, 5].map((night) => isOpenOn(night, escape))).toEqual([false, true, true])
   })
 
   it('names rooms by position', () => {

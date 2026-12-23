@@ -74,7 +74,6 @@ export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large:
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
-export const inWestWing = (spot: { floor: number; x: number }) => spot.floor === 1 && spot.x < 0
 
 export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)
 export const MAX_STEP = 0.1

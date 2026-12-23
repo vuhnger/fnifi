@@ -42,8 +42,8 @@ export const labelled = doors.flatMap((door) => {
 
 function doorPlates() {
   const columns = 4
-  const rows = 12
-  const { canvas, context } = canvasOf(1024, 1536)
+  const rows = 16
+  const { canvas, context } = canvasOf(1024, rows * 128)
   const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.4 })
   const group = new THREE.Group()
   const cells = new Map<string, number>()
@@ -112,6 +112,8 @@ function exitSigns() {
     { floor: 0, x: 45, y: 2.72, z: 15.4, alongX: false },
     { floor: 0, x: 3, y: 2.72, z: 15.4, alongX: false },
     { floor: 0, x: 117.2, y: 2.72, z: 15.4, alongX: false },
+    { floor: -1, x: 109.4, y: 2.72, z: 4.6, alongX: true },
+    { floor: -1, x: 118.4, y: 2.72, z: 2.8, alongX: false },
     { floor: 1, x: 44.6, y: 2.72, z: 15.2, alongX: false },
     { floor: 1, x: 98.6, y: 2.72, z: 15.2, alongX: false },
     { floor: 1, x: 1, y: 2.72, z: 14, alongX: false },
@@ -160,7 +162,7 @@ function floorNumbers() {
       context.fillStyle = 'rgba(20,22,23,0.86)'
       context.font = '900 240px Arial, sans-serif'
       context.textAlign = 'center'
-      context.fillText(String(floor + 1), 128, 212)
+      context.fillText(floor < 0 ? `U${-floor}` : String(floor + 1), 128, 212, 250)
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.8, depthWrite: false }))
       const spot = nearestPlaster(floor, stairMouth(stair, floor, 1.4))
       if (!spot) continue

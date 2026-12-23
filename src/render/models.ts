@@ -222,6 +222,24 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   for (const x of [-1.3, 1.26]) box('receptionDesk', 'oak', x, 0, -0.4, x + 0.04, 1.0, 0.32)
 
   for (const top of [0.02, 0.86]) box('bin', 'steel', -0.225, top, -0.225, 0.225, top + 0.04, 0.225)
+  box('pubBar', 'ebony', -1.2, 0, -0.18, 1.2, 1.05, 0.22)
+  box('pubBar', 'oak', -1.2, 1.05, -0.3, 1.2, 1.1, 0.3)
+  box('pubBar', 'steel', -1.2, 0.2, 0.3, 1.2, 0.23, 0.33)
+  for (let x = -1.1; x < 1.1; x += 0.44) box('pubBar', 'oak', x, 0.16, 0.22, x + 0.36, 0.96, 0.235)
+  for (const x of [-0.99, 0.95]) for (const z of [-0.26, 0.22]) box('rack', 'steel', x, 0, z, x + 0.04, 2.1, z + 0.04)
+  for (const [i, y] of [0.12, 0.72, 1.32, 1.92].entries()) {
+    box('rack', 'steel', -1, y, -0.27, 1, y + 0.03, 0.27)
+    if (i === 3) continue
+    box('rack', 'plaid', -0.9 + i * 0.2, y + 0.03, -0.2, -0.4 + i * 0.2, y + 0.36, 0.2)
+    box('rack', 'dark', 0.2 - i * 0.05, y + 0.03, -0.16, 0.85 - i * 0.1, y + 0.3 + i * 0.05, 0.18)
+  }
+  box('airUnit', 'dark', -1.3, 0, -0.5, 1.3, 0.12, 0.5)
+  box('airUnit', 'white', -1.3, 0.12, -0.55, 1.3, 1.7, 0.55)
+  box('airUnit', 'steel', -0.8, 1.7, -0.35, 0.8, 3.2, 0.35)
+  for (const x of [-1.25, -0.4, 0.45]) {
+    box('airUnit', 'enamel', x, 0.2, 0.55, x + 0.8, 1.62, 0.565)
+    box('airUnit', 'dark', x + 0.7, 0.8, 0.565, x + 0.74, 1, 0.6)
+  }
   box('bin', 'counter', -0.21, 0.06, -0.21, 0.21, 0.86, 0.21)
   box('bin', 'dead', -0.12, 0.66, 0.205, 0.12, 0.8, 0.215)
 
@@ -260,6 +278,16 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   const round = (radius: number) => new THREE.CylinderGeometry(radius, radius, 3.2, 24, 1, true).translate(0, 1.6, 0)
   parts.column = [{ geometry: round(0.22), material: new THREE.MeshStandardMaterial({ map: cast.map, normalMap: cast.normalMap, roughnessMap: cast.armMap, color: 0xa9a69e }), matrix: still }]
   parts.post = [{ geometry: round(0.08), material: paints.ebony, matrix: still }]
+  const barrel = (radius: number, height: number) => new THREE.CylinderGeometry(radius, radius, height, 16).translate(0, height / 2, 0)
+  parts.keg = [
+    { geometry: barrel(0.19, 0.6), material: paints.steel, matrix: still },
+    { geometry: barrel(0.205, 0.04).translate(0, 0.2, 0), material: paints.dark, matrix: still },
+  ]
+  parts.tank = [
+    { geometry: barrel(0.52, 2.3), material: paints.white, matrix: still },
+    { geometry: barrel(0.53, 0.05).translate(0, 1.5, 0), material: paints.steel, matrix: still },
+    { geometry: barrel(0.09, 0.9).translate(0.2, 2.3, 0), material: paints.steel, matrix: still },
+  ]
   parts.eyeCube = []
   for (const [model, { name, scale, turn }] of Object.entries(scanned) as [PropModel, NonNullable<(typeof scanned)[PropModel]>][]) {
     const fit = new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn ?? 0), new THREE.Vector3(...(scale ?? [1, 1, 1])))

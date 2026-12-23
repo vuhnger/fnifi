@@ -27,6 +27,9 @@ const looks: Record<Room['kind'], Look> = {
   wardrobe: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   lounge: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
+  pub: { floor: 'oakFloor', wall: 'redBrick', ceiling: 'blackCeiling' },
+  technical: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
+  storage: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
 }
 
 const upstairs: Partial<Record<Room['kind'], Look>> = {
@@ -40,6 +43,7 @@ const lookOf = (room: Room): Look => {
   if (room.id === 'smalltalk') return { floor: 'oakFloor', wall: 'oak', ceiling: 'darkOak' }
   if (room.id === 'foyer') return { ...looks.lounge, wall: 'redBrick' }
   if (room.id === 'west' || room.id === 'cross') return { floor: 'linoleum', wall: 'concrete', ceiling: 'blackCeiling' }
+  if (room.floor < 0 && room.kind === 'corridor') return looks.technical
   return (room.floor === 1 && upstairs[room.kind]) || looks[room.kind]
 }
 const open = (room: Room) => room.kind === 'corridor' || room.kind === 'canteen' || room.kind === 'lounge'
@@ -234,9 +238,11 @@ export function buildStructure(materials: Materials) {
     const after = extra(wall, wall.x2, wall.z2)
     if (wall.kind === 'plaster') solid(wall, 0, CEILING_HEIGHT, before, after)
     else if (wall.kind === 'window') {
-      solid(wall, 0, 0.88, before, after)
+      const sill = wall.floor < 0 ? 1.7 : 0.88
+      solid(wall, 0, sill, before, after)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
-      glazing(wall, 0.88, 2.62, 1.45, 0.06)
+      glazing(wall, sill, 2.62, 1.45, 0.06)
+      if (wall.floor < 0) panel(wall, sill, 2.62, 0.02, 'blackCeiling', 'blackCeiling', -0.4)
     } else if (wall.kind === 'glass') {
       const [left, right] = beside(wall)
       const outer = !left || !right
@@ -372,6 +378,8 @@ export function buildStructure(materials: Materials) {
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0)
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0 + 2.6)
   }
+  const [culvert] = roomById(-1, 'culvert').rects
+  services(-1, culvert.x0 + 0.1, culvert.x1 - 0.1, culvert.z0)
   for (const id of ['entrance', 'canteen']) {
     for (const { x0, x1, z0, z1 } of roomById(0, id).rects) {
       for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) for (const [from, to] of exposed(holesAbove(0), x0, x1, (x) => [x, z])) if (to - from > 1) services(0, from + 0.1, to - 0.1, z)

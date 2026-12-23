@@ -1,5 +1,6 @@
-import { START, type Floor, bounds, doors, floors, roomAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Rect, START, bounds, doors, floors, isSolid, roomAt, rooms, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
+import { memoize } from './math.ts'
 import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
@@ -41,7 +42,7 @@ function connect(from: number, to: number) {
 function build() {
   for (let index = 0; index < cells; index++) {
     const room = roomAt(cellFloor(index), cellX(index), cellZ(index))
-    walkable[index] = room && !['stairs', 'shaft', 'void'].includes(room.kind) ? 1 : 0
+    walkable[index] = room && !isSolid(room) ? 1 : 0
   }
   const stamp = (floor: Floor, x0: number, z0: number, x1: number, z1: number, distance: (x: number, z: number) => number) => {
     const reach = 0.9
@@ -282,6 +283,24 @@ export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => 
     const index = nearestCell(body.floor, body.x, body.z)
     return index >= 0 && reached[index] === 1
   }
+}
+
+const lockedOn = (night: number) => (door: number) => (doors[door].opensNight > night ? Infinity : 0)
+
+const openRoomsOn = memoize((night: number) => {
+  const isReached = regionFrom(START, { doorPenalty: lockedOn(night) })
+  const isOpen = (floor: Floor, area: Rect) => {
+    for (let x = area.x0 + SIZE; x < area.x1; x += SIZE) {
+      for (let z = area.z0 + SIZE; z < area.z1; z += SIZE) if (isWalkable({ floor, x, z }) && isReached({ floor, x, z })) return true
+    }
+    return false
+  }
+  return new Set(rooms.filter(({ floor, rects }) => rects.some((area) => isOpen(floor, area))))
+})
+
+export function isOpenOn(night: number, { floor, x, z }: Body) {
+  const room = roomAt(floor, x, z)
+  return room !== null && openRoomsOn(night).has(room)
 }
 
 export const doorAt = (body: Body) => doorOfCell[cellAt(body.floor, body.x, body.z)]

@@ -1,8 +1,8 @@
-import { type Floor, EXIT, doors, rooms } from './building.ts'
+import { EXIT, doors, isSolid, rooms } from './building.ts'
 import { wrapAngle } from './math.ts'
-import { type PathCost, doorAt, findPath, isWalkable, regionFrom, walkableLine } from './nav.ts'
+import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from './nav.ts'
 import { type Rng, between, pick } from './rng.ts'
-import { EYE_STANDING, inWestWing } from './rules.ts'
+import { EYE_STANDING } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Body, canRide } from './world.ts'
 
@@ -15,7 +15,7 @@ const WARP_SAMPLES = 40
 
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity)
 const flat = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
-export const destinations = rooms.filter((room) => !['stairs', 'shaft', 'void'].includes(room.kind))
+export const destinations = rooms.filter((room) => !isSolid(room))
 
 export abstract class Walker {
   body: Body = { ...EXIT }
@@ -57,7 +57,7 @@ export abstract class Walker {
     let best: { point: Body; score: number } | null = null
     for (let sample = 0; sample < WARP_SAMPLES; sample++) {
       const point = this.pointIn(pick(this.rng, destinations))
-      if (!this.allowed(point.floor, point.x) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
+      if (!this.isOpen(point) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
       if (players.some((player) => flat(player.body, point) < WARP_DISTANCE || this.watching(player, point))) continue
       const nearest = this.nearestTo(point)
       if (!nearest) return null
@@ -77,8 +77,8 @@ export abstract class Walker {
     return nearest
   }
 
-  protected allowed(floor: Floor, x: number) {
-    return !inWestWing({ floor, x }) || this.sim.night >= 2
+  protected isOpen(point: Body) {
+    return isOpenOn(this.sim.night, point)
   }
 
   protected pointIn(room: (typeof rooms)[number]): Body {

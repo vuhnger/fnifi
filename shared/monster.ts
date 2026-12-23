@@ -182,7 +182,7 @@ export class Monster extends Walker {
     this.enter('retreat')
     this.target = null
     this.awareness.clear()
-    const far = destinations.filter((room) => this.allowed(room.floor, room.rects[0].x0 + 1)).map((room) => this.pointIn(room))
+    const far = destinations.map((room) => this.pointIn(room)).filter((point) => this.isOpen(point))
     far.sort((a, b) => this.playerDistance(b) - this.playerDistance(a))
     this.travel(far[Math.floor(this.rng() * 4)])
   }
@@ -423,9 +423,7 @@ export class Monster extends Walker {
   }
 
   private chooseDestination(): Body {
-    const candidates = Array.from({ length: 7 }, () => pick(this.rng, destinations))
-      .filter((room) => this.allowed(room.floor, room.rects[0].x0 + 1))
-      .map((room) => this.pointIn(room))
+    const candidates = Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations))).filter((point) => this.isOpen(point))
     if (candidates.length === 0) return { ...EXIT, z: EXIT.z + 3 }
     const ideal = 6 + this.menace * 50
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
@@ -487,7 +485,7 @@ export class Monster extends Walker {
     }
     for (let attempt = 0; attempt < 8; attempt++) {
       const point = { floor: around.floor, x: around.x + between(this.rng, -9, 9), z: around.z + between(this.rng, -9, 9) }
-      if (roomAt(point.floor, point.x, point.z) && this.allowed(point.floor, point.x)) return point
+      if (this.isOpen(point)) return point
     }
     return around
   }

@@ -2,6 +2,7 @@ import { type Door, type Floor, EXIT, MACHINE, NEST, START, doors } from './buil
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
 import { Monster } from './monster.ts'
+import { isOpenOn } from './nav.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
@@ -23,7 +24,6 @@ import {
   REVIVE_SECONDS,
   SPEED,
   bottleKinds,
-  inWestWing,
   isBottle,
   itemSpots,
   rulesFor,
@@ -209,7 +209,7 @@ export class Simulation {
 
   private scatter() {
     this.items = []
-    const open = shuffled(this.rng, itemSpots.filter((spot) => this.night >= 2 || !inWestWing(spot)))
+    const open = shuffled(this.rng, itemSpots.filter((spot) => isOpenOn(this.night, spot)))
     const perRoom = new Map<string, number>()
     const spread = open
       .map((spot) => {
@@ -230,7 +230,7 @@ export class Simulation {
   }
 
   private scatterBag(player: Player) {
-    const free = itemSpots.filter((spot) => (this.night >= 2 || !inWestWing(spot)) && !this.items.some((item) => near(item, spot, 0.1)))
+    const free = itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1)))
     const spots = shuffled(this.rng, free)
     for (const kind of player.bag) {
       const spot = kind === 'last' ? undefined : spots.pop()

@@ -47,6 +47,11 @@ export type PropModel =
   | 'column'
   | 'post'
   | 'eyeCube'
+  | 'pubBar'
+  | 'keg'
+  | 'rack'
+  | 'tank'
+  | 'airUnit'
   | 'toiletBowl'
   | 'stall'
   | 'washbasin'
@@ -111,6 +116,11 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   board: [7.4, 0.1, 1.9, false],
   column: [0.46, 0.46, 3.2, true],
   post: [0.2, 0.2, 3.2, true],
+  pubBar: [2.4, 0.6, 1.12, true],
+  keg: [0.42, 0.42, 0.6, true],
+  rack: [2, 0.55, 2.1, true],
+  tank: [1.1, 1.1, 2.3, true],
+  airUnit: [2.6, 1.1, 2.1, true],
   eyeCube: [2.1, 2.1, 2.8, true],
   toiletBowl: [0.4, 0.66, 0.8, true],
   stall: [0.95, 1.35, 2.05, true],
@@ -487,6 +497,71 @@ function mezzanine(room: Room, rng: Rng) {
   locker(room, area.x0 + 4.2, area.z0 + 0.42, 0)
 }
 
+function pub(room: Room, area: Rect, rng: Rng) {
+  const bar = area.x0 + 2.1
+  for (let z = area.z0 + 1.5; z < area.z0 + 8; z += 2.43) {
+    place(room, 'pubBar', bar, z, Math.PI / 2)
+    place(room, 'kitchenCounter', area.x0 + 0.4, z, Math.PI / 2)
+    for (const along of [-0.75, 0.05, 0.8]) if (rng() < 0.8) place(room, 'barStool', bar + between(rng, 0.62, 0.95), z + along, rng() * 6)
+    spot(room, bar, z + between(rng, -0.8, 0.8), 1.13)
+  }
+  place(room, 'fridge', area.x0 + 0.42, area.z0 + 8.1, Math.PI / 2)
+  locker(room, area.x0 + 0.42, area.z0 + 9, Math.PI / 2)
+  for (const x of [area.x0 + 5.4, area.x0 + 8.4]) {
+    for (const z of [area.z0 + 2.4, area.z0 + 5, area.z0 + 7.6]) {
+      if (!place(room, 'roundTable', x, z)) continue
+      const turn = rng() * 6
+      for (let i = 0; i < 4; i++) {
+        const angle = turn + (i * Math.PI) / 2
+        if (rng() < 0.75) place(room, 'redChair', x + Math.sin(angle) * 0.85, z + Math.cos(angle) * 0.85, angle + Math.PI + between(rng, -0.4, 0.4))
+      }
+      if (rng() < 0.6) spot(room, x + between(rng, -0.25, 0.25), z, 0.77)
+    }
+  }
+  for (const z of [area.z0 + 2, area.z0 + 5, area.z0 + 8]) {
+    place(room, 'sofa', area.x1 - 0.5, z, -Math.PI / 2)
+    place(room, 'coffeeTable', area.x1 - 1.55, z)
+    spot(room, area.x1 - 1.55, z + 0.3, 0.4)
+  }
+  locker(room, area.x1 - 0.42, area.z1 - 1, -Math.PI / 2)
+  spot(room, area.x1 - 1.5, area.z1 - 0.6)
+}
+
+function storage(room: Room, rng: Rng) {
+  for (const area of room.rects) {
+    for (let x = area.x0 + 1.9; x < area.x1 - 1; x += 2.1) {
+      for (let z = area.z0 + 0.4; z < area.z1 - 2; z += 2.1) {
+        if (rng() < 0.85) place(room, 'rack', x, z)
+        else for (let i = 0; i < 3; i++) place(room, 'box', x - 0.5 + i * 0.5, z, i)
+        if (rng() < 0.35) spot(room, x + between(rng, -0.8, 0.8), z + 1)
+      }
+      if (room.id === 'beerStore') for (let i = 0; i < 4; i++) if (rng() < 0.8) place(room, 'keg', x - 0.8 + i * 0.45, area.z1 - 0.35)
+    }
+    locker(room, area.x0 + 0.42, area.z1 - 0.7, Math.PI / 2)
+    place(room, 'trashbag', area.x1 - 0.5, area.z1 - 0.5, rng() * 6)
+    spot(room, area.x1 - 0.6, area.z1 - 1.1)
+  }
+}
+
+function technical(room: Room, area: Rect) {
+  const model = room.id === 'plant' ? 'tank' : 'airUnit'
+  const step = model === 'tank' ? 1.4 : 3
+  for (let x = area.x0 + 1.7; x < area.x1 - 0.7; x += step) for (const z of [area.z0 + 2.6, area.z1 - 0.7]) place(room, model, x, z)
+  locker(room, area.x1 - 0.42, area.z0 + 1.2, -Math.PI / 2)
+  spot(room, area.x0 + 0.5, area.z1 - 1.6)
+  spot(room, area.x1 - 0.6, area.z0 + 4)
+}
+
+function culvert(room: Room, area: Rect) {
+  for (const x of [area.x0 + 5, area.x0 + 14, area.x1 - 6]) {
+    place(room, 'trashbag', x, area.z0 + 0.4, x)
+    place(room, 'box', x + 0.7, area.z0 + 0.4, x)
+    spot(room, x + 1.4, area.z0 + 0.4)
+  }
+  locker(room, area.x0 + 0.42, middle(area).z, Math.PI / 2)
+  locker(room, area.x1 - 0.42, area.z0 + 0.6, -Math.PI / 2)
+}
+
 function nest(room: Room) {
   const [area] = room.rects
   place(room, 'mattress', NEST.x, NEST.z, 0.12)
@@ -512,7 +587,10 @@ function furnish(room: Room) {
     wardrobe: () => wardrobe(room),
     office: () => (room.id === 'reception' ? reception(room) : office(room, area, rng)),
     print: () => copyRoom(room),
-    corridor: () => corridor(room),
+    corridor: () => (room.id === 'culvert' ? culvert(room, area) : corridor(room)),
+    pub: () => pub(room, area, rng),
+    storage: () => storage(room, rng),
+    technical: () => technical(room, area),
     nest: () => nest(room),
     toilet: () => toilet(room, area, rng),
   }

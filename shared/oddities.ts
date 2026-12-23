@@ -101,6 +101,7 @@ const inFront = ({ x, z, yaw }: Point & { yaw: number }, side: number, distance:
 
 const inRoom = (room: string, floor: Floor, model: Prop['model']) => props.filter((prop) => prop.room === room && prop.floor === floor && prop.model === model)
 const doorsOf = (floor: Floor, room: string) => doors.filter((door) => door.floor === floor && door.rooms.includes(room))
+const SMALLEST_AUDIENCE = 9
 const lectureHalls = rooms.filter((room) => (room.kind === 'seminar' || room.kind === 'auditorium') && props.some((prop) => prop.room === room.id && prop.floor === room.floor && (prop.model === 'whiteboard' || prop.model === 'board')))
 
 function seatsOf(floor: Floor, room: string): Seat[] {
@@ -125,11 +126,11 @@ export function doorInto(floor: Floor, room: string): Door | null {
 const siteOf = (prop: Prop, variant = 0): Site => ({ floor: prop.floor, x: prop.x, z: prop.z, yaw: prop.yaw, room: prop.room, variant })
 
 function liftSites(): Site[] {
-  return rooms.filter((room) => room.kind === 'shaft').map((room) => {
-    const { x0, x1, z1 } = room.rects[0]
+  return rooms.filter((room) => room.kind === 'shaft').flatMap(({ floor, rects: [{ x0, x1, z1 }] }) => {
     const x = (x0 + x1) / 2
     const z = z1 + 0.12
-    return { floor: room.floor, x, z, yaw: 0, room: roomAt(room.floor, x, z)?.id ?? room.id, variant: 0 }
+    const room = roomAt(floor, x, z)
+    return room ? [{ floor, x, z, yaw: 0, room: room.id, variant: 0 }] : []
   })
 }
 
@@ -154,7 +155,7 @@ function chairSites(): Site[] {
 }
 
 const sites: Record<Exclude<Small, 'steps'> | 'lecture', Site[]> = {
-  lecture: boardSites(0.62).map((site) => ({ ...site, yaw: site.yaw + Math.PI })),
+  lecture: boardSites(0.62).filter((site) => lectureSeats(site.floor, site.room, 0).length >= SMALLEST_AUDIENCE).map((site) => ({ ...site, yaw: site.yaw + Math.PI })),
   printer: props.filter((prop) => prop.model === 'printer').map((prop) => siteOf(prop)),
   coffee: rooms.flatMap((room) => inRoom(room.id, room.floor, 'kitchenCounter').slice(0, 1)).map((prop) => siteOf(prop)),
   lift: liftSites(),
