@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../shared/building.ts'
+import { World } from '../../shared/world.ts'
 import { loadAssets } from '../../src/render/assets.ts'
+import { beamLength } from '../../src/render/beam.ts'
 import { Building } from '../../src/render/building.ts'
 import { type QualityName, Stage } from '../../src/render/stage.ts'
 
@@ -11,6 +13,7 @@ export async function createViewer() {
   const [assets] = await Promise.all([loadAssets(), document.fonts.ready])
   const stage = new Stage(document.querySelector('canvas')!, assets, quality)
   const building = new Building(assets, stage.quality, stage.torch)
+  const world = new World()
   const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0)
   stage.scene.add(building.root, fill)
   Object.assign(window, { stage, building })
@@ -35,6 +38,7 @@ export async function createViewer() {
     stage.camera.rotation.set(number('pitch', 0), number('yaw', defaults.yaw) + Math.PI, 0, 'YXZ')
     stage.camera.updateMatrixWorld()
     stage.beam = number('beam', defaults.beam)
+    stage.throw = beamLength(world, floor, stage.camera.position, number('yaw', defaults.yaw), number('pitch', 0))
     fill.intensity = number('fill', 0)
     stage.snap()
     for (let i = 0; i < 30; i++) building.update(0.05, floor, stage.camera.position)

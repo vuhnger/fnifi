@@ -1,0 +1,12 @@
+import { type Floor, heightAt } from '../../shared/building.ts'
+import type { World } from '../../shared/world.ts'
+
+const BEAM_REACH = 16
+
+export function beamLength(world: World, floor: Floor, eye: { x: number; y: number; z: number }, yaw: number, pitch: number) {
+  const { x, y, z } = eye
+  const lit = world.reach(floor, { x, z }, yaw, BEAM_REACH)
+  const ahead = Math.hypot(lit.x - x, lit.z - z) / Math.max(0.2, Math.cos(pitch))
+  const edge = (pitch < 0 ? y - heightAt(floor, x, z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(pitch)))
+  return Math.min(ahead, edge)
+}

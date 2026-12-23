@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { heightAt, roomAt } from '../../shared/building.ts'
+import { roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
@@ -7,6 +7,7 @@ import { EYE_STANDING, isBottle, MAX_STEP } from '../../shared/rules.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
+import { beamLength } from '../render/beam.ts'
 import { type QualityName } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
 import { variantFor } from '../render/variants.ts'
@@ -29,7 +30,6 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 
 type Moment = { dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
 
-const BEAM_REACH = 16
 const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
@@ -290,17 +290,9 @@ export class Game {
     this.sendIn = 1 / INPUT_RATE
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
-    this.view.stage.throw = this.beamLength(watched.floor)
+    const { stage, scares } = this.view
+    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
-  }
-
-  private beamLength(floor: PlayerView['floor']) {
-    const { x, y, z } = this.view.stage.camera.position
-    const { yaw, pitch } = this.walker
-    const lit = this.world.reach(floor, { x, z }, yaw, BEAM_REACH)
-    const ahead = Math.hypot(lit.x - x, lit.z - z) / Math.max(0.2, Math.cos(pitch))
-    const edge = (pitch < 0 ? y - heightAt(floor, x, z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(pitch)))
-    return Math.min(ahead, edge, this.view.scares.distanceAhead(this.view.stage.camera))
   }
 
   private flicker({ dt, snapshot, watched }: Moment, { distance, isPresent }: Threat) {

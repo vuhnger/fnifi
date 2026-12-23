@@ -23,7 +23,7 @@ function show() {
     scares.update(0.05)
     building.update(0.05, floor, camera.position)
   }
-  stage.throw = scares.distanceAhead(camera)
+  stage.throw = Math.min(stage.throw, scares.distanceAhead(camera))
   stage.render(1)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls}`
 }
