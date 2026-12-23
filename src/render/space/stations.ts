@@ -5,7 +5,8 @@ import { HUB, PLANET_RADIUS, CAP_BASE, planets } from '../../../shared/universe.
 import { strings } from '../../locales/strings.ts'
 import { canvasOf, textureOf } from '../canvas.ts'
 import { mergeGeometries } from '../geometry.ts'
-import { HUB_CENTER, noise, output, sunlight, time } from './glsl.ts'
+import { createGlow } from './glow.ts'
+import { HUB_CENTER, output, sunlight } from './glsl.ts'
 
 const SCREEN = { width: 0.62, height: 0.4, y: 1.2, tilt: -0.42 }
 const BEAM_HEIGHT = 26
@@ -37,33 +38,10 @@ const createShell = () => new THREE.ShaderMaterial({
 })
 
 function createBeam() {
-  const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { time, tint: { value: new THREE.Color() } },
-    vertexShader: `
-      varying vec2 spot;
-      varying float away;
-      void main() {
-        spot = uv;
-        vec4 place = modelViewMatrix * vec4(position, 1.0);
-        away = length(place.xz);
-        gl_Position = projectionMatrix * place;
-      }`,
-    fragmentShader: `
-      uniform float time;
-      uniform vec3 tint;
-      varying vec2 spot;
-      varying float away;
-      ${noise}
-      void main() {
-        float glow = pow(1.0 - spot.y, 2.0) * smoothstep(0.0, 0.05, spot.y) * (0.6 + 0.5 * grain(vec3(spot.x * 12.0, spot.y * 30.0 - time * 1.5, 1.0)));
-        gl_FragColor = vec4(tint * glow * mix(0.05, 0.4, smoothstep(5.0, 26.0, away)), 1.0);
-        ${output}
-      }`,
-  })
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, BEAM_HEIGHT, 20, 1, true), material)
+  const tint = new THREE.Color()
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, BEAM_HEIGHT, 20, 1, true), createGlow('beam', tint))
   beam.position.y = BEAM_HEIGHT / 2 + 0.05
-  return { beam, tint: material.uniforms.tint.value as THREE.Color }
+  return { beam, tint }
 }
 
 class Station {
