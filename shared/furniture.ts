@@ -5,7 +5,7 @@ import { type Rng, between, createRng, pick } from './rng.ts'
 import { isInTower } from './tower.ts'
 import { furnishTower } from './towerFurniture.ts'
 
-export { type Locker, type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
+export { type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
 
 const STACK_UNITS = 3
 const STACK_STEP = 1.23
