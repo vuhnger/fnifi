@@ -9,3 +9,12 @@ pnpm start
 ```
 
 Then open http://localhost:8787.
+
+## Public game
+
+Run these on the machine that hosts it. The first ships the newest commit on `main` that passed CI, the second goes back to the version before it. Both print the address, and both end the games in progress.
+
+```
+deploy/release.sh
+deploy/release.sh rollback
+```
