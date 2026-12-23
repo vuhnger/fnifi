@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { liftDoorOn } from '../shared/lift.ts'
 import { cuesFor } from '../src/game/cues.ts'
 
 const ears = { self: 'a', monster: { x: 4, y: 1.6, z: 2, occluded: 0.3 } }
@@ -18,6 +19,12 @@ describe('the sounds of an event', () => {
       expect(x).toBeGreaterThan(steps[index][1].x!)
       expect(wait).toBeGreaterThan(steps[index][2]!)
     })
+  })
+
+  it('lets the lift doors slide, with a bell when they open', () => {
+    const door = liftDoorOn(3)!.id
+    expect(namesFor({ type: 'door', door, open: true, slam: false }, ears)).toEqual(['liftDoors', 'liftDing'])
+    expect(namesFor({ type: 'door', door, open: false, slam: false }, ears)).toEqual(['liftDoors'])
   })
 
   it('rings the bicycle bell from where he is', () => {

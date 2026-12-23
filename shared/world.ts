@@ -144,7 +144,7 @@ export class World {
     const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
     return !(
       opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
-      doorSegments.some((segment, i) => doors[i].floor === floor && !this.doorOpen[i] && !doors[i].double && crosses(a, b, segment)) ||
+      doorSegments.some((segment, i) => doors[i].floor === floor && !this.doorOpen[i] && doors[i].kind !== 'double' && crosses(a, b, segment)) ||
       this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter)) ||
       obstacles.some(({ prop, area }) => prop.floor === floor && prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
     )

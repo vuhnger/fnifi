@@ -53,7 +53,7 @@ function planRooms({ name, kind, layout }: TowerFloor, floor: Floor): Room[] {
 
 function planDoors({ layout, opensNight }: TowerFloor, floor: Floor): DoorPlan[] {
   const [landingZ, closetZ] = floor % 2 ? [NORTH_LANDING[1], SOUTH_LANDING[3]] : [SOUTH_LANDING[3], NORTH_LANDING[1]]
-  const shared = [alongX(floor, -16, landingZ, 'single', { opensNight }), alongX(floor, -16, closetZ), alongZ(floor, LIFT[2], -15.5, 'double', { width: 1.2, opensNight })]
+  const shared = [alongX(floor, -16, landingZ, 'single', { opensNight }), alongX(floor, -16, closetZ), alongZ(floor, LIFT[2], -15.5, 'lift', { width: 1.2, opensNight })]
   if (layout === 'ring') return [...shared, alongZ(floor, HALL[2], -21.5), alongZ(floor, HALL[2], -9.5)]
   if (layout === 'cells') return [...shared, ...[0, 1, 2].map((index) => alongZ(floor, AISLE[0], HALL[1] + (index + 0.5) * CELL_DEPTH))]
   return shared

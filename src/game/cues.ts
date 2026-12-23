@@ -38,7 +38,10 @@ const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pip
 
 const eventCues: EventHandlers<Ears, Cue[]> = {
   arrival: (_, { monster }) => [['bikeBell', { ...monster, gain: 0.9 }]],
-  door: ({ door, slam }) => [slam ? ['doorSlam', { ...at(doors[door]), gain: 1 }] : ['doorCreak', { ...at(doors[door]), gain: 0.6 }]],
+  door: ({ door, slam, open }) => {
+    if (doors[door].kind === 'lift') return [['liftDoors', { ...at(doors[door]), gain: 0.8 }], ...(open ? [['liftDing', { ...at(doors[door], 2), gain: 0.7 }] satisfies Cue] : [])]
+    return [slam ? ['doorSlam', { ...at(doors[door]), gain: 1 }] : ['doorCreak', { ...at(doors[door]), gain: 0.6 }]]
+  },
   locked: ({ player }, { self }) => (player === self ? [['doorLocked', { gain: 0.8 }]] : []),
   pickup: ({ player, kind }, { self }) => {
     if (player !== self) return []

@@ -81,6 +81,8 @@ export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boole
 
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
 
+export type LiftView = { floor: Floor; stops: Floor[] }
+
 export type Snapshot = {
   time: number
   phase: Phase
@@ -100,6 +102,7 @@ export type Snapshot = {
   objectives: ObjectiveTally
   oddities: OddityView[]
   mercy: boolean
+  lift: LiftView
   surgeon: SurgeonView | null
   traps: TrapView[]
   finale: FinaleView | null
@@ -145,6 +148,7 @@ export type Action =
   | { type: 'item'; id: number }
   | { type: 'door'; id: number }
   | { type: 'locker'; id: number }
+  | { type: 'lift'; floor: Floor }
   | { type: 'unhide' }
   | { type: 'hold'; kind: 'machine' }
   | { type: 'hold'; kind: 'breaker' }

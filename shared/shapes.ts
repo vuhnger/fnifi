@@ -32,7 +32,7 @@ export type RoomKind =
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
 export type Flight = { id: string; floor: Floor; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean; isSpiral: boolean }
 export type Stair = Flight & { rect: Rect }
-export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
+export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'lift' | 'open' | 'revolving'; width?: number; opensNight?: number }
 
 export type Box = [x0: number, z0: number, x1: number, z1: number]
 

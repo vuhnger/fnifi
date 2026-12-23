@@ -6,10 +6,11 @@ import { type LeafKind, drawLeaf, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import type { Piece, Scenery } from './scenery.ts'
 
-type Leaf = { pieces: Piece[]; hinge: THREE.Matrix4; turn: number; swing: number }
+type Leaf = { pieces: Piece[]; hinge: THREE.Matrix4; turn: number; swing: number; slide: number }
 type Hung = { opening: Opening; leaves: Leaf[]; angle: number; goal: number; speed: number }
 
 const SWING_ANGLE = 1.62
+const LEAF_WIDTHS = { single: 0.95, double: 0.9, lift: 0.54 }
 
 const kindOf = (id: string) => rooms.find((room) => room.id === id)?.kind
 
@@ -30,7 +31,7 @@ export class Doors {
     this.scenery = scenery
     const designs = new Map<string, ReturnType<typeof createLeaf>>()
     const design = (opening: Opening) => {
-      const [kind, width] = [leafKindOf(opening), opening.double ? 0.9 : 0.95]
+      const [kind, width] = [leafKindOf(opening), LEAF_WIDTHS[opening.kind]]
       const key = `${kind} ${width}`
       const known = designs.get(key) ?? createLeaf(kind, width, materials)
       designs.set(key, known)
@@ -40,16 +41,16 @@ export class Doors {
   }
 
   private hang(opening: Opening, { surfaces, shadow }: ReturnType<typeof createLeaf>) {
-    const { floor, x, z, alongX, width, double } = opening
+    const { floor, x, z, alongX, width, kind } = opening
     const base = new THREE.Matrix4().makeRotationY(alongX ? 0 : -Math.PI / 2).setPosition(x, floor * FLOOR_HEIGHT, z)
     const [negative, positive] = opening.rooms
     const inward = kindOf(negative) === 'corridor' && kindOf(positive) !== 'corridor' ? 1 : -1
-    return (double ? [-1, 1] : [-1]).map((side): Leaf => {
+    return (kind === 'single' ? [-1] : [-1, 1]).map((side): Leaf => {
       const hinge = new THREE.Matrix4().makeTranslation(side * (width / 2 - 0.05), 0, 0).premultiply(base)
       const turn = side > 0 ? Math.PI : 0
       const matrix = new THREE.Matrix4().makeRotationY(turn).premultiply(hinge)
       const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid }))
-      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor)], hinge, turn, swing: side * inward }
+      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor)], hinge, turn, swing: kind === 'lift' ? 0 : side * inward, slide: kind === 'lift' ? side * LEAF_WIDTHS.lift : 0 }
     })
   }
 
@@ -70,8 +71,8 @@ export class Doors {
       const step = door.speed * dt
       door.angle = Math.abs(door.goal - door.angle) <= step ? door.goal : door.angle + Math.sign(door.goal - door.angle) * step
       const eased = door.angle * door.angle * (3 - 2 * door.angle)
-      for (const { pieces, hinge, turn, swing } of door.leaves) {
-        this.matrix.makeRotationY(turn + swing * eased * SWING_ANGLE).premultiply(hinge)
+      for (const { pieces, hinge, turn, swing, slide } of door.leaves) {
+        this.matrix.makeRotationY(turn + swing * eased * SWING_ANGLE).setPosition(slide * eased, 0, 0).premultiply(hinge)
         for (const piece of pieces) this.scenery.move(piece, this.matrix)
       }
     }

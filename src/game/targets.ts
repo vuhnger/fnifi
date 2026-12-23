@@ -1,7 +1,8 @@
 import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
+import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
 import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
-import type { Action, ObjectiveKind, MicrowaveView, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
+import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
 import { canUse } from '../../shared/sites.ts'
 import type { World } from '../../shared/world.ts'
 
@@ -10,6 +11,7 @@ type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
 export type Target =
   | { kind: 'item'; item: Item; action: Action }
   | { kind: 'door'; open: boolean; locked: boolean; action: Action }
+  | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
   | { kind: 'locker'; action: Action }
   | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
@@ -21,7 +23,7 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; objective?: ObjectiveView | null }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site'])
 export const isHold = (target: Target) => holds.has(target.kind)
@@ -37,6 +39,12 @@ function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: 
   if (!powered) return 'dark'
   if (stage === 'running') return 'running'
   return bag.includes('socks') ? 'load' : 'empty'
+}
+
+function liftTarget(floor: Floor, { world, powered, lift }: Surroundings, free: 'call' | 'ride'): Target {
+  const isLocked = world.doorLocked[liftDoorOn(floor)!.id]
+  const state = isLocked ? 'locked' : !powered ? 'dark' : lift.stops.includes(floor) ? 'coming' : free
+  return { kind: 'lift', floor, state, action: { type: 'lift', floor } }
 }
 
 type Point = { floor: number; x: number; y: number; z: number }
@@ -55,7 +63,8 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 
-export function findTarget(view: View, { world, items, players, self, powered, exitOpen, microwave, objective }: Surroundings): Target | null {
+export function findTarget(view: View, surroundings: Surroundings): Target | null {
+  const { world, items, players, self, powered, exitOpen, microwave, objective } = surroundings
   let best: Target | null = null
   let lowest = Infinity
 
@@ -70,9 +79,17 @@ export function findTarget(view: View, { world, items, players, self, powered, e
   for (const item of items) {
     consider({ floor: item.floor, x: item.x, y: item.floor * FLOOR_HEIGHT + item.y + 0.1, z: item.z }, 0.28, () => ({ kind: 'item', item, action: { type: 'item', id: item.id } }))
   }
+  if (isInLift(view)) {
+    const { x, y, z } = LIFT_PANEL
+    for (const { floor, right, up } of liftButtons) {
+      consider({ floor: view.floor, x: x - right, y: view.floor * FLOOR_HEIGHT + y + up, z }, 0.09, () => liftTarget(floor, surroundings, 'ride'), { blocked: false })
+    }
+    return best
+  }
   for (const door of doors) {
     const open = world.doorOpen[door.id]
-    consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })
+    if (door.kind === 'lift' && open) continue
+    consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })
   }
   for (const locker of lockers) {
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }

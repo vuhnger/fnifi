@@ -5,6 +5,7 @@ import { type PathCost, distancesFrom, findPath, isWalkable, walkableLine } from
 import type { OddityKind, Seat, Site } from './oddity.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import { type Body, type Point, type Shutter, crosses } from './world.ts'
+import { isInTower } from './tower.ts'
 
 const SMALLEST_AUDIENCE = 9
 const ROBOT_FLOORS = new Set<Room['kind']>(['corridor', 'lounge', 'canteen', 'wardrobe'])
@@ -40,7 +41,7 @@ export function doorInto(floor: Floor, room: string): Door | null {
 const siteOf = (prop: Prop, variant = 0): Site => ({ floor: prop.floor, x: prop.x, z: prop.z, yaw: prop.yaw, room: prop.room, variant })
 
 function liftSites(): Site[] {
-  return rooms.filter((room) => room.kind === 'shaft').flatMap(({ floor, rects: [{ x0, x1, z1 }] }) => {
+  return rooms.filter((room) => room.kind === 'shaft' && !isInTower(room)).flatMap(({ floor, rects: [{ x0, x1, z1 }] }) => {
     const x = (x0 + x1) / 2
     const z = z1 + 0.12
     const room = roomAt(floor, x, z)

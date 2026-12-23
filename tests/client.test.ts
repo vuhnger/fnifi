@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../server/app.ts'
 import { EXIT, MACHINE, START, doors, insideExit } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
+import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
 import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { PlayerView } from '../shared/state.ts'
@@ -143,7 +144,7 @@ describe('walker', () => {
 
 describe('targets', () => {
   const self = { id: 'me', bag: [], status: 'active' } as unknown as PlayerView
-  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, ...changes })
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, lift: { floor: 0, stops: [] }, ...changes })
   const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
@@ -156,7 +157,7 @@ describe('targets', () => {
   })
 
   it('does not reach through walls', () => {
-    const door = doors.find((entry) => entry.floor === 0 && entry.alongX && !entry.double)!
+    const door = doors.find((entry) => entry.floor === 0 && entry.alongX && entry.kind === 'single')!
     const beside = { floor: 0 as const, x: door.x + door.width / 2 + 0.6, z: door.z + 0.6 }
     const behind = { ...can, x: beside.x, z: door.z - 0.6 }
     expect(findTarget(facing(beside, behind), around({ items: [behind] }))?.kind).not.toBe('item')
@@ -170,6 +171,27 @@ describe('targets', () => {
     expect(findTarget(facing(spot, locker, 1.2 + locker.floor * 4), around())).toMatchObject({ kind: 'locker', action: { id: locker.id } })
     const front = { floor: 0 as const, x: MACHINE.x + 1.5, z: MACHINE.z }
     expect(findTarget(facing(front, MACHINE, 1.2), around({ powered: false }))).toMatchObject({ kind: 'machine', ready: 'dark' })
+  })
+
+  it('offers one lift button at a time in the cab, and the call from the landing', () => {
+    const world = new World()
+    const inCab = { floor: 2 as const, x: LIFT.x, z: LIFT.z }
+    const press = (index: number, changes: Partial<Surroundings> = {}) => {
+      const { right, up } = liftButtons[index]
+      return findTarget(facing(inCab, { x: LIFT_PANEL.x - right, z: LIFT_PANEL.z }, inCab.floor * 4 + LIFT_PANEL.y + up), around({ world, ...changes }))
+    }
+    for (const { floor } of liftButtons) expect(press(floor)).toMatchObject({ kind: 'lift', state: 'ride', action: { type: 'lift', floor } })
+    expect(press(4, { lift: { floor: 2, stops: [4] } })).toMatchObject({ state: 'coming' })
+    expect(press(4, { powered: false })).toMatchObject({ state: 'dark' })
+    const door = liftDoorOn(2)!
+    const landing = facing({ floor: 2, x: door.x + 1.2, z: door.z }, door, 9.4)
+    expect(findTarget(landing, around({ world }))).toMatchObject({ kind: 'lift', state: 'call', action: { floor: 2 } })
+    world.doorLocked[door.id] = true
+    expect(findTarget(landing, around({ world }))).toMatchObject({ state: 'locked' })
+    expect(press(2)).toMatchObject({ state: 'locked' })
+    world.doorLocked[door.id] = false
+    world.doorOpen[door.id] = true
+    expect(findTarget(landing, around({ world }))).toBeNull()
   })
 
   it('knows whether the way out is open', () => {

@@ -14,6 +14,6 @@ describe('the doors', () => {
     expect(kindInto('r1242')).toContain('office')
     expect(kindInto('gamma')[0]).toBe('partition')
     expect(kindInto('library')).toContain('glazed')
-    expect(leafKindOf({ floor: -1, rooms: ['culvert', 'escape'] })).toBe('pub')
+    expect(leafKindOf({ floor: -1, kind: 'single', rooms: ['culvert', 'escape'] })).toBe('pub')
   })
 })

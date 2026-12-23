@@ -3,6 +3,7 @@ import { Director } from './director.ts'
 import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
 import { startFight } from './fight.ts'
+import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
 import { isOpenOn } from './nav.ts'
@@ -75,6 +76,7 @@ export class Simulation {
   readonly director: Director
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
+  readonly lift = new Lift(this)
   items: Item[] = []
   notes: number[] = []
   phase: Phase = 'lobby'
@@ -195,6 +197,7 @@ export class Simulation {
       this.world.doorLocked[door.id] = door.opensNight > this.night
       this.world.doorOpen[door.id] = !this.world.doorLocked[door.id] && this.rng() < 0.3
     }
+    this.lift.reset()
     for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
@@ -323,7 +326,7 @@ export class Simulation {
     const occupied = (door: Door) => [...this.players.values()].some((player) => near(player.body, door, 1.4)) || near(this.monster.body, door, 1.4)
     return (
       doors
-        .filter((door) => door.floor === body.floor && this.world.doorOpen[door.id] && distance(door) > min && distance(door) < max && !occupied(door))
+        .filter((door) => door.floor === body.floor && this.world.doorOpen[door.id] && distance(door) > min && distance(door) < max && door.kind !== 'lift' && !occupied(door))
         .sort((a, b) => distance(a) - distance(b))[0] ?? null
     )
   }
@@ -342,7 +345,7 @@ export class Simulation {
     const dx = input.x - player.body.x
     const dz = input.z - player.body.z
     const distance = Math.hypot(dx, dz)
-    if (distance < 1e-4) return null
+    if (distance < 1e-4 && input.floor === player.body.floor) return null
     const allowed = Math.min(1, player.allowance / distance)
     const moved = this.world.move(player.body, dx * allowed, dz * allowed, PLAYER_RADIUS - 0.03)
     player.allowance -= distance * allowed
@@ -366,6 +369,8 @@ export class Simulation {
         return this.pickUp(player, action.id)
       case 'door':
         return this.useDoor(player, action.id)
+      case 'lift':
+        return this.useLift(player, action.floor)
       case 'locker':
         return this.enterLocker(player, action.id)
       case 'hold':
@@ -410,12 +415,18 @@ export class Simulation {
 
   private useDoor(player: Player, id: number) {
     const door = doors[id]
-    if (!door || !near(player.body, door)) return
+    if (!door || door.kind === 'lift' || !near(player.body, door)) return
     if (this.world.doorLocked[id]) return this.emit({ type: 'locked', player: player.id })
     const open = !this.world.doorOpen[id]
     if (!open && [...this.players.values()].some((other) => near(other.body, door, 0.45))) return
     this.setDoor(id, open, false)
     this.monster.hear(player.body, player.crouched ? 3 : 8)
+  }
+
+  private useLift(player: Player, floor: Floor) {
+    const door = liftDoorOn(player.body.floor)
+    if (!door || !(isInLift(player.body) || (floor === player.body.floor && near(player.body, door)))) return
+    if (!this.lift.send(floor)) this.emit({ type: 'locked', player: player.id })
   }
 
   private enterLocker(player: Player, id: number) {
@@ -569,6 +580,7 @@ export class Simulation {
     if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
     this.fly(dt)
     this.microwave.update(dt)
+    this.lift.update(dt)
     this.monster.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
@@ -702,6 +714,7 @@ export class Simulation {
       objectives: { ...this.objectives.tally },
       oddities: this.odditiesNear(viewer),
       mercy: this.mercy,
+      lift: this.lift.view(),
       surgeon: null,
       traps: [],
       finale: this.finale?.view() ?? null,

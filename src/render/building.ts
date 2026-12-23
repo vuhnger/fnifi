@@ -8,6 +8,7 @@ import { BreakerBox, MachineFace } from './fixtures.ts'
 import { createOutline } from './geometry.ts'
 import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
+import { LiftPanels } from './lift.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
@@ -33,6 +34,7 @@ export class Building {
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
   private readonly microwave = new MicrowaveOven()
+  readonly lift = new LiftPanels()
   private readonly scenery: Scenery
   private readonly finish = new Finish(this.root)
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
@@ -61,7 +63,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
@@ -87,6 +89,7 @@ export class Building {
     this.scenery.show(floor, eye.x, this.reach)
     this.doors.update(dt)
     if (this.doors.moving) this.lamps.refreshNear(eye.x, eye.z, 16)
+    this.lift.move(floor, eye.x)
     this.entrances.update(dt, this.time, eye.x, this.reach.structure)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
     this.landmarks.update(this.time, eye)

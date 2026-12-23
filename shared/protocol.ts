@@ -21,7 +21,10 @@ const name = z
   .transform((value) => value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, NAME_LENGTH))
   .pipe(z.string().min(1))
 
+const floor = z.number().int().min(floors[0]).max(floors.at(-1)!)
+
 const action = z.union([
+  z.strictObject({ type: z.literal('lift'), floor }),
   z.strictObject({ type: z.literal('item'), id: identifier }),
   z.strictObject({ type: z.literal('door'), id: identifier }),
   z.strictObject({ type: z.literal('locker'), id: identifier }),
@@ -40,7 +43,7 @@ const action = z.union([
 ])
 
 const input = z.strictObject({
-  floor: z.number().int().min(floors[0]).max(floors.at(-1)!),
+  floor,
   x: z.number().finite().min(-200).max(300),
   z: z.number().finite().min(-200).max(300),
   yaw: angle,

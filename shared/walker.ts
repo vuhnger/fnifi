@@ -1,5 +1,6 @@
-import { EXIT, doors, isSolid, rooms } from './building.ts'
+import { type Floor, EXIT, doors, isSolid, rooms } from './building.ts'
 import { bearing, clamp, distance, wrapAngle } from './math.ts'
+import { isInLift } from './lift.ts'
 import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from './nav.ts'
 import { type Rng, between, pick } from './rng.ts'
 import { EYE_STANDING } from './rules.ts'
@@ -14,7 +15,7 @@ const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
-export const destinations = rooms.filter((room) => !isSolid(room))
+export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift')
 
 export abstract class Walker {
   body: Body = { ...EXIT }
@@ -98,8 +99,8 @@ export abstract class Walker {
   }
 
   protected passage(closed: number): PathCost {
-    const { doorLocked, doorOpen, shutters } = this.sim.world
-    return { doorPenalty: (door) => (doorLocked[door] ? Infinity : doorOpen[door] ? 0 : closed), shutters }
+    const { world: { doorLocked, doorOpen, shutters }, lift, powered } = this.sim
+    return { doorPenalty: (door) => (doorLocked[door] ? Infinity : doorOpen[door] ? 0 : closed), shutters, lift: powered ? lift.view().floor : undefined }
   }
 
   reroute() {
@@ -131,6 +132,10 @@ export abstract class Walker {
       this.doorTimer = -MOUNT_SECONDS * 0.6
       return false
     }
+    if (next.floor !== this.body.floor && isInLift(this.body)) {
+      this.callLift(next.floor)
+      return false
+    }
     if (this.blockedByDoor(dt, next)) return false
     const heading = bearing(this.body, next)
     const error = wrapAngle(heading - this.yaw)
@@ -147,6 +152,11 @@ export abstract class Walker {
     return false
   }
 
+  private callLift(floor: Floor) {
+    this.speed = 0
+    if (!this.sim.lift.send(floor)) this.path = []
+  }
+
   private blockedByDoor(dt: number, next: Body) {
     const door = doors.find((entry) => {
       if (entry.floor !== this.body.floor || this.sim.world.doorOpen[entry.id]) return false
@@ -157,6 +167,10 @@ export abstract class Walker {
     if (!door) {
       this.doorTimer = 0
       return false
+    }
+    if (door.kind === 'lift') {
+      this.callLift(this.body.floor)
+      return true
     }
     this.doorTimer += dt
     if (this.doorTimer > (this.rushing ? 0.8 : 1.3)) {

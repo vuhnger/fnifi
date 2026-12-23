@@ -1,5 +1,6 @@
-import { type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Door, type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
+import { LIFT, liftFloors } from './lift.ts'
 import { clamp, distance, memoize } from './math.ts'
 import type { Body, Shutter } from './world.ts'
 
@@ -7,6 +8,8 @@ const SIZE = 0.4
 const GREED = 1.15
 const CLEARANCE = 0.32
 const STAIR_COST = 14
+const LIFT_COST = 14
+const LIFT_FLOOR_COST = 7
 const NEIGHBOURS = [
   [1, 0, 1],
   [-1, 0, 1],
@@ -78,6 +81,21 @@ function linkOf(stair: Stair, floor: Floor) {
 
 const isTread = (floor: Floor, x: number, z: number) => stairAt(floor, x, z)?.isSpiral === true && floorAt(floor, x, z) === floor
 
+const cabs = new Map(liftFloors.map((floor) => [cellAt(floor, LIFT.x, LIFT.z), floor]))
+
+function openDoorway(door: Door) {
+  for (let across = -0.5; across <= 0.5; across += SIZE / 2) {
+    const index = cellAt(door.floor, door.x + (door.alongX ? 0 : across), door.z + (door.alongX ? across : 0))
+    walkable[index] = 1
+    extraCost[index] = 0
+  }
+  for (let along = -door.width / 2; along <= door.width / 2; along += SIZE / 4) {
+    for (const across of [-SIZE / 2, 0, SIZE / 2]) {
+      doorOfCell[cellAt(door.floor, door.x + (door.alongX ? along : across), door.z + (door.alongX ? across : along))] = door.id
+    }
+  }
+}
+
 function build() {
   for (let index = 0; index < cells; index++) {
     const { floor, x, z } = cellCenter(index)
@@ -102,18 +120,7 @@ function build() {
     if (!area) continue
     stamp(floor, area.x0, area.z0, area.x1, area.z1, (x, z) => Math.hypot(Math.max(area.x0 - x, 0, x - area.x1), Math.max(area.z0 - z, 0, z - area.z1)))
   }
-  for (const door of doors) {
-    for (let across = -0.5; across <= 0.5; across += SIZE / 2) {
-      const index = cellAt(door.floor, door.x + (door.alongX ? 0 : across), door.z + (door.alongX ? across : 0))
-      walkable[index] = 1
-      extraCost[index] = 0
-    }
-    for (let along = -door.width / 2; along <= door.width / 2; along += SIZE / 4) {
-      for (const across of [-SIZE / 2, 0, SIZE / 2]) {
-        doorOfCell[cellAt(door.floor, door.x + (door.alongX ? along : across), door.z + (door.alongX ? across : along))] = door.id
-      }
-    }
-  }
+  doors.forEach(openDoorway)
   for (const stair of stairs) {
     const [low, high] = [stair.floor, stair.floor + 1].map((floor) => linkOf(stair, floor))
     connect(low, high)
@@ -212,7 +219,7 @@ class Heap {
   }
 }
 
-export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean }
+export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean; lift?: Floor }
 
 export const gridLine = (x: number) => bounds.x0 + Math.round((x - bounds.x0) / SIZE) * SIZE
 
@@ -240,7 +247,13 @@ function measureSteps() {
 
 measureSteps()
 
-function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true }: PathCost, visit: (next: number, step: number) => void) {
+function eachRide(index: number, lift: Floor, visit: (next: number, step: number) => void) {
+  const from = cabs.get(index)
+  if (from === undefined) return
+  for (const [cab, to] of cabs) if (to !== from) visit(cab, LIFT_COST + LIFT_FLOOR_COST * (Math.abs(lift - from) + Math.abs(to - from)))
+}
+
+function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
   const { offsets } = grids[gridOf[index]]
   for (let direction = 0; direction < offsets.length; direction++) {
     const step = steps[index * offsets.length + direction]
@@ -252,6 +265,7 @@ function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = 
     if (penalty !== Infinity) visit(next, step + penalty)
   }
   if (climbs) for (const { to, cost } of links.get(index) ?? []) visit(to, cost)
+  if (lift !== undefined) eachRide(index, lift, visit)
 }
 
 export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
@@ -262,7 +276,8 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
   const goalX = xs[goal]
   const goalZ = zs[goal]
   const goalFloor = cellFloor(goal)
-  const estimate = (index: number) => Math.hypot(xs[index] - goalX, zs[index] - goalZ) / SIZE + Math.abs(cellFloor(index) - goalFloor) * STAIR_COST
+  const climb = (stories: number) => (options.lift === undefined ? stories * STAIR_COST : Math.min(stories * STAIR_COST, LIFT_COST + stories * LIFT_FLOOR_COST))
+  const estimate = (index: number) => Math.hypot(xs[index] - goalX, zs[index] - goalZ) / SIZE + climb(Math.abs(cellFloor(index) - goalFloor))
   const heap = new Heap()
   cost[start] = 0
   parent[start] = -1

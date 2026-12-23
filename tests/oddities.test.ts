@@ -305,8 +305,9 @@ describe('a ghost lecture', () => {
 
 describe('a cleaning robot', () => {
   it('stops, faces the player, speaks and moves on', () => {
-    const { oddities, view, elapsed } = meet('robot')
-    const player: OddityPlayer = { id: 'p', floor: view.floor, x: view.x + 0.5, z: view.z + 1.5, yaw: 0, light: false }
+    const { oddities, view, world, elapsed } = meet('robot')
+    const beside = [[0.5, 1.5], [1.5, 0.2], [-1.5, 0.2]].map(([x, z]) => ({ x: view.x + x, z: view.z + z })).find((spot) => world.clear(view.floor, view, spot, 0.6))!
+    const player: OddityPlayer = { id: 'p', floor: view.floor, ...beside, yaw: 0, light: false }
     const phases: string[] = []
     let facing = Infinity
     let line: number | undefined

@@ -148,7 +148,7 @@ describe('world', () => {
 
   it('blocks sight through walls and closed doors but not through open ones', () => {
     const world = new World()
-    const door = doors.find((entry) => entry.alongX && entry.floor === 0 && !entry.double)!
+    const door = doors.find((entry) => entry.alongX && entry.floor === 0 && entry.kind === 'single')!
     const a = { x: door.x, z: door.z + 1 }
     const b = { x: door.x, z: door.z - 1 }
     expect(world.clear(0, a, b, 1.6)).toBe(false)

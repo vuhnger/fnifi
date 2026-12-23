@@ -3,7 +3,7 @@ import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import type { Batch } from './batch.ts'
 import type { Finish } from './materials.ts'
 
-export type LeafKind = 'glazed' | 'partition' | 'seminar' | 'office' | 'technical' | 'toilet' | 'auditorium' | 'pub'
+export type LeafKind = 'glazed' | 'partition' | 'seminar' | 'office' | 'technical' | 'toilet' | 'auditorium' | 'pub' | 'lift'
 
 const TECHNICAL = ['print', 'kitchen', 'nest', 'shaft']
 const TAUGHT = ['seminar', 'group', 'terminal']
@@ -20,9 +20,11 @@ export const FRAMES: Record<LeafKind, { finish: Finish; casing: number }> = {
   toilet: { finish: 'laminate', casing: 0.05 },
   auditorium: { finish: 'darkOak', casing: 0.14 },
   pub: { finish: 'frame', casing: 0.05 },
+  lift: { finish: 'steel', casing: 0.09 },
 }
 
-export function leafKindOf({ floor, rooms: ids }: Pick<Door, 'floor' | 'rooms'>): LeafKind {
+export function leafKindOf({ floor, kind, rooms: ids }: Pick<Door, 'floor' | 'kind' | 'rooms'>): LeafKind {
+  if (kind === 'lift') return kind
   const kinds: string[] = ids.map((id) => roomById(floor, id).kind)
   const leadsTo = (options: string[]) => kinds.some((kind) => options.includes(kind))
   if (leadsTo(['auditorium']) || ids.includes('smalltalk')) return 'auditorium'
@@ -106,6 +108,7 @@ const draw: Record<LeafKind, (batch: LeafBatch, width: number) => void> = {
     drawSlab(batch, 'frame', width)
     drawLever(batch, width)
   },
+  lift: (batch, width) => drawSlab(batch, 'steel', width),
 }
 
 export const drawLeaf = (batch: LeafBatch, kind: LeafKind, width: number) => draw[kind](batch, width)

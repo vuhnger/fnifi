@@ -147,6 +147,13 @@
     "doorLocked": "The door is locked",
     "doorClose": "Close the door",
     "doorOpen": "Open the door",
+    "lift": {
+      "call": "Call the lift",
+      "ride": "Go to floor {floor}",
+      "coming": "The lift is on its way",
+      "locked": "Floor {floor} is locked tonight",
+      "dark": "The lift has no power"
+    },
     "lockerEnter": "Hide in the locker",
     "lockerLeave": "Get out of the locker",
     "machineFeed": "Return {count} bottles",

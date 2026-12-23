@@ -13,7 +13,7 @@ const SPIRAL_CORE = 0.3
 export type WallKind = 'plaster' | 'partition' | 'window' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
-export type Door = Opening & { id: number; double: boolean; opensNight: number; rooms: [string, string] }
+export type Door = Opening & { id: number; kind: 'single' | 'double' | 'lift'; opensNight: number; rooms: [string, string] }
 
 export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sort((a, b) => a - b)
 
@@ -152,7 +152,7 @@ for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
   const after = { ...wall, ...(alongX ? { x1: opening.x + half } : { z1: opening.z + half }) }
   walls.splice(index, 1, before, after)
   if (kind === 'revolving') walls.push({ ...wall, ...(alongX ? { x1: before.x2, x2: after.x1 } : { z1: before.z2, z2: after.z1 }), kind: 'entrance' })
-  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, double: kind === 'double', opensNight: opensNight ?? 1, rooms: wall.rooms })
+  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, kind, opensNight: opensNight ?? 1, rooms: wall.rooms })
 }
 
 for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) {
