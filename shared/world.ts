@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
@@ -11,30 +11,32 @@ const OPAQUE = new Set(['plaster', 'window'])
 type Bucket = { walls: Wall[]; props: Prop[] }
 
 const columns = Math.ceil((bounds.x1 - bounds.x0) / CELL) + 1
-const buckets: [Map<number, Bucket>, Map<number, Bucket>] = [new Map(), new Map()]
+const rows = Math.ceil((bounds.z1 - bounds.z0) / CELL) + 1
+const buckets = new Map<number, Bucket>()
+const bucketKey = (floor: Floor, i: number, j: number) => ((floor - floors[0]) * rows + j) * columns + i
 
-function eachCell(x0: number, z0: number, x1: number, z1: number, visit: (key: number) => void) {
+function eachBucket(floor: Floor, x0: number, z0: number, x1: number, z1: number, visit: (bucket: Bucket) => void) {
   const fromX = Math.floor((x0 - bounds.x0) / CELL)
   const toX = Math.floor((x1 - bounds.x0) / CELL)
   const fromZ = Math.floor((z0 - bounds.z0) / CELL)
   const toZ = Math.floor((z1 - bounds.z0) / CELL)
-  for (let j = fromZ; j <= toZ; j++) for (let i = fromX; i <= toX; i++) visit(j * columns + i)
+  for (let j = fromZ; j <= toZ; j++) for (let i = fromX; i <= toX; i++) visit(bucketAt(bucketKey(floor, i, j)))
 }
 
-function bucket(floor: Floor, key: number) {
-  const existing = buckets[floor].get(key)
+function bucketAt(key: number) {
+  const existing = buckets.get(key)
   if (existing) return existing
   const created: Bucket = { walls: [], props: [] }
-  buckets[floor].set(key, created)
+  buckets.set(key, created)
   return created
 }
 
 for (const wall of walls) {
-  eachCell(Math.min(wall.x1, wall.x2) - 1, Math.min(wall.z1, wall.z2) - 1, Math.max(wall.x1, wall.x2) + 1, Math.max(wall.z1, wall.z2) + 1, (key) => bucket(wall.floor, key).walls.push(wall))
+  eachBucket(wall.floor, Math.min(wall.x1, wall.x2) - 1, Math.min(wall.z1, wall.z2) - 1, Math.max(wall.x1, wall.x2) + 1, Math.max(wall.z1, wall.z2) + 1, (bucket) => bucket.walls.push(wall))
 }
 for (const prop of props) {
   const area = prop.collider
-  if (area) eachCell(area.x0 - 1, area.z0 - 1, area.x1 + 1, area.z1 + 1, (key) => bucket(prop.floor, key).props.push(prop))
+  if (area) eachBucket(prop.floor, area.x0 - 1, area.z0 - 1, area.x1 + 1, area.z1 + 1, (bucket) => bucket.props.push(prop))
 }
 
 const doorSegment = (door: Door): Segment =>
@@ -114,8 +116,7 @@ export class World {
   }
 
   private resolve(floor: Floor, point: Point, radius: number) {
-    const key = Math.floor((point.z - bounds.z0) / CELL) * columns + Math.floor((point.x - bounds.x0) / CELL)
-    const near = buckets[floor].get(key)
+    const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))
     if (near) {
       for (const prop of near.props) pushFromRect(point, prop.collider!, radius)
       for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)

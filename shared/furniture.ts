@@ -1,4 +1,4 @@
-import { type Floor, type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, doors, roomAt, rooms, stairs, walls } from './building.ts'
+import { type Floor, type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, doors, roomAt, rooms, servesFloor, stairs, walls } from './building.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
 
 export type PropModel =
@@ -144,7 +144,7 @@ function blocksDoor(floor: Floor, area: Rect) {
       : { x0: door.x - 1.25, x1: door.x + 1.25, z0: door.z - reach, z1: door.z + reach }
     return door.floor === floor && overlaps(area, zone, 0)
   })
-  return nearDoor || stairs.some(({ axis, rect }) => overlaps(area, axis === 'x' ? { ...rect, x0: rect.x0 - 2, x1: rect.x1 + 2 } : { ...rect, z0: rect.z0 - 2, z1: rect.z1 + 2 }, 0.1))
+  return nearDoor || stairs.filter((stair) => servesFloor(stair, floor)).some(({ axis, rect }) => overlaps(area, axis === 'x' ? { ...rect, x0: rect.x0 - 2, x1: rect.x1 + 2 } : { ...rect, z0: rect.z0 - 2, z1: rect.z1 + 2 }, 0.1))
 }
 
 const holds = (room: Room, x: number, z: number) => roomAt(room.floor, x, z)?.id === room.id

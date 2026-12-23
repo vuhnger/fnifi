@@ -38,7 +38,7 @@ function fromOpening({ x, z, alongX, width }: Opening, spot: { x: number; z: num
 }
 
 export function clingable(body: Body) {
-  if (stairAt(body.x, body.z)) return false
+  if (stairAt(body.floor, body.x, body.z)) return false
   const room = roomAt(body.floor, body.x, body.z)
   return room ? !UNCLINGABLE.includes(room.kind) : doorAt(body) >= 0
 }

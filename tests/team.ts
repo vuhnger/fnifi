@@ -1,4 +1,4 @@
-import { EXIT, MACHINE, NEST, doors, stairMouth, stairs } from '../shared/building.ts'
+import { EXIT, MACHINE, NEST, doors, stairAt, stairMouth } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
@@ -18,10 +18,9 @@ type Walk = { key: string; barriers: string; path: Body[]; index: number; stalle
 
 const gap = (a: Body, b: Body) => (a.floor === b.floor ? 0 : 40) + Math.hypot(a.x - b.x, a.z - b.z)
 
-const inside = (body: Body, { x0, x1, z0, z1 }: (typeof stairs)[number]['rect']) => body.x > x0 && body.x < x1 && body.z > z0 && body.z < z1
 
 function footing(body: Body): Body {
-  const stair = stairs.find((entry) => inside(body, entry.rect))
+  const stair = stairAt(body.floor, body.x, body.z)
   if (!stair) return body
   return { floor: body.floor, ...stairMouth(stair, body.floor, 0.6) }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { lockers, props } from '../shared/furniture.ts'
 import { findPath, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
@@ -61,19 +61,19 @@ describe('building', () => {
 })
 
 describe('world', () => {
-  it('walks up each staircase to the second floor and down again', () => {
+  it('walks up each staircase to the next floor and down again', () => {
     const world = new World()
     for (const stair of stairs) {
       const direction = Math.sign(stair.high - stair.low) * 0.1
       const [dx, dz] = stair.axis === 'x' ? [direction, 0] : [0, direction]
       const steps = Math.ceil((Math.abs(stair.high - stair.low) + 2) / 0.1)
-      let body: Body = { floor: 0, ...stairMouth(stair, 0, 1) }
+      let body: Body = { floor: stair.floor, ...stairMouth(stair, stair.floor, 1) }
       for (let i = 0; i < steps; i++) body = world.move(body, dx, dz, 0.3)
-      expect(body.floor).toBe(1)
-      expect(heightAt(body.floor, body.x, body.z)).toBe(4)
+      expect(body.floor).toBe(stair.floor + 1)
+      expect(heightAt(body.floor, body.x, body.z)).toBe((stair.floor + 1) * FLOOR_HEIGHT)
       for (let i = 0; i < steps + 10; i++) body = world.move(body, -dx, -dz, 0.3)
-      expect(body.floor).toBe(0)
-      expect(heightAt(body.floor, body.x, body.z)).toBe(0)
+      expect(body.floor).toBe(stair.floor)
+      expect(heightAt(body.floor, body.x, body.z)).toBe(stair.floor * FLOOR_HEIGHT)
     }
   })
 
@@ -99,7 +99,7 @@ describe('world', () => {
 
   it('never lets a body leave the building', () => {
     const world = new World()
-    let body = { floor: 0 as 0 | 1, x: START.x, z: START.z }
+    let body: Body = { floor: 0, x: START.x, z: START.z }
     for (let i = 0; i < 4000; i++) {
       const angle = Math.sin(i * 0.013) * 9 + i * 0.002
       body = world.move(body, Math.sin(angle) * 0.25, Math.cos(angle) * 0.25, 0.3)

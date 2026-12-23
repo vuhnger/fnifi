@@ -154,7 +154,7 @@ function onPlaster() {
         const at = between(rng, size / 2, length - size / 2) / length
         const x = wall.x1 + (wall.x2 - wall.x1) * at
         const z = wall.z1 + (wall.z2 - wall.z1) * at
-        if (doors.some((door) => door.floor === wall.floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + size / 2 + 0.1) || stairAt(x, z)) continue
+        if (doors.some((door) => door.floor === wall.floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + size / 2 + 0.1) || stairAt(wall.floor, x, z)) continue
         const middleY = wall.floor * FLOOR_HEIGHT + Math.min(CEILING_HEIGHT - size / 2 - 0.05, between(rng, 1.0, 2.1))
         const offset = WALL_THICKNESS / 2 + 0.006 + index * 0.0008
         const [nx, nz] = alongX ? [0, side] : [side, 0]

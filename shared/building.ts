@@ -11,6 +11,8 @@ export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: numbe
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
 export type Door = Opening & { id: number; double: boolean; opensNight: number; rooms: [string, string] }
 
+export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sort((a, b) => a - b)
+
 export const roomById = (floor: Floor, id: string) => rooms.find((entry) => entry.floor === floor && entry.id === id)!
 
 const SOLID = ['stairs', 'shaft', 'void']
@@ -59,7 +61,7 @@ function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): Wall
   if (OPEN_PLAN.some(([first, second]) => has(first) && has(second))) return null
   if (a.kind === 'stairs' || b.kind === 'stairs') {
     const stair = stairs.find((entry) => has(entry.id))!
-    const mouth = a.floor === 0 ? stair.low : stair.high
+    const mouth = a.floor === stair.floor ? stair.low : stair.high
     const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
     return crosses ? null : 'rail'
   }
@@ -108,14 +110,14 @@ function traceWalls(floor: Floor): Wall[] {
   }
   for (let j = 0; j < zs.length; j++) for (let i = 0; i < xs.length - 1; i++) emit(side(i, j - 1), side(i, j), true, xs[i], zs[j], xs[i + 1], zs[j])
   for (let i = 0; i < xs.length; i++) for (let j = 0; j < zs.length - 1; j++) emit(side(i - 1, j), side(i, j), false, xs[i], zs[j], xs[i], zs[j + 1])
-  if (floor === 1) return walls
+  if (floor !== 0) return walls
   const north = SIMULA_POLYGON
   const slanted = [0, 1, 2].map((i): Wall => ({ floor, x1: north[i].x, z1: i === 0 ? 0 : north[i].z, x2: north[i + 1].x, z2: north[i + 1].z, kind: 'plaster', rooms: ['simula', ''] }))
   return walls.filter((wall) => !(wall.z1 === 0 && wall.z2 === 0 && wall.rooms.includes('simula'))).concat(slanted)
 }
 
 export const doors: Door[] = []
-export const walls: Wall[] = [...traceWalls(0), ...traceWalls(1)]
+export const walls: Wall[] = floors.flatMap(traceWalls)
 
 for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
   const opening: Opening = { floor, x, z, alongX, width: width ?? (kind === 'double' ? 1.9 : 1.05) }
@@ -137,10 +139,10 @@ for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
   else if (kind !== 'open') doors.push({ ...opening, id: doors.length, double: kind === 'double', opensNight: opensNight ?? 1, rooms: wall.rooms })
 }
 
-export const EXIT = { floor: 0 as Floor, x: 98.35, z: 2.05 }
-export const START = { floor: 0 as Floor, x: 98.35, z: 6.6 }
-export const MACHINE = { floor: 0 as Floor, x: 123.75, z: 5, yaw: Math.PI / 2 }
-export const NEST = { floor: 1 as Floor, x: -18.2, z: 2.6 }
+export const EXIT = { floor: 0, x: 98.35, z: 2.05 }
+export const START = { floor: 0, x: 98.35, z: 6.6 }
+export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
+export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 
 const outline = rooms.flatMap((entry) => entry.rects)
 export const bounds = {
@@ -150,8 +152,10 @@ export const bounds = {
   z1: Math.max(...outline.map((area) => area.z1)) + 0.5,
 }
 
-export function stairAt(x: number, z: number): Stair | null {
-  return stairs.find((stair) => x >= stair.rect.x0 && x <= stair.rect.x1 && z >= stair.rect.z0 && z <= stair.rect.z1) ?? null
+export const servesFloor = (stair: Stair, floor: Floor) => floor === stair.floor || floor === stair.floor + 1
+
+export function stairAt(floor: Floor, x: number, z: number): Stair | null {
+  return stairs.find((stair) => servesFloor(stair, floor) && x >= stair.rect.x0 && x <= stair.rect.x1 && z >= stair.rect.z0 && z <= stair.rect.z1) ?? null
 }
 
 function stairProgress(stair: Stair, x: number, z: number) {
@@ -161,18 +165,17 @@ function stairProgress(stair: Stair, x: number, z: number) {
 
 export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
   const uphill = Math.sign(stair.high - stair.low)
-  const along = floor === 0 ? stair.low - uphill * distance : stair.high + uphill * distance
+  const along = floor === stair.floor ? stair.low - uphill * distance : stair.high + uphill * distance
   const { rect } = stair
   return stair.axis === 'x' ? { x: along, z: (rect.z0 + rect.z1) / 2 } : { x: (rect.x0 + rect.x1) / 2, z: along }
 }
 
 export function heightAt(floor: Floor, x: number, z: number) {
-  const stair = stairAt(x, z)
-  return stair ? stairProgress(stair, x, z) * FLOOR_HEIGHT : floor * FLOOR_HEIGHT
+  const stair = stairAt(floor, x, z)
+  return (stair ? stair.floor + stairProgress(stair, x, z) : floor) * FLOOR_HEIGHT
 }
 
 export function floorAt(floor: Floor, x: number, z: number): Floor {
-  const stair = stairAt(x, z)
-  if (!stair) return floor
-  return stairProgress(stair, x, z) > 0.5 ? 1 : 0
+  const stair = stairAt(floor, x, z)
+  return stair ? stair.floor + Number(stairProgress(stair, x, z) > 0.5) : floor
 }

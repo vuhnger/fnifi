@@ -9,7 +9,10 @@ export type Cut = { shutters: Shutter[]; doors: number[]; sideOf: (body: Body) =
 
 type FloorCut = { shutter: Shutter; doors: number[]; ends: [Body, Body] }
 
-const CORRIDORS = ['corridor0', 'corridor1'] as const
+const CORRIDORS = [
+  { floor: 0, id: 'corridor0' },
+  { floor: 1, id: 'corridor1' },
+]
 const SPACING = 2
 const STAIR_CLEARANCE = 2
 const END = 1.5
@@ -18,14 +21,14 @@ const between = [stairs[0].rect.x1 + STAIR_CLEARANCE, stairs[1].rect.x0 - STAIR_
 const positions = Array.from({ length: Math.floor((between[1] - between[0]) / SPACING) }, (_, index) => gridLine(between[0] + index * SPACING))
 const known = new Map<string, FloorCut | null>()
 
-function spanAt(floor: Floor, x: number) {
-  const across = roomById(floor, CORRIDORS[floor]).rects.filter((rect) => rect.x0 < x - END && rect.x1 > x + END)
+function spanAt(floor: Floor, id: string, x: number) {
+  const across = roomById(floor, id).rects.filter((rect) => rect.x0 < x - END && rect.x1 > x + END)
   if (across.length === 0) return null
   return { z1: Math.min(...across.map((rect) => rect.z0)), z2: Math.max(...across.map((rect) => rect.z1)) }
 }
 
-function severAt(floor: Floor, x: number): FloorCut | null {
-  const span = spanAt(floor, x)
+function severAt(floor: Floor, id: string, x: number): FloorCut | null {
+  const span = spanAt(floor, id, x)
   if (!span) return null
   const shutter: Shutter = { floor, x1: x, x2: x, ...span }
   const inSpan = (z: number, margin: number) => z > span.z1 - margin && z < span.z2 + margin
@@ -49,19 +52,19 @@ function severAt(floor: Floor, x: number): FloorCut | null {
   }
 }
 
-function cutAt(floor: Floor, x: number) {
+function cutAt({ floor, id }: (typeof CORRIDORS)[number], x: number) {
   const key = `${floor}:${x}`
-  if (!known.has(key)) known.set(key, severAt(floor, x))
+  if (!known.has(key)) known.set(key, severAt(floor, id, x))
   return known.get(key)!
 }
 
-export const cutPreparations = ([0, 1] as const).flatMap((floor) => positions.map((x) => () => void cutAt(floor, x)))
+export const cutPreparations = CORRIDORS.flatMap((corridor) => positions.map((x) => () => void cutAt(corridor, x)))
 
 export function chooseCut(rng: Rng): Cut | null {
   const cuts: FloorCut[] = []
-  for (const floor of [0, 1] as const) {
+  for (const corridor of CORRIDORS) {
     for (const x of shuffled(rng, positions)) {
-      const cut = cutAt(floor, x)
+      const cut = cutAt(corridor, x)
       if (!cut) continue
       cuts.push(cut)
       break

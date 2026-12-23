@@ -1,27 +1,29 @@
-import { START, type Floor, bounds, doors, roomAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { START, type Floor, bounds, doors, floors, roomAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
 import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
 const GREED = 1.15
 const CLEARANCE = 0.32
+const STAIR_COST = 14
 const width = Math.ceil((bounds.x1 - bounds.x0) / SIZE)
 const height = Math.ceil((bounds.z1 - bounds.z0) / SIZE)
 const layer = width * height
+const cells = layer * floors.length
 
-const walkable = new Uint8Array(layer * 2)
-const extraCost = new Float32Array(layer * 2)
-const doorOfCell = new Int16Array(layer * 2).fill(-1)
-const links = new Map<number, { to: number; cost: number }>()
+const walkable = new Uint8Array(cells)
+const extraCost = new Float32Array(cells)
+const doorOfCell = new Int16Array(cells).fill(-1)
+const links = new Map<number, { to: number; cost: number }[]>()
 
 const cellX = (index: number) => bounds.x0 + ((index % width) + 0.5) * SIZE
 const cellZ = (index: number) => bounds.z0 + (Math.floor((index % layer) / width) + 0.5) * SIZE
-const cellFloor = (index: number): Floor => (index >= layer ? 1 : 0)
+const cellFloor = (index: number): Floor => floors[0] + Math.floor(index / layer)
 
 function cellAt(floor: Floor, x: number, z: number) {
   const i = Math.min(width - 1, Math.max(0, Math.floor((x - bounds.x0) / SIZE)))
   const j = Math.min(height - 1, Math.max(0, Math.floor((z - bounds.z0) / SIZE)))
-  return floor * layer + j * width + i
+  return (floor - floors[0]) * layer + j * width + i
 }
 
 function segmentDistance(x: number, z: number, x1: number, z1: number, x2: number, z2: number) {
@@ -31,8 +33,13 @@ function segmentDistance(x: number, z: number, x1: number, z1: number, x2: numbe
   return Math.hypot(x - x1 - dx * t, z - z1 - dz * t)
 }
 
+function connect(from: number, to: number) {
+  walkable[from] = 1
+  links.set(from, [...(links.get(from) ?? []), { to, cost: STAIR_COST }])
+}
+
 function build() {
-  for (let index = 0; index < layer * 2; index++) {
+  for (let index = 0; index < cells; index++) {
     const room = roomAt(cellFloor(index), cellX(index), cellZ(index))
     walkable[index] = room && !['stairs', 'shaft', 'void'].includes(room.kind) ? 1 : 0
   }
@@ -67,25 +74,22 @@ function build() {
     }
   }
   for (const stair of stairs) {
-    const foot = stairMouth(stair, 0)
-    const head = stairMouth(stair, 1)
-    const low = cellAt(0, foot.x, foot.z)
-    const high = cellAt(1, head.x, head.z)
-    walkable[low] = 1
-    walkable[high] = 1
-    links.set(low, { to: high, cost: 14 })
-    links.set(high, { to: low, cost: 14 })
+    const [low, high] = [stair.floor, stair.floor + 1].map((floor) => {
+      const { x, z } = stairMouth(stair, floor)
+      return cellAt(floor, x, z)
+    })
+    connect(low, high)
+    connect(high, low)
   }
 }
 
 function dropIslands() {
-  const reached = new Uint8Array(layer * 2)
+  const reached = new Uint8Array(cells)
   const queue = [cellAt(START.floor, START.x, START.z)]
   reached[queue[0]] = 1
   for (let head = 0; head < queue.length; head++) {
     const index = queue[head]
-    const link = links.get(index)
-    for (const next of [index + 1, index - 1, index + width, index - width, link?.to ?? -1]) {
+    for (const next of [index + 1, index - 1, index + width, index - width, ...(links.get(index) ?? []).map(({ to }) => to)]) {
       if (next < 0 || !walkable[next] || reached[next]) continue
       reached[next] = 1
       queue.push(next)
@@ -117,10 +121,10 @@ export function nearestCell(floor: Floor, x: number, z: number): number {
   return best
 }
 
-const cost = new Float32Array(layer * 2)
-const parent = new Int32Array(layer * 2)
-const visited = new Uint32Array(layer * 2)
-const closed = new Uint32Array(layer * 2)
+const cost = new Float32Array(cells)
+const parent = new Int32Array(cells)
+const visited = new Uint32Array(cells)
+const closed = new Uint32Array(cells)
 let stamp = 0
 
 class Heap {
@@ -202,8 +206,7 @@ function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = 
     const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
     if (penalty !== Infinity) visit(next, length * (1 + extraCost[next] * 1.4) + penalty)
   }
-  const link = climbs ? links.get(index) : undefined
-  if (link) visit(link.to, link.cost)
+  if (climbs) for (const { to, cost } of links.get(index) ?? []) visit(to, cost)
 }
 
 export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
@@ -214,7 +217,7 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
   const goalX = cellX(goal)
   const goalZ = cellZ(goal)
   const goalFloor = cellFloor(goal)
-  const estimate = (index: number) => Math.hypot(cellX(index) - goalX, cellZ(index) - goalZ) / SIZE + (cellFloor(index) === goalFloor ? 0 : 14)
+  const estimate = (index: number) => Math.hypot(cellX(index) - goalX, cellZ(index) - goalZ) / SIZE + Math.abs(cellFloor(index) - goalFloor) * STAIR_COST
   const heap = new Heap()
   cost[start] = 0
   parent[start] = -1
@@ -240,8 +243,8 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
 
 export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) => number {
   const start = nearestCell(from.floor, from.x, from.z)
-  const lengths = new Float32Array(layer * 2).fill(Infinity)
-  const settled = new Uint8Array(layer * 2)
+  const lengths = new Float32Array(cells).fill(Infinity)
+  const settled = new Uint8Array(cells)
   const heap = new Heap()
   if (start >= 0) {
     lengths[start] = 0
@@ -265,7 +268,7 @@ export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) =>
 
 export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => boolean {
   const start = nearestCell(from.floor, from.x, from.z)
-  const reached = new Uint8Array(layer * 2)
+  const reached = new Uint8Array(cells)
   const queue = start < 0 ? [] : [start]
   if (start >= 0) reached[start] = 1
   for (let head = 0; head < queue.length; head++) {

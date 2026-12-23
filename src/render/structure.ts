@@ -1,10 +1,9 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Rect, type Room, type Wall, doors, heightAt, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Rect, type Room, type Wall, doors, floors, heightAt, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
 import { Batch, chunkOf } from './batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
-
 
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
 const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])
@@ -59,6 +58,8 @@ function subtract(area: Rect, hole: Rect): Rect[] {
   ].filter((part) => part.x1 - part.x0 > 1e-3 && part.z1 - part.z0 > 1e-3)
 }
 
+const cutOut = (areas: Rect[], holes: Rect[]) => holes.reduce((parts, hole) => parts.flatMap((part) => subtract(part, hole)), areas)
+
 function split(area: Rect): Rect[] {
   const parts: Rect[] = []
   for (let x = area.x0; x < area.x1 - 1e-3;) {
@@ -69,11 +70,14 @@ function split(area: Rect): Rect[] {
   return parts
 }
 
-const holes = [...roomById(1, 'void').rects, ...stairs.map((stair) => stair.rect)]
-const inHole = (x: number, z: number) => holes.some((hole) => x > hole.x0 && x < hole.x1 && z > hole.z0 && z < hole.z1)
-const exposed = (from: number, to: number, beyond: (at: number) => [number, number]) => {
+export const holesAbove = (floor: Floor): Rect[] => [
+  ...rooms.filter((room) => room.floor === floor + 1 && room.kind === 'void').flatMap(({ rects }) => rects),
+  ...stairs.filter((stair) => stair.floor === floor).map(({ rect }) => rect),
+]
+const inHole = (holes: Rect[], x: number, z: number) => holes.some((hole) => x > hole.x0 && x < hole.x1 && z > hole.z0 && z < hole.z1)
+const exposed = (holes: Rect[], from: number, to: number, beyond: (at: number) => [number, number]) => {
   const cuts = [...new Set([from, to, ...holes.flatMap(({ x0, x1, z0, z1 }) => [x0, x1, z0, z1]).filter((cut) => cut > from && cut < to)])].sort((a, b) => a - b)
-  return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([start, end]) => !inHole(...beyond((start + end) / 2)))
+  return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([start, end]) => !inHole(holes, ...beyond((start + end) / 2)))
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02
 
@@ -92,12 +96,12 @@ export function buildStructure(materials: Materials) {
     const look = lookOf(room)
     for (const area of room.rects) {
       if (room.kind === 'stairs' || room.kind === 'void') {
-        if (room.floor === 1) plane(look.ceiling, 1, area, base + CEILING_HEIGHT, false)
+        if (!stairs.some(({ id, floor }) => id === room.id && floor === room.floor)) plane(look.ceiling, room.floor, area, base + CEILING_HEIGHT, false)
         continue
       }
-      const cut = holes.reduce<Rect[]>((parts, hole) => parts.flatMap((part) => subtract(part, hole)), [area])
-      for (const part of room.floor === 1 ? cut : [area]) plane(look.floor, room.floor, part, base, true)
-      for (const part of cut) plane(look.ceiling, room.floor, part, base + CEILING_HEIGHT, false)
+      const floorParts = cutOut([area], holesAbove(room.floor - 1))
+      for (const part of floorParts) plane(look.floor, room.floor, part, base, true)
+      for (const part of cutOut(floorParts, holesAbove(room.floor))) plane(look.ceiling, room.floor, part, base + CEILING_HEIGHT, false)
     }
   }
 
@@ -113,13 +117,14 @@ export function buildStructure(materials: Materials) {
     batch.quad('darkOak', chunk, [p.x, CEILING_HEIGHT, p.y], [r.x, CEILING_HEIGHT, r.y], [q.x, CEILING_HEIGHT, q.y], [q.x, CEILING_HEIGHT, q.y])
   }
 
-  for (const { x0, x1, z0, z1 } of holes) {
-    const chunk = chunkOf(0, (x0 + x1) / 2)
-    const [low, high] = [CEILING_HEIGHT, FLOOR_HEIGHT]
-    for (const [from, to] of exposed(x0, x1, (x) => [x, z0 - 0.05])) batch.quad('concrete', chunk, [from, low, z0], [to, low, z0], [to, high, z0], [from, high, z0])
-    for (const [from, to] of exposed(x0, x1, (x) => [x, z1 + 0.05])) batch.quad('concrete', chunk, [to, low, z1], [from, low, z1], [from, high, z1], [to, high, z1])
-    for (const [from, to] of exposed(z0, z1, (z) => [x0 - 0.05, z])) batch.quad('concrete', chunk, [x0, low, to], [x0, low, from], [x0, high, from], [x0, high, to])
-    for (const [from, to] of exposed(z0, z1, (z) => [x1 + 0.05, z])) batch.quad('concrete', chunk, [x1, low, from], [x1, low, to], [x1, high, to], [x1, high, from])
+  for (const floor of floors) for (const { x0, x1, z0, z1 } of holesAbove(floor)) {
+    const holes = holesAbove(floor)
+    const chunk = chunkOf(floor, (x0 + x1) / 2)
+    const [low, high] = [floor * FLOOR_HEIGHT + CEILING_HEIGHT, (floor + 1) * FLOOR_HEIGHT]
+    for (const [from, to] of exposed(holes, x0, x1, (x) => [x, z0 - 0.05])) batch.quad('concrete', chunk, [from, low, z0], [to, low, z0], [to, high, z0], [from, high, z0])
+    for (const [from, to] of exposed(holes, x0, x1, (x) => [x, z1 + 0.05])) batch.quad('concrete', chunk, [to, low, z1], [from, low, z1], [from, high, z1], [to, high, z1])
+    for (const [from, to] of exposed(holes, z0, z1, (z) => [x0 - 0.05, z])) batch.quad('concrete', chunk, [x0, low, to], [x0, low, from], [x0, high, from], [x0, high, to])
+    for (const [from, to] of exposed(holes, z0, z1, (z) => [x1 + 0.05, z])) batch.quad('concrete', chunk, [x1, low, from], [x1, low, to], [x1, high, to], [x1, high, from])
   }
 
   type Span = { floor: Floor; x1: number; z1: number; x2: number; z2: number }
@@ -260,7 +265,7 @@ export function buildStructure(materials: Materials) {
       glazing(wall, 1.6, 2.62, 1.6, 0.04)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
     } else {
-      const stair = wall.floor === 0 ? stairs.find(({ id }) => wall.rooms.includes(id)) : null
+      const stair = stairs.find(({ id, floor }) => floor === wall.floor && wall.rooms.includes(id))
       if (!stair) {
         balustrade(wall)
         continue
@@ -271,7 +276,8 @@ export function buildStructure(materials: Materials) {
         continue
       }
       const count = 12
-      const chunk = chunkOf(0, (wall.x1 + wall.x2) / 2)
+      const chunk = chunkOf(stair.floor, (wall.x1 + wall.x2) / 2)
+      const base = stair.floor * FLOOR_HEIGHT
       const { rect } = stair
       const [from, to, across] = lengthwise ? [wall.x1, wall.x2, wall.z1] : [wall.z1, wall.z2, wall.x1]
       const [near, far] = lengthwise ? [rect.x0, rect.x1] : [rect.z0, rect.z1]
@@ -279,7 +285,7 @@ export function buildStructure(materials: Materials) {
       const outward = across < center ? -1 : 1
       const top = (along: number) => {
         const clamped = Math.min(far, Math.max(near, along))
-        return lengthwise ? heightAt(0, clamped, center) : heightAt(0, center, clamped)
+        return lengthwise ? heightAt(stair.floor, clamped, center) : heightAt(stair.floor, center, clamped)
       }
       type Corner = [along: number, y: number, across: number]
       const quad = (material: Parameters<typeof batch.quad>[0], ...corners: [Corner, Corner, Corner, Corner]) => {
@@ -293,7 +299,7 @@ export function buildStructure(materials: Materials) {
         const face = across + outward * 0.05
         const inner = across - outward * 0.05
         const [p, q] = outward < 0 ? [b, a] : [a, b]
-        quad('concrete', [p, 0, face], [q, 0, face], [q, top(q) + 0.16, face], [p, top(p) + 0.16, face])
+        quad('concrete', [p, base, face], [q, base, face], [q, top(q) + 0.16, face], [p, top(p) + 0.16, face])
         quad('concrete', [q, top(q) - 0.2, inner], [p, top(p) - 0.2, inner], [p, top(p) + 0.16, inner], [q, top(q) + 0.16, inner])
         quad('concrete', [a, top(a) + 0.16, across + 0.05], [b, top(b) + 0.16, across + 0.05], [b, top(b) + 0.16, across - 0.05], [a, top(a) + 0.16, across - 0.05])
         quad('glass', [a, top(a) + 0.16, across], [b, top(b) + 0.16, across], [b, top(b) + 1, across], [a, top(a) + 1, across])
@@ -304,18 +310,18 @@ export function buildStructure(materials: Materials) {
     }
   }
 
-  for (const { axis, low, high, rect } of stairs) {
+  for (const { floor, axis, low, high, rect } of stairs) {
     const steps = 24
     const run = (high - low) / steps
     const rise = FLOOR_HEIGHT / steps
-    const chunk = chunkOf(0, (rect.x0 + rect.x1) / 2)
+    const chunk = chunkOf(floor, (rect.x0 + rect.x1) / 2)
     const tread = (material: 'stair' | 'step', from: number, to: number, y0: number, y1: number, inset: number) =>
       axis === 'x'
         ? batch.box(material, chunk, from, y0, rect.z0 + inset, to, y1, rect.z1 - inset)
         : batch.box(material, chunk, rect.x0 + inset, y0, from, rect.x1 - inset, y1, to)
     for (let i = 0; i < steps; i++) {
       const a = low + run * i
-      const y = rise * (i + 0.5)
+      const y = floor * FLOOR_HEIGHT + rise * (i + 0.5)
       tread('stair', Math.min(a, a + run), Math.max(a, a + run), y - rise, y, 0)
       tread('step', a - (run > 0 ? 0.012 : 0.045), a + (run > 0 ? 0.045 : 0.012), y - 0.03, y + 0.004, 0.05)
     }
@@ -368,7 +374,7 @@ export function buildStructure(materials: Materials) {
   }
   for (const id of ['entrance', 'canteen']) {
     for (const { x0, x1, z0, z1 } of roomById(0, id).rects) {
-      for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) for (const [from, to] of exposed(x0, x1, (x) => [x, z])) if (to - from > 1) services(0, from + 0.1, to - 0.1, z)
+      for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) for (const [from, to] of exposed(holesAbove(0), x0, x1, (x) => [x, z])) if (to - from > 1) services(0, from + 0.1, to - 0.1, z)
     }
   }
   return batch.meshes(materials)

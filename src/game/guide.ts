@@ -42,7 +42,7 @@ const flatGap = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
 const separation = (a: Body, b: Body) => flatGap(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
 function entryTo(from: Body): Body {
-  const stair = stairAt(from.x, from.z)
+  const stair = stairAt(from.floor, from.x, from.z)
   return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
 }
 

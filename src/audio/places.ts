@@ -1,4 +1,4 @@
-import { doors, FLOOR_HEIGHT, walls } from '../../shared/building.ts'
+import { doors, FLOOR_HEIGHT, floors, walls } from '../../shared/building.ts'
 import { lockers, type PropModel, props } from '../../shared/furniture.ts'
 import { type Body, crosses, type Point } from '../../shared/world.ts'
 
@@ -18,18 +18,18 @@ const places = {
 export type PlaceKind = keyof typeof places
 
 const OTHER_FLOOR = 0.85
-const wallsOn = [0, 1].map((floor) => walls.filter((wall) => wall.floor === floor && wall.kind !== 'rail' && wall.kind !== 'counter'))
+const wallsOn = new Map(floors.map((floor) => [floor, walls.filter((wall) => wall.floor === floor && wall.kind !== 'rail' && wall.kind !== 'counter')]))
 
 export function occlusionBetween(from: Listener, to: Body) {
   if (from.floor !== to.floor) return OTHER_FLOOR
-  const blocked = wallsOn[to.floor].reduce((count, wall) => count + (crosses(from, to, wall) ? 1 : 0), 0)
+  const blocked = wallsOn.get(to.floor)!.reduce((count, wall) => count + (crosses(from, to, wall) ? 1 : 0), 0)
   return blocked === 0 ? 0 : Math.min(OTHER_FLOOR, 0.35 + blocked * 0.12)
 }
 
 export const spotAbove = ({ floor, x, z }: Listener, height: number) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
 
-export const placesAround = ({ x, z }: Point, kind: PlaceKind, near: number, far: number): Body[] =>
+export const placesAround = ({ floor, x, z }: Listener, kind: PlaceKind, near: number, far: number): Body[] =>
   places[kind].filter((place) => {
     const distance = Math.hypot(place.x - x, place.z - z)
-    return distance > near && distance < far
+    return Math.abs(place.floor - floor) <= 1 && distance > near && distance < far
   })

@@ -2,7 +2,7 @@ import { type Floor, EXIT, doors, rooms } from './building.ts'
 import { wrapAngle } from './math.ts'
 import { type PathCost, doorAt, findPath, isWalkable, regionFrom, walkableLine } from './nav.ts'
 import { type Rng, between, pick } from './rng.ts'
-import { EYE_STANDING } from './rules.ts'
+import { EYE_STANDING, inWestWing } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Body, canRide } from './world.ts'
 
@@ -78,7 +78,7 @@ export abstract class Walker {
   }
 
   protected allowed(floor: Floor, x: number) {
-    return floor === 0 || x >= 0 || this.sim.night >= 2
+    return !inWestWing({ floor, x }) || this.sim.night >= 2
   }
 
   protected pointIn(room: (typeof rooms)[number]): Body {

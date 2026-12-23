@@ -1,4 +1,4 @@
-import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, roomAt, rooms, stairs } from '../../shared/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, roomAt, rooms, servesFloor, stairs } from '../../shared/building.ts'
 
 export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean }
 
@@ -9,12 +9,16 @@ const HANGING = new Set<Room['kind']>(['corridor', 'canteen', 'lounge', 'wardrob
 const VOID_DROP = 1.4
 export const WIRE_LENGTH = 0.42
 
-function isInStairwell(x: number, z: number) {
-  return stairs.some(({ rect }) => x > rect.x0 - 0.7 && x < rect.x1 + 0.7 && z > rect.z0 - 0.3 && z < rect.z1 + 0.3)
+function isInStairwell(floor: Floor, x: number, z: number) {
+  return stairs.some((stair) => servesFloor(stair, floor) && isBeside(stair.rect, x, z))
+}
+
+function isBeside(rect: Rect, x: number, z: number) {
+  return x > rect.x0 - 0.7 && x < rect.x1 + 0.7 && z > rect.z0 - 0.3 && z < rect.z1 + 0.3
 }
 
 function createSpot(room: Room, x: number, z: number): LampSpot {
-  const isUnderVoid = room.id === 'canteen' && roomAt(1, x, z)?.kind === 'void'
+  const isUnderVoid = room.id === 'canteen' && roomAt(room.floor + 1, x, z)?.kind === 'void'
   const isHanging = HANGING.has(room.kind)
   const height = CEILING_HEIGHT + (isUnderVoid ? FLOOR_HEIGHT - VOID_DROP : 0) - (isHanging ? WIRE_LENGTH : 0)
   return { floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + height, z, hung: isHanging && !isUnderVoid, bright: room.kind === 'corridor' || room.kind === 'canteen' }
@@ -31,7 +35,7 @@ function placeInArea(room: Room, area: Rect, [gapX, gapZ]: [number, number]) {
     for (let row = 0; row < rows; row++) {
       const x = area.x0 + ((column + 0.5) * width) / columns
       const z = area.z0 + ((row + 0.5) * depth) / rows + offset
-      if (!isInStairwell(x, z)) spots.push(createSpot(room, x, z))
+      if (!isInStairwell(room.floor, x, z)) spots.push(createSpot(room, x, z))
     }
   }
   return spots

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type Floor, roomById, stairs } from '../../shared/building.ts'
+import type { Floor } from '../../shared/building.ts'
 import type { Assets } from './assets.ts'
 import { CHUNK } from './batch.ts'
 import { Doors } from './doors.ts'
@@ -15,10 +15,10 @@ import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { buildNotices } from './notices.ts'
 import { buildSigns } from './signs.ts'
-import { buildStructure } from './structure.ts'
+import { buildStructure, holesAbove } from './structure.ts'
 
 const OTHER_FLOOR = 26
-const openings = [...stairs.map(({ rect }) => rect), ...roomById(1, 'void').rects].map(({ x0, x1 }) => ({ x0: x0 - 6, x1: x1 + 6 }))
+const OPENING_REACH = 6
 
 export class Building {
   readonly root = new THREE.Group()
@@ -29,7 +29,7 @@ export class Building {
   readonly landmarks: Landmarks
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
-  private readonly chunks: { object: THREE.Object3D; floor: number; middle: number; half: number; prop: boolean; open: boolean }[] = []
+  private readonly chunks: { object: THREE.Object3D; floor: number; middle: number; half: number; prop: boolean; seenFrom: Floor[] }[] = []
   private readonly finish = new Finish(this.root)
   private view = 0
   private clutter = 0
@@ -42,8 +42,9 @@ export class Building {
     const place = (object: THREE.Object3D, chunk: string, prop: boolean, size: number) => {
       const [floor, index] = chunk.split(':').map(Number)
       this.root.add(object)
-      const open = openings.some(({ x0, x1 }) => index * size < x1 && (index + 1) * size > x0)
-      this.chunks.push({ object, floor, middle: (index + 0.5) * size, half: size / 2, prop, open })
+      const opensAbove = (level: Floor) => holesAbove(level).some(({ x0, x1 }) => index * size < x1 + OPENING_REACH && (index + 1) * size > x0 - OPENING_REACH)
+      const seenFrom = [floor, ...(opensAbove(floor) ? [floor + 1] : []), ...(opensAbove(floor - 1) ? [floor - 1] : [])]
+      this.chunks.push({ object, floor, middle: (index + 0.5) * size, half: size / 2, prop, seenFrom })
     }
     for (const { mesh, key, chunk } of buildStructure(this.materials)) {
       const clear = key === 'glass' || key === 'frosted'
@@ -77,9 +78,9 @@ export class Building {
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
-    for (const { object, floor: level, middle, half, prop, open } of this.chunks) {
+    for (const { object, floor: level, middle, half, prop, seenFrom } of this.chunks) {
       const reach = prop ? this.clutter : this.view
-      object.visible = (level === floor || open) && Math.abs(middle - eye.x) - half < (level === floor ? reach : Math.min(reach, OTHER_FLOOR))
+      object.visible = seenFrom.includes(floor) && Math.abs(middle - eye.x) - half < (level === floor ? reach : Math.min(reach, OTHER_FLOOR))
     }
     this.doors.show(eye.x, floor, this.view)
     this.doors.update(dt)

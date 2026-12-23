@@ -1,4 +1,4 @@
-import { roomAt, stairAt } from './building.ts'
+import { type Floor, roomAt, stairAt } from './building.ts'
 import { type Spot, spots } from './furniture.ts'
 import { distanceToWalkable } from './nav.ts'
 
@@ -21,7 +21,7 @@ export const BLEED_SECONDS = 60
 export const MERCY_SECONDS = 7
 export const RELAY_NOISE = 14
 
-export const BREAKER = { floor: 0 as const, x: 103, z: 11 }
+export const BREAKER = { floor: 0, x: 103, z: 11 }
 
 export type NightRules = {
   quota: number
@@ -68,12 +68,12 @@ export const quotaFor = (night: number, players: number) => Math.round(rulesFor(
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
 export type ItemKind = BottleKind | 'last' | 'battery' | 'note'
-export type Item = { id: number; kind: ItemKind; floor: 0 | 1; x: number; y: number; z: number; note: number }
+export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }
 
 export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
 
-export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
+export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
 export const inWestWing = (spot: { floor: number; x: number }) => spot.floor === 1 && spot.x < 0
 
 export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)

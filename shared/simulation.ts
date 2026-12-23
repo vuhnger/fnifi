@@ -1,4 +1,4 @@
-import { type Door, EXIT, MACHINE, NEST, START, doors } from './building.ts'
+import { type Door, type Floor, EXIT, MACHINE, NEST, START, doors } from './building.ts'
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
 import { Monster } from './monster.ts'
@@ -55,7 +55,7 @@ export type Player = {
   stride: number
 }
 
-type Flight = { x: number; z: number; floor: 0 | 1; dirX: number; dirZ: number; left: number; owner: string }
+type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string }
 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45

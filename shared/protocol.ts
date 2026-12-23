@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { floors } from './building.ts'
 import { JUMP } from './rules.ts'
 import type { GameEvent, Snapshot, WorldState } from './state.ts'
 import type { Body } from './world.ts'
@@ -38,7 +39,7 @@ const action = z.union([
 ])
 
 const input = z.strictObject({
-  floor: z.union([z.literal(0), z.literal(1)]),
+  floor: z.number().int().min(floors[0]).max(floors.at(-1)!),
   x: z.number().finite().min(-200).max(300),
   z: z.number().finite().min(-200).max(300),
   yaw: angle,

@@ -144,7 +144,7 @@ describe('walker', () => {
 describe('targets', () => {
   const self = { id: 'me', bag: [], status: 'active' } as unknown as PlayerView
   const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, ...changes })
-  const facing = (from: { floor: 0 | 1; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
+  const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
   }

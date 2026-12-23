@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import { type Floor, FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import type { ItemKind } from '../../shared/rules.ts'
 import type { GameEvent } from '../../shared/state.ts'
@@ -54,7 +54,7 @@ export class Scares {
     this.effects.push({ left: seconds, run, end })
   }
 
-  private summon(variant: Variant, floor: 0 | 1, x: number, z: number, yaw: number) {
+  private summon(variant: Variant, floor: Floor, x: number, z: number, yaw: number) {
     this.ghost.become(variant)
     this.ghost.crawl(0)
     this.ghost.root.visible = true
@@ -125,7 +125,7 @@ export class Scares {
     })
   }
 
-  private bowl(floor: 0 | 1, x: number, z: number, eye: THREE.Vector3) {
+  private bowl(floor: Floor, x: number, z: number, eye: THREE.Vector3) {
     const bottle = this.prototypes.create('bottle')
     const heading = Math.atan2(eye.x - x, eye.z - z)
     const pivot = new THREE.Group()
@@ -157,7 +157,7 @@ export class Scares {
     }, () => this.root.remove(pivot))
   }
 
-  smash(floor: 0 | 1, x: number, z: number) {
+  smash(floor: Floor, x: number, z: number) {
     const matrix = new THREE.Matrix4()
     const pieces = Array.from({ length: this.shards.count }, () => {
       const angle = Math.random() * Math.PI * 2

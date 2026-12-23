@@ -1,4 +1,4 @@
-export type Floor = 0 | 1
+export type Floor = number
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
 export type RoomKind =
   | 'corridor'
@@ -19,7 +19,7 @@ export type RoomKind =
   | 'print'
   | 'terminal'
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
-export type Stair = { id: string; rect: Rect; axis: 'x' | 'z'; low: number; high: number }
+export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number }
 export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
 
 type Box = [x0: number, z0: number, x1: number, z1: number]
@@ -260,15 +260,21 @@ export const rooms: Room[] = [
   room(1, 'stairC', 'Kantinetrapp', 'stairs', [[124.6, 7.6, 125.95, 14.4]]),
 ]
 
-const flight = (id: string, axis: 'x' | 'z', low: number, high: number): Stair => ({
+const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number): Stair => ({
   id,
+  floor,
   axis,
   low,
   high,
   rect: rooms.find((entry) => entry.id === id)!.rects[0],
 })
 
-export const stairs: Stair[] = [flight('stairA', 'x', 29.5, 36.6), flight('stairB', 'x', 109.2, 116.3), flight('stairN', 'x', 15.7, 5.9), flight('stairC', 'z', 14.4, 7.6)]
+export const stairs: Stair[] = [
+  flight(0, 'stairA', 'x', 29.5, 36.6),
+  flight(0, 'stairB', 'x', 109.2, 116.3),
+  flight(0, 'stairN', 'x', 15.7, 5.9),
+  flight(0, 'stairC', 'z', 14.4, 7.6),
+]
 
 export const SIMULA_POLYGON = [
   { x: 68.9, z: 6 },

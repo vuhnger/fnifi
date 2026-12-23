@@ -70,7 +70,7 @@ try {
     await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 })
     log(name)
   }
-  const place = (floor: 0 | 1, x: number, z: number, yaw: number) =>
+  const place = (floor: number, x: number, z: number, yaw: number) =>
     page.evaluate(([f, px, pz, turn]) => {
       const { fnifi } = window as unknown as Lab
       const { sim, id } = fnifi.session as LocalSession

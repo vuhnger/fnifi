@@ -1,10 +1,10 @@
-import { type Wall, roomAt, walls } from './building.ts'
+import { type Floor, type Wall, floors, roomAt, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
 import { type Rng, between, shuffled } from './rng.ts'
 import type { Player, Simulation } from './simulation.ts'
 import type { ScareKind } from './state.ts'
 
-type Place = { floor: 0 | 1; x: number; z: number; yaw: number; ref: number }
+type Place = { floor: Floor; x: number; z: number; yaw: number; ref: number }
 
 const facades: Wall[] = walls.filter((wall) => wall.kind === 'window' || wall.kind === 'glass').filter((wall) => wall.floor === 0 && wall.rooms.some((room) => !room))
 const monitors = props.filter((prop) => prop.model === 'monitor')
@@ -72,7 +72,7 @@ export class Director {
       case 'bell':
         return at(ahead(player, between(this.rng, 14, 24), between(this.rng, 1.6, 4.6)))
       case 'steps':
-        return floor === 0 ? { ...at(ahead(player, 1.5)), floor: 1 } : null
+        return floors.includes(floor + 1) ? { ...at(ahead(player, 1.5)), floor: floor + 1 } : null
       case 'roll': {
         const far = this.sim.world.reach(floor, player.body, player.yaw + between(this.rng, -0.6, 0.6), 7)
         return Math.hypot(far.x - x, far.z - z) < 3 ? null : at(far)

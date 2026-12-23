@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
+import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
 import { strings } from '../locales/strings.ts'
 
-export type ExitSign = { floor: 0 | 1; x: number; y: number; z: number }
+export type ExitSign = { floor: Floor; x: number; y: number; z: number }
 
 export const canvasOf = (width: number, height: number) => {
   const canvas = document.createElement('canvas')
@@ -137,7 +137,7 @@ function exitSigns() {
   return { group, spots }
 }
 
-function nearestPlaster(floor: 0 | 1, from: { x: number; z: number }) {
+function nearestPlaster(floor: Floor, from: { x: number; z: number }) {
   const offset = WALL_THICKNESS / 2 + 0.01
   const found = walls
     .filter((wall) => wall.floor === floor && wall.kind === 'plaster')
@@ -155,7 +155,7 @@ function nearestPlaster(floor: 0 | 1, from: { x: number; z: number }) {
 function floorNumbers() {
   const group = new THREE.Group()
   stairs.forEach((stair) => {
-    for (const floor of [0, 1] as const) {
+    for (const floor of [stair.floor, stair.floor + 1]) {
       const { canvas, context } = canvasOf(256, 256)
       context.fillStyle = 'rgba(20,22,23,0.86)'
       context.font = '900 240px Arial, sans-serif'

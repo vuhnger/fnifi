@@ -1,4 +1,4 @@
-import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, doors } from '../../shared/building.ts'
+import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, NEST, doors } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { BREAKER, type Item, REACH } from '../../shared/rules.ts'
 import type { Action, ObjectiveKind, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
@@ -17,7 +17,7 @@ export type Target =
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
-export type View = { floor: 0 | 1; x: number; z: number; eye: number; yaw: number; pitch: number }
+export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
 export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; objective?: ObjectiveView | null }
 
 const holds = new Set<Target['kind']>(['machine', 'breaker', 'revive', 'site'])
