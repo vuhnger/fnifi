@@ -133,9 +133,11 @@ describe('server', () => {
     clearInterval(poke)
   })
 
-  it('tells a release how many rooms are in use', async () => {
-    const { port } = await launch()
-    const count = async () => (await fetch(`http://127.0.0.1:${port}/rooms`)).text()
+  it('tells a release on the same machine how many rooms are in use, and nobody else', async () => {
+    const { port } = await launch(5, '127.0.0.1')
+    const ask = (headers: Record<string, string> = {}) => fetch(`http://127.0.0.1:${port}/rooms`, { headers })
+    const count = async () => (await ask()).text()
+    expect((await ask({ 'x-forwarded-for': '203.0.113.9' })).status).toBe(404)
     expect(await count()).toBe('0')
     const ada = await connect(port)
     ada.send({ t: 'create', name: 'Ada' })

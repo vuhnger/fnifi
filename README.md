@@ -16,7 +16,7 @@ Then open http://localhost:8787.
 
 ## Public game
 
-Run these on the machine that hosts it. A push to `main` changes nothing here. The first command gives the newest commit on `main` that passed CI a version number and ships it as soon as no co-op room is open. The second goes back to the version before it at once, even if someone is playing. Both print the address.
+Run these on the machine that hosts it. A push to `main` changes nothing here. The first command gives the newest commit on `main` that passed CI a version number and ships it as soon as no co-op room is open, or after an hour. `MAX_WAIT_SECONDS=0` in front of it ships an urgent fix at once. The second goes back to the version before it at once, even if someone is playing. Both print the address.
 
 ```
 deploy/release.sh v1.2.3
