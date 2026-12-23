@@ -142,12 +142,12 @@ export class Stage {
       this.occlusion.configuration.intensity = 2.6
       this.occlusion.configuration.gammaCorrection = false
       this.occlusion.configuration.transparencyAware = false
+      this.occlusion.configuration.halfRes = true
       this.composer.addPass(this.occlusion, 1)
     }
     if (!this.occlusion) return
     this.occlusion.enabled = this.quality.occlusion
     if (!this.quality.occlusion) return
-    this.occlusion.configuration.halfRes = name === 'medium'
     this.occlusion.setQualityMode(name === 'high' ? 'Medium' : 'Low')
   }
 
