@@ -7,15 +7,14 @@ import { withDepthMaterials } from './depth.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
+import { canvasOf, textureOf } from './canvas.ts'
 
 export type { QualityName }
 
 const DUST_MOTES = 420
 
 function cookie() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
-  const context = canvas.getContext('2d')!
+  const { canvas, context } = canvasOf(256, 256)
   context.fillStyle = '#000'
   context.fillRect(0, 0, 256, 256)
   const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 126)
@@ -27,9 +26,7 @@ function cookie() {
   gradient.addColorStop(1, '#000')
   context.fillStyle = gradient
   context.fillRect(0, 0, 256, 256)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  return texture
+  return textureOf(canvas)
 }
 
 function dust() {

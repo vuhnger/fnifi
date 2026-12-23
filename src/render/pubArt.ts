@@ -1,5 +1,5 @@
 import { createRng } from '../../shared/rng.ts'
-import { canvasOf, textureOf } from './signs.ts'
+import { canvasOf, textureOf } from './canvas.ts'
 
 const SIZE = 1024
 const PENGUIN = { x: 0, y: 0, width: 368, height: 1024 }

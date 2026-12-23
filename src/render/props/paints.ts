@@ -1,18 +1,16 @@
 import * as THREE from 'three'
+import { createRng } from '../../../shared/rng.ts'
 import type { Assets } from '../assets.ts'
 import { createBookSpines } from './books.ts'
+import { canvasOf, textureOf } from '../canvas.ts'
 
 export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow' | 'books'
 
 function vents(count: number) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 256
-  const context = canvas.getContext('2d')!
+  const { canvas, context } = canvasOf(128, 256)
   context.fillStyle = '#6f7f86'
   context.fillRect(0, 0, 128, 256)
-  let state = 11
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const random = createRng(11)
   for (let i = 0; i < 500; i++) {
     context.fillStyle = `rgba(${random() > 0.5 ? '30,24,18' : '150,160,165'},${random() * 0.14})`
     context.fillRect(random() * 128, random() * 256, 1 + random() * 14, 1 + random() * 2)
@@ -24,10 +22,7 @@ function vents(count: number) {
   context.strokeRect(3, 3, 122, 250)
   context.fillStyle = '#c3c8c9'
   context.fillRect(106, 122, 8, 18)
-  const map = new THREE.CanvasTexture(canvas)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 4
-  return map
+  return textureOf(canvas)
 }
 
 export function createPaints(assets: Assets): Record<Paint, THREE.Material> {

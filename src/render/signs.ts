@@ -2,21 +2,9 @@ import * as THREE from 'three'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
 import { STAGE_DOOR } from '../../shared/pub.ts'
 import { strings } from '../locales/strings.ts'
+import { canvasOf, textureOf } from './canvas.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
-
-export const canvasOf = (width: number, height: number) => {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  return { canvas, context: canvas.getContext('2d')! }
-}
-export const textureOf = (canvas: HTMLCanvasElement) => {
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
 
 export function plate(width: number, height: number, cell: [number, number, number, number]) {
   const geometry = new THREE.PlaneGeometry(width, height)
@@ -25,11 +13,13 @@ export function plate(width: number, height: number, cell: [number, number, numb
   return geometry
 }
 
-function facing(mesh: THREE.Mesh, floor: number, x: number, y: number, z: number, nx: number, nz: number) {
-  mesh.position.set(x, floor * FLOOR_HEIGHT + y, z)
-  mesh.rotation.y = Math.atan2(nx, nz)
-  mesh.updateMatrix()
-  mesh.matrixAutoUpdate = false
+function facing(sign: THREE.Object3D, floor: number, x: number, y: number, z: number, nx: number, nz: number) {
+  sign.position.set(x, floor * FLOOR_HEIGHT + y, z)
+  sign.rotation.y = Math.atan2(nx, nz)
+  sign.traverse((part) => {
+    part.updateMatrix()
+    part.matrixAutoUpdate = false
+  })
 }
 
 export const isPassage = ({ kind }: Room) => kind === 'corridor' || kind === 'lounge'
@@ -124,19 +114,21 @@ function exitSigns() {
   const material = new THREE.MeshBasicMaterial({ map: exitTexture() })
   material.color.setScalar(1.5)
   const casing = new THREE.MeshStandardMaterial({ color: 0x1c1f20, roughness: 0.6 })
+  const boxGeometry = new THREE.BoxGeometry(0.44, 0.23, 0.05)
+  const faceGeometry = new THREE.PlaneGeometry(0.4, 0.2)
   const group = new THREE.Group()
   for (const { floor, x, y, z, alongX } of spots) {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.23, 0.05), casing)
-    facing(box, floor, x, y, z, alongX ? 0 : 1, alongX ? 1 : 0)
-    group.add(box)
+    const sign = new THREE.Group()
     const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, CEILING_HEIGHT - y - 0.1, 0.02), casing)
-    facing(rod, floor, x, (CEILING_HEIGHT + y) / 2 + 0.05, z, 0, 1)
-    group.add(rod)
-    for (const side of [-1, 1]) {
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), material)
-      facing(face, floor, x + (alongX ? 0 : side * 0.027), y, z + (alongX ? side * 0.027 : 0), alongX ? 0 : side, alongX ? side : 0)
-      group.add(face)
-    }
+    rod.position.y = (CEILING_HEIGHT - y) / 2 + 0.05
+    const front = new THREE.Mesh(faceGeometry, material)
+    front.position.z = 0.027
+    const back = new THREE.Mesh(faceGeometry, material)
+    back.position.z = -0.027
+    back.rotation.y = Math.PI
+    sign.add(new THREE.Mesh(boxGeometry, casing), rod, front, back)
+    facing(sign, floor, x, y, z, alongX ? 0 : 1, alongX ? 1 : 0)
+    group.add(sign)
   }
   return { group, spots }
 }

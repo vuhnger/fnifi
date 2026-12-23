@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT } from '../../shared/building.ts'
 import type { ObjectiveView, SiteKind, SiteState, SiteView } from '../../shared/state.ts'
 import type { Shutter } from '../../shared/world.ts'
+import { canvasOf, textureOf, tilingTextureOf } from './canvas.ts'
 
 const lights: Record<SiteState, number> = { idle: 0xffa63d, held: 0xfff0c8, engaged: 0x7ce08a, waiting: 0x8a2a1c, denied: 0xff3420, done: 0x2c5a34 }
 
@@ -34,11 +35,7 @@ class Device {
     bulb.position.set(0, top + 0.035, 0.05)
     this.root.add(bulb)
     if (kind === 'terminal') {
-      const canvas = document.createElement('canvas')
-      canvas.width = 256
-      canvas.height = 176
-      this.screen = new THREE.CanvasTexture(canvas)
-      this.screen.colorSpace = THREE.SRGBColorSpace
+      this.screen = textureOf(canvasOf(256, 176).canvas)
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), new THREE.MeshBasicMaterial({ map: this.screen }))
       glass.position.set(0, 1.5, 0.082)
       this.root.add(glass)
@@ -64,9 +61,7 @@ class Device {
 }
 
 function slats() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 64
-  const context = canvas.getContext('2d')!
+  const { canvas, context } = canvasOf(64, 64)
   context.fillStyle = '#7d8084'
   context.fillRect(0, 0, 64, 12)
   context.fillRect(0, 32, 64, 12)
@@ -75,10 +70,7 @@ function slats() {
   context.fillRect(0, 41, 64, 4)
   context.fillRect(0, 0, 5, 64)
   context.fillRect(32, 0, 5, 64)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.colorSpace = THREE.SRGBColorSpace
-  return texture
+  return tilingTextureOf(canvas)
 }
 
 export class Sites {

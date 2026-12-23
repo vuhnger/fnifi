@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { createRng } from '../../shared/rng.ts'
 import type { Assets, SurfaceName } from './assets.ts'
 import { createNoiseVolume, sampledNoise } from './noise.ts'
+import { canvasOf, tilingTextureOf } from './canvas.ts'
 
 export const FINISHES = {
   tile: 2.4, concreteFloor: 3, carpet: 2, redCarpet: 2, oakFloor: 1.6, plaster: 2.2, concrete: 2.6, oak: 1.6, brick: 1.8, ceilingTile: 1.2, ceilingConcrete: 3,
@@ -46,13 +48,10 @@ function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) 
 }
 
 function tiles(size: number, count: number, base: string, joint: string, speckle: number) {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const context = canvas.getContext('2d')!
+  const { canvas, context } = canvasOf(size, size)
   context.fillStyle = base
   context.fillRect(0, 0, size, size)
-  let state = 7
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const random = createRng(7)
   for (let i = 0; i < speckle; i++) {
     context.fillStyle = `rgba(20,20,18,${random() * 0.35})`
     context.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2)
@@ -68,22 +67,14 @@ function tiles(size: number, count: number, base: string, joint: string, speckle
     context.lineTo(size, at)
     context.stroke()
   }
-  const map = new THREE.CanvasTexture(canvas)
-  map.wrapS = map.wrapT = THREE.RepeatWrapping
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 8
-  return map
+  return tilingTextureOf(canvas)
 }
 
 function painted(size: number, draw: (context: CanvasRenderingContext2D, random: () => number) => void, color = true) {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  let state = 23
-  draw(canvas.getContext('2d')!, () => (state = (state * 16807) % 2147483647) / 2147483647)
-  const map = new THREE.CanvasTexture(canvas)
-  map.wrapS = map.wrapT = THREE.RepeatWrapping
-  if (color) map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 8
+  const { canvas, context } = canvasOf(size, size)
+  draw(context, createRng(23))
+  const map = tilingTextureOf(canvas)
+  if (!color) map.colorSpace = THREE.NoColorSpace
   return map
 }
 

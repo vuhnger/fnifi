@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { noise } from '../noise.ts'
-import { canvasOf, textureOf } from '../signs.ts'
+import { canvasOf, textureOf } from '../canvas.ts'
 
 const WIDTH = 1024
 const HEIGHT = 410

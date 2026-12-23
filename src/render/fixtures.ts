@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, MACHINE } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
+import { canvasOf, textureOf } from './canvas.ts'
 
 export class MachineFace {
   readonly root = new THREE.Group()
@@ -43,19 +44,14 @@ export class MachineFace {
   }
 
   private banner() {
-    const canvas = document.createElement('canvas')
-    canvas.width = 512
-    canvas.height = 160
-    const context = canvas.getContext('2d')!
+    const { canvas, context } = canvasOf(512, 160)
     context.fillStyle = '#d8b021'
     context.fillRect(0, 0, 512, 160)
     context.fillStyle = '#17150c'
     context.font = '900 128px Arial, sans-serif'
     context.textAlign = 'center'
     context.fillText('PANT', 256, 126)
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    return texture
+    return textureOf(canvas)
   }
 
   show(text: string, powered: boolean) {
@@ -90,9 +86,7 @@ export class BreakerBox {
     this.lamp = new THREE.MeshBasicMaterial({ color: 0x38e07a })
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), this.lamp)
     lamp.position.set(-0.16, 0.26, 0.085)
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 128
-    const context = canvas.getContext('2d')!
+    const { canvas, context } = canvasOf(128, 128)
     context.fillStyle = '#e0b81c'
     context.strokeStyle = '#111'
     context.lineWidth = 10
@@ -108,9 +102,7 @@ export class BreakerBox {
     context.beginPath()
     for (const [x, y] of [[72, 38], [46, 76], [62, 76], [54, 102], [84, 66], [67, 66]]) context.lineTo(x, y)
     context.fill()
-    const map = new THREE.CanvasTexture(canvas)
-    map.colorSpace = THREE.SRGBColorSpace
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.6 }))
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.6 }))
     sign.position.set(-0.13, 0, 0.082)
     const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 8), casing)
     conduit.position.set(0, 1.02, -0.02)

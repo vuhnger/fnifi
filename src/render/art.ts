@@ -1,6 +1,6 @@
 import { type Rng, between, createRng, pick } from '../../shared/rng.ts'
 import { strings } from '../locales/strings.ts'
-import { canvasOf, textureOf } from './signs.ts'
+import { canvasOf, textureOf } from './canvas.ts'
 
 type Brush = CanvasRenderingContext2D
 

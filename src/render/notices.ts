@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
+import { createRng } from '../../shared/rng.ts'
 import { strings } from '../locales/strings.ts'
 import { placement } from './props.ts'
-import { canvasOf, plate, textureOf } from './signs.ts'
+import { canvasOf, textureOf } from './canvas.ts'
+import { plate } from './signs.ts'
 import { wallSpots } from './wallSpots.ts'
 
 type Brush = CanvasRenderingContext2D
@@ -144,8 +146,7 @@ const posters = Object.entries(strings.posters).flatMap(([style, entries]) => en
   .sort((a, b) => a.turn - b.turn)
 
 function stain(brush: Brush, seed: number) {
-  let state = seed + 5
-  const random = () => (state = (state * 16807) % 2147483647) / 2147483647
+  const random = createRng(seed)
   for (let i = 0; i < 40; i++) {
     brush.fillStyle = `rgba(40,30,15,${random() * 0.1})`
     brush.beginPath()

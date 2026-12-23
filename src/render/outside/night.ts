@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { noise } from '../noise.ts'
 import { HILL, LAMP_HEIGHT, type Spot, site } from './site.ts'
+import { canvasOf } from '../canvas.ts'
 
 const MAP = { x: -226, z: -266, metres: 512, pixels: 1024 }
 const LAMP_REACH = 30
@@ -8,9 +9,7 @@ const ROAD_WIDTH = 4
 const HAZE = 0.35
 
 function drawSiteMap() {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = MAP.pixels
-  const context = canvas.getContext('2d')!
+  const { canvas, context } = canvasOf(MAP.pixels, MAP.pixels)
   context.fillStyle = '#000'
   context.fillRect(0, 0, MAP.pixels, MAP.pixels)
   context.scale(MAP.pixels / MAP.metres, MAP.pixels / MAP.metres)

@@ -1,5 +1,5 @@
 import { createRng } from '../../../shared/rng.ts'
-import { canvasOf, textureOf } from '../signs.ts'
+import { canvasOf, textureOf } from '../canvas.ts'
 import type { Quad } from './builder.ts'
 
 const COVERS = ['#4a1916', '#1c2a3e', '#22352a', '#3f2f1d', '#17181b', '#57503f', '#6d6552', '#33363a', '#5a3a1a', '#2f2338']
