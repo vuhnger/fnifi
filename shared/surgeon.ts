@@ -219,7 +219,7 @@ export class Surgeon extends Walker {
     if (this.switchIn <= 0) this.chooseTarget()
     const { quarry } = this
     if (!quarry) return this.vanish()
-    if (this.since > SURGEON.huntSeconds * this.sim.standing().length) return this.vanish()
+    if (this.since > SURGEON.huntSeconds) return this.vanish()
     if (quarry.status === 'hidden' && !this.knowsHider(quarry)) return this.lose(quarry)
     if (gap(this.body, quarry.body) < weaponRules[this.weapon].reach * SURGEON.commitShare && this.reaches(quarry)) return this.windUp()
     if (this.canCharge(quarry)) {
