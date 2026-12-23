@@ -196,7 +196,7 @@ describe('sessions', () => {
   })
 
   it('lets two clients share a night over the network', async () => {
-    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustProxy: false, origins: [], maxRooms: 5 })
+    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
     const url = `ws://127.0.0.1:${server.port}/ws`
     const host = await NetSession.open(url, 'A', null)
     const guest = await NetSession.open(url, 'B', host.code)
@@ -212,7 +212,7 @@ describe('sessions', () => {
   })
 
   it('explains why joining failed', async () => {
-    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustProxy: false, origins: [], maxRooms: 5 })
+    server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
     await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, 'A', 'ZZZZZZ')).rejects.toBe('unavailable')
     await expect(NetSession.open('ws://127.0.0.1:1/ws', 'A', null)).rejects.toBe('offline')
   })

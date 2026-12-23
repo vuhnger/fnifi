@@ -1,12 +1,12 @@
-import { type Server, createServer } from 'node:http'
+import { type IncomingMessage, type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
 import { type ClientMessage, type JoinFailure, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
-import { KeyedLimiter, TokenBucket } from './limits.ts'
+import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
 import { type Room, Rooms, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'
 
-export type Options = { host: string; port: number; root: string; trustProxy: boolean; origins: string[]; maxRooms?: number }
+export type Options = { host: string; port: number; root: string; trustedProxy: string; origins: string[]; maxRooms?: number }
 
 const MAX_PAYLOAD = 2048
 const MAX_CONNECTIONS = 400
@@ -33,14 +33,10 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   const alive = new WeakSet<WebSocket>()
   const members = new Map<Room, Set<WebSocket>>()
 
-  const addressOf = (headers: Record<string, string | string[] | undefined>, remote: string | undefined) => {
-    const forwarded = headers['x-forwarded-for']
-    const last = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',').at(-1)?.trim()
-    return (options.trustProxy && last) || remote || 'unknown'
-  }
+  const addressOf = ({ headers, socket }: IncomingMessage) => findVisitor(socket.remoteAddress, headers['x-forwarded-for']?.toString(), options.trustedProxy)
 
   const http: Server = createServer((request, response) => {
-    if (!requests.take(addressOf(request.headers, request.socket.remoteAddress), Date.now())) {
+    if (!requests.take(addressOf(request), Date.now())) {
       response.writeHead(429, { 'Retry-After': '5' })
       response.end()
       return
@@ -67,7 +63,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD, perMessageDeflate: false })
 
   http.on('upgrade', (request, socket, head) => {
-    const address = addressOf(request.headers, request.socket.remoteAddress)
+    const address = addressOf(request)
     const reject = (status: string) => {
       socket.once('finish', () => socket.destroy())
       setTimeout(() => socket.destroy(), REJECT_GRACE_MS).unref()

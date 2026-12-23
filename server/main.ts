@@ -6,7 +6,7 @@ const settings = z
   .object({
     HOST: z.string().default('127.0.0.1'),
     PORT: z.coerce.number().int().min(0).max(65535).default(8787),
-    TRUST_PROXY: z.enum(['0', '1']).default('0'),
+    TRUSTED_PROXY: z.union([z.literal(''), z.ipv4()]).default(''),
     ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
   })
   .parse(process.env)
@@ -15,7 +15,7 @@ const server = await startServer({
   host: settings.HOST,
   port: settings.PORT,
   root: fileURLToPath(new URL('../dist', import.meta.url)),
-  trustProxy: settings.TRUST_PROXY === '1',
+  trustedProxy: settings.TRUSTED_PROXY,
   origins: settings.ALLOWED_ORIGINS.split(',').filter(Boolean),
 })
 

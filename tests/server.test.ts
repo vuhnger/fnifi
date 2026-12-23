@@ -2,15 +2,15 @@ import { createConnection } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 import { startServer } from '../server/app.ts'
-import { KeyedLimiter, TokenBucket } from '../server/limits.ts'
+import { KeyedLimiter, TokenBucket, findVisitor } from '../server/limits.ts'
 import { START } from '../shared/building.ts'
 import { type ClientMessage, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
 
 type Client = { socket: WebSocket; inbox: ServerMessage[]; send: (message: ClientMessage) => void; next: <T extends ServerMessage['t']>(type: T, accept?: (message: Extract<ServerMessage, { t: T }>) => boolean) => Promise<Extract<ServerMessage, { t: T }>> }
 
 let running: Awaited<ReturnType<typeof startServer>> | null = null
-const launch = async (maxRooms = 5) => {
-  running = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustProxy: false, origins: [], maxRooms })
+const launch = async (maxRooms = 5, trustedProxy = '') => {
+  running = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy, origins: [], maxRooms })
   return running
 }
 
@@ -103,6 +103,14 @@ describe('server', () => {
     expect((await guesser.next('refused', ({ reason }) => reason === 'slow')).reason).toBe('slow')
   })
 
+  it('counts connections per visitor behind the proxy', async () => {
+    const { port } = await launch(5, '127.0.0.1')
+    const greedy = { 'x-forwarded-for': '203.0.113.9, 198.51.100.1' }
+    await Promise.all(Array.from({ length: 12 }, () => connect(port, greedy)))
+    await expect(connect(port, { 'x-forwarded-for': '203.0.113.10, 198.51.100.1' })).rejects.toThrow('503')
+    await connect(port, { 'x-forwarded-for': '198.51.100.1, 198.51.100.2' })
+  })
+
   it('hangs up on malformed messages and foreign origins', async () => {
     const { port } = await launch()
     const client = await connect(port)
@@ -175,6 +183,21 @@ describe('protocol', () => {
 })
 
 describe('limits', () => {
+  it('believes only the trusted proxy about who is visiting', () => {
+    expect(findVisitor('10.0.0.2', '1.1.1.1, 2.2.2.2', '10.0.0.2')).toBe('2.2.2.2')
+    expect(findVisitor('::ffff:10.0.0.2', '2.2.2.2', '10.0.0.2')).toBe('2.2.2.2')
+    expect(findVisitor('10.0.0.3', '2.2.2.2', '10.0.0.2')).toBe('10.0.0.3')
+    expect(findVisitor('10.0.0.3', '2.2.2.2', '')).toBe('10.0.0.3')
+    expect(findVisitor('10.0.0.2', 'nonsense', '10.0.0.2')).toBe('10.0.0.2')
+  })
+
+  it('treats one IPv6 network as one visitor', () => {
+    const visit = (address: string) => findVisitor('10.0.0.2', address, '10.0.0.2')
+    expect(visit('2001:db8:1:2:3:4:5:6')).toBe(visit('2001:db8:1:2::9'))
+    expect(visit('2001:db8:1:3::9')).not.toBe(visit('2001:db8:1:2::9'))
+    expect(visit('2001:db8::1')).toBe('2001:db8:0:0')
+  })
+
   it('refills over time and forgets idle addresses', () => {
     const bucket = new TokenBucket(2, 1, 0)
     expect([bucket.take(0), bucket.take(0), bucket.take(0), bucket.take(1000)]).toEqual([true, true, false, true])

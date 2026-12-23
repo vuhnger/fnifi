@@ -1,0 +1,55 @@
+name: fnifi-public
+
+x-locked-down: &locked-down
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: '2' }
+
+services:
+  game:
+    <<: *locked-down
+    image: fnifi-public:current
+    pull_policy: never
+    init: true
+    environment:
+      TRUSTED_PROXY: 10.87.0.2
+    networks:
+      inside:
+        ipv4_address: 10.87.0.3
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      start_interval: 1s
+
+  tunnel:
+    <<: *locked-down
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: [tunnel, --no-autoupdate, --metrics, '127.0.0.1:20241', --url, 'http://10.87.0.3:8787']
+    networks:
+      inside:
+        ipv4_address: 10.87.0.2
+      outside:
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+
+networks:
+  inside:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 10.87.0.0/28
+  outside:

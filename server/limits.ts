@@ -1,3 +1,14 @@
+import { isIP } from 'node:net'
+
+export function findVisitor(remote: string | undefined, forwarded: string | undefined, trustedProxy: string) {
+  const last = forwarded?.split(',').at(-1)?.trim() ?? ''
+  const address = trustedProxy && remote?.replace(/^::ffff:/, '') === trustedProxy && isIP(last) ? last : (remote ?? 'unknown')
+  if (isIP(address) !== 6 || address.includes('.')) return address.replace(/^::ffff:/, '')
+  const [head, tail = ''] = address.split('::').map((part) => part.split(':').filter(Boolean))
+  const missing = Array.from({ length: 8 - head.length - tail.length }, () => '0')
+  return [...head, ...missing, ...tail].slice(0, 4).join(':')
+}
+
 export class TokenBucket {
   private tokens: number
   private last: number
