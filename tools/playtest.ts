@@ -1,4 +1,5 @@
 import type { Browser, Page } from 'playwright'
+import { SPEED } from '../shared/rules.ts'
 import { openBrowser } from './browser.ts'
 
 type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
@@ -14,7 +15,7 @@ const walks: Expect[] = [
   { keys: ['KeyS'], forward: -1, right: 0, least: 0.4 },
 ]
 
-const GUIDED_SECONDS = 25
+const DOOR_SECONDS = 10
 
 async function followArrow(page: Page) {
   const read = () => page.evaluate(() => {
@@ -25,9 +26,10 @@ async function followArrow(page: Page) {
   })
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
   const start = await read()
+  const deadline = start.time + start.distance / SPEED.walk + DOOR_SECONDS
   let { distance } = start
   await page.keyboard.down('KeyW')
-  for (let now = start; now.time < start.time + GUIDED_SECONDS && distance > 2;) {
+  for (let now = start; now.time < deadline && distance > 2;) {
     await page.waitForTimeout(100)
     now = await read()
     distance = now.distance
