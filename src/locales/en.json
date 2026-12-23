@@ -130,7 +130,7 @@
     "gettingUp": "Back on your feet in {seconds} s",
     "downed": "You are down. {seconds} s left. V calls for help",
     "gone": "You are gone",
-    "spectating": "Watching through {name}",
+    "spectating": "Watching through {name}. You wake up by the entrance in {seconds} s",
     "needsHelp": "{name} needs help",
     "isGone": "{name} is gone",
     "isAway": "{name} lost the connection",

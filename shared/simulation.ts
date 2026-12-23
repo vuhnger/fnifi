@@ -41,7 +41,10 @@ import {
   PLAYER_RADIUS,
   REACH,
   REMAINS_AFTER_NIGHT,
+  RESPAWN_SECONDS,
   REVIVE_SECONDS,
+  SHELTER_SECONDS,
+  SPARE_BOTTLES,
   SPEED,
   SURGEON_NIGHT,
   bottleKinds,
@@ -65,6 +68,7 @@ export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged' | 'hold
   wounded: number
   drugged: number
   recovering: boolean
+  sheltered: number
   hold: { kind: HoldKind; progress: number; subject: string | null } | null
   allowance: number
   stride: number
@@ -77,6 +81,7 @@ const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const ODDITY_RANGE = 60
 
+const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
 const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach
 
 export class Simulation {
@@ -206,7 +211,7 @@ export class Simulation {
 
   private fresh(color: number) {
     return {
-      body: { floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z },
+      body: startOf(color),
       yaw: INWARD_YAW,
       pitch: 0,
       speed: 0,
@@ -223,6 +228,7 @@ export class Simulation {
       drugged: 0,
       stench: 0,
       recovering: false,
+      sheltered: 0,
       hold: null,
       allowance: MOVE_BURST,
       stride: 0,
@@ -322,8 +328,11 @@ export class Simulation {
 
   restock(kind: ItemKind, count: number) {
     const missing = count - this.items.filter((item) => item.kind === kind).length
-    if (missing <= 0) return
-    for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, missing)) this.lay(kind, spot)
+    if (missing > 0) this.spread(kind, missing)
+  }
+
+  private spread(kind: ItemKind, count: number) {
+    for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, count)) this.lay(kind, spot)
     this.revision++
   }
 
@@ -359,10 +368,19 @@ export class Simulation {
     this.revision++
   }
 
-  canSpareBottle() {
+  private countBottles() {
     const loose = this.items.filter((item) => isBottle(item.kind)).length
     const carried = [...this.players.values()].reduce((sum, player) => sum + player.bag.filter(isBottle).length, 0)
-    return loose + carried > (this.quota - this.deposited) * 1.3 + 1
+    return loose + carried
+  }
+
+  canSpareBottle() {
+    return this.countBottles() > (this.quota - this.deposited) * 1.3 + 1
+  }
+
+  private replaceSmashed() {
+    const missing = this.quota - this.deposited + SPARE_BOTTLES - this.countBottles()
+    if (!this.finale && missing > 0) this.spread('bottle', missing)
   }
 
   setDoor(id: number, open: boolean, slam: boolean) {
@@ -555,7 +573,9 @@ export class Simulation {
       if (hit) {
         flight.left = 0
       } else if (flight.left <= 0) this.noise(flight, 22)
-      if (flight.left <= 0) this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit })
+      if (flight.left > 0) continue
+      this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit })
+      this.replaceSmashed()
     }
     this.flights = this.flights.filter((flight) => flight.left > 0)
   }
@@ -744,12 +764,16 @@ export class Simulation {
     player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
+    player.sheltered = Math.max(0, player.sheltered - dt)
     if (this.isLit(player) && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
     if (player.status === 'downed') {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
       if (!helped) player.bleed -= dt
       if (player.bleed <= 0 && player.recovering) this.recover(player)
-      else if (player.bleed <= 0) player.status = 'dead'
+      else if (player.bleed <= 0) Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS })
+    } else if (player.status === 'dead') {
+      player.bleed -= dt
+      if (player.bleed <= 0) this.respawn(player)
     }
     this.walkNoise(player, dt)
     if (player.hold) this.progress(player, player.hold, dt)
@@ -759,7 +783,13 @@ export class Simulation {
     return { held, wounded: wounded > 0, drugged: drugged > 0 }
   }
 
+  private respawn(player: Player) {
+    player.body = startOf(player.color)
+    this.recover(player)
+  }
+
   private recover(player: Player) {
+    player.sheltered = SHELTER_SECONDS
     player.wounded = player.drugged = 0
     player.status = 'active'
     player.recovering = false

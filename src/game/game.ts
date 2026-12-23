@@ -258,7 +258,7 @@ export class Game {
     const { walker } = this
     if (self.status === this.status) return
     const locker = self.locker === null ? null : lockers[self.locker]
-    if (this.status === 'hidden' || this.status === 'downed') walker.place(self, locker?.yaw ?? walker.yaw)
+    if (this.status === 'hidden' || this.status === 'downed' || this.status === 'dead') walker.place(self, locker?.yaw ?? walker.yaw)
     if (self.status === 'hidden' && locker) {
       walker.place(self, locker.yaw)
       walker.pitch = 0

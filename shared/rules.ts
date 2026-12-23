@@ -4,6 +4,7 @@ import { clamp } from './math.ts'
 import { distanceToWalkable } from './nav.ts'
 
 export const BAG_SIZE = 6
+export const SPARE_BOTTLES = 3
 export const MAX_PLAYERS = 5
 export const RETURN_SECONDS = 90
 export const NIGHTS = 5
@@ -27,6 +28,9 @@ export const CUT_BLEED_SECONDS = 15
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
+export const RESPAWN_SECONDS = 60
+export const SHELTER_SECONDS = 6
+export const WARNING_SECONDS = 0.8
 export const MERCY_SECONDS = 7
 export const SHOUT = { restSeconds: 1, reach: 26, noise: { come: 13, danger: 10, help: 16, quiet: 2 } } as const
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const

@@ -8,6 +8,7 @@ export const BLISS_DOOR: Door = doors.find((door) => door.floor === BLISS.floor 
 export const DOORSTEP: Body = { floor: BLISS_DOOR.floor, x: BLISS_DOOR.x, z: BLISS_DOOR.z + 1.1 }
 
 export const isInBliss = ({ floor, x, z }: Body) => floor === BLISS.floor && roomAt(floor, x, z) === BLISS
+export const isSafe = ({ body, sheltered }: Player) => sheltered > 0 || isInBliss(body)
 
 export class Stench {
   private readonly coughs = new Map<string, number>()

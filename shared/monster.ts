@@ -3,12 +3,12 @@ import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
 import { between, pick } from './rng.ts'
-import { type NightRules, EYE_CROUCHED, EYE_STANDING, RAGE, isBottle } from './rules.ts'
+import { type NightRules, EYE_CROUCHED, EYE_STANDING, RAGE, WARNING_SECONDS, isBottle } from './rules.ts'
 import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './shapes.ts'
-import { isInBliss } from './stench.ts'
+import { isSafe } from './stench.ts'
 import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
 
 const STUN_SECONDS = 3
@@ -430,7 +430,7 @@ export class Monster extends Walker {
   }
 
   sees(player: Player): boolean {
-    if (player.status !== 'active' || isInBliss(player.body)) return false
+    if (player.status !== 'active' || isSafe(player)) return false
     const distance = gap(this.body, player.body)
     const lit = player.light && player.battery > 0
     const range = this.rules.sight * (lit ? 1.25 : player.crouched ? 0.45 : 0.75) * (this.state === 'chase' ? 1.5 : 1)
@@ -669,10 +669,15 @@ export class Monster extends Walker {
   private touch() {
     if (this.harmless || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'absent') return
     for (const player of this.sim.players.values()) {
-      if (player.status !== 'active' || isInBliss(player.body) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot)) continue
-      if (this.state !== 'chase' && !this.sees(player)) continue
-      if (this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)) return this.grab(player)
+      if (!this.reaches(player)) continue
+      if (this.lured || (this.state === 'chase' && this.stateTime > WARNING_SECONDS)) return this.grab(player)
+      if (this.state !== 'chase') return this.chase(player)
     }
+  }
+
+  private reaches(player: Player) {
+    if (player.status !== 'active' || isSafe(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot)) return false
+    return this.state === 'chase' ? this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING) : this.sees(player)
   }
 
   private grab(player: Player) {

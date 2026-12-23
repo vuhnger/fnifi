@@ -39,7 +39,7 @@ function describeCondition({ snapshot: { mercy }, self: { status, bleed }, spect
   if (isReconnecting) return hud.reconnecting
   if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
-  if (spectating) return fill(hud.spectating, { name: spectating })
+  if (spectating) return fill(hud.spectating, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
 
