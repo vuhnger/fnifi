@@ -1,0 +1,118 @@
+import * as THREE from 'three'
+import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
+import { createOutline, mergeGeometries } from './geometry.ts'
+import { holesAbove } from './structure.ts'
+
+export type Reach = Record<'structure' | 'detail' | 'shadow', number>
+type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean }
+export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
+
+type ShadowLight = THREE.SpotLight | THREE.PointLight
+
+const OTHER_FLOOR_REACH = 26
+const OPENING_MARGIN = 6
+const IN_PLACE = new THREE.Matrix4()
+const shadowMaterial = new THREE.MeshBasicMaterial()
+const holes = floors.map((floor) => ({ floor, spans: holesAbove(floor) }))
+
+function findViewers(floor: Floor, from: number, to: number): Floor[] {
+  const isOpenAbove = (level: Floor) => holes.some((hole) => hole.floor === level && hole.spans.some(({ x0, x1 }) => from < x1 + OPENING_MARGIN && to > x0 - OPENING_MARGIN))
+  return [floor, ...(isOpenAbove(floor) ? [floor + 1] : []), ...(isOpenAbove(floor - 1) ? [floor - 1] : [])]
+}
+
+function measure(pieces: Piece[]): [instances: number, vertices: number, indices: number] {
+  const geometries = [...new Set(pieces.map(({ geometry }) => geometry))]
+  const sum = (count: (geometry: THREE.BufferGeometry) => number) => geometries.reduce((total, geometry) => total + count(geometry), 0)
+  return [pieces.length, sum(({ attributes }) => attributes.position.count), sum(({ index }) => index!.count)]
+}
+
+function createBatch(pieces: Piece[]) {
+  const batch = new THREE.BatchedMesh(...measure(pieces), pieces[0]!.material)
+  const ids = new Map<THREE.BufferGeometry, number>()
+  for (const piece of pieces) {
+    let geometryId = ids.get(piece.geometry)
+    if (geometryId === undefined) ids.set(piece.geometry, (geometryId = batch.addGeometry(piece.geometry)))
+    piece.id = batch.addInstance(geometryId)
+    batch.setMatrixAt(piece.id, piece.matrix)
+  }
+  batch.frustumCulled = false
+  return batch
+}
+
+function createMesh(pieces: Piece[]) {
+  const { geometry, material, matrix } = pieces[0]!
+  if (pieces.length > 1) return createBatch(pieces)
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.applyMatrix4(matrix)
+  return mesh
+}
+
+export class Scenery {
+  readonly root = new THREE.Group()
+  private readonly pieces: Piece[] = []
+  private readonly shadowLights: ShadowLight[]
+
+  constructor(shadowLights: ShadowLight[]) {
+    this.shadowLights = shadowLights
+  }
+
+  add(geometry: THREE.BufferGeometry, material: THREE.Material, matrix: THREE.Matrix4, options: PieceOptions) {
+    const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(matrix)
+    const [from, to] = [box.min.x, box.max.x]
+    const piece: Piece = { ...options, geometry, material, matrix, from, to, seenFrom: findViewers(options.floor, from, to), mesh: null, id: 0 }
+    this.pieces.push(piece)
+    return piece
+  }
+
+  addShadow(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, floor: number) {
+    return this.add(geometry, shadowMaterial, matrix, { floor, kind: 'shadow', receivesShadow: false })
+  }
+
+  absorb(root: THREE.Object3D) {
+    root.updateMatrixWorld(true)
+    const fixed: THREE.Mesh[] = []
+    root.traverse((object) => {
+      if (object instanceof THREE.Mesh && !object.matrixAutoUpdate) fixed.push(object)
+    })
+    for (const mesh of fixed) {
+      const floor = Math.floor(new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).y / FLOOR_HEIGHT)
+      const geometry = mergeGeometries([{ geometry: mesh.geometry, matrix: mesh.matrixWorld }])
+      this.add(geometry, mesh.material as THREE.Material, IN_PLACE, { floor, kind: 'structure', receivesShadow: mesh.receiveShadow })
+      if (mesh.castShadow) this.addShadow(createOutline(geometry), IN_PLACE, floor)
+      mesh.removeFromParent()
+    }
+  }
+
+  build() {
+    const groups = Map.groupBy(this.pieces, ({ material, receivesShadow }) => `${material.uuid}:${receivesShadow}`)
+    for (const pieces of groups.values()) {
+      const mesh = pieces[0]!.kind === 'shadow' ? this.createShadowBatch(pieces) : createMesh(pieces)
+      mesh.receiveShadow = pieces[0]!.receivesShadow
+      mesh.matrixAutoUpdate = false
+      for (const piece of pieces) piece.mesh = mesh
+      this.root.add(mesh)
+    }
+  }
+
+  move({ mesh, id }: Piece, matrix: THREE.Matrix4) {
+    if (mesh instanceof THREE.BatchedMesh) mesh.setMatrixAt(id, matrix)
+  }
+
+  show(floor: number, x: number, reach: Reach) {
+    for (const mesh of this.root.children) mesh.visible = false
+    for (const piece of this.pieces) {
+      const range = piece.floor === floor ? reach[piece.kind] : Math.min(reach[piece.kind], OTHER_FLOOR_REACH)
+      const isVisible = piece.seenFrom.includes(floor) && piece.from - x < range && x - piece.to < range
+      if (isVisible) piece.mesh!.visible = true
+      if (piece.mesh instanceof THREE.BatchedMesh) piece.mesh.setVisibleAt(piece.id, isVisible)
+    }
+  }
+
+  private createShadowBatch(pieces: Piece[]) {
+    const batch = createBatch(pieces)
+    batch.castShadow = true
+    batch.frustumCulled = true
+    batch.intersectsFrustum = (frustum) => this.shadowLights.some(({ shadow }) => shadow.getFrustum() === frustum)
+    return batch
+  }
+}

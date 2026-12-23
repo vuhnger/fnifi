@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export type SurfaceData = { positions: number[]; normals: number[]; uvs: number[]; indices: number[] }
+export type PlacedGeometry = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 
 export const UP = new THREE.Vector3(0, 1, 0)
 
@@ -11,6 +13,41 @@ export function createGeometry({ positions, normals, uvs, indices }: SurfaceData
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
   return geometry
+}
+
+function appendGeometry(data: SurfaceData, { geometry, matrix }: PlacedGeometry) {
+  const { position, normal, uv } = geometry.attributes
+  const turn = new THREE.Matrix3().getNormalMatrix(matrix)
+  const point = new THREE.Vector3()
+  const first = data.positions.length / 3
+  for (let i = 0; i < position.count; i++) {
+    data.positions.push(...point.fromBufferAttribute(position, i).applyMatrix4(matrix))
+    data.normals.push(...point.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize())
+    data.uvs.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0)
+  }
+  const count = geometry.index?.count ?? position.count
+  for (let i = 0; i < count; i++) data.indices.push(first + (geometry.index ? geometry.index.getX(i) : i))
+}
+
+export function mergeGeometries(placed: PlacedGeometry[]) {
+  const data: SurfaceData = { positions: [], normals: [], uvs: [], indices: [] }
+  for (const entry of placed) appendGeometry(data, entry)
+  return createGeometry(data)
+}
+
+export const createOutline = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().setAttribute('position', geometry.attributes.position).setIndex(geometry.index)
+
+export function createShadowGeometry(geometry: THREE.BufferGeometry, tolerance: number, isDoubleSided = false) {
+  const simple = mergeVertices(createOutline(geometry), tolerance)
+  const { array } = simple.index!
+  const indices: number[] = []
+  for (let i = 0; i < array.length; i += 3) {
+    const [a, b, c] = [array[i]!, array[i + 1]!, array[i + 2]!]
+    if (a === b || b === c || c === a) continue
+    indices.push(a, b, c)
+    if (isDoubleSided) indices.push(c, b, a)
+  }
+  return simple.setIndex(indices)
 }
 
 export function createParticles(count: number, material: THREE.ShaderMaterial) {

@@ -10,7 +10,7 @@ export async function createViewer() {
   const quality = (new URLSearchParams(location.search).get('quality') as QualityName) ?? 'low'
   const [assets] = await Promise.all([loadAssets(), document.fonts.ready])
   const stage = new Stage(document.querySelector('canvas')!, assets, quality)
-  const building = new Building(assets, stage.quality)
+  const building = new Building(assets, stage.quality, stage.torch)
   const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0)
   stage.scene.add(building.root, fill)
   Object.assign(window, { stage, building })

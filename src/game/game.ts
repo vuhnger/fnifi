@@ -161,7 +161,7 @@ export class Game {
     const correction = session.correction()
     if (correction) this.walker.place(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
-    if (frozen) return view.stage.render(0)
+    if (frozen) return view.render(0)
     if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' })
     this.sounds.tick(dt)
   }
@@ -332,7 +332,7 @@ export class Game {
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
-    stage.render(dt)
+    this.view.render(dt)
   }
 
   private listen({ dt, snapshot, self, watched: { floor } }: Moment, { isChasing, occlusion }: Threat) {

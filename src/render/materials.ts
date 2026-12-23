@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Assets, SurfaceName } from './assets.ts'
-import { noise } from './noise.ts'
+import { createNoiseVolume, sampledNoise } from './noise.ts'
 
 export const FINISHES = {
   tile: 2.4, concreteFloor: 3, carpet: 2, redCarpet: 2, oakFloor: 1.6, plaster: 2.2, concrete: 2.6, oak: 1.6, brick: 1.8, ceilingTile: 1.2, ceilingConcrete: 3,
@@ -10,13 +10,16 @@ export const FINISHES = {
 } as const
 export type Finish = keyof typeof FINISHES
 
+const noiseVolume = { value: createNoiseVolume() }
+
 function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.noiseVolume = noiseVolume
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 place = vec4(position, 1.0);\n#ifdef USE_BATCHING\nplace = batchingMatrix * place;\n#endif\nvPlace = (modelMatrix * place).xyz;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${noise}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${sampledNoise}`)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>

@@ -1,59 +1,56 @@
 import * as THREE from 'three'
-import { type Door as Opening, FLOOR_HEIGHT, type Floor, doors, rooms } from '../../shared/building.ts'
+import { type Door as Opening, FLOOR_HEIGHT, doors, rooms } from '../../shared/building.ts'
 import { Batch } from './batch.ts'
+import { createOutline, mergeGeometries } from './geometry.ts'
 import { type LeafKind, drawLeaf, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
+import type { Piece, Scenery } from './scenery.ts'
 
-type Leaf = { pivot: THREE.Group; swing: number }
+type Leaf = { pieces: Piece[]; hinge: THREE.Matrix4; turn: number; swing: number }
 type Hung = { opening: Opening; leaves: Leaf[]; angle: number; goal: number; speed: number }
+
+const SWING_ANGLE = 1.62
 
 const kindOf = (id: string) => rooms.find((room) => room.id === id)?.kind
 
-function leafMeshes(kind: LeafKind, width: number, materials: Materials) {
+function createLeaf(kind: LeafKind, width: number, materials: Materials) {
   const batch = new Batch<Finish>((finish) => FINISHES[finish])
   drawLeaf(batch, kind, width)
-  return batch.meshes(materials).map(({ mesh, key }) => ({ mesh, solid: key !== 'glass' && key !== 'frosted' }))
+  const surfaces = batch.meshes(materials).map(({ mesh, key }) => ({ geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrix, isSolid: key !== 'glass' && key !== 'frosted' }))
+  return { surfaces, shadow: createOutline(mergeGeometries(surfaces.filter(({ isSolid }) => isSolid))) }
 }
 
 export class Doors {
-  readonly root = new THREE.Group()
-  readonly hung: Hung[] = []
+  readonly hung: Hung[]
   moving = false
+  private readonly scenery: Scenery
+  private readonly matrix = new THREE.Matrix4()
 
-  constructor(materials: Materials) {
-    const built = new Map<string, ReturnType<typeof leafMeshes>>()
-    for (const opening of doors) {
+  constructor(materials: Materials, scenery: Scenery) {
+    this.scenery = scenery
+    const designs = new Map<string, ReturnType<typeof createLeaf>>()
+    const design = (opening: Opening) => {
       const [kind, width] = [leafKindOf(opening), opening.double ? 0.9 : 0.95]
-      const design = `${kind} ${width}`
-      const meshes = built.get(design) ?? leafMeshes(kind, width, materials)
-      built.set(design, meshes)
-      const base = new THREE.Group()
-      base.position.set(opening.x, opening.floor * FLOOR_HEIGHT, opening.z)
-      if (!opening.alongX) base.rotation.y = -Math.PI / 2
-      const [negative, positive] = opening.rooms
-      const inward = kindOf(negative) === 'corridor' && kindOf(positive) !== 'corridor' ? 1 : -1
-      const leaves: Leaf[] = []
-      const hang = (x: number, mirrored: boolean) => {
-        const pivot = new THREE.Group()
-        pivot.position.set(x, 0, 0)
-        const leaf = new THREE.Group()
-        if (mirrored) leaf.rotation.y = Math.PI
-        for (const { mesh, solid } of meshes) {
-          const copy = new THREE.Mesh(mesh.geometry, mesh.material)
-          copy.castShadow = solid
-          copy.receiveShadow = solid
-          leaf.add(copy)
-        }
-        pivot.add(leaf)
-        base.add(pivot)
-        leaves.push({ pivot, swing: (mirrored ? 1 : -1) * inward })
-      }
-      const edge = opening.width / 2 - 0.05
-      hang(-edge, false)
-      if (opening.double) hang(edge, true)
-      this.root.add(base)
-      this.hung.push({ opening, leaves, angle: 0, goal: 0, speed: 3 })
+      const key = `${kind} ${width}`
+      const known = designs.get(key) ?? createLeaf(kind, width, materials)
+      designs.set(key, known)
+      return known
     }
+    this.hung = doors.map((opening) => ({ opening, leaves: this.hang(opening, design(opening)), angle: 0, goal: 0, speed: 3 }))
+  }
+
+  private hang(opening: Opening, { surfaces, shadow }: ReturnType<typeof createLeaf>) {
+    const { floor, x, z, alongX, width, double } = opening
+    const base = new THREE.Matrix4().makeRotationY(alongX ? 0 : -Math.PI / 2).setPosition(x, floor * FLOOR_HEIGHT, z)
+    const [negative, positive] = opening.rooms
+    const inward = kindOf(negative) === 'corridor' && kindOf(positive) !== 'corridor' ? 1 : -1
+    return (double ? [-1, 1] : [-1]).map((side): Leaf => {
+      const hinge = new THREE.Matrix4().makeTranslation(side * (width / 2 - 0.05), 0, 0).premultiply(base)
+      const turn = side > 0 ? Math.PI : 0
+      const matrix = new THREE.Matrix4().makeRotationY(turn).premultiply(hinge)
+      const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid }))
+      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor)], hinge, turn, swing: side * inward }
+    })
   }
 
   sync(open: boolean[]) {
@@ -73,11 +70,10 @@ export class Doors {
       const step = door.speed * dt
       door.angle = Math.abs(door.goal - door.angle) <= step ? door.goal : door.angle + Math.sign(door.goal - door.angle) * step
       const eased = door.angle * door.angle * (3 - 2 * door.angle)
-      for (const { pivot, swing } of door.leaves) pivot.rotation.y = swing * eased * 1.62
+      for (const { pieces, hinge, turn, swing } of door.leaves) {
+        this.matrix.makeRotationY(turn + swing * eased * SWING_ANGLE).premultiply(hinge)
+        for (const piece of pieces) this.scenery.move(piece, this.matrix)
+      }
     }
-  }
-
-  show(x: number, floor: Floor, range: number) {
-    this.root.children.forEach((child, index) => (child.visible = this.hung[index].opening.floor === floor && Math.abs(child.position.x - x) < range))
   }
 }

@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { strings } from '../locales/strings.ts'
@@ -160,7 +159,9 @@ function posterWalls() {
   const { canvas, context } = canvasOf(WIDTH * COLUMNS, HEIGHT * rows)
   const spots = wallSpots(0.5, 1.2).filter(({ room }) => room.kind === 'corridor')
   const gap = WALL_THICKNESS / 2 + 0.006
-  const sheets = posters.slice(0, spots.length).map((poster, order) => {
+  const group = new THREE.Group()
+  const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.75 })
+  posters.slice(0, spots.length).forEach((poster, order) => {
     const column = order % COLUMNS
     const row = Math.floor(order / COLUMNS)
     const { height, draw } = looks[poster.style]
@@ -176,9 +177,12 @@ function posterWalls() {
     const geometry = plate((height * WIDTH) / HEIGHT, height, [column / COLUMNS, row / rows, 1 / COLUMNS, 1 / rows])
     geometry.rotateZ(((order * 7) % 5) * 0.012 - 0.024)
     geometry.rotateY(Math.atan2(nx, nz))
-    return geometry.translate(x + nx * gap, floor * FLOOR_HEIGHT + 1.62, z + nz * gap)
+    geometry.translate(x + nx * gap, floor * FLOOR_HEIGHT + 1.62, z + nz * gap)
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.matrixAutoUpdate = false
+    group.add(mesh)
   })
-  return new THREE.Mesh(mergeGeometries(sheets), new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.75 }))
+  return group
 }
 
 function boards() {

@@ -66,6 +66,7 @@ export class Lamps {
   private time = 0
   private count = 0
   private spill = 0
+  fill = 0
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
@@ -125,7 +126,7 @@ export class Lamps {
     for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
     if (this.powered) for (const lamp of this.glows) this.addNear(lamp, floor, x, y, z, 0)
     this.near.sort((a, b) => a.distance - b.distance)
-    this.indirect.intensity += (0.045 + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
+    this.indirect.intensity += (0.045 + this.fill + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
     for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)
     const slot = this.stale.shift()
     if (slot) slot.light.shadow.needsUpdate = true

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { Lamps } from '../src/render/lamps.ts'
-import { Finish, Pacer, buildOf, gradeMachine, qualities, sameBuild } from '../src/render/quality.ts'
+import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, qualities, sameBuild } from '../src/render/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -23,6 +23,21 @@ describe('Pacer', () => {
     expect(pacer.exhausted).toBe(true)
   })
 
+  it('notices a machine that misses every third frame', () => {
+    const pacer = new Pacer()
+    for (let frame = 0; frame < 600; frame++) pacer.frame(frame % 3 === 0 ? 1 / 30 : 1 / 60)
+    expect(pacer.scale).toBeLessThan(1)
+  })
+
+  it('takes a bigger step the slower the machine is', () => {
+    const firstStep = (frame: number) => {
+      const pacer = new Pacer()
+      while (!pacer.frame(frame));
+      return pacer.scale
+    }
+    expect(firstStep(1 / 20)).toBeLessThan(firstStep(1 / 40))
+  })
+
   it('recovers when the load passes', () => {
     const pacer = new Pacer()
     run(pacer, 4, 1 / 20)
@@ -39,6 +54,12 @@ describe('Pacer', () => {
   })
 })
 
+describe('lowerQuality', () => {
+  it('walks down to potato and stops', () => {
+    expect([lowerQuality('high'), lowerQuality('low'), lowerQuality('potato')]).toEqual(['medium', 'potato', undefined])
+  })
+})
+
 describe('gradeMachine', () => {
   const machine = { renderer: '', cores: 8, memory: 8, mobile: false }
   it.each([
@@ -48,6 +69,8 @@ describe('gradeMachine', () => {
     ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)', 'low'],
     ['ANGLE (NVIDIA, NVIDIA GeForce GTX 1060)', 'medium'],
     ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070)', 'high'],
+    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 'high'],
+    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'medium'],
   ])('%s runs on %s', (renderer, expected) => expect(gradeMachine({ ...machine, renderer })).toBe(expected))
 
   it('lowers the tier on a weak processor regardless of the graphics card', () => {

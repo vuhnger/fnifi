@@ -21,11 +21,12 @@ export function showBackdrop({ building, items, sites, actors, oddities, stage }
   stage.dread = DREAD
 }
 
-export function updateBackdrop({ building, stage }: View, dt: number, time: number) {
+export function updateBackdrop(view: View, dt: number, time: number) {
+  const { building, stage } = view
   const sway = Math.sin(time * 0.13)
   stage.camera.position.set(MACHINE.x + 4.6, 1.5, MACHINE.z + 1.9 + sway * 0.25)
   focus.set(MACHINE.x, 1.15, MACHINE.z + (innerWidth > innerHeight ? 1.5 : 0) + sway * 0.1)
   stage.camera.lookAt(focus)
   building.update(dt, 0, stage.camera.position)
-  stage.render(dt)
+  view.render(dt)
 }

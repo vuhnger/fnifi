@@ -1,21 +1,79 @@
+import type { Browser } from 'playwright'
 import { openBrowser } from './browser.ts'
+
+type Census = { calls: number; triangles: number; programs: number }
+
+const BUDGETS = {
+  high: { calls: 350, triangles: 2_600_000, programs: 90 },
+  potato: { calls: 150, triangles: 260_000, programs: 40 },
+} satisfies Record<string, Census>
+
+const VIEWS = {
+  room: 'room.html#floor=0&x=92&z=8&yaw=0&beam=1',
+  corridor: 'room.html#floor=0&x=40&z=15.4&yaw=1.57&beam=1',
+  canteen: 'room.html#floor=0&x=121.6&z=10.4&yaw=-1.77&beam=1',
+  east: 'room.html#floor=0&x=75&z=15.4&yaw=1.57&beam=1&open=1',
+  upstairs: 'room.html#floor=1&x=55&z=6&yaw=0&beam=1',
+  void: 'room.html#floor=1&x=100&z=15.4&yaw=1.57&beam=1',
+  lecture: 'oddities.html#kind=lecture&beam=1',
+  robot: 'oddities.html#kind=robot&beam=1',
+}
+
+const LOAD_TIMEOUT_MS = 100_000
+
+function skipPixels() {
+  for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'texImage2D', 'texSubImage2D', 'generateMipmap', 'readPixels', 'blitFramebuffer', 'clear'] as const) {
+    Object.defineProperty(WebGL2RenderingContext.prototype, name, { value: () => undefined })
+  }
+  const getExtension = WebGL2RenderingContext.prototype.getExtension
+  const multiDraw = { multiDrawElementsWEBGL: () => undefined, multiDrawArraysWEBGL: () => undefined }
+  Object.defineProperty(WebGL2RenderingContext.prototype, 'getExtension', {
+    value(this: WebGL2RenderingContext, name: string) {
+      return name === 'WEBGL_multi_draw' ? multiDraw : (Reflect.apply(getExtension, this, [name]) as unknown)
+    },
+  })
+}
+
+const COUNT = `(() => {
+  const { stage, building } = window
+  building.lamps.refreshShadows()
+  stage.render(0.016)
+  const { render, programs } = stage.renderer.info
+  return { calls: render.calls, triangles: render.triangles, programs: programs.length }
+})()`
+
+async function countViews(browser: Browser, base: string, quality: keyof typeof BUDGETS, file: string) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 180 } })
+  const failure = new Promise<never>((_, reject) => page.on('pageerror', reject))
+  await page.addInitScript(skipPixels)
+  const lines: { line: string; isOver: boolean }[] = []
+  for (const [name, path] of Object.entries(VIEWS)) {
+    const [viewFile, hash] = path.split('#')
+    if (viewFile !== file) continue
+    if (lines.length) {
+      await page.evaluate((next) => {
+        delete document.body.dataset.ready
+        location.hash = next
+      }, hash)
+    } else await page.goto(new URL(`tools/gallery/${file}?quality=${quality}#${hash}`, base).href, { waitUntil: 'commit' })
+    await Promise.race([page.waitForSelector('body[data-ready]', { timeout: LOAD_TIMEOUT_MS }), failure])
+    const census = await page.evaluate<Census>(COUNT)
+    const budget = BUDGETS[quality]
+    const over = (Object.keys(budget) as (keyof Census)[]).filter((key) => census[key] > budget[key])
+    const counts = (Object.keys(budget) as (keyof Census)[]).map((key) => `${key} ${census[key]}/${budget[key]}`).join('  ')
+    lines.push({ line: `${over.length ? 'OVER' : 'ok  '} ${quality.padEnd(6)} ${name.padEnd(8)} ${counts}`, isOver: over.length > 0 })
+  }
+  await page.close()
+  return lines
+}
 
 const { browser, base, close } = await openBrowser()
 try {
-  const page = await browser.newPage({ viewport: { width: 320, height: 180 } })
-  await page.goto(new URL(process.argv[2], base).href)
-  await page.waitForSelector('body[data-ready]', { timeout: 60_000 })
-  const report = await page.evaluate(`(() => {
-    const { stage, building } = window
-    const counts = {}
-    const drawn = new Set()
-    const label = (object) => { let at = object; while (at.parent && at.parent !== building.root) at = at.parent; const name = at === object ? (object.isInstancedMesh ? 'instanced' : 'merged') + (object.material.name || object.material.uuid.slice(0, 4)) : 'group ' + building.root.children.indexOf(at); return name }
-    stage.scene.traverse((object) => { if (object.isMesh) object.onBeforeRender = () => drawn.add(object) })
-    stage.render(0.016)
-    for (const object of drawn) { const name = label(object); counts[name] = (counts[name] ?? 0) + 1 }
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 24)
-  })()`)
-  console.log(JSON.stringify(report))
+  const qualities = Object.keys(BUDGETS) as (keyof typeof BUDGETS)[]
+  const files = [...new Set(Object.values(VIEWS).map((path) => path.split('#')[0]))]
+  const results = (await Promise.all(qualities.flatMap((quality) => files.map((file) => countViews(browser, base, quality, file))))).flat()
+  for (const { line } of results) console.log(line)
+  if (results.some(({ isOver }) => isOver)) process.exitCode = 1
 } finally {
   await close()
 }

@@ -11,16 +11,18 @@ export type Quality = {
   torch: number
   effects: boolean
   fog: number
+  fill: number
 }
 
 export const qualities: Record<QualityName, Quality> = {
-  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, occlusion: false, torch: 0, effects: false, fog: 0.05 },
-  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, occlusion: false, torch: 512, effects: true, fog: 0.034 },
-  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 1, occlusion: true, torch: 1024, effects: true, fog: 0.022 },
-  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, occlusion: true, torch: 2048, effects: true, fog: 0.022 },
+  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, occlusion: false, torch: 0, effects: false, fog: 0.04, fill: 0.3 },
+  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, occlusion: false, torch: 512, effects: true, fog: 0.034, fill: 0 },
+  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 1, occlusion: true, torch: 1024, effects: true, fog: 0.022, fill: 0 },
+  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, occlusion: true, torch: 2048, effects: true, fog: 0.022, fill: 0 },
 }
 
 export const qualityNames = Object.keys(qualities) as QualityName[]
+export const lowerQuality = (name: QualityName) => qualityNames[qualityNames.indexOf(name) - 1]
 export const isQuality = (value: string | null): value is QualityName => value !== null && Object.hasOwn(qualities, value)
 
 export type Machine = { renderer: string; cores: number; memory: number; mobile: boolean }
@@ -29,7 +31,7 @@ export function gradeMachine({ renderer, cores, memory, mobile }: Machine): Qual
   if (!renderer || /swiftshader|llvmpipe|softpipe|basic render|software/i.test(renderer)) return 'potato'
   if (/(hd|uhd) graphics|gma|mali-[4gt]|adreno.*[3-5]\d\d|powervr/i.test(renderer) || cores <= 2 || memory <= 2) return /uhd/i.test(renderer) && cores > 4 ? 'low' : 'potato'
   if (mobile || /iris|vega|radeon.*graphics|intel/i.test(renderer) || cores <= 4 || memory <= 4) return 'low'
-  if (/rtx|rx [5-9]\d{3}|apple m\d/i.test(renderer)) return 'high'
+  if (/rtx|rx [5-9]\d{3}|apple m\d+ (pro|max|ultra)/i.test(renderer)) return 'high'
   return 'medium'
 }
 
@@ -46,14 +48,15 @@ export function detectQuality(): QualityName {
   })
 }
 
-const SLOW = 1 / 40
+const TARGET = 1 / 60
+const SLOW = 1 / 48
 const FAST = 1 / 56
 const FLOOR = 0.5
 
 export class Pacer {
   scale = 1
   exhausted = false
-  private average = 1 / 60
+  private average = TARGET
   private slow = 0
   private fast = 0
   private patience = 6
@@ -70,8 +73,8 @@ export class Pacer {
         this.exhausted = true
         return false
       }
-      this.scale = Math.max(FLOOR, this.scale * 0.85)
-      this.average = 1 / 60
+      this.scale = Math.max(FLOOR, this.scale * THREE.MathUtils.clamp(Math.sqrt(TARGET / this.average), 0.7, 0.9))
+      this.average = TARGET
       return true
     }
     if (this.fast > this.patience && this.scale < 1) {
@@ -90,6 +93,7 @@ export const sameBuild = (a: Build, b: Build) => a.lamps === b.lamps && a.shadow
 
 const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors, metalness }: THREE.MeshStandardMaterial) => {
   const plain = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors })
+  plain.emissive = emissive
   if (metalness > 0.6) plain.color.multiplyScalar(0.7)
   return plain
 }

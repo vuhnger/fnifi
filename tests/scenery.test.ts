@@ -1,0 +1,74 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import { createOutline, createShadowGeometry, mergeGeometries } from '../src/render/geometry.ts'
+import { Scenery } from '../src/render/scenery.ts'
+
+const REACH = { structure: 60, detail: 20, shadow: 40 }
+const box = mergeGeometries([{ geometry: new THREE.BoxGeometry(1, 1, 1), matrix: new THREE.Matrix4() }])
+const at = (x: number) => new THREE.Matrix4().makeTranslation(x, 0.5, 8)
+
+function createScenery(places: { x: number; floor: number }[]) {
+  const light = new THREE.SpotLight()
+  const scenery = new Scenery([light])
+  const material = new THREE.MeshStandardMaterial()
+  const pieces = places.map(({ x, floor }) => scenery.add(box, material, at(x), { floor, kind: 'detail', receivesShadow: true }))
+  const shadows = places.map(({ x, floor }) => scenery.addShadow(createOutline(box), at(x), floor))
+  scenery.build()
+  return { light, scenery, pieces, shadows }
+}
+
+const isShown = ({ mesh, id }: { mesh: THREE.Mesh | null; id: number }) => mesh!.visible && (mesh as THREE.BatchedMesh).getVisibleAt(id)
+
+describe('scenery', () => {
+  it('draws pieces of one material together', () => {
+    const { scenery } = createScenery([{ x: 40, floor: 0 }, { x: 42, floor: 0 }, { x: 44, floor: 0 }])
+    expect(scenery.root.children).toHaveLength(2)
+  })
+
+  it('hides distant pieces and floors out of sight', () => {
+    const { scenery, pieces, shadows } = createScenery([{ x: 40, floor: 0 }, { x: 90, floor: 0 }, { x: 40, floor: 3 }])
+    scenery.show(0, 42, REACH)
+    expect(pieces.map(isShown)).toEqual([true, false, false])
+    expect(shadows.map(isShown)).toEqual([true, false, false])
+  })
+
+  it('draws nothing at all when every piece is out of reach', () => {
+    const { scenery } = createScenery([{ x: 40, floor: 0 }, { x: 42, floor: 0 }])
+    scenery.show(3, 42, REACH)
+    expect(scenery.root.children.some(({ visible }) => visible)).toBe(false)
+  })
+
+  it('casts shadows only into the views of its lights', () => {
+    const { light, shadows } = createScenery([{ x: 40, floor: 0 }, { x: 42, floor: 0 }])
+    const { mesh } = shadows[0]!
+    expect(mesh!.intersectsFrustum(light.shadow.getFrustum())).toBe(true)
+    expect(mesh!.intersectsFrustum(new THREE.Frustum())).toBe(false)
+  })
+
+  it('moves a single piece without touching the others', () => {
+    const { scenery, pieces } = createScenery([{ x: 40, floor: 0 }, { x: 42, floor: 0 }])
+    scenery.move(pieces[0]!, at(50))
+    const placed = pieces.map(({ mesh, id }) => (mesh as THREE.BatchedMesh).getMatrixAt(id, new THREE.Matrix4()).elements[12])
+    expect(placed).toEqual([50, 42])
+  })
+
+  it('takes over fixed meshes and leaves moving ones alone', () => {
+    const { scenery } = createScenery([])
+    const group = new THREE.Group()
+    const fixed = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial())
+    fixed.matrixAutoUpdate = false
+    const moving = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial())
+    group.add(fixed, moving)
+    scenery.absorb(group)
+    scenery.build()
+    expect(group.children).toEqual([moving])
+    expect(scenery.root.children).toHaveLength(1)
+  })
+})
+
+describe('createShadowGeometry', () => {
+  it('drops the detail a shadow cannot show', () => {
+    const sphere = new THREE.SphereGeometry(0.1, 32, 32)
+    expect(createShadowGeometry(sphere, 0.05).index!.count).toBeLessThan(sphere.index!.count / 4)
+  })
+})

@@ -17,6 +17,7 @@ const CUBE = 1.6
 const EYE_RADIUS = 0.36
 const PORTAL_DEPTH = 0.16
 const MARKS_PER_SCRAWL = 9
+const PANEL_GLOW = 0.22
 
 const still = (object: THREE.Object3D) => {
   object.updateMatrix()
@@ -281,6 +282,6 @@ export class Landmarks {
     this.eye?.update(time, eye)
     this.pub.update(time, eye)
     const stutter = Math.sin(time * 0.7) + Math.sin(time * 1.9) > 1.55 && Math.sin(time * 41) > 0 ? 0.12 : 1
-    this.panels.emissiveIntensity = this.powered ? 0.55 * stutter : 0
+    this.panels.emissive.setScalar(this.powered ? PANEL_GLOW * stutter : 0)
   }
 }
