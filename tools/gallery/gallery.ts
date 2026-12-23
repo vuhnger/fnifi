@@ -4,6 +4,7 @@ import { type CharacterName, type ClipName, loadAssets, modelNames } from '../..
 import { createBike } from '../../src/render/bike.ts'
 import { createItem } from '../../src/render/bottles.ts'
 import { Character } from '../../src/render/character.ts'
+import { Pantemannen } from '../../src/render/pantemannen.ts'
 
 const query = new URLSearchParams(location.search)
 const view = query.get('view') ?? 'monster'
@@ -48,7 +49,7 @@ const look = (px: number, py: number, pz: number, tx: number, ty: number, tz: nu
 const animate: ((dt: number) => void)[] = []
 
 function stand(name: CharacterName, clip: ClipName, x: number, speed: number, yaw = 0) {
-  const character = new Character(assets, name)
+  const character = name === 'pantemannen' ? new Pantemannen(assets) : new Character(assets, name)
   character.root.position.x = x
   character.root.rotation.y = yaw
   character.play(clip, 0)
@@ -65,7 +66,7 @@ if (view === 'monster') {
 } else if (view === 'face') {
   const face = stand('pantemannen', 'idle', 0, 0)
   face.mouth = Number(query.get('mouth') ?? 0)
-  look(0.25, 1.72, 1.15, 0, 1.62, 0)
+  look(0.2, 1.8, 1.05, 0, 1.76, 0.05)
 } else if (view === 'bike') {
   const bike = createBike(createItem)
   bike.shine(1)

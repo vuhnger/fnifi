@@ -98,7 +98,7 @@ export class Character {
       pole.set(outward * 0.28, 0.25, 1).applyQuaternion(facing)
       bendLimb(this.bone(`${side}_Thigh`), this.bone(`${side}_Calf`), this.bone(`${side}_Foot`), target, pole)
       bike.grips[index].getWorldPosition(target)
-      target.add(position.set(0, 0.05, -0.07).applyQuaternion(facing))
+      target.add(position.set(0, 0.012, -0.075).applyQuaternion(facing))
       pole.set(outward * 0.8, -0.7, -0.4).applyQuaternion(facing)
       bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
     })
