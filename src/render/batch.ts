@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createGeometry } from './geometry.ts'
 
 export const CHUNK = 24
 export const chunkOf = (floor: number, x: number) => `${floor}:${Math.floor(x / CHUNK)}`
@@ -56,11 +57,7 @@ export class Batch<Key extends string> {
   meshes(materials: Record<Key, THREE.Material>) {
     return [...this.buckets].map(([name, { positions, normals, uvs, indices }]) => {
       const [key, chunk] = name.split('|') as [Key, string]
-      const geometry = new THREE.BufferGeometry()
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-      geometry.setIndex(indices)
+      const geometry = createGeometry({ positions, normals, uvs, indices })
       const mesh = new THREE.Mesh(geometry, materials[key])
       mesh.matrixAutoUpdate = false
       return { mesh, key, chunk }

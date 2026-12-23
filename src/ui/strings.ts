@@ -1,9 +1,8 @@
-import type { BottleKind, ItemKind } from '../../shared/rules.ts'
+import type { ItemKind } from '../../shared/rules.ts'
 import type { ConnectFailure } from '../game/session.ts'
 import type { QualityName } from '../render/quality.ts'
 
 export const kindName: Record<ItemKind, string> = { bottle: 'flaska', can: 'boksen', large: 'halvannenliteren', last: 'den siste flaska', battery: 'batteriet', note: 'lappen' }
-export const pantName: Record<BottleKind, string> = { bottle: 'Flaske', can: 'Boks', large: 'Halvannenliter' }
 
 export const qualityName: Record<QualityName, string> = { potato: 'Potet', low: 'Lav', medium: 'Middels', high: 'Høy' }
 

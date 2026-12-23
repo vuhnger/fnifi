@@ -1,0 +1,116 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "src/main.ts",
+    "server/main.ts",
+    "tools/*.ts",
+    "tools/gallery/*.ts",
+    "tests/*.test.ts"
+  ],
+  "ignoreDependencies": [
+    "@fontsource-variable/doto",
+    "@fontsource-variable/sometype-mono",
+    "@fontsource/reenie-beanie",
+    "fbx2gltf",
+    "@gltf-transform/core",
+    "@gltf-transform/extensions",
+    "@gltf-transform/functions",
+    "meshoptimizer"
+  ],
+  "boundaries": {
+    "zones": [
+      {
+        "name": "shared",
+        "patterns": [
+          "shared/**"
+        ]
+      },
+      {
+        "name": "server",
+        "patterns": [
+          "server/**"
+        ]
+      },
+      {
+        "name": "audio",
+        "patterns": [
+          "src/audio/**"
+        ]
+      },
+      {
+        "name": "render",
+        "patterns": [
+          "src/render/**"
+        ]
+      },
+      {
+        "name": "game",
+        "patterns": [
+          "src/game/**"
+        ]
+      },
+      {
+        "name": "ui",
+        "patterns": [
+          "src/ui/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "shared",
+        "allow": []
+      },
+      {
+        "from": "server",
+        "allow": [
+          "shared"
+        ]
+      },
+      {
+        "from": "audio",
+        "allow": [
+          "shared"
+        ]
+      },
+      {
+        "from": "render",
+        "allow": [
+          "shared"
+        ]
+      },
+      {
+        "from": "game",
+        "allow": [
+          "shared",
+          "audio",
+          "render"
+        ],
+        "allowTypeOnly": [
+          "ui"
+        ]
+      },
+      {
+        "from": "ui",
+        "allow": [
+          "shared",
+          "game",
+          "render"
+        ]
+      }
+    ]
+  },
+  "ignoreExportsUsedInFile": false,
+  "rules": {
+    "unused-class-members": "off"
+  },
+  "health": {
+    "maxUnitSize": 60
+  },
+  "duplicates": {
+    "minTokens": 45,
+    "ignore": [
+      "tests/**"
+    ]
+  }
+}

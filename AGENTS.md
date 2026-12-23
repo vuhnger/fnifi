@@ -1,0 +1,47 @@
+# Working on Five Nights at Ifi
+
+A browser horror game for one to four players set in Ole-Johan Dahls hus. TypeScript, Three.js, a Node WebSocket server.
+
+## Principles
+
+1. Write the least code that solves the problem. Delete before you add, and add no abstraction before its second use.
+2. Define every constant, rule, type and text once and import it everywhere else.
+3. Move code that two modules need into a common module: `shared/` when the simulation uses it, otherwise the lowest folder both may import.
+4. Keep each file to one responsibility and each function to one job. Split before `fallow` complains.
+5. Export only what another module uses.
+6. No comments. No Markdown files except this one and `README.md`.
+7. Trunk based: small verified commits straight to `main`, rebased first.
+
+## Naming
+
+Ordinary JavaScript conventions. Functions are verbs that say what they return or do (`findPath`, `createLamp`, `updateMonster`), values are nouns, booleans start with `is`, `has` or `can`, constants are `UPPER_CASE`. Name a thing after what it is in the program, never after a metaphor or a sentence. Single letters only for `x`, `y`, `z`, `u`, `v`, `i`, `j` and `dt`. Units belong in the name when they are not metres, seconds or radians.
+
+## Where things live
+
+| Folder | Responsibility | May import |
+| --- | --- | --- |
+| `shared/` | All game rules, the building, navigation, monsters and the simulation. No DOM, no Three.js, no I/O. | nothing |
+| `server/` | Rooms, limits, static files and the socket. Runs `shared/` authoritatively for co-op. | `shared` |
+| `src/audio/` | Synthesised sound. | `shared` |
+| `src/render/` | Turns snapshots into pictures. | `shared` |
+| `src/game/` | The client loop: input, session, prediction, and passing state to audio and render. | `shared`, `audio`, `render` |
+| `src/ui/` | Menus and HUD. | `shared`, `game`, `render` |
+| `src/locales/` | Every text a player can read, one JSON file per language. | nothing |
+
+A rule change belongs in `shared/` and nowhere else. The client never decides an outcome: it sends actions and draws the snapshot. Balance numbers live in `shared/rules.ts`. The server validates every message with the schemas in `shared/protocol.ts`.
+
+Coordinates are metres with x east, y up and z south. Yaw 0 faces south.
+
+## Verifying
+
+Run `pnpm check` before every push, and `pnpm playtest` when you touch input, movement, the menu or the building. New logic gets a test. Never weaken a test to make it pass.
+
+`fallow` guards the import table above, dead code and duplication. SonarQube analyses `main`, and Kodus reviews pull requests.
+
+## The game
+
+- Realistic but wrong. Never cartoony, never a mask.
+- The player must always know what to do next, and when a night is won.
+- Solo is winnable. Co-op needs people to split up and talk.
+- It has to run smoothly in a bad browser on a bad laptop.
+- All text in English, from `src/locales/`.

@@ -1,0 +1,6 @@
+version: 2.0
+automatedReviewActive: true
+repoInstructionsEnabled: true
+staticAnalysis:
+  sonarqube: true
+  megalinter: false

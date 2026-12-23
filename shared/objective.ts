@@ -4,6 +4,7 @@ import type { Player, Simulation } from './simulation.ts'
 import { type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
 import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, SiteState } from './state.ts'
 import type { Body } from './world.ts'
+import { clamp } from './math.ts'
 
 export type Site = Placement & {
   id: number
@@ -26,9 +27,8 @@ const REGROUP_SECONDS = 20
 const DENIED_SECONDS = 4
 const SITES_PER_OBJECTIVE = 10
 
-export const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
-export function tourOf(sites: readonly Placement[]) {
+function tourOf(sites: readonly Placement[]) {
   let total = 0
   let current = sites[0]
   const left = sites.slice(1)

@@ -45,7 +45,7 @@ const input = z.strictObject({
   light: z.boolean(),
 })
 
-export const clientMessage = z.discriminatedUnion('t', [
+const clientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('create'), name }),
   z.strictObject({ t: z.literal('join'), name, code: z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`)) }),
   z.strictObject({ t: z.literal('input'), input }),

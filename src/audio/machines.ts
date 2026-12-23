@@ -1,7 +1,7 @@
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import { bow, cyclic, drift, echo, filter, finish, finishLoop, hum, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, whiteNoise } from './dsp.ts'
+import { TAU } from '../../shared/math.ts'
 
-const TAU = Math.PI * 2
 const hall = [[0.019, 0.2], [0.041, 0.15], [0.073, 0.1]] as const
 
 function ratchet(out: Float32Array, rate: number, rng: Rng, ticks: number, force: number, modes: readonly Mode[], turns: number) {

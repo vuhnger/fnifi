@@ -4,7 +4,7 @@ import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, typ
 import { type Spot, Voice } from './voicing.ts'
 
 export type { Quality } from './blend.ts'
-export type { LoopName, OneShotName, SoundName } from './synth.ts'
+export type { LoopName, OneShotName } from './synth.ts'
 
 export type SoundOptions = { x?: number; y?: number; z?: number; gain?: number; rate?: number; occluded?: number }
 

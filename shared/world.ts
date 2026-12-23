@@ -37,14 +37,14 @@ for (const prop of props) {
   if (area) eachCell(area.x0 - 1, area.z0 - 1, area.x1 + 1, area.z1 + 1, (key) => bucket(prop.floor, key).props.push(prop))
 }
 
-export const doorSegment = (door: Door): Segment =>
+const doorSegment = (door: Door): Segment =>
   door.alongX
     ? { x1: door.x - door.width / 2, z1: door.z, x2: door.x + door.width / 2, z2: door.z }
     : { x1: door.x, z1: door.z - door.width / 2, x2: door.x, z2: door.z + door.width / 2 }
 
 const doorSegments = doors.map(doorSegment)
 
-export function doorSeeThrough(door: Door) {
+function doorSeeThrough(door: Door) {
   return door.double
 }
 

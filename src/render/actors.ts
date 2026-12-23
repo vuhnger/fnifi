@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
-import { Clock, type Pose, Track } from '../game/track.ts'
+import { Clock, type Pose, Track } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import { Character } from './character.ts'

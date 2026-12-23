@@ -9,7 +9,7 @@ export const FINISHES = {
 } as const
 export type Finish = keyof typeof FINISHES
 
-export function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) {
+function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')

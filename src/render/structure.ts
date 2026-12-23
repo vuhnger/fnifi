@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Rect, type Room, type Wall, doors, heightAt, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
 import { Batch, chunkOf } from './batch.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
+import { DOOR_HEIGHT } from '../../shared/plan.ts'
 
-export const DOOR_HEIGHT = 2.12
 
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
 const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])

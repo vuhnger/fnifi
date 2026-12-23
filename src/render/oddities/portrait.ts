@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import type { Assets } from '../assets.ts'
 import { noise } from '../noise.ts'
 import { Pantemannen } from '../pantemannen.ts'
+import { UP } from '../geometry.ts'
 
 const SIZE = 256
-const UP = new THREE.Vector3(0, 1, 0)
 
 export class Portrait {
   readonly mesh: THREE.Mesh

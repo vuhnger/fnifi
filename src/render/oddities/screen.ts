@@ -4,7 +4,7 @@ import { canvasOf, textureOf } from '../signs.ts'
 
 const WIDTH = 1024
 const HEIGHT = 410
-export const SCREEN_ASPECT = WIDTH / HEIGHT
+const SCREEN_ASPECT = WIDTH / HEIGHT
 
 export class Screen {
   readonly mesh: THREE.Mesh

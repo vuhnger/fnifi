@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { roomAt } from '../../shared/building.ts'
+import { createParticles } from './geometry.ts'
 import type { Materials } from './materials.ts'
 import type { Part } from './models.ts'
 
@@ -22,10 +23,6 @@ function glow(inner: string, outer: string) {
 }
 
 function snowfall(centerZ: number) {
-  const seeds = new Float32Array(FLAKES * 3)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random()
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3))
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -51,9 +48,7 @@ function snowfall(centerZ: number) {
         gl_FragColor = vec4(vec3(0.42, 0.45, 0.52) * shine, round * 0.6);
       }`,
   })
-  const points = new THREE.Points(geometry, material)
-  points.frustumCulled = false
-  return { points, uniforms: material.uniforms }
+  return { points: createParticles(FLAKES, material), uniforms: material.uniforms }
 }
 
 const isOpen = (x: number, z: number) => ![-2.5, 0, 2.5].some((east) => [-2.5, 0, 2.5].some((south) => roomAt(0, x + east, z + south) || roomAt(1, x + east, z + south)))

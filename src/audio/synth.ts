@@ -5,9 +5,8 @@ import { bikeBell, breaker, chain, coffee, depositBeep, depositMotor, freewheel,
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
 
-export type { Recipe } from './dsp.ts'
 
-export const oneShots = {
+const oneShots = {
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
   bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee,
@@ -15,7 +14,7 @@ export const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-export const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

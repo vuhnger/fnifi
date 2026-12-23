@@ -1,20 +1,14 @@
 import * as THREE from 'three'
-import { type Floor, heightAt, rooms } from '../../shared/building.ts'
+import { type Floor, rooms } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { type OddityKind, type OddityPhase, type OddityView, doorInto } from '../../shared/oddities.ts'
-import { loadAssets } from '../../src/render/assets.ts'
-import { Building } from '../../src/render/building.ts'
 import { OddityField } from '../../src/render/oddities.ts'
-import { type QualityName, Stage } from '../../src/render/stage.ts'
+import { createViewer } from './viewer.ts'
 
-const quality = (new URLSearchParams(location.search).get('quality') as QualityName) ?? 'low'
-const [assets] = await Promise.all([loadAssets(), document.fonts.ready])
-const stage = new Stage(document.querySelector('canvas')!, assets, quality)
-const building = new Building(assets, stage.quality)
+const { assets, stage, building, readView, placeCamera } = await createViewer()
 const field = new OddityField(assets, building.root)
 await field.prepare(stage.renderer)
-const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0)
-stage.scene.add(building.root, field.root, fill)
+stage.scene.add(field.root)
 let shown = 0
 
 type Place = Pick<OddityView, 'floor' | 'x' | 'z' | 'yaw'>
@@ -41,30 +35,14 @@ function placeOf(kind: OddityKind, room: string, floor: Floor): Place {
 }
 
 function show() {
-  const query = new URLSearchParams(location.hash.slice(1))
-  const number = (key: string, fallback: number) => Number(query.get(key) ?? fallback)
-  const floor = number('floor', 0) as Floor
+  const { query, number, floor } = readView()
   const kind = (query.get('kind') ?? 'lecture') as OddityKind
   const place = placeOf(kind, query.get('room') ?? '', floor)
   const at = { ...place, x: number('px', place.x), z: number('pz', place.z), yaw: number('pyaw', place.yaw) }
   const phase = (query.get('phase') ?? 'murmur') as OddityPhase
   const progress = number('progress', 0.6)
   const view: OddityView = { id: number('id', 0) + ++shown * 60, kind, ...at, phase, progress, variant: number('variant', 0), line: number('line', 0) }
-  const [x, z] = [number('x', at.x + Math.sin(at.yaw) * 3), number('z', at.z + Math.cos(at.yaw) * 3)]
-  building.lamps.setNight(number('night', 1))
-  building.landmarks.setNight(number('night', 1))
-  building.lamps.setPower(!query.has('dark'))
-  building.landmarks.setPower(!query.has('dark'))
-  building.breaker.set(!query.has('dark'))
-  building.doors.sync(building.doors.hung.map(() => query.has('open')))
-  stage.camera.position.set(x, heightAt(floor, x, z) + number('eye', 1.62), z)
-  stage.camera.rotation.set(number('pitch', 0), number('yaw', Math.atan2(at.x - x, at.z - z)) + Math.PI, 0, 'YXZ')
-  stage.camera.updateMatrixWorld()
-  stage.beam = number('beam', 0)
-  fill.intensity = number('fill', 0)
-  stage.snap()
-  for (let i = 0; i < 30; i++) building.update(0.05, floor, stage.camera.position)
-  building.lamps.refreshShadows()
+  placeCamera({ x: at.x + Math.sin(at.yaw) * 3, z: at.z + Math.cos(at.yaw) * 3, yaw: at.yaw + Math.PI, beam: 0 })
   const steps = Math.round(number('seconds', 3) * 20)
   for (let i = 0; i <= steps; i++) {
     const back = kind === 'robot' ? ((steps - i) / 20) * number('speed', 1.15) : 0

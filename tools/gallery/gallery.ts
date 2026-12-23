@@ -59,6 +59,19 @@ function stand(name: CharacterName, clip: ClipName, x: number, speed: number, ya
   return character
 }
 
+function ride(x: number) {
+  const bike = createBike(createItem)
+  bike.shine(1)
+  scene.add(bike.root)
+  const rider = stand('pantemannen', 'sit', x, 0)
+  bike.root.position.x = x
+  bike.root.rotation.y = rider.root.rotation.y = 0.9
+  animate.push((dt) => {
+    bike.roll(dt * 4, true)
+    rider.ride(bike)
+  })
+}
+
 if (view === 'monster') {
   stand('pantemannen', 'idle', -1.5, 0, 0.2)
   stand('pantemannen', 'shamble', 0, 0.8, 0.2)
@@ -81,27 +94,10 @@ if (view === 'monster') {
   if (near) look(0, 2.05, 2.9, 0, 2.0, 0)
   else look(0, 1.5, 5.8, 0, 1.05, 0)
 } else if (view === 'bike') {
-  const bike = createBike(createItem)
-  bike.shine(1)
-  scene.add(bike.root)
-  const rider = stand('pantemannen', 'sit', 0, 0)
-  bike.root.rotation.y = rider.root.rotation.y = 0.9
-  animate.push((dt) => {
-    bike.roll(dt * 4, true)
-    rider.ride(bike)
-  })
+  ride(0)
   look(0, 1.5, 4.6, 0, 0.85, 0)
 } else if (view === 'cast') {
-  const bike = createBike(createItem)
-  bike.shine(1)
-  scene.add(bike.root)
-  const rider = stand('pantemannen', 'sit', -2.7, 0)
-  bike.root.position.x = -2.7
-  bike.root.rotation.y = rider.root.rotation.y = 0.9
-  animate.push((dt) => {
-    bike.roll(dt * 4, true)
-    rider.ride(bike)
-  })
+  ride(-2.7)
   stand('pantemannen', 'shamble', -0.9, 0.8, 0.3)
   stand('pantemannen', 'hunt', 0.7, 3.6, -0.3)
   stand('student1', 'run', 2.1, 5, -0.4)

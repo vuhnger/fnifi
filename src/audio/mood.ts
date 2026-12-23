@@ -1,6 +1,6 @@
 import { between, type Rng } from '../../shared/rng.ts'
-import { clamp } from './dsp.ts'
 import type { OneShotName } from './synth.ts'
+import { clamp } from '../../shared/math.ts'
 
 export type SoundscapeState = { night: number; powered: boolean; tension: number; chased: boolean; floor: number; x: number; z: number; room: string; stamina: number; hidden: boolean }
 

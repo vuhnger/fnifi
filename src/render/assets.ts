@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
-export const surfaceNames = ['large_grey_tiles', 'concrete_floor_02', 'grey_plaster', 'brushed_concrete', 'oak_veneer_01', 'dirty_carpet', 'snow_02', 'brick_wall_006'] as const
+const surfaceNames = ['large_grey_tiles', 'concrete_floor_02', 'grey_plaster', 'brushed_concrete', 'oak_veneer_01', 'dirty_carpet', 'snow_02', 'brick_wall_006'] as const
 export type SurfaceName = (typeof surfaceNames)[number]
 export type Surface = { map: THREE.Texture; normalMap: THREE.Texture; armMap: THREE.Texture }
 
@@ -14,7 +14,7 @@ export const modelNames = [
 ] as const
 export type ModelName = (typeof modelNames)[number]
 
-export const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4'] as const
+const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4'] as const
 export type CharacterName = (typeof characterNames)[number]
 export type ClipName = 'walk' | 'shamble' | 'run' | 'hunt' | 'idle' | 'look' | 'rage' | 'crouch' | 'sit'
 export type Clips = Record<ClipName, THREE.AnimationClip>

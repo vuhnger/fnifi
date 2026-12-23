@@ -2,10 +2,13 @@ import { N8AOPostPass } from 'n8ao'
 import { BlendFunction, BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, NoiseEffect, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { Assets } from './assets.ts'
+import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
 
 export type { QualityName }
+
+const DUST_MOTES = 420
 
 function cookie() {
   const canvas = document.createElement('canvas')
@@ -28,11 +31,6 @@ function cookie() {
 }
 
 function dust() {
-  const count = 420
-  const seeds = new Float32Array(count * 3)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random()
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3))
   const uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, beam: { value: 0 } }
   const material = new THREE.ShaderMaterial({
     transparent: true,
@@ -55,9 +53,7 @@ function dust() {
       varying float shine;
       void main() { gl_FragColor = vec4(vec3(0.55, 0.5, 0.42) * shine * smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * 0.5, 1.0); }`,
   })
-  const points = new THREE.Points(geometry, material)
-  points.frustumCulled = false
-  return { points, uniforms }
+  return { points: createParticles(DUST_MOTES, material), uniforms }
 }
 
 export class Stage {

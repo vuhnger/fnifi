@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../shared/building.ts'
 import { type Prop, type PropModel, props } from '../../shared/furniture.ts'
 import type { Part } from './models.ts'
+import { createGeometry, UP } from './geometry.ts'
 
 export const PROP_CHUNK = 12
 const MERGE_LIMIT = 1500
-const UP = new THREE.Vector3(0, 1, 0)
 const SMALL = new Set<PropModel>(['extinguisher', 'camera', 'clock', 'projector', 'monitor', 'books', 'whiteboard', 'screen'])
 
 export const placement = (prop: Pick<Prop, 'floor' | 'x' | 'y' | 'z' | 'yaw'>) =>
@@ -62,11 +62,7 @@ export function buildProps(parts: Record<PropModel, Part[]>) {
     }
   }
   for (const { material, chunk, shadow, positions, normals, uvs, indices } of piles.values()) {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-    geometry.setIndex(indices)
+    const geometry = createGeometry({ positions, normals, uvs, indices })
     add(new THREE.Mesh(geometry, material), chunk, shadow)
   }
   return meshes

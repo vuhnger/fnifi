@@ -1,10 +1,10 @@
 import { between, pick, type Rng } from '../../shared/rng.ts'
-import { clamp, type Curve, tape } from './dsp.ts'
+import { type Curve, tape } from './dsp.ts'
+import { clamp, TAU } from '../../shared/math.ts'
 
 export type Phone = { seconds: number; formants: readonly [number, number, number]; voice: number; breath: number; hiss: number; tone: number }
 export type Throat = { pitch: Curve; voicing: number; air: number; rough: number; size: number; slur: number }
 
-const TAU = Math.PI * 2
 const FRAME_SECONDS = 0.0025
 
 const vowels: Record<string, readonly [number, number, number]> = {

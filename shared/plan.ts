@@ -355,3 +355,5 @@ export const doorPlans: DoorPlan[] = [
   alongZ(1, -14.55, 6.8),
   alongX(1, -18, 5.6),
 ]
+
+export const DOOR_HEIGHT = 2.12

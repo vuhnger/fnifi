@@ -1,13 +1,14 @@
 import { doors } from './building.ts'
-import { Objective, type Setting, type Site, clamp, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
+import { Objective, type Setting, type Site, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from './rng.ts'
 import { RELAY_NOISE } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Placement, canUse, doorsOf, place, placeApart, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { ObjectiveKind, SiteKind } from './state.ts'
+import { clamp } from './math.ts'
 
-const CODE_DIGITS = 4
+export const CODE_DIGITS = 4
 const SPLIT_SECONDS = 90
 const CRANK_SECONDS = 5
 const PRIVACY = 12

@@ -1,0 +1,44 @@
+import * as THREE from 'three'
+import { type Floor, heightAt } from '../../shared/building.ts'
+import { loadAssets } from '../../src/render/assets.ts'
+import { Building } from '../../src/render/building.ts'
+import { type QualityName, Stage } from '../../src/render/stage.ts'
+
+type Pose = { x: number; z: number; yaw: number; beam: number }
+
+export async function createViewer() {
+  const quality = (new URLSearchParams(location.search).get('quality') as QualityName) ?? 'low'
+  const [assets] = await Promise.all([loadAssets(), document.fonts.ready])
+  const stage = new Stage(document.querySelector('canvas')!, assets, quality)
+  const building = new Building(assets, stage.quality)
+  const fill = new THREE.HemisphereLight(0xffffff, 0x888888, 0)
+  stage.scene.add(building.root, fill)
+
+  function readView() {
+    const query = new URLSearchParams(location.hash.slice(1))
+    const number = (key: string, fallback: number) => Number(query.get(key) ?? fallback)
+    return { query, number, floor: number('floor', 0) as Floor }
+  }
+
+  function placeCamera(defaults: Pose) {
+    const { query, number, floor } = readView()
+    const isPowered = !query.has('dark')
+    const [x, z] = [number('x', defaults.x), number('z', defaults.z)]
+    for (const part of [building.lamps, building.landmarks]) {
+      part.setNight(number('night', 1))
+      part.setPower(isPowered)
+    }
+    building.breaker.set(isPowered)
+    building.doors.sync(building.doors.hung.map(() => query.has('open')))
+    stage.camera.position.set(x, heightAt(floor, x, z) + number('eye', 1.62), z)
+    stage.camera.rotation.set(number('pitch', 0), number('yaw', defaults.yaw) + Math.PI, 0, 'YXZ')
+    stage.camera.updateMatrixWorld()
+    stage.beam = number('beam', defaults.beam)
+    fill.intensity = number('fill', 0)
+    stage.snap()
+    for (let i = 0; i < 30; i++) building.update(0.05, floor, stage.camera.position)
+    building.lamps.refreshShadows()
+  }
+
+  return { assets, stage, building, readView, placeCamera }
+}

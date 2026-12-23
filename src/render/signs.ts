@@ -100,7 +100,7 @@ function exitTexture() {
   return textureOf(canvas)
 }
 
-export function exitSigns() {
+function exitSigns() {
   const spots: (ExitSign & { alongX: boolean })[] = [
     { floor: 0, x: 92.5, y: 2.72, z: 2.2, alongX: true },
     { floor: 0, x: 86.6, y: 2.72, z: 13.5, alongX: true },

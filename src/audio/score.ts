@@ -1,7 +1,7 @@
 import { between, createRng } from '../../shared/rng.ts'
 import { bow, type Curve, cyclic, drift, echo, filter, finish, finishLoop, hum, level, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander, whiteNoise } from './dsp.ts'
+import { TAU } from '../../shared/math.ts'
 
-const TAU = Math.PI * 2
 const semitones = (steps: number) => 2 ** (steps / 12)
 const nave = [[0.071, 0.3], [0.127, 0.26], [0.211, 0.2], [0.317, 0.15], [0.461, 0.1]] as const
 

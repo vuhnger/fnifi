@@ -13,7 +13,7 @@ export function tick(sim: Simulation, seconds: number, each?: () => void) {
   }
 }
 
-export function stepTowards(sim: Simulation, id: string, target: { x: number; z: number }, speed: number) {
+function stepTowards(sim: Simulation, id: string, target: { x: number; z: number }, speed: number) {
   const player = sim.players.get(id)!
   const dx = target.x - player.body.x
   const dz = target.z - player.body.z

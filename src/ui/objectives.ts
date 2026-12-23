@@ -77,7 +77,7 @@ export const waitingText: Partial<Record<SiteKind, string>> = {
   phone: 'Noen står for nær',
 }
 
-export const shutterDown = 'Sveiv på begge sider samtidig.'
+const shutterDown = 'Sveiv på begge sider samtidig.'
 
 export function objectiveBrief({ kind, stage, named, latching, code, sites }: Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code'> & { sites: readonly Pick<SiteView, 'kind' | 'holder'>[] }, players: readonly { id: string; name: string }[], self: string): string {
   const { alone, together } = objectiveText[kind]

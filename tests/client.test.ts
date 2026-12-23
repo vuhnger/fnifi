@@ -8,7 +8,7 @@ import type { PlayerView } from '../shared/state.ts'
 import { World } from '../shared/world.ts'
 import { LocalSession, NetSession } from '../src/game/session.ts'
 import { type Surroundings, type View, findTarget } from '../src/game/targets.ts'
-import { Clock, type Pose, Track } from '../src/game/track.ts'
+import { Clock, type Pose, Track } from '../src/render/track.ts'
 import { type Intent, Walker } from '../src/game/walker.ts'
 
 const still: Intent = { forward: 0, strafe: 0, sprint: false, crouch: false }

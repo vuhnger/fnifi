@@ -1,4 +1,5 @@
 import type { Rng } from '../../shared/rng.ts'
+import { clamp, TAU } from '../../shared/math.ts'
 
 export type Recipe = (rate: number, seed: number) => Float32Array
 export type Curve = (time: number) => number
@@ -8,11 +9,9 @@ export type FilterOptions = { q?: number; loop?: boolean }
 
 const CONTROL_STEP = 24
 const SETTLE_SECONDS = 0.35
-const TAU = Math.PI * 2
 
 export const tape = (rate: number, seconds: number) => new Float32Array(Math.round(rate * seconds))
 
-export const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 export const ramp = (time: number, start: number, end: number) => clamp((time - start) / (end - start), 0, 1)
 
@@ -149,7 +148,7 @@ export function echo(samples: Float32Array, rate: number, taps: readonly (readon
   return samples
 }
 
-export function peakOf(samples: Float32Array) {
+function peakOf(samples: Float32Array) {
   let peak = 0
   for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]))
   return peak

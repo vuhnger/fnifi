@@ -18,7 +18,7 @@ const cellX = (index: number) => bounds.x0 + ((index % width) + 0.5) * SIZE
 const cellZ = (index: number) => bounds.z0 + (Math.floor((index % layer) / width) + 0.5) * SIZE
 const cellFloor = (index: number): Floor => (index >= layer ? 1 : 0)
 
-export function cellAt(floor: Floor, x: number, z: number) {
+function cellAt(floor: Floor, x: number, z: number) {
   const i = Math.min(width - 1, Math.max(0, Math.floor((x - bounds.x0) / SIZE)))
   const j = Math.min(height - 1, Math.max(0, Math.floor((z - bounds.z0) / SIZE)))
   return floor * layer + j * width + i

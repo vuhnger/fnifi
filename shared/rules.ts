@@ -62,3 +62,4 @@ export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.x, spot.z)
 export const inWestWing = (spot: { floor: number; x: number }) => spot.floor === 1 && spot.x < 0
 
 export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)
+export const MAX_STEP = 0.1

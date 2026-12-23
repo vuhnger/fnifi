@@ -153,7 +153,7 @@ export function stairAt(x: number, z: number): Stair | null {
   return stairs.find((stair) => x >= stair.rect.x0 && x <= stair.rect.x1 && z >= stair.rect.z0 && z <= stair.rect.z1) ?? null
 }
 
-export function stairProgress(stair: Stair, x: number, z: number) {
+function stairProgress(stair: Stair, x: number, z: number) {
   const along = stair.axis === 'x' ? x : z
   return Math.min(1, Math.max(0, (along - stair.low) / (stair.high - stair.low)))
 }

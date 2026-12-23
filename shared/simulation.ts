@@ -28,8 +28,7 @@ import {
   itemSpots,
   nightRules,
   pantValue,
-  quotaFor,
-} from './rules.ts'
+  quotaFor, MAX_STEP } from './rules.ts'
 import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
@@ -59,7 +58,6 @@ type Flight = { x: number; z: number; floor: 0 | 1; dirX: number; dirZ: number; 
 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
-const MAX_STEP = 0.1
 const ODDITY_RANGE = 60
 
 const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach

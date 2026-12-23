@@ -4,7 +4,7 @@ import type { Assets, CharacterName, ClipName } from './assets.ts'
 import type { Bike } from './bike.ts'
 import { bendLimb } from './limb.ts'
 
-export const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
+const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
 
 export type Cast = Pick<Assets, 'characters' | 'clips'>
 

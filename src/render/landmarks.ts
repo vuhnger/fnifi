@@ -7,7 +7,8 @@ import * as art from './art.ts'
 import { Batch } from './batch.ts'
 import type { Body } from '../../shared/world.ts'
 import { FINISHES, type Materials } from './materials.ts'
-import { DOOR_HEIGHT } from './structure.ts'
+import { DOOR_HEIGHT } from '../../shared/plan.ts'
+import { createGeometry } from './geometry.ts'
 
 const CUBE = 1.6
 const EYE_RADIUS = 0.36
@@ -191,12 +192,7 @@ function trail(floor: number, points: [number, number][], width: number, repeat:
     }
     if (step < steps) indices.push(step * 2, step * 2 + 2, step * 2 + 1, step * 2 + 1, step * 2 + 2, step * 2 + 3)
   }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  geometry.setIndex(indices)
-  return geometry
+  return createGeometry({ positions, normals, uvs, indices })
 }
 
 function wander(seed: number, x0: number, x1: number, z: number, sway: number): [number, number][] {

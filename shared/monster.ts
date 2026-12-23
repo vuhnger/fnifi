@@ -6,6 +6,7 @@ import { type NightRules, EYE_CROUCHED, EYE_STANDING, isBottle } from './rules.t
 import type { Player, Simulation } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
+import { DOOR_HEIGHT } from './plan.ts'
 
 const FOOT = { radius: 0.27, turn: 9 }
 const BIKE = { radius: 0.3, turn: 2.8 }
@@ -17,7 +18,6 @@ const OFFSCREEN_BIKE_SECONDS = 7
 const WATCH_RANGE = 45
 const CRAWL_NIGHT = 4
 const LAST_NIGHT = 5
-const DOOR_HEIGHT = 2.12
 const DOOR_EASE = 0.6
 const RISE_SECONDS = 0.6
 const DROP_SECONDS = 0.35

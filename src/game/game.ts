@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { type Floor, MACHINE, heightAt, roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
-import { EYE_STANDING, isBottle } from '../../shared/rules.ts'
+import { EYE_STANDING, isBottle, MAX_STEP } from '../../shared/rules.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
-import { type QualityName, qualityNames } from '../render/quality.ts'
+import { type QualityName } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
 import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
@@ -18,11 +18,10 @@ import type { Settings } from './settings.ts'
 import type { Sounds } from './sounds.ts'
 import { type Target, findTarget, isHold } from './targets.ts'
 import { Walker } from './walker.ts'
+import { CODE_DIGITS } from '../../shared/plays.ts'
 
 export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending' | 'disconnected'
 
-const CODE_DIGITS = 4
-const MAX_STEP = 0.1
 const LOCKER_LEAN = 0.3
 const BEAM_REACH = 16
 const LOW_BATTERY = 0.15
@@ -385,5 +384,3 @@ export class Game {
     }
   }
 }
-
-export const lowerQuality = (name: QualityName) => qualityNames[Math.max(0, qualityNames.indexOf(name) - 1)]

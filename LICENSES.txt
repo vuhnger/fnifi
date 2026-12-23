@@ -1,13 +1,13 @@
-# Third-party material
+Third-party material
 
 Floor plan data is based on OJD-Map by Joe Bayer (map template by Magnus Li), and character meshes on Microsoft Rocketbox. Both are used under the MIT License below.
 
-- Copyright (c) 2020 Joe Bayer
-- Copyright (c) 2020 Microsoft
+Copyright (c) 2020 Joe Bayer
+Copyright (c) 2020 Microsoft
 
-Textures, models and the environment map come from [Poly Haven](https://polyhaven.com) under CC0. Building footprints and surroundings contain data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. Room positions were checked against [MazeMap](https://www.mazemap.com).
+Textures, models and the environment map come from Poly Haven (https://polyhaven.com) under CC0. Building footprints and surroundings contain data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), available under the Open Database License. Room positions were checked against MazeMap (https://www.mazemap.com).
 
-## MIT License
+MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
