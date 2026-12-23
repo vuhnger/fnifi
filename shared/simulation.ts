@@ -26,7 +26,7 @@ import {
   inWestWing,
   isBottle,
   itemSpots,
-  nightRules,
+  rulesFor,
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
@@ -103,7 +103,7 @@ export class Simulation {
   }
 
   get rules() {
-    return nightRules[this.night - 1]
+    return rulesFor(this.night, this.players.size)
   }
 
   get exitOpen() {

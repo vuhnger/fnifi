@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
-import { BAG_SIZE, BREAKER, NIGHT_SECONDS, isBottle, nightRules, quotaFor } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, NIGHTS, NIGHT_SECONDS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { GameEvent } from '../shared/state.ts'
 import { depositAll, tick, walkTo } from './bot.ts'
@@ -80,6 +80,18 @@ describe('a night', () => {
 
   it('asks for more bottles when more people play', () => {
     for (let night = 1; night <= 5; night++) expect(quotaFor(night, 4)).toBeGreaterThan(quotaFor(night, 1))
+  })
+})
+
+describe('a lone player', () => {
+  it('gets fewer bottles to return and a duller Pantemannen every night', () => {
+    for (let night = 1; night <= NIGHTS; night++) {
+      const [alone, together] = [rulesFor(night, 1), rulesFor(night, 2)]
+      expect(alone.quota).toBeLessThan(together.quota)
+      expect(alone.sight).toBeLessThan(together.sight)
+      expect(alone.hearing).toBeLessThan(together.hearing)
+      expect(alone.noticeSeconds).toBeGreaterThan(together.noticeSeconds)
+    }
   })
 })
 
@@ -238,7 +250,7 @@ describe('Pantemannen', () => {
   it('hears someone land from a jump, but not while they are in the air', () => {
     const { sim, ada } = corridor()
     sim.monster.yaw = -Math.PI / 2
-    ada.body = { floor: 1, x: 63, z: 15 }
+    ada.body = { floor: 1, x: 62, z: 15 }
     const input = { ...ada.body, yaw: 0, pitch: 0, crouched: false, light: false }
     sim.applyInput('a', { ...input, height: 0.4 })
     expect(sim.snapshot().players[0].height).toBe(0.4)

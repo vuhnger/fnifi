@@ -49,7 +49,21 @@ export const nightRules: NightRules[] = [
   { quota: 13, arrival: 20, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
-export const quotaFor = (night: number, players: number) => Math.round(nightRules[night - 1].quota * (1 + 0.45 * (Math.max(1, players) - 1)))
+const soloRules: NightRules[] = nightRules.map((rules) => ({
+  ...rules,
+  quota: rules.quota * 0.7,
+  arrival: rules.arrival * 1.5,
+  sight: rules.sight * 0.7,
+  hearing: rules.hearing * 0.7,
+  noticeSeconds: rules.noticeSeconds * 1.6,
+  searchSeconds: rules.searchSeconds * 0.6,
+  run: rules.run * 0.88,
+  ride: rules.ride * 0.8,
+  lockerChance: rules.lockerChance * 0.5,
+}))
+
+export const rulesFor = (night: number, players: number) => (players > 1 ? nightRules : soloRules)[night - 1]
+export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.45 * (Math.max(1, players) - 1)))
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
