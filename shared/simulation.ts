@@ -98,7 +98,7 @@ export class Simulation {
     this.seed = seed
     this.rng = createRng(seed)
     this.monster = new Monster(this, this.rng)
-    this.director = new Director(this, this.rng)
+    this.director = new Director(this, createRng(~seed))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
   }
 

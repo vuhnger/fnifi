@@ -164,7 +164,12 @@ export class Sounds {
     else if (kind === 'rush') {
       engine.play('scream', { ...at(spot, 1.6), gain: 1.1 })
       engine.play('stingerCluster', { gain: 0.8 })
-    } else if (kind === 'whisper') engine.play('whisper', { ...at(spot, 1.6), gain: 0.9 })
+    } else if (kind === 'uproar') {
+      engine.play('scream', { ...at(spot, 1.6), gain: 1.4, rate: 0.72, occluded: 0.4 })
+      engine.play('stingerCluster', { gain: 0.7, rate: 0.8 })
+    } else if (kind === 'behind') engine.play('inhaledSpeech', { ...at(spot, 1.6), gain: 0.6 })
+    else if (kind === 'ceiling') engine.play('wetClicks', { ...at(spot, 2.8), gain: 0.8 })
+    else if (kind === 'whisper') engine.play('whisper', { ...at(spot, 1.6), gain: 0.9 })
     else if (kind === 'bell') engine.play('bikeBell', { ...at(spot), occluded: 0.5 })
     else if (kind === 'monitors') engine.play('stingerScrape', { ...at(spot), gain: 0.4 })
     else if (kind === 'roll') engine.play('roll', at(spot, 0.05))

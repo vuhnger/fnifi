@@ -100,7 +100,7 @@ export type Snapshot = {
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
 
-export type ScareKind = 'flicker' | 'phantom' | 'slam' | 'whisper' | 'bell' | 'monitors' | 'roll' | 'window' | 'steps' | 'phone' | 'locker' | 'rush'
+export type ScareKind = 'flicker' | 'phantom' | 'slam' | 'whisper' | 'bell' | 'monitors' | 'roll' | 'window' | 'steps' | 'phone' | 'locker' | 'rush' | 'behind' | 'ceiling' | 'uproar'
 
 export type GameEvent =
   | { type: 'night'; night: number }

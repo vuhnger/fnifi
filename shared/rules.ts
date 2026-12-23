@@ -76,4 +76,19 @@ export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
 
 export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)
+export const SCARE = {
+  buildup: [2, 4] as [number, number],
+  hintStrain: 0.12,
+  calm: 0.35,
+  calmSeconds: 50,
+  threatRange: 16,
+  threatSeconds: 40,
+  huntSeconds: 4,
+  company: 12,
+  aloneWeight: 3,
+  escalateAt: 0.6,
+  escalatedGap: 0.7,
+  behind: 2.6,
+  flight: 4,
+}
 export const MAX_STEP = 0.1

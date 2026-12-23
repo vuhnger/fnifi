@@ -28,7 +28,7 @@ const weaponSounds: Record<SurgeonWeapon, Sound> = { knife: ['instruments', 1.2,
 
 const breathGains: Partial<Record<SurgeonState, number>> = { stalk: 0.55, hunt: 0.9, charge: 1.2, attack: 1.2, 'set-trap': 0.7, stunned: 1.1, retreat: 0.6 }
 
-export const isSawing = ({ weapon, state }: Pick<SurgeonView, 'weapon' | 'state'>) => weapon === 'saw' && (state === 'hunt' || state === 'charge' || state === 'attack')
+const isSawing = ({ weapon, state }: Pick<SurgeonView, 'weapon' | 'state'>) => weapon === 'saw' && (state === 'hunt' || state === 'charge' || state === 'attack')
 
 export class SurgeonSounds {
   private readonly engine: Pick<AudioEngine, 'play' | 'loop'>

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { type Floor, FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import { CEILING_HEIGHT, type Floor, FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
-import type { ItemKind } from '../../shared/rules.ts'
+import { type ItemKind, SCARE } from '../../shared/rules.ts'
 import type { GameEvent } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
 import type { Building } from './building.ts'
@@ -10,13 +10,16 @@ import { Pantemannen } from './pantemannen.ts'
 import { type Variant, variants } from './variants.ts'
 
 type Scare = Extract<GameEvent, { type: 'scare' }>
-type Effect = { left: number; run: (dt: number, left: number) => void; end: () => void }
+type Effect = { left: number; run: (dt: number, left: number) => boolean | void; end: () => void }
 
 export const FACE_SECONDS = 2.1
 const LUNGE = 0.44
 const ESCAPE = 1.2
+const IN_VIEW = 0.78
+const FLIGHT_SPEED = 3.6
 const spin = new THREE.Vector3()
 const toward = new THREE.Vector3()
+const randomVariant = () => variants[Math.floor(Math.random() * variants.length)]
 
 export class Scares {
   readonly root = new THREE.Group()
@@ -66,42 +69,97 @@ export class Scares {
     this.ghost.root.visible = false
   }
 
-  play(scare: Scare, eye: THREE.Vector3) {
-    const { kind, floor, x, z, yaw, ref } = scare
-    const any = variants[Math.floor(Math.random() * variants.length)]
+  private readonly vanish = () => {
+    const { x, y, z } = this.ghost.root.position
+    this.building.lamps.disturb(y < FLOOR_HEIGHT / 2 ? 0 : 1, x, z, 0.9)
+    this.banish()
+  }
+
+  private isInView(camera: THREE.Camera) {
+    this.ghost.headPosition(toward).sub(camera.position).normalize()
+    return toward.dot(camera.getWorldDirection(spin)) > IN_VIEW
+  }
+
+  private distanceTo(eye: THREE.Vector3) {
+    return Math.hypot(this.ghost.root.position.x - eye.x, this.ghost.root.position.z - eye.z)
+  }
+
+  distanceAhead(camera: THREE.Camera) {
+    return this.ghost.root.visible && this.isInView(camera) ? this.distanceTo(camera.position) : Infinity
+  }
+
+  play(scare: Scare, camera: THREE.Camera) {
     if (this.busy) return
-    if (kind === 'phantom' || kind === 'window') {
-      this.summon(any, floor, x, z, yaw)
-      this.ghost.play('idle', 0)
-      this.ghost.glint(0.9)
-      this.add(kind === 'window' ? 3 : 1.9, (dt) => {
-        this.ghost.watch(eye)
-        this.ghost.update(dt)
-      }, () => {
-        this.building.lamps.disturb(floor, x, z, 0.9)
-        this.banish()
-      })
-    } else if (kind === 'rush') {
-      this.summon('gape', floor, x, z, yaw)
-      this.ghost.play('run', 0)
-      this.ghost.mouth = 1
-      this.ghost.glint(1)
-      this.building.lamps.disturb(floor, x, z, 2)
-      let near = false
-      this.add(3, (dt) => {
-        if (near) return
-        const { root } = this.ghost
-        toward.copy(eye).sub(root.position).setY(0)
-        near = toward.length() < ESCAPE
-        if (near) this.banish()
-        root.rotation.y = Math.atan2(toward.x, toward.z)
-        root.position.addScaledVector(toward.normalize(), dt * 9)
-        this.ghost.watch(eye)
-        this.ghost.update(dt, 9)
-      }, this.banish)
-    } else if (kind === 'monitors') this.wake(ref)
+    const { kind, floor, x, z, ref } = scare
+    const eye = camera.position
+    if (kind === 'phantom' || kind === 'window') this.stand(scare, eye, kind === 'window' ? 3 : 1.9)
+    else if (kind === 'behind') this.wait(scare, camera)
+    else if (kind === 'ceiling') this.cling(scare, camera)
+    else if (kind === 'rush') this.rush(scare, eye)
+    else if (kind === 'monitors') this.wake(ref)
     else if (kind === 'roll') this.bowl(floor, x, z, eye)
     else if (kind === 'flicker') this.building.lamps.disturb(floor, x, z, 2.4)
+    else if (kind === 'uproar') this.building.lamps.disturb(eye.y < FLOOR_HEIGHT ? 0 : 1, eye.x, eye.z, 4.5)
+  }
+
+  private stand({ floor, x, z, yaw }: Scare, eye: THREE.Vector3, seconds: number) {
+    this.summon(randomVariant(), floor, x, z, yaw)
+    this.ghost.play('idle', 0)
+    this.ghost.glint(0.9)
+    this.add(seconds, (dt) => {
+      this.ghost.watch(eye)
+      this.ghost.update(dt)
+    }, this.vanish)
+  }
+
+  private wait({ floor, x, z, yaw }: Scare, camera: THREE.Camera) {
+    this.summon(randomVariant(), floor, x, z, yaw)
+    this.ghost.play('idle', 0)
+    this.ghost.glint(0.6)
+    let seen = 0
+    this.add(14, (dt) => {
+      const distance = this.distanceTo(camera.position)
+      this.ghost.watch(camera.position)
+      this.ghost.update(dt)
+      if (this.isInView(camera)) seen += dt
+      return seen > 0.45 || distance < 0.9 || distance > 9
+    }, this.vanish)
+  }
+
+  private cling({ floor, x, z, yaw }: Scare, camera: THREE.Camera) {
+    this.summon(randomVariant(), floor, x, z, yaw)
+    this.ghost.play('idle', 0)
+    this.ghost.glint(0.9)
+    this.ghost.crawl(1, CEILING_HEIGHT)
+    let seen = 0
+    let travelled = 0
+    this.add(14, (dt) => {
+      if (this.isInView(camera)) seen += dt
+      const isFleeing = seen > 0.8 || this.distanceTo(camera.position) < 3.5
+      const speed = isFleeing ? FLIGHT_SPEED : 0
+      travelled += speed * dt
+      this.ghost.root.position.set(x - Math.sin(yaw) * travelled, heightAt(floor, x, z), z - Math.cos(yaw) * travelled)
+      this.ghost.watch(camera.position)
+      this.ghost.update(dt, -speed)
+      return travelled >= SCARE.flight
+    }, this.vanish)
+  }
+
+  private rush({ floor, x, z, yaw }: Scare, eye: THREE.Vector3) {
+    this.summon('gape', floor, x, z, yaw)
+    this.ghost.play('run', 0)
+    this.ghost.mouth = 1
+    this.ghost.glint(1)
+    this.building.lamps.disturb(floor, x, z, 2)
+    this.add(3, (dt) => {
+      const { root } = this.ghost
+      toward.copy(eye).sub(root.position).setY(0)
+      root.rotation.y = Math.atan2(toward.x, toward.z)
+      root.position.addScaledVector(toward.normalize(), dt * 9)
+      this.ghost.watch(eye)
+      this.ghost.update(dt, 9)
+      return this.distanceTo(eye) < ESCAPE
+    }, this.banish)
   }
 
   private wake(ref: number) {
@@ -119,7 +177,9 @@ export class Scares {
       mesh.rotation.y = prop.yaw + Math.PI
     })
     this.glow.position.set(first.x - Math.sin(first.yaw), first.floor * FLOOR_HEIGHT + 1.3, first.z - Math.cos(first.yaw))
-    this.add(4.5, (_, left) => (this.glow.intensity = left > 4.2 && left % 0.1 > 0.05 ? 0 : 7), () => {
+    this.add(4.5, (_, left) => {
+      this.glow.intensity = left > 4.2 && left % 0.1 > 0.05 ? 0 : 7
+    }, () => {
       this.glow.intensity = 0
       for (const mesh of this.screens) mesh.visible = false
     })
@@ -236,8 +296,8 @@ export class Scares {
     this.effects = []
     for (const effect of running) {
       effect.left -= dt
-      effect.run(dt, effect.left)
-      if (effect.left <= 0) effect.end()
+      const isDone = effect.run(dt, effect.left)
+      if (isDone || effect.left <= 0) effect.end()
       else this.effects.push(effect)
     }
   }

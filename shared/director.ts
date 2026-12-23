@@ -1,6 +1,9 @@
 import { type Floor, type Wall, floors, roomAt, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
-import { type Rng, between, shuffled } from './rng.ts'
+import { CRAWL_NIGHT, clingable } from './monster.ts'
+import { Pacing, isAlone } from './pacing.ts'
+import { type Rng, between, pick, shuffled } from './rng.ts'
+import { SCARE } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import type { ScareKind } from './state.ts'
 
@@ -8,6 +11,8 @@ type Place = { floor: Floor; x: number; z: number; yaw: number; ref: number }
 
 const facades: Wall[] = walls.filter((wall) => wall.kind === 'window' || wall.kind === 'glass').filter((wall) => wall.floor === 0 && wall.rooms.some((room) => !room))
 const monitors = props.filter((prop) => prop.model === 'monitor')
+const hints: ScareKind[] = ['flicker', 'slam', 'whisper', 'bell', 'monitors', 'roll', 'steps', 'phone', 'locker']
+const peaks: ScareKind[] = ['phantom', 'window', 'behind', 'ceiling']
 const ahead = (player: Player, distance: number, turn = 0) => ({
   x: player.body.x + Math.sin(player.yaw + turn) * distance,
   z: player.body.z + Math.cos(player.yaw + turn) * distance,
@@ -17,42 +22,77 @@ export class Director {
   private wait = 25
   private last: ScareKind | null = null
   private rushed = false
+  private escalated = false
+  private readonly pacing: Pacing
   private readonly sim: Simulation
   private readonly rng: Rng
 
   constructor(sim: Simulation, rng: Rng) {
     this.sim = sim
     this.rng = rng
+    this.pacing = new Pacing(rng)
   }
 
   reset() {
     this.wait = 22
     this.last = null
     this.rushed = false
+    this.escalated = false
+    this.pacing.reset()
   }
 
   update(dt: number) {
+    const { body, state, target } = this.sim.monster
+    const isChasing = state === 'chase'
+    this.pacing.update(dt, this.sim.standing(), state === 'absent' ? null : { ...body, hunted: isChasing ? target : null })
+    if (!this.escalated && !isChasing && state !== 'absent' && this.sim.deposited >= this.sim.quota * SCARE.escalateAt) return this.escalate()
     this.wait -= dt
     if (this.wait > 0) return
-    this.wait = between(this.rng, ...this.sim.rules.scareGap)
-    if (this.sim.monster.state === 'chase') return
-    const players = this.sim.standing().filter((player) => player.status === 'active')
-    if (players.length === 0) return
-    const player = players[Math.floor(this.rng() * players.length)]
-    for (const kind of shuffled(this.rng, this.available())) {
-      const place = this.stage(kind, player)
-      if (!place) continue
+    this.wait = between(this.rng, ...this.sim.rules.scareGap) * (this.escalated ? SCARE.escalatedGap : 1)
+    if (isChasing) return
+    const player = this.choosePlayer()
+    if (player) this.scare(player)
+  }
+
+  private escalate() {
+    this.escalated = true
+    this.wait = this.sim.rules.scareGap[0]
+    for (const player of this.sim.standing()) {
+      this.present('uproar', player)
+      this.stage('slam', player)
+    }
+  }
+
+  private choosePlayer(): Player | undefined {
+    const standing = this.sim.standing()
+    const bodies = standing.map(({ body }) => body)
+    const ready = standing.filter(({ id, status }) => status === 'active' && this.pacing.isReady(id))
+    const weighted = ready.flatMap((player) => Array<Player>(isAlone(player.body, bodies) ? SCARE.aloneWeight : 1).fill(player))
+    return weighted.length > 0 ? pick(this.rng, weighted) : undefined
+  }
+
+  private scare(player: Player) {
+    const wantsPeak = this.pacing.wantsPeak(player.id)
+    const isNew = (kind: ScareKind) => kind !== this.last
+    const quiet = shuffled(this.rng, hints.filter(isNew))
+    for (const kind of wantsPeak ? [...shuffled(this.rng, this.availablePeaks().filter(isNew)), ...quiet] : quiet) {
+      if (!this.present(kind, player)) continue
       this.last = kind
       if (kind === 'rush') this.rushed = true
-      this.sim.emit({ type: 'scare', kind, player: player.id, ...place })
       return
     }
   }
 
-  private available(): ScareKind[] {
-    const kinds: ScareKind[] = ['flicker', 'phantom', 'slam', 'whisper', 'bell', 'monitors', 'roll', 'window', 'steps', 'phone', 'locker']
-    if (this.sim.rules.rush && !this.rushed) kinds.push('rush', 'rush')
-    return kinds.filter((kind) => kind !== this.last)
+  private present(kind: ScareKind, player: Player) {
+    const place = this.stage(kind, player)
+    if (!place) return false
+    this.pacing.record(player.id, !hints.includes(kind))
+    this.sim.emit({ type: 'scare', kind, player: player.id, ...place })
+    return true
+  }
+
+  private availablePeaks(): ScareKind[] {
+    return this.sim.rules.rush && !this.rushed ? [...peaks, 'rush', 'rush'] : peaks
   }
 
   stage(kind: ScareKind, player: Player): Place | null {
@@ -67,6 +107,15 @@ export class Director {
         const distance = Math.hypot(far.x - x, far.z - z)
         return distance < 8 ? null : at(ahead(player, distance - 0.8))
       }
+      case 'behind': {
+        if (!isAlone(player.body, this.sim.standing().map(({ body }) => body))) return null
+        const spot = this.sim.world.reach(floor, player.body, player.yaw + Math.PI, SCARE.behind)
+        return Math.hypot(spot.x - x, spot.z - z) < SCARE.behind - 0.4 ? null : at(spot)
+      }
+      case 'ceiling':
+        return this.stageCeiling(player)
+      case 'uproar':
+        return { ...this.sim.monster.body, yaw: this.sim.monster.yaw, ref: -1 }
       case 'whisper':
         return at(ahead(player, 0.9, Math.PI + between(this.rng, -0.5, 0.5)))
       case 'bell':
@@ -99,6 +148,18 @@ export class Director {
       case 'window':
         return this.stageWindow(player)
     }
+  }
+
+  private stageCeiling(player: Player): Place | null {
+    const { floor, x, z } = player.body
+    if (this.sim.night < CRAWL_NIGHT) return null
+    const far = this.sim.world.reach(floor, player.body, player.yaw, 7 + SCARE.flight)
+    if (Math.hypot(far.x - x, far.z - z) < 6 + SCARE.flight) return null
+    const spot = { floor, ...ahead(player, 6) }
+    const room = roomAt(floor, spot.x, spot.z)
+    const path = Array.from({ length: SCARE.flight + 1 }, (_, index) => ahead(player, 6 + index))
+    if (!clingable(spot) || !path.every((point) => roomAt(floor, point.x, point.z) === room)) return null
+    return { ...spot, yaw: player.yaw + Math.PI, ref: -1 }
   }
 
   private stageWindow(player: Player): Place | null {

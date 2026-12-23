@@ -74,7 +74,7 @@ export class Game {
     smash: ({ floor, x, z }) => this.view.scares.smash(floor, x, z),
     deposit: ({ kind }) => this.view.scares.feed(kind, mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
     scare: (event) => {
-      if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera.position)
+      if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
     },
     caught: ({ player }, { night }) => {
       if (player === this.session?.id) this.startAttack(night)
@@ -300,7 +300,7 @@ export class Game {
     const lit = this.world.reach(floor, { x, z }, yaw, BEAM_REACH)
     const ahead = Math.hypot(lit.x - x, lit.z - z) / Math.max(0.2, Math.cos(pitch))
     const edge = (pitch < 0 ? y - heightAt(floor, x, z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(pitch)))
-    return Math.min(ahead, edge)
+    return Math.min(ahead, edge, this.view.scares.distanceAhead(this.view.stage.camera))
   }
 
   private flicker({ dt, snapshot, watched }: Moment, { distance, isPresent }: Threat) {

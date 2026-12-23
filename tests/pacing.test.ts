@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest'
+import { Pacing, type Threat, isAlone } from '../shared/pacing.ts'
+import { createRng } from '../shared/rng.ts'
+import { SCARE, nightRules } from '../shared/rules.ts'
+import { type Player, Simulation } from '../shared/simulation.ts'
+import type { GameEvent, ScareKind } from '../shared/state.ts'
+
+type Scare = Extract<GameEvent, { type: 'scare' }>
+
+const hall = { floor: 0 as const, x: 80, z: 15.5 }
+const peaks: ScareKind[] = ['phantom', 'window', 'behind', 'ceiling', 'rush', 'uproar']
+const isPeak = ({ kind }: Scare) => peaks.includes(kind)
+
+function start(night: number, seed: number, names: string[]) {
+  const sim = new Simulation(seed)
+  for (const name of names) sim.addPlayer(name, name)
+  sim.startNight(night)
+  sim.monster.arrive = () => undefined
+  sim.drain()
+  const players = names.map((name) => sim.players.get(name)!)
+  for (const player of players) Object.assign(player, { body: { ...hall }, yaw: -Math.PI / 2 })
+  return { sim, players }
+}
+
+function listen(sim: Simulation, seconds: number) {
+  const heard: (Scare & { at: number })[] = []
+  for (let i = 0; i < seconds; i++) {
+    sim.update(1)
+    for (const event of sim.drain()) if (event.type === 'scare') heard.push({ ...event, at: sim.elapsed })
+  }
+  return heard
+}
+
+const stand = (player: Player, x: number) => (player.body = { ...hall, x })
+
+describe('pacing', () => {
+  const player = { id: 'a', body: hall }
+  const threat = (hunted: string | null, away = 4): Threat => ({ ...hall, x: hall.x + away, hunted })
+  const spend = (pacing: Pacing, seconds: number, from: Threat | null) => {
+    for (let i = 0; i < seconds; i++) pacing.update(1, [player], from)
+  }
+
+  it('asks for a strong scare only after several quiet ones', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const pacing = new Pacing(createRng(seed))
+      let quiet = 0
+      while (!pacing.wantsPeak('a')) {
+        pacing.record('a', false)
+        quiet++
+      }
+      expect(quiet).toBeGreaterThanOrEqual(SCARE.buildup[0])
+      expect(quiet).toBeLessThanOrEqual(SCARE.buildup[1])
+    }
+  })
+
+  it('leaves a player alone after a strong scare until they have calmed down', () => {
+    const pacing = new Pacing(createRng(1))
+    pacing.record('a', true)
+    spend(pacing, 20, null)
+    expect(pacing.isReady('a')).toBe(false)
+    spend(pacing, 20, null)
+    expect(pacing.isReady('a')).toBe(true)
+  })
+
+  it('treats a hunt as the scare and gives rest after it', () => {
+    const pacing = new Pacing(createRng(1))
+    spend(pacing, SCARE.huntSeconds + 1, threat('a'))
+    expect(pacing.isReady('a')).toBe(false)
+    spend(pacing, SCARE.calmSeconds, null)
+    expect(pacing.isReady('a')).toBe(true)
+  })
+
+  it('only wears on those the monster is close to', () => {
+    const near = new Pacing(createRng(1))
+    const far = new Pacing(createRng(1))
+    spend(near, SCARE.threatSeconds + 1, threat(null))
+    spend(far, SCARE.threatSeconds + 1, threat(null, SCARE.threatRange + 1))
+    expect(near.isReady('a')).toBe(false)
+    expect(far.isReady('a')).toBe(true)
+  })
+
+  it('counts a player as alone on another floor or out of earshot', () => {
+    expect(isAlone(hall, [hall])).toBe(true)
+    expect(isAlone(hall, [hall, { ...hall, x: hall.x + 3 }])).toBe(false)
+    expect(isAlone(hall, [hall, { ...hall, floor: 1 }])).toBe(true)
+    expect(isAlone(hall, [hall, { ...hall, x: hall.x + SCARE.company + 1 }])).toBe(true)
+  })
+})
+
+describe('the director', () => {
+  it('separates strong scares with quiet ones and a pause', () => {
+    let strong = 0
+    for (let seed = 1; seed <= 6; seed++) {
+      const heard = listen(start(5, seed, ['a']).sim, 470)
+      const at = heard.flatMap((scare, index) => (isPeak(scare) ? [index] : []))
+      strong += at.length
+      at.forEach((index, order) => {
+        expect(index - (order > 0 ? at[order - 1] + 1 : 0)).toBeGreaterThanOrEqual(SCARE.buildup[0])
+        const next = heard[index + 1]
+        if (next) expect(next.at - heard[index].at).toBeGreaterThan(30)
+      })
+    }
+    expect(strong).toBeGreaterThanOrEqual(6)
+  })
+
+  it('goes for whoever has left the others', () => {
+    const counts = new Map<string, number>()
+    for (let seed = 1; seed <= 6; seed++) {
+      const { sim, players } = start(3, seed, ['a', 'b', 'c'])
+      stand(players[2], hall.x - 25)
+      for (const { player } of listen(sim, 400)) counts.set(player, (counts.get(player) ?? 0) + 1)
+    }
+    expect(counts.get('c')).toBeGreaterThan(Math.max(counts.get('a')!, counts.get('b')!))
+  })
+
+  it('never puts a figure behind somebody who has company', () => {
+    const { sim, players } = start(5, 2, ['a', 'b'])
+    expect(sim.director.stage('behind', players[0])).toBeNull()
+    stand(players[1], hall.x - 25)
+    const place = sim.director.stage('behind', players[0])!
+    const { x, z } = players[0].body
+    expect((place.x - x) * Math.sin(players[0].yaw) + (place.z - z) * Math.cos(players[0].yaw)).toBeLessThan(-2)
+  })
+
+  it('hangs figures from the ceiling only once the monster has learnt to climb', () => {
+    expect(start(3, 1, ['a']).sim.director.stage('ceiling', start(3, 1, ['a']).players[0])).toBeNull()
+    const { sim, players } = start(4, 1, ['a'])
+    expect(sim.director.stage('ceiling', players[0])).not.toBeNull()
+  })
+
+  it('roars once for everybody when most of the quota is in, and stays harder afterwards', () => {
+    const { sim } = start(1, 4, ['a', 'b'])
+    sim.monster.state = 'patrol'
+    sim.monster.update = () => undefined
+    sim.monster.body = { floor: 1, x: 10, z: 10 }
+    expect(listen(sim, 60).some(({ kind }) => kind === 'uproar')).toBe(false)
+    sim.deposited = Math.ceil(sim.quota * SCARE.escalateAt)
+    const heard = listen(sim, 300)
+    expect(heard.filter(({ kind }) => kind === 'uproar').map(({ player, floor }) => [player, floor])).toEqual([['a', 1], ['b', 1]])
+    const gaps = heard.slice(2).map(({ at }, index, all) => (index > 0 ? at - all[index - 1].at : Infinity))
+    expect(Math.min(...gaps)).toBeLessThan(nightRules[0].scareGap[0])
+  })
+})
