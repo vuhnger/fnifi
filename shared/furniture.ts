@@ -444,3 +444,5 @@ for (let i = spots.length - 1; i >= 0; i--) {
   const walled = walls.some((wall) => wall.floor === floor && inside(x, wall.x1, wall.x2, WALL_THICKNESS) && inside(z, wall.z1, wall.z2, WALL_THICKNESS) && (wall.x1 === wall.x2 || wall.z1 === wall.z2))
   if (buried || walled) spots.splice(i, 1)
 }
+
+export const hotTub = props.find(({ model }) => model === 'hotTub')!

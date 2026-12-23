@@ -60,6 +60,7 @@ export type PropModel =
   | 'examDesk'
   | 'robotArm'
   | 'washbasin'
+  | 'hotTub'
 
 export type Prop = {
   id: number
@@ -135,6 +136,7 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   toiletBowl: [0.4, 0.66, 0.8, true],
   stall: [0.95, 1.35, 2.05, true],
   washbasin: [0.6, 0.48, 0.9, true],
+  hotTub: [2.2, 2.2, 0.85, true],
 }
 
 export const props: Prop[] = []

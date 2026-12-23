@@ -3,7 +3,7 @@ import { bleat, inhaledSpeech, wetClicks, wrongHum } from './creature.ts'
 import { doorCreak, doorLocked, doorSlam, liftDoors, lockerClose, lockerOpen } from './doors.ts'
 import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash } from './impacts.ts'
 import { gasHiss, hardStep, instruments, maskBreath, ratchet, saw, sawStart, springSnap, wireTwang } from './instruments.ts'
-import { bikeBell, breaker, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, projector, receipt, robot } from './machines.ts'
+import { bikeBell, breaker, bubbling, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, projector, receipt, robot } from './machines.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from './objects.ts'
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
@@ -19,7 +19,7 @@ const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

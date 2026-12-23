@@ -41,9 +41,9 @@ const LETTERS: { advance: number; strokes: Stroke[] }[] = [
 ]
 
 export const pubGlows = [
-  { x: 105.3, y: 1.75, z: -6.3, color: 0x8a3cff, strength: 5 },
-  { x: 105.3, y: 1.75, z: -9, color: 0x5b4aff, strength: 4 },
-  { x: SCREEN.x, y: 1.7, z: -11.9, color: 0xbcc6d4, strength: 3 },
+  { floor: -1, x: 105.3, y: 1.75, z: -6.3, color: 0x8a3cff, strength: 5 },
+  { floor: -1, x: 105.3, y: 1.75, z: -9, color: 0x5b4aff, strength: 4 },
+  { floor: -1, x: SCREEN.x, y: 1.7, z: -11.9, color: 0xbcc6d4, strength: 3 },
 ]
 
 class PubBatch extends Batch<Paint> {

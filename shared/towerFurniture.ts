@@ -54,6 +54,9 @@ function furnishMaster(room: Room) {
   place(room, 'monitor', x, z - 0.1, Math.PI, 0.79)
   place(room, 'chair', x, z + 0.85, Math.PI)
   spot(room, x + 0.7, z + 0.1, 0.79)
+  const { x0, z1 } = room.rects[0]
+  place(room, 'hotTub', x0 + 1.25, z1 - 1.25)
+  spot(room, x0 + 2.2, z1 - 1.25, 0.86)
 }
 
 export function furnishTower(room: Room, rng: Rng) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
-import { lockers, props } from '../shared/furniture.ts'
+import { hotTub, lockers, props, spots } from '../shared/furniture.ts'
 import { findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
 import { type Body, World } from '../shared/world.ts'
@@ -73,6 +73,14 @@ describe('building', () => {
     const halls = rooms.filter(({ id, floor }) => id.startsWith(`towerHall${floor}`))
     const openFloors = (night: number) => [...new Set(halls.filter(({ floor, rects: [{ x0, z0 }] }) => isOpenOn(night, { floor, x: x0 + 1, z: z0 + 1 })).map(({ floor }) => floor))]
     expect([1, 2, 3, 4, 5].map((night) => openFloors(night).length)).toEqual([0, 0, 4, 7, 10])
+  })
+
+  it('keeps the hot tub on the top floor of the tower without blocking a desk', () => {
+    expect(roomAt(hotTub.floor, hotTub.x, hotTub.z)?.id).toBe('towerHall9')
+    expect(hotTub.collider).toBeTruthy()
+    const desks = spots.filter(({ floor, x, z }) => roomAt(floor, x, z)?.id === 'towerHall9')
+    expect(desks.length).toBeGreaterThan(3)
+    for (const desk of desks) expect(findPath(start, desk)).not.toBeNull()
   })
 
   it('lets nobody see far across the archive and offers places to hide', () => {

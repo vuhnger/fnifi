@@ -1,5 +1,6 @@
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
+import { Bubbling } from '../audio/bubbling.ts'
 import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
 import { Illusions } from '../audio/illusions.ts'
@@ -16,6 +17,7 @@ export class Sounds {
   private readonly shots: ShotQueue
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
+  private readonly bubbling: Bubbling
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private freewheel: LoopHandle | null = null
@@ -28,6 +30,7 @@ export class Sounds {
   constructor(volume: number) {
     this.engine = new AudioEngine(volume)
     this.haunts = new Haunts(this.engine)
+    this.bubbling = new Bubbling(this.engine)
     this.shots = new ShotQueue(this.engine)
   }
 
@@ -43,6 +46,7 @@ export class Sounds {
     this.scape?.dispose()
     this.haunts.end()
     this.shots.clear()
+    this.bubbling.end()
     this.surgeon?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
@@ -69,6 +73,7 @@ export class Sounds {
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)
     this.illusions?.update(dt, state, monster, occluded)
+    this.bubbling.update(state)
     this.calls?.update(dt, monster, state.night, occluded)
     this.surgeon?.update(dt, surgeon, traps, state)
     const { x, y, z } = at(monster, 0.4)

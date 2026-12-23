@@ -24,5 +24,5 @@ function createBoxParts(paints: Record<Paint, THREE.Material>) {
 
 export function createParts(assets: Assets): Record<PropModel, Part[]> {
   const paints = createPaints(assets)
-  return { eyeCube: [], fixture: [], ...createBoxParts(paints), ...createRoundParts(assets, paints), ...createScannedParts(assets) }
+  return { eyeCube: [], hotTub: [], fixture: [], ...createBoxParts(paints), ...createRoundParts(assets, paints), ...createScannedParts(assets) }
 }

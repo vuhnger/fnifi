@@ -199,6 +199,20 @@ export const hvac: Recipe = (rate, seed) => {
   return finishLoop(out, rate, 0.75)
 }
 
+export const bubbling: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const seconds = 7
+  const surge = drift(rng, seconds, 5)
+  const out = filter(whiteNoise(rate, seconds, rng), rate, 'low', (t) => 260 + surge(t) * 90, { loop: true })
+  mix(out, filter(whiteNoise(rate, seconds, rng), rate, 'band', 1900, { q: 0.8, loop: true }), 0.09)
+  hum(out, rate, cyclic(98, seconds), [0.05, 0.04, 0.02])
+  for (let bubble = 0; bubble < 420; bubble++) {
+    const size = rng()
+    strike(out, rate, rng() * seconds, between(rng, 0.05, 0.3) * (0.4 + size), [[1500 - size * 1230, 0.012 + size * 0.05, 1]], true)
+  }
+  return finishLoop(out, rate, 0.7)
+}
+
 export const projector: Recipe = (rate, seed) => {
   const rng = createRng(seed)
   const seconds = 3

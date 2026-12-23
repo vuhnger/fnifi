@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { createRng } from '../shared/rng.ts'
 import { FLOOR_HEIGHT } from '../shared/building.ts'
+import { hotTub } from '../shared/furniture.ts'
 import { type SoundscapeState, Soundscape } from '../src/audio/ambience.ts'
 import { admission, attenuation, muffle, nextVariant, outranks, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
 import type { LoopHandle, SoundOptions } from '../src/audio/engine.ts'
+import { Bubbling } from '../src/audio/bubbling.ts'
 import { chooseDistant } from '../src/audio/distant.ts'
 import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../src/audio/mood.ts'
 import type { LoopName, OneShotName } from '../src/audio/synth.ts'
@@ -172,4 +174,19 @@ describe('soundscape', () => {
     expect(heard.get('chase')).toBeLessThan(0.01)
     expect(stopped).toBe(loops)
   })
+})
+
+test('the hot tub is heard nearby and falls silent far away or on another floor', () => {
+  let playing = 0
+  const bubbling = new Bubbling({
+    loop: () => {
+      playing++
+      return { move() {}, rate() {}, occlude() {}, gain() {}, stop: () => void playing-- }
+    },
+  })
+  const heardAt = (floor: number, x: number) => {
+    bubbling.update({ floor, x, z: hotTub.z })
+    return playing
+  }
+  expect([heardAt(9, hotTub.x + 4), heardAt(9, hotTub.x + 5), heardAt(9, hotTub.x + 40), heardAt(8, hotTub.x), heardAt(5, hotTub.x)]).toEqual([1, 1, 0, 1, 0])
 })

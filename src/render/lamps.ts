@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
 import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
+import { hotTubGlow } from './hotTub.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
 import { pubGlows } from './pub.ts'
 import { qualities } from './quality.ts'
@@ -72,7 +73,7 @@ export class Lamps {
     const spots = placeLamps()
     this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: 0xdfe9c0, strength: 9 }))
     this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
-    this.glows = pubGlows.map((glow) => ({ ...glow, floor: -1, y: glow.y - FLOOR_HEIGHT, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }))
+    this.glows = [...pubGlows, hotTubGlow].map((glow) => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }))
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
     this.arrange(MAX_LAMPS, false)
