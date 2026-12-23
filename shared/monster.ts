@@ -1,5 +1,6 @@
 import { type Opening, CEILING_HEIGHT, EXIT, doors, roomAt, stairAt } from './building.ts'
 import { lockers } from './furniture.ts'
+import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
 import { between, pick } from './rng.ts'
 import { type NightRules, EYE_CROUCHED, EYE_STANDING, isBottle } from './rules.ts'
@@ -7,7 +8,7 @@ import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './plan.ts'
-import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap, wrap } from './walker.ts'
+import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
 
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
@@ -325,7 +326,7 @@ export class Monster extends Walker {
     const bright = this.riding || this.sim.powered || (player.light && player.battery > 0)
     if (distance > (bright ? WATCH_RANGE : DARK_SIGHT) || !this.watching(player, this.body)) return false
     const bearing = Math.atan2(this.body.x - player.body.x, this.body.z - player.body.z)
-    return distance < PRESENCE || Math.abs(wrap(bearing - player.yaw)) < FACING
+    return distance < PRESENCE || Math.abs(wrapAngle(bearing - player.yaw)) < FACING
   }
 
   private mutter(dt: number) {
@@ -347,7 +348,7 @@ export class Monster extends Walker {
     const lit = player.light && player.battery > 0
     const range = this.rules.sight * (lit ? 1.25 : player.crouched ? 0.45 : 0.75) * (this.state === 'chase' ? 1.5 : 1)
     if (distance > range) return false
-    const bearing = Math.abs(wrap(Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z) - this.yaw))
+    const bearing = Math.abs(wrapAngle(Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z) - this.yaw))
     const cone = this.state === 'chase' ? 2.2 : 1.05
     if (bearing > cone && distance > (player.crouched ? 1.1 : 2)) return false
     return this.sim.world.clear(this.body.floor, this.body, player.body, player.crouched ? EYE_CROUCHED : EYE_STANDING)
@@ -462,7 +463,7 @@ export class Monster extends Walker {
     this.searchLeft -= dt
     if (this.pause > 0) {
       this.pause -= dt
-      this.yaw = wrap(this.yaw + Math.sin(this.stateTime * 1.7) * dt * 1.4)
+      this.yaw = wrapAngle(this.yaw + Math.sin(this.stateTime * 1.7) * dt * 1.4)
       return
     }
     if (this.searchLeft <= 0) {

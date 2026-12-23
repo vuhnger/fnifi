@@ -1,0 +1,155 @@
+{
+  "kind": "health",
+  "finding_counts": {
+    "shared/building.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "shared/director.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "shared/furniture.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "shared/monster.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "shared/nav.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "shared/objective.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "shared/oddities.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "shared/simulation.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "shared/walker.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "shared/world.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/audio/dsp.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/audio/voice.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/game/sounds.ts": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "src/game/targets.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/actors.ts": {
+      "complexity_high": {
+        "count": 2
+      }
+    },
+    "src/render/art.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/landmarks.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/materials.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/models.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/pantemannen.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/props.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/render/signs.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "src/render/structure.ts": {
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "tests/oddities.test.ts": {
+      "complexity_moderate": {
+        "count": 2
+      }
+    },
+    "tools/build-assets.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "tools/gallery/portrait.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": []
+}

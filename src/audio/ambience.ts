@@ -1,4 +1,5 @@
 import { FLOOR_HEIGHT } from '../../shared/building.ts'
+import { approach } from '../../shared/math.ts'
 import { createRng, type Rng } from '../../shared/rng.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
 import { chooseDistant } from './distant.ts'
@@ -30,7 +31,7 @@ export class Soundscape {
   }
 
   update(dt: number, state: SoundscapeState) {
-    this.hush += ((this.hushed && !state.chased ? 1 : 0) - this.hush) * (1 - Math.exp(-dt / 4))
+    this.hush += ((this.hushed && !state.chased ? 1 : 0) - this.hush) * approach(dt, 1 / 4)
     const mood = moodFor(state, this.hush)
     for (const layer of layers) this.gains[layer] = ease(layer, this.gains[layer], mood.gains[layer], dt)
     this.pulse(dt, mood.heartBpm, mood.heartGain)

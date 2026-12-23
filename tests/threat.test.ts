@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { Simulation } from '../shared/simulation.ts'
+import type { MonsterView } from '../shared/state.ts'
+import { World } from '../shared/world.ts'
+import { easeTension, occlusionOf, senseThreat } from '../src/game/threat.ts'
+
+const idle = new Simulation(1).snapshot('a').monster
+const eye = { x: 75, y: 1.62, z: 15.4 }
+const east = { x: 1, y: 0, z: 0 }
+const west = { x: -1, y: 0, z: 0 }
+
+function sense(change: Partial<MonsterView>, facing = east) {
+  const monster = { ...idle, state: 'patrol' as const, floor: 0 as const, x: 80, z: 15.4, ...change }
+  return senseThreat({ monster }, 'a', 0, eye, facing, new World())
+}
+
+function settle(tension: number, threat: ReturnType<typeof sense>) {
+  for (let i = 0; i < 3000; i++) tension = easeTension(tension, threat, 1 / 60)
+  return tension
+}
+
+describe('the threat', () => {
+  it('is far away and unseen while he is absent', () => {
+    expect(sense({ state: 'absent' })).toMatchObject({ isPresent: false, isSeen: false, distance: 99 })
+  })
+
+  it('is seen only when the player faces him', () => {
+    expect(sense({})).toMatchObject({ isVisible: true, isSeen: true, occlusion: 0, distance: 5 })
+    expect(sense({}, west)).toMatchObject({ isVisible: true, isSeen: false })
+  })
+
+  it('is hidden and further away on another floor', () => {
+    expect(sense({ floor: 1 })).toMatchObject({ isVisible: false, isSeen: false, occlusion: 0.85, distance: 19 })
+  })
+
+  it('chases only the player he is after', () => {
+    expect(sense({ state: 'chase', target: 'a' }).isChasing).toBe(true)
+    expect(sense({ state: 'chase', target: 'b' }).isChasing).toBe(false)
+  })
+
+  it('muffles more through a floor than through a wall', () => {
+    expect(occlusionOf({ floor: 0, x: 0, z: 0 }, 1, false)).toBeGreaterThan(occlusionOf({ floor: 0, x: 0, z: 0 }, 0, false))
+  })
+
+  it('raises the tension fast and lets it go slowly', () => {
+    const chase = sense({ state: 'chase', target: 'a' })
+    const gone = sense({ state: 'absent' })
+    expect(settle(0, chase)).toBeCloseTo(1)
+    expect(settle(1, gone)).toBeCloseTo(0)
+    expect(easeTension(0, chase, 0.1)).toBeGreaterThan(1 - easeTension(1, gone, 0.1))
+  })
+})

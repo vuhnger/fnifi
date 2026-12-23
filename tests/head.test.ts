@@ -1,0 +1,64 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import { START } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { wrapAngle } from '../shared/math.ts'
+import { EYE_STANDING } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import type { PlayerView } from '../shared/state.ts'
+import { Head, watchedPlayer } from '../src/game/head.ts'
+import { Walker } from '../src/game/walker.ts'
+
+function crew() {
+  const sim = new Simulation(1)
+  sim.addPlayer('a', 'A')
+  sim.addPlayer('b', 'B')
+  sim.startNight(1)
+  return sim.snapshot('a').players
+}
+
+function look(change: Partial<PlayerView>, yaw = 0) {
+  const [player] = crew()
+  const self = { ...player, ...change }
+  const walker = new Walker(START)
+  walker.yaw = yaw
+  const camera = new THREE.PerspectiveCamera()
+  new Head().follow(1 / 60, camera, walker, self, self, true)
+  return { camera, walker }
+}
+
+describe('the view', () => {
+  it('stays with the player until they are dead, then follows a teammate', () => {
+    const [self, mate] = crew()
+    expect(watchedPlayer({ players: [self, mate] }, self)).toBe(self)
+    const dead = { ...self, status: 'dead' as const }
+    expect(watchedPlayer({ players: [dead, mate] }, dead)).toBe(mate)
+    expect(watchedPlayer({ players: [dead] }, dead)).toBe(dead)
+  })
+
+  it('stands at eye height and falls to the floor when the player is down', () => {
+    const standing = look({}).camera.position.y
+    expect(standing).toBeCloseTo(EYE_STANDING)
+    expect(look({ status: 'downed' }).camera.position.y).toBeLessThan(standing / 2)
+  })
+
+  it('peeks out through the slits of a locker', () => {
+    const [locker] = lockers
+    const { camera, walker } = look({ status: 'hidden', locker: 0 }, locker.yaw + Math.PI)
+    expect(Math.hypot(camera.position.x - locker.x, camera.position.z - locker.z)).toBeCloseTo(0.3)
+    expect(Math.abs(wrapAngle(walker.yaw - locker.yaw))).toBeCloseTo(0.7)
+  })
+
+  it('jumps to a distant teammate and glides after a near one', () => {
+    const [self, mate] = crew()
+    const head = new Head()
+    const camera = new THREE.PerspectiveCamera()
+    const far = { ...mate, ...START, x: START.x + 20 }
+    const follow = (watched: PlayerView) => head.follow(1 / 60, camera, new Walker(START), { ...self, status: 'dead' }, watched, true)
+    follow(far)
+    expect(camera.position.x).toBeCloseTo(far.x)
+    follow({ ...far, x: far.x + 1 })
+    expect(camera.position.x).toBeGreaterThan(far.x)
+    expect(camera.position.x).toBeLessThan(far.x + 0.5)
+  })
+})

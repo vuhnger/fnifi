@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { START } from '../shared/building.ts'
+import { NIGHTS } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import type { GameEvent, SiteView, Snapshot } from '../shared/state.ts'
+import type { Target } from '../src/game/targets.ts'
+import { strings } from '../src/locales/strings.ts'
+import { messageFor } from '../src/ui/messages.ts'
+import { canUse, describeTarget } from '../src/ui/prompts.ts'
+
+const { toasts, prompts } = strings
+
+function hear(event: GameEvent, self = 'a', change: Partial<Snapshot> = {}) {
+  const sim = new Simulation(1)
+  sim.addPlayer('a', 'Ada')
+  sim.addPlayer('b', 'Bo')
+  sim.startNight(1)
+  return messageFor(event, { self, snapshot: { ...sim.snapshot(self), ...change } })
+}
+
+describe('messages', () => {
+  it('tells only the player whose bag is full', () => {
+    expect(hear({ type: 'full', player: 'a' })?.text).toBe(toasts.full)
+    expect(hear({ type: 'full', player: 'b' })).toBeNull()
+  })
+
+  it('names the teammate who was caught and stays silent about yourself', () => {
+    expect(hear({ type: 'caught', player: 'b', fatal: false })?.text).toContain('Bo')
+    expect(hear({ type: 'caught', player: 'a', fatal: false })).toBeNull()
+  })
+
+  it('says something else when the last quota is reached', () => {
+    expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
+    expect(hear({ type: 'quota' }, 'a', { night: NIGHTS })?.text).toBe(toasts.quotaLast)
+  })
+
+  it('has nothing to say about a door', () => expect(hear({ type: 'door', door: 0, slam: false, open: true } as GameEvent)).toBeNull())
+})
+
+describe('prompts', () => {
+  const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, action: { type: 'door', id: 0 } })
+  const machine = (ready: 'feed' | 'empty' | 'dark'): Target => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } })
+  const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, latch: 0, assigned: null, holder: null }
+  const place = (usable: boolean): Target => ({ kind: 'site', site, objective: 'switches', usable, action: { type: 'hold', kind: 'objective', site: 1 } })
+
+  it('describes a door by what using it does', () => {
+    expect(describeTarget(door(false), [])).toBe(prompts.doorOpen)
+    expect(describeTarget(door(false, true), [])).toBe(prompts.doorClose)
+    expect(describeTarget(door(true), [])).toBe(prompts.doorLocked)
+  })
+
+  it('counts only bottles at the machine', () => expect(describeTarget(machine('feed'), ['can', 'note', 'bottle'])).toContain('2'))
+
+  it('says why a machine or a place cannot be used', () => {
+    expect(describeTarget(machine('dark'), [])).toBe(prompts.machineDark)
+    expect(describeTarget(place(false), [])).not.toBe(describeTarget(place(true), []))
+  })
+
+  it('offers the key only for what can be used', () => {
+    expect([door(false), machine('feed'), place(true)].map(canUse)).toEqual([true, true, true])
+    expect([door(true), machine('dark'), machine('empty'), place(false)].map(canUse)).toEqual([false, false, false, false])
+  })
+})

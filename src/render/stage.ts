@@ -1,6 +1,7 @@
 import { N8AOPostPass } from 'n8ao'
 import { BlendFunction, BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, NoiseEffect, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing'
 import * as THREE from 'three'
+import { approach } from '../../shared/math.ts'
 import type { Assets } from './assets.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
@@ -201,10 +202,10 @@ export class Stage {
     this.time += dt
     this.renderer.info.reset()
     this.camera.updateMatrixWorld()
-    this.aim.slerp(this.camera.quaternion, 1 - Math.exp(-dt * 13))
+    this.aim.slerp(this.camera.quaternion, approach(dt, 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.iris += (Math.min(210, 6.5 * Math.max(0.7, this.throw) ** 1.45) - this.iris) * (1 - Math.exp(-dt * 7))
+    this.iris += (Math.min(210, 6.5 * Math.max(0.7, this.throw) ** 1.45) - this.iris) * approach(dt, 7)
     this.torch.intensity = this.beam * this.iris
     this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3

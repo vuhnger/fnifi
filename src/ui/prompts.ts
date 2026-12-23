@@ -1,0 +1,52 @@
+import { isBottle, type ItemKind } from '../../shared/rules.ts'
+import type { Target } from '../game/targets.ts'
+import { fill, strings } from '../locales/strings.ts'
+import { siteText } from './objectives.ts'
+
+type TargetOf<Kind extends Target['kind']> = Extract<Target, { kind: Kind }>
+
+const { prompts } = strings
+
+const hold = (action: string) => fill(strings.hud.holding, { action })
+
+function describeDoor({ locked, open }: TargetOf<'door'>) {
+  if (locked) return prompts.doorLocked
+  return open ? prompts.doorClose : prompts.doorOpen
+}
+
+function describeMachine({ ready }: TargetOf<'machine'>, bag: ItemKind[]) {
+  if (ready === 'feed') return hold(fill(prompts.machineFeed, { count: bag.filter(isBottle).length }))
+  return ready === 'dark' ? prompts.machineDark : prompts.machineIdle
+}
+
+function describeSite({ usable, site }: TargetOf<'site'>) {
+  const { prompt, waiting, busy } = siteText[site.kind]
+  if (usable) return hold(prompt)
+  return (site.state === 'waiting' && waiting) || busy
+}
+
+export function describeTarget(target: Target, bag: ItemKind[]): string {
+  switch (target.kind) {
+    case 'item': return prompts.items[target.item.kind]
+    case 'door': return describeDoor(target)
+    case 'locker': return prompts.lockerEnter
+    case 'machine': return describeMachine(target, bag)
+    case 'breaker': return hold(prompts.breaker)
+    case 'revive': return hold(fill(prompts.revive, { name: target.name }))
+    case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked
+    case 'nest': return prompts.nest
+    case 'site': return describeSite(target)
+    case 'keypad': return siteText.keypad.prompt
+  }
+}
+
+export function canUse(target: Target) {
+  switch (target.kind) {
+    case 'door': return !target.locked
+    case 'machine': return target.ready === 'feed'
+    case 'exit': return target.open
+    case 'site': return target.usable
+    case 'keypad': return false
+    default: return true
+  }
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import { wrapAngle } from '../../shared/math.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import { Clock, type Pose, Track } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
@@ -164,7 +165,7 @@ export class Actors {
     const before = bike.root.rotation.y
     if (view.riding && !gone) {
       place(bike.root, pose)
-      this.lean += (THREE.MathUtils.clamp(Math.atan2(Math.sin(pose.yaw - before), Math.cos(pose.yaw - before)) / Math.max(dt, 0.008) / 3, -0.5, 0.5) - this.lean) * Math.min(1, dt * 6)
+      this.lean += (THREE.MathUtils.clamp(wrapAngle(pose.yaw - before) / Math.max(dt, 0.008) / 3, -0.5, 0.5) - this.lean) * Math.min(1, dt * 6)
       bike.root.rotation.z = -this.lean * 0.35
       bike.steer(this.lean)
       bike.roll(pose.speed * dt, true)

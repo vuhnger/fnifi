@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../../shared/building.ts'
 import { strings } from '../../locales/strings.ts'
+import { approach } from '../../../shared/math.ts'
 import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../shared/oddities.ts'
 import { smear } from '../art.ts'
 import type { Assets } from '../assets.ts'
@@ -271,7 +272,7 @@ export class Robot implements Act {
   private follow(view: OddityView, dt: number) {
     const { position, rotation } = this.machine
     if (view.floor !== this.floor || Math.hypot(view.x - position.x, view.z - position.z) > 3) this.arrive(view)
-    const blend = 1 - Math.exp(-dt * 11)
+    const blend = approach(dt, 11)
     position.x += (view.x - position.x) * blend
     position.z += (view.z - position.z) * blend
     position.y = heightAt(view.floor, position.x, position.z)

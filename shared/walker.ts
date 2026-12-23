@@ -1,4 +1,5 @@
 import { type Floor, EXIT, doors, rooms } from './building.ts'
+import { wrapAngle } from './math.ts'
 import { type PathCost, doorAt, findPath, isWalkable, regionFrom, walkableLine } from './nav.ts'
 import { type Rng, between, pick } from './rng.ts'
 import { EYE_STANDING } from './rules.ts'
@@ -13,7 +14,6 @@ const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity)
-export const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 const flat = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
 export const destinations = rooms.filter((room) => !['stairs', 'shaft', 'void'].includes(room.kind))
 
@@ -133,9 +133,9 @@ export abstract class Walker {
     }
     if (this.blockedByDoor(dt, next)) return false
     const heading = Math.atan2(next.x - this.body.x, next.z - this.body.z)
-    const error = wrap(heading - this.yaw)
+    const error = wrapAngle(heading - this.yaw)
     const { radius, turn } = this.riding ? BIKE : FOOT
-    this.yaw = wrap(this.yaw + Math.max(-turn * dt, Math.min(turn * dt, error)))
+    this.yaw = wrapAngle(this.yaw + Math.max(-turn * dt, Math.min(turn * dt, error)))
     const pace = speed * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
     const distance = Math.min(pace * dt, Math.hypot(next.x - this.body.x, next.z - this.body.z) + 0.05)

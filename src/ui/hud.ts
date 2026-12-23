@@ -1,11 +1,14 @@
-import { BAG_SIZE, NIGHTS, clockHours, isBottle, type ItemKind } from '../../shared/rules.ts'
+import { CODE_DIGITS } from '../../shared/plays.ts'
+import { BAG_SIZE, NIGHTS, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Guide } from '../game/guide.ts'
 import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
-import { objectiveBrief, siteText } from './objectives.ts'
+import { messageFor } from './messages.ts'
+import { objectiveBrief } from './objectives.ts'
+import { canUse, describeTarget } from './prompts.ts'
 
 export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null }
 
@@ -18,28 +21,29 @@ const shapes: Record<ItemKind, string> = {
   note: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6',
 }
 
-const { hud, prompts, toasts } = strings
+const { hud, prompts } = strings
 const KEYS_SHOWN = 7
+const DAWN = 6
+const LOW_BATTERY = 0.15
 
-const holding = (action: string) => fill(hud.holding, { action })
-
-function describe(target: Target, bag: number): string {
-  switch (target.kind) {
-    case 'item': return prompts.items[target.item.kind]
-    case 'door': return target.locked ? prompts.doorLocked : target.open ? prompts.doorClose : prompts.doorOpen
-    case 'locker': return prompts.lockerEnter
-    case 'machine': return target.ready === 'feed' ? holding(fill(prompts.machineFeed, { count: bag })) : target.ready === 'dark' ? prompts.machineDark : prompts.machineIdle
-    case 'breaker': return holding(prompts.breaker)
-    case 'revive': return holding(fill(prompts.revive, { name: target.name }))
-    case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked
-    case 'nest': return prompts.nest
-    case 'site': return target.usable ? holding(siteText[target.site.kind].prompt) : (target.site.state === 'waiting' && siteText[target.site.kind].waiting) || siteText[target.site.kind].busy
-    case 'keypad': return siteText.keypad.prompt
-  }
+function formatClock(elapsed: number) {
+  const hours = clockHours(elapsed)
+  const minutes = Math.floor((hours % 1) * 6) * 10
+  return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
 
-const inert = (target: Target) =>
-  (target.kind === 'door' && target.locked) || (target.kind === 'machine' && target.ready !== 'feed') || (target.kind === 'exit' && !target.open) || (target.kind === 'site' && !target.usable) || target.kind === 'keypad'
+function describeCondition({ mercy }: Snapshot, { status, bleed, name }: PlayerView, spectating: string | null) {
+  if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
+  if (spectating && spectating !== name) return fill(hud.spectating, { name: spectating })
+  return status === 'dead' ? hud.gone : ''
+}
+
+function describeMate({ name, status }: PlayerView) {
+  if (status === 'downed') return fill(hud.needsHelp, { name })
+  return status === 'dead' ? fill(hud.isGone, { name }) : name
+}
+
+const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
 
 export class Hud {
   readonly root: HTMLElement
@@ -124,61 +128,55 @@ export class Hud {
   }
 
   hear(event: GameEvent, self: string, snapshot: Snapshot) {
-    const name = (id: string) => snapshot.players.find((player) => player.id === id)?.name ?? strings.room.someone
-    if (event.type === 'voice' && this.settings.captions) {
-      const lines = strings.captions[event.line]
-      this.say(this.caption, lines[Math.floor(Math.random() * lines.length)], 3)
-    } else if (event.type === 'pickup' && event.kind === 'note' && event.player === self) this.read(event.note)
-    else if (event.type === 'pickup' && event.kind === 'last' && event.player === self) this.say(this.toast, toasts.last, 7)
-    else if (event.type === 'full' && event.player === self) this.say(this.toast, toasts.full, 3)
-    else if (event.type === 'arrival') this.say(this.toast, toasts.arrival, 4)
-    else if (event.type === 'quota') this.say(this.toast, snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, 6)
-    else if (event.type === 'returned') this.say(this.toast, toasts.returned, 6)
-    else if (event.type === 'power') this.say(this.toast, event.on ? toasts.powerOn : toasts.powerOff, 5)
-    else if (event.type === 'escaped' && snapshot.players.length > 1) this.say(this.toast, toasts.escaped, 3)
-    else if (event.type === 'caught' && event.player !== self) this.say(this.toast, fill(event.fatal ? toasts.fatal : toasts.downed, { name: name(event.player) }), 5)
-    else if (event.type === 'revived' && event.player === self && snapshot.mercy) this.say(this.toast, toasts.mercy, 6)
-    else if (event.type === 'radio') this.say(this.toast, fill(toasts.radio, { name: name(event.player), digits: [...event.digits].join(' ') }), 7)
-    else if (event.type === 'oddity' && event.cue === 'robot-speak' && event.line !== undefined && this.settings.captions) this.say(this.caption, `“${strings.robot.lines[event.line]}”`, 3.4)
-    else if (event.type === 'left') this.say(this.toast, fill(toasts.left, { name: name(event.player) }), 4)
-    else if (event.type === 'objective' && event.state !== 'started') this.say(this.toast, strings.objectives[event.kind][event.state], 6)
+    if (event.type === 'pickup' && event.kind === 'note' && event.player === self) return this.showNote(event.note)
+    const message = messageFor(event, { self, snapshot })
+    if (!message || (message.isCaption && !this.settings.captions)) return
+    const element = message.isCaption ? this.caption : this.toast
+    text(element, message.text)
+    this.flash(element, message.seconds)
   }
 
-  update(dt: number, { snapshot, self, target, guide, turn, digits, relay, stamina, attacked, spectating }: HudState) {
+  update(dt: number, state: HudState) {
+    const { snapshot, self, relay, attacked, spectating } = state
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
     this.root.classList.toggle('down', self.status === 'downed')
-    text(this.clock, `0${Math.min(6, Math.floor(clockHours(snapshot.elapsed)))}:${String(Math.floor((clockHours(snapshot.elapsed) % 1) * 6) * 10).padStart(2, '0')}`)
-    text(this.quota, snapshot.exitOpen ? hud.exitOpen : fill(hud.quota, { count: snapshot.deposited, quota: snapshot.quota }))
-    this.pack(self.bag)
-    this.battery.style.transform = `scaleX(${self.battery.toFixed(2)})`
-    this.battery.parentElement!.classList.toggle('empty', self.battery < 0.15)
-    this.lungs.style.transform = `scaleX(${stamina.toFixed(2)})`
-    this.lungsBox.classList.toggle('on', stamina < 0.98)
-
-    const hidden = self.status === 'hidden'
-    const label = hidden ? prompts.lockerLeave : target ? describe(target, self.bag.filter(isBottle).length) : ''
-    const typing = target?.kind === 'keypad'
-    this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
-    this.key.hidden = !hidden && (!target || inert(target))
-    text(this.label, typing ? `${label}  ${digits.padEnd(4, '_')}` : label)
-    this.pad.classList.toggle('on', typing)
-    this.dot.classList.toggle('near', target !== null)
-    this.progress.classList.toggle('on', self.hold !== null)
-    if (self.hold) this.bar.style.transform = `scaleX(${Math.min(1, self.hold.progress).toFixed(3)})`
-
     this.radio.classList.toggle('on', relay)
-
-    this.direct(snapshot, self, guide, turn)
-    this.gather(snapshot, self.id)
-    text(this.view, self.status === 'downed' ? fill(snapshot.mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(self.bleed) }) : spectating && spectating !== self.name ? fill(hud.spectating, { name: spectating }) : self.status === 'dead' ? hud.gone : '')
+    text(this.clock, formatClock(snapshot.elapsed))
+    text(this.quota, snapshot.exitOpen ? hud.exitOpen : fill(hud.quota, { count: snapshot.deposited, quota: snapshot.quota }))
+    text(this.view, describeCondition(snapshot, self, spectating))
+    this.updateBars(state)
+    this.updateBag(self.bag)
+    this.updatePrompt(state)
+    this.updateTask(state)
+    this.updateCrew(snapshot, self.id)
     for (const [element, left] of this.timers) {
       if (left > dt) this.timers.set(element, left - dt)
       else this.flash(element, 0)
     }
   }
 
-  private direct({ objective, players }: Snapshot, self: PlayerView, guide: Guide | null, turn: number) {
+  private updateBars({ self, stamina }: HudState) {
+    scaleTo(this.battery, self.battery)
+    this.battery.parentElement!.classList.toggle('empty', self.battery < LOW_BATTERY)
+    scaleTo(this.lungs, stamina)
+    this.lungsBox.classList.toggle('on', stamina < 0.98)
+    this.progress.classList.toggle('on', self.hold !== null)
+    if (self.hold) scaleTo(this.bar, Math.min(1, self.hold.progress))
+  }
+
+  private updatePrompt({ self, target, digits }: HudState) {
+    const isHidden = self.status === 'hidden'
+    const isTyping = target?.kind === 'keypad'
+    const label = isHidden ? prompts.lockerLeave : target ? describeTarget(target, self.bag) : ''
+    this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
+    this.key.hidden = !isHidden && (!target || !canUse(target))
+    text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
+    this.pad.classList.toggle('on', isTyping)
+    this.dot.classList.toggle('near', target !== null)
+  }
+
+  private updateTask({ snapshot: { objective, players }, self, guide, turn }: HudState) {
     const goal = guide && guide.kind !== 'objective' ? strings.guide[guide.kind] : null
     this.task.classList.toggle('on', goal !== null || objective !== null)
     if (goal) {
@@ -196,7 +194,7 @@ export class Hud {
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`
   }
 
-  private pack(bag: ItemKind[]) {
+  private updateBag(bag: ItemKind[]) {
     const key = bag.join()
     if (key === this.bagKey) return
     this.bagKey = key
@@ -207,15 +205,15 @@ export class Hud {
     })
   }
 
-  private gather({ players }: Snapshot, self: string) {
+  private updateCrew({ players }: Snapshot, self: string) {
     const others = players.filter(({ id, status }) => id !== self && status !== 'left')
     const key = others.map(({ id, status }) => id + status).join()
     if (key === this.crewKey) return
     this.crewKey = key
-    this.crew.replaceChildren(...others.map(({ name, status }) => h('li', { class: status }, status === 'downed' ? fill(hud.needsHelp, { name }) : status === 'dead' ? fill(hud.isGone, { name }) : name)))
+    this.crew.replaceChildren(...others.map((mate) => h('li', { class: mate.status }, describeMate(mate))))
   }
 
-  private read(index: number) {
+  private showNote(index: number) {
     const note = strings.notes[index - 1]
     if (!note) return
     this.paper.className = `note ${note.hand ? 'hand' : 'typed'}`
@@ -223,11 +221,6 @@ export class Hud {
     void this.paper.offsetWidth
     this.paper.classList.add('on')
     this.reading = true
-  }
-
-  private say(element: HTMLElement, line: string, seconds: number) {
-    text(element, line)
-    this.flash(element, seconds)
   }
 
   private flash(element: HTMLElement, seconds: number) {

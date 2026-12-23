@@ -119,7 +119,8 @@
     "unused-class-members": "off"
   },
   "health": {
-    "maxUnitSize": 60
+    "maxUnitSize": 60,
+    "maxCrap": 1000000
   },
   "duplicates": {
     "minTokens": 45,

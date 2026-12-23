@@ -31,23 +31,26 @@ function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: Player
 
 type Point = { floor: number; x: number; y: number; z: number }
 
+type Aim = { upright?: boolean; reach?: number }
+
+function aimScore(view: View, at: Point, radius: number, { upright = false, reach = REACH }: Aim) {
+  const dx = at.x - view.x
+  const dz = at.z - view.z
+  if (at.floor !== view.floor || Math.hypot(dx, dz) > reach) return Infinity
+  const dy = upright ? 0 : at.y - view.eye
+  const pitch = upright ? 0 : view.pitch
+  const ray = { x: Math.sin(view.yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(view.yaw) * Math.cos(pitch) }
+  const along = Math.max(0, dx * ray.x + dy * ray.y + dz * ray.z)
+  const miss = Math.hypot(dx - ray.x * along, dy - ray.y * along, dz - ray.z * along) / radius
+  return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
+}
+
 export function findTarget(view: View, { world, items, players, self, powered, exitOpen, objective }: Surroundings): Target | null {
-  const ahead = { x: Math.sin(view.yaw) * Math.cos(view.pitch), y: Math.sin(view.pitch), z: Math.cos(view.yaw) * Math.cos(view.pitch) }
   let best: Target | null = null
   let lowest = Infinity
 
-  const consider = (at: Point, radius: number, target: () => Target, { upright = false, reach = REACH, blocked = true } = {}) => {
-    if (at.floor !== view.floor) return
-    const dx = at.x - view.x
-    const dz = at.z - view.z
-    if (Math.hypot(dx, dz) > reach) return
-    const dy = upright ? 0 : at.y - view.eye
-    const level = Math.hypot(ahead.x, ahead.z) || 1
-    const ray = upright ? { x: ahead.x / level, y: 0, z: ahead.z / level } : ahead
-    const along = Math.max(0, dx * ray.x + dy * ray.y + dz * ray.z)
-    const miss = Math.hypot(dx - ray.x * along, dy - ray.y * along, dz - ray.z * along) / radius
-    if (miss > 1) return
-    const score = miss + Math.hypot(dx, dy, dz) * 0.15
+  const consider = (at: Point, radius: number, target: () => Target, { blocked = true, ...aim }: Aim & { blocked?: boolean } = {}) => {
+    const score = aimScore(view, at, radius, aim)
     if (score >= lowest) return
     if (blocked && !world.clear(view.floor, view, at, 1.5)) return
     lowest = score

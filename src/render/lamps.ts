@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
+import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
 import { qualities } from './quality.ts'
@@ -120,7 +121,7 @@ export class Lamps {
     this.updateCeiling(floor, x, y, z)
     for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
     this.near.sort((a, b) => a.distance - b.distance)
-    this.indirect.intensity += (0.045 + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * (1 - Math.exp(-dt * 9))
+    this.indirect.intensity += (0.045 + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
     for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)
     const slot = this.stale.shift()
     if (slot) slot.light.shadow.needsUpdate = true

@@ -1,0 +1,31 @@
+import { pick } from '../../shared/rng.ts'
+import { NIGHTS } from '../../shared/rules.ts'
+import type { GameEvent, Snapshot } from '../../shared/state.ts'
+import { type EventHandlers, handleEvent } from '../game/events.ts'
+import { fill, strings } from '../locales/strings.ts'
+
+type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy'> }
+type Message = { text: string; seconds: number; isCaption?: true }
+
+const { toasts, captions, robot, objectives, room } = strings
+
+const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
+
+const messages: EventHandlers<Audience, Message | null> = {
+  voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
+  oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
+  pickup: ({ kind, player }, { self }) => (kind === 'last' && player === self ? { text: toasts.last, seconds: 7 } : null),
+  full: ({ player }, { self }) => (player === self ? { text: toasts.full, seconds: 3 } : null),
+  arrival: () => ({ text: toasts.arrival, seconds: 4 }),
+  quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
+  returned: () => ({ text: toasts.returned, seconds: 6 }),
+  power: ({ on }) => ({ text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
+  escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
+  caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
+  revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: toasts.mercy, seconds: 6 } : null),
+  radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(player, audience), digits: [...digits].join(' ') }), seconds: 7 }),
+  left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
+  objective: ({ kind, state }) => (state === 'started' ? null : { text: objectives[kind][state], seconds: 6 }),
+}
+
+export const messageFor = (event: GameEvent, audience: Audience) => handleEvent(messages, event, audience) ?? null

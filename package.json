@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "quality": "fallow dead-code --quiet && fallow dupes --quiet",
+    "quality": "fallow dead-code --quiet && fallow dupes --quiet && fallow health --complexity --quiet --baseline fallow-baseline.json",
     "check": "pnpm run --parallel \"/^(lint|typecheck|test|quality)$/\"",
     "playtest": "node tools/playtest.ts"
   },

@@ -1,3 +1,4 @@
+import { wrapAngle } from '../../shared/math.ts'
 import type { Body } from '../../shared/world.ts'
 
 export type Pose = Body & { yaw: number; speed: number }
@@ -6,7 +7,7 @@ const KEEP_SECONDS = 1
 const JUMP = 4
 const RESYNC_SECONDS = 0.4
 
-const turn = (from: number, to: number, share: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share
+const turn = (from: number, to: number, share: number) => from + wrapAngle(to - from) * share
 
 export class Track {
   private readonly samples: { time: number; pose: Pose }[] = []

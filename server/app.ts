@@ -1,7 +1,7 @@
 import { type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
-import { type JoinFailure, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
+import { type ClientMessage, type JoinFailure, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
 import { KeyedLimiter, TokenBucket } from './limits.ts'
 import { type Room, Rooms, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'
@@ -16,6 +16,14 @@ const REJECT_GRACE_MS = 2_000
 const SOCKET_IDLE_MS = 30_000
 const HEARTBEAT_MS = 15_000
 const JOIN_DEADLINE_MS = 10 * 60_000
+
+type Seat = { room: Room; id: string }
+
+function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'input' | 'act' | 'proceed' }>) {
+  if (message.t === 'input') room.input(id, message.input)
+  else if (message.t === 'act') room.act(id, message.action)
+  else room.proceed(id)
+}
 
 export async function startServer(options: Options): Promise<{ port: number; rooms: Rooms; close: () => Promise<void> }> {
   const rooms = new Rooms(options.maxRooms ?? 100)
@@ -80,7 +88,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
     connections.set(address, (connections.get(address) ?? 0) + 1)
     alive.add(client)
     const messages = new TokenBucket(90, 45, Date.now())
-    let seat: { room: Room; id: string } | null = null
+    let seat: Seat | null = null
     let dropped = 0
     const deadline = setTimeout(() => {
       if (!seat) client.close(1000)
@@ -105,6 +113,12 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       seat = { room, id }
       members.set(room, (members.get(room) ?? new Set()).add(client))
     }
+    const enter = (message: Extract<ClientMessage, { t: 'create' | 'join' }>) => {
+      if (seat) return
+      if (!joins.take(address, Date.now())) return refuse('slow')
+      if (message.t === 'create') return sit(rooms.create(), message.name, 'busy')
+      return sit(rooms.find(message.code), message.name, 'unavailable')
+    }
 
     client.on('pong', () => alive.add(client))
     client.on('error', () => client.terminate())
@@ -122,17 +136,9 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       }
       const message = binary ? null : parseClientMessage(data.toString())
       if (!message) return client.close(1008)
-      if (message.t === 'leave') return stand()
-      if (message.t === 'create' || message.t === 'join') {
-        if (seat) return
-        if (!joins.take(address, Date.now())) return refuse('slow')
-        if (message.t === 'create') return sit(rooms.create(), message.name, 'busy')
-        return sit(rooms.find(message.code), message.name, 'unavailable')
-      }
-      if (!seat) return
-      if (message.t === 'input') seat.room.input(seat.id, message.input)
-      else if (message.t === 'act') seat.room.act(seat.id, message.action)
-      else seat.room.proceed(seat.id)
+      if (message.t === 'leave') stand()
+      else if (message.t === 'create' || message.t === 'join') enter(message)
+      else if (seat) relay(seat, message)
     })
   }
 

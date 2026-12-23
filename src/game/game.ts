@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import { type Floor, MACHINE, heightAt, roomAt } from '../../shared/building.ts'
+import { heightAt, roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
+import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP } from '../../shared/rules.ts'
-import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
+import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
 import { type QualityName } from '../render/quality.ts'
@@ -11,28 +12,31 @@ import { FACE_SECONDS } from '../render/scares.ts'
 import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
-import { Controls } from './controls.ts'
+import { showBackdrop, updateBackdrop } from './backdrop.ts'
+import { type Command, Controls } from './controls.ts'
+import { type EventHandlers, handleEvent } from './events.ts'
 import { type Guide, findGuide, goalsFor, turnTowards } from './guide.ts'
+import { Head, watchedPlayer } from './head.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
 import type { Settings } from './settings.ts'
 import type { Sounds } from './sounds.ts'
 import { type Target, findTarget, isHold } from './targets.ts'
+import { type Threat, easeTension, occlusionOf, senseThreat } from './threat.ts'
 import { Walker } from './walker.ts'
-import { CODE_DIGITS } from '../../shared/plays.ts'
 
 export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending' | 'disconnected'
 
-const LOCKER_LEAN = 0.3
+type Moment = { dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
+
 const BEAM_REACH = 16
 const LOW_BATTERY = 0.15
-const FLICKER_RANGE = 11
+const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
+const CURTAIN_SECONDS = 1.2
 
-const watch = new THREE.Vector3()
+const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
-
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
 export class Game {
   readonly view: View
@@ -60,7 +64,22 @@ export class Game {
   private time = 0
   private last = 0
   private curtain = 0
-  private roll = 0
+  private readonly head = new Head()
+  private readonly reactions: EventHandlers<Snapshot> = {
+    door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
+    power: ({ on }) => this.setPower(on),
+    warp: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
+    radio: ({ digits }) => (this.aired = digits),
+    throw: (event) => this.view.scares.throw(event),
+    smash: ({ floor, x, z }) => this.view.scares.smash(floor, x, z),
+    deposit: ({ kind }) => this.view.scares.feed(kind, mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
+    scare: (event) => {
+      if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera.position)
+    },
+    caught: ({ player }, { night }) => {
+      if (player === this.session?.id) this.startAttack(night)
+    },
+  }
 
   constructor(host: HTMLElement, assets: Assets, sounds: Sounds, hud: Hud, settings: Settings, onCurtain: (curtain: Curtain, snapshot: Snapshot | null) => void) {
     this.sounds = sounds
@@ -71,7 +90,7 @@ export class Game {
     this.view = new View(host, assets, settings.quality, (footfall) => sounds.step(footfall))
     hud.onDigit = (digit) => (this.controls.digits += digit)
     hud.onRelay = () => this.controls.send('relay')
-    this.idle()
+    showBackdrop(this.view)
   }
 
   run() {
@@ -106,7 +125,7 @@ export class Game {
     this.sounds.end()
     this.hud.show(false)
     this.view.scares.clear()
-    this.idle()
+    showBackdrop(this.view)
   }
 
   pause(on: boolean) {
@@ -123,7 +142,7 @@ export class Game {
   frame(dt: number) {
     const { session, view } = this
     this.time += dt
-    if (!session) return this.drift(dt)
+    if (!session) return updateBackdrop(view, dt, this.time)
     if (session.closed) {
       this.quit()
       return this.onCurtain('disconnected', null)
@@ -134,77 +153,66 @@ export class Game {
     const self = snapshot.players.find((player) => player.id === session.id)
     if (snapshot.phase !== this.phase) this.enter(snapshot, self)
     this.absorb(session)
-    for (const event of session.drain()) this.react(event, session.id, snapshot)
+    for (const event of session.drain()) {
+      this.sounds.hear(event, session.id)
+      this.hud.hear(event, session.id, snapshot)
+      handleEvent(this.reactions, event, snapshot)
+    }
     const correction = session.correction()
     if (correction) this.walker.place(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (frozen) return view.stage.render(0)
-    if (self) this.play(dt, session, snapshot, self)
+    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' })
     this.sounds.tick(dt)
-  }
-
-  private idle() {
-    const { stage, building } = this.view
-    building.lamps.setNight(2)
-    building.landmarks.setNight(2)
-    building.lamps.setPower(true)
-    building.landmarks.setPower(true)
-    building.machine.show('PANT', true)
-    this.view.items.sync([])
-    this.view.sites.sync(null, [], 0)
-    this.view.actors.clear()
-    this.view.oddities.sync([], true)
-    stage.beam = 0
-    stage.dread = 0.12
-  }
-
-  private drift(dt: number) {
-    const { stage, building } = this.view
-    const sway = Math.sin(this.time * 0.13)
-    stage.camera.position.set(MACHINE.x + 4.6, 1.5, MACHINE.z + 1.9 + sway * 0.25)
-    watch.set(MACHINE.x, 1.15, MACHINE.z + (innerWidth > innerHeight ? 1.5 : 0) + sway * 0.1)
-    stage.camera.lookAt(watch)
-    building.update(dt, 0, stage.camera.position)
-    stage.render(dt)
   }
 
   private enter(snapshot: Snapshot, self: PlayerView | undefined) {
     const from = this.phase
     this.phase = snapshot.phase
     this.curtain = 0
-    if (snapshot.phase === 'playing') {
-      this.view.scares.clear()
-      this.attack = 0
-      this.aired = null
-      this.light = true
-      this.status = 'active'
-      this.paused = false
-      if (self) this.walker = new Walker(self)
-      if (self) this.walker.yaw = self.yaw
-      this.dress(snapshot)
-      this.controls.enable(true)
-      this.hud.show(true)
-      this.hud.night(snapshot)
-      return this.onCurtain('playing', snapshot)
-    }
+    if (snapshot.phase === 'playing') return this.startNight(snapshot, self)
     this.controls.enable(false)
     this.hud.show(false)
     if (from === null || snapshot.phase === 'lobby') return this.onCurtain(snapshot.phase, snapshot)
-    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? FACE_SECONDS : 1.2
+    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? FACE_SECONDS : CURTAIN_SECONDS
   }
 
-  private dress({ night, powered }: Snapshot) {
-    const { lamps, landmarks } = this.view.building
-    lamps.setNight(night)
-    landmarks.setNight(night)
-    this.power(powered)
+  private startNight(snapshot: Snapshot, self: PlayerView | undefined) {
+    const { scares, building } = this.view
+    scares.clear()
+    this.attack = 0
+    this.aired = null
+    this.light = true
+    this.status = 'active'
+    this.paused = false
+    if (self) {
+      this.walker = new Walker(self)
+      this.walker.yaw = self.yaw
+    }
+    building.lamps.setNight(snapshot.night)
+    building.landmarks.setNight(snapshot.night)
+    this.setPower(snapshot.powered)
+    this.controls.enable(true)
+    this.hud.show(true)
+    this.hud.night(snapshot)
+    this.onCurtain('playing', snapshot)
   }
 
-  private power(on: boolean) {
+  private setPower(isOn: boolean) {
     const { lamps, landmarks, breaker } = this.view.building
-    lamps.setPower(on)
-    landmarks.setPower(on)
-    breaker.set(on)
+    lamps.setPower(isOn)
+    landmarks.setPower(isOn)
+    breaker.set(isOn)
+  }
+
+  private disturbLamps(floor: PlayerView['floor'], x: number, z: number, seconds: number) {
+    if (!this.settings.calm) this.view.building.lamps.disturb(floor, x, z, seconds)
+  }
+
+  private startAttack(night: number) {
+    this.attack = FACE_SECONDS
+    this.view.scares.attack(this.view.stage.camera, variantFor(night, 1), this.settings.calm)
+    this.sounds.attack()
   }
 
   private absorb({ world }: Session) {
@@ -215,184 +223,183 @@ export class Game {
     this.view.items.sync(world.items)
   }
 
-  private react(event: GameEvent, self: string, snapshot: Snapshot) {
-    const { scares, building, stage } = this.view
-    this.sounds.hear(event, self)
-    this.hud.hear(event, self, snapshot)
-    if (event.type === 'door') building.doors.swing(event.door, event.open, event.slam)
-    else if (event.type === 'power') this.power(event.on)
-    else if (event.type === 'warp' && !this.settings.calm) building.lamps.disturb(event.floor, event.x, event.z, 1.4)
-    else if (event.type === 'radio') this.aired = event.digits
-    else if (event.type === 'throw') scares.throw(event)
-    else if (event.type === 'smash') scares.smash(event.floor, event.x, event.z)
-    else if (event.type === 'deposit') scares.feed(event.kind, watch.copy(stage.camera.position).setY(stage.camera.position.y - 0.4))
-    else if (event.type === 'scare' && event.player === self) scares.play(event, stage.camera.position)
-    else if (event.type === 'caught' && event.player === self) {
-      this.attack = FACE_SECONDS
-      scares.attack(stage.camera, variantFor(snapshot.night, 1), this.settings.calm)
-      this.sounds.attack()
-    }
-  }
-
-  private play(dt: number, session: Session, snapshot: Snapshot, self: PlayerView) {
-    const { view, controls, walker } = this
-    const { stage, building } = view
-    const active = snapshot.phase === 'playing' && self.status === 'active'
-    if (self.status !== this.status) {
-      if (this.status === 'hidden' || this.status === 'downed') walker.place(self, self.locker === null ? walker.yaw : lockers[self.locker].yaw)
-      if (self.status === 'hidden' && self.locker !== null) {
-        walker.place(self, lockers[self.locker].yaw)
-        walker.pitch = 0
-      }
-      this.status = self.status
-      stage.snap()
-    }
-    const { x: turn, y: tilt } = controls.look()
-    if (this.attack > 0) this.attack -= dt
-    else if (!this.paused) {
-      walker.look(turn, tilt)
-      if (active && walker.step(dt, controls.intent(), this.world)) this.sounds.ownStep(walker.crouched, walker.sprinting)
-      if (active && walker.hasLanded) this.sounds.ownLanding()
-    }
-    this.aim(dt, snapshot, self)
-    const eye = stage.camera.position
-    const floor = this.spectated(snapshot, self).floor
-    const target = active && !this.paused ? findTarget({ floor: walker.body.floor, x: walker.body.x, z: walker.body.z, eye: eye.y, yaw: walker.yaw, pitch: walker.pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
-    }) : null
-    this.guideIn -= dt
-    if (this.guideIn <= 0 || !active) {
-      this.guideIn = GUIDE_SECONDS
-      this.guide = active ? findGuide(walker.body, goalsFor(snapshot, self, session.world.items), this.world) : null
-    }
-    if (snapshot.phase === 'playing') this.obey(session, snapshot, self, target)
-    this.sendIn -= dt
-    if (this.sendIn <= 0) {
-      this.sendIn = 1 / INPUT_RATE
-      const lit = this.world.reach(floor, { x: eye.x, z: eye.z }, walker.yaw, BEAM_REACH)
-      const ahead = Math.hypot(lit.x - eye.x, lit.z - eye.z) / Math.max(0.2, Math.cos(walker.pitch))
-      const edge = (walker.pitch < 0 ? eye.y - heightAt(floor, eye.x, eye.z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(walker.pitch)))
-      stage.throw = Math.min(ahead, edge)
-      const body = active ? walker.body : self
-      session.input({ floor: body.floor, x: body.x, z: body.z, yaw: walker.yaw, pitch: walker.pitch, crouched: walker.crouched, height: walker.height, light: this.light })
-    }
-
-    const { monster } = snapshot
-    const present = monster.state !== 'absent'
-    const distance = present ? Math.hypot(monster.x - eye.x, monster.z - eye.z) + (monster.floor === floor ? 0 : 14) : 99
-    const open = present && monster.floor === floor && this.world.clear(floor, { x: eye.x, z: eye.z }, monster, EYE_STANDING)
-    stage.camera.getWorldDirection(facing)
-    const seen = open && watch.set(monster.x, heightAt(monster.floor, monster.x, monster.z) + 1.4, monster.z).sub(eye).normalize().dot(facing) > 0.6
-    const chased = monster.state === 'chase' && monster.target === session.id
-    const goal = chased ? 1 : seen ? Math.max(0.35, 0.95 - distance / 28) : Math.max(0, 0.45 - distance / 40)
-    this.tension += (goal - this.tension) * (1 - Math.exp(-dt * (goal > this.tension ? 2.5 : 0.35)))
-    stage.dread = this.tension
-    this.haunt(dt, snapshot, distance, floor)
-
-    const low = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
-    stage.beam = active && self.light && self.battery > 0 ? (low ? 0.12 : 1) : 0
-    building.machine.show(`${snapshot.deposited} / ${snapshot.quota}`, snapshot.powered)
-    building.entrances.open = snapshot.exitOpen
-    building.update(dt, floor, eye)
-    view.items.update(eye)
-    view.sites.sync(snapshot.objective, session.world.shutters, this.time)
-    view.actors.update(dt, snapshot, session.id, eye, session.delay, seen)
-    view.scares.update(dt)
-    view.oddities.sync(snapshot.oddities, snapshot.powered)
-    view.oddities.update(dt, this.time, eye)
-    stage.render(dt)
-
-    this.sounds.engine.listener(eye.x, eye.y, eye.z, walker.yaw, walker.pitch)
-    this.sounds.update(dt, snapshot, {
-      night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased, floor, x: eye.x, z: eye.z,
-      room: roomAt(floor, eye.x, eye.z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden',
-    }, !present || open ? 0 : monster.floor === floor ? 0.65 : 0.85)
-    this.sounds.haunts.sync(snapshot.oddities, (spot) => (spot.floor !== floor ? 0.85 : this.world.clear(floor, { x: eye.x, z: eye.z }, spot, EYE_STANDING) ? 0 : 0.55))
-    this.hud.update(dt, { snapshot, self, target, guide: this.guide, turn: this.guide ? turnTowards(walker.body, walker.yaw, this.guide.ahead) : 0, digits: controls.digits, relay: relaySite(snapshot, self.id, this.aired) !== null, stamina: walker.stamina, attacked: this.attack > 0, spectating: self.status === 'dead' ? this.spectated(snapshot, self).name : null })
-  }
-
-  private haunt(dt: number, { night, monster, powered }: Snapshot, distance: number, floor: number) {
-    this.flickerIn -= dt
-    if (this.flickerIn > 0 || night < 2 || !powered || monster.floor !== floor || distance > FLICKER_RANGE * 2 || monster.state === 'absent') return
-    this.flickerIn = 1.6 + Math.random() * 3
-    if (!this.settings.calm) this.view.building.lamps.disturb(floor as Floor, monster.x, monster.z, 0.25 + Math.random() * 0.4)
-  }
-
-  private spectated(snapshot: Snapshot, self: PlayerView) {
-    if (self.status !== 'dead' && self.status !== 'left') return self
-    return snapshot.players.find(({ status }) => status === 'active' || status === 'hidden') ?? self
-  }
-
-  private aim(dt: number, snapshot: Snapshot, self: PlayerView) {
-    const { walker } = this
+  private play(moment: Moment) {
+    const { dt, snapshot, self, watched } = moment
     const { camera } = this.view.stage
+    this.applyStatus(self)
+    this.move(moment)
+    if (this.attack > 0) this.head.shake(camera, this.view.scares.shake)
+    else this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
+    const target = this.findTarget(moment)
+    this.updateGuide(moment)
+    if (snapshot.phase === 'playing') this.obey(moment, target)
+    this.report(moment)
+    const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
+    this.tension = easeTension(this.tension, threat, dt)
+    this.flicker(moment, threat)
+    this.draw(moment, threat)
+    this.listen(moment, threat)
+    this.updateHud(moment, target)
+  }
+
+  private applyStatus(self: PlayerView) {
+    const { walker } = this
+    if (self.status === this.status) return
+    const locker = self.locker === null ? null : lockers[self.locker]
+    if (this.status === 'hidden' || this.status === 'downed') walker.place(self, locker?.yaw ?? walker.yaw)
+    if (self.status === 'hidden' && locker) {
+      walker.place(self, locker.yaw)
+      walker.pitch = 0
+    }
+    this.status = self.status
+    this.view.stage.snap()
+  }
+
+  private move({ dt, isActive }: Moment) {
+    const { walker, controls, sounds } = this
+    const { x: turn, y: tilt } = controls.look()
     if (this.attack > 0) {
-      const { shake } = this.view.scares
-      camera.rotation.z = (Math.random() - 0.5) * 0.05 * shake
+      this.attack -= dt
       return
     }
-    const other = this.spectated(snapshot, self)
-    let { x, z } = other === self ? walker.body : other
-    let height = walker.eye + walker.height
-    let { yaw, pitch } = walker
-    let lean = 0
-    if (other !== self) {
-      height = EYE_STANDING
-      ;({ yaw, pitch } = other)
-    } else if (self.status === 'hidden' && self.locker !== null) {
-      const locker = lockers[self.locker]
-      walker.yaw = locker.yaw + Math.max(-0.7, Math.min(0.7, wrap(walker.yaw - locker.yaw)))
-      walker.pitch = Math.max(-0.4, Math.min(0.4, walker.pitch))
-      ;({ yaw, pitch } = walker)
-      x = locker.x + Math.sin(locker.yaw) * LOCKER_LEAN
-      z = locker.z + Math.cos(locker.yaw) * LOCKER_LEAN
-      height = 1.58
-    } else if (self.status !== 'active') {
-      height = 0.35
-      lean = 0.5
-    } else if (!this.settings.calm) {
-      const swing = walker.phase * Math.PI
-      height += Math.abs(Math.sin(swing)) * 0.055 * walker.sway
-      lean = Math.sin(swing) * 0.006 * walker.sway
-    }
-    this.roll += (lean - this.roll) * (1 - Math.exp(-dt * 9))
-    const ground = heightAt(other.floor, x, z)
-    if (other !== self) {
-      camera.position.lerp(watch.set(x, ground + height, z), camera.position.distanceTo(watch) > 6 ? 1 : 1 - Math.exp(-dt * 12))
-      yaw = camera.rotation.y - Math.PI + wrap(yaw - camera.rotation.y + Math.PI) * (1 - Math.exp(-dt * 9))
-    } else camera.position.set(x, ground + height, z)
-    camera.rotation.set(pitch, yaw + Math.PI, this.roll, 'YXZ')
+    if (this.paused) return
+    walker.look(turn, tilt)
+    if (!isActive) return
+    if (walker.step(dt, controls.intent(), this.world)) sounds.ownStep(walker.crouched, walker.sprinting)
+    if (walker.hasLanded) sounds.ownLanding()
   }
 
-  private obey(session: Session, snapshot: Snapshot, self: PlayerView, target: Target | null) {
-    const { controls, walker } = this
-    if (target?.kind !== 'keypad') controls.digits = ''
-    else if (controls.digits.length >= CODE_DIGITS) {
-      if (target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
-      controls.digits = ''
-    }
+  private findTarget({ session, snapshot, self, isActive }: Moment) {
+    if (!isActive || this.paused) return null
+    const { body, yaw, pitch } = this.walker
+    return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
+    })
+  }
+
+  private updateGuide({ dt, session, snapshot, self, isActive }: Moment) {
+    this.guideIn -= dt
+    if (this.guideIn > 0 && isActive) return
+    this.guideIn = GUIDE_SECONDS
+    this.guide = isActive ? findGuide(this.walker.body, goalsFor(snapshot, self, session.world.items), this.world) : null
+  }
+
+  private report({ dt, session, self, watched, isActive }: Moment) {
+    this.sendIn -= dt
+    if (this.sendIn > 0) return
+    this.sendIn = 1 / INPUT_RATE
+    const { body, yaw, pitch, crouched, height } = this.walker
+    const { floor, x, z } = isActive ? body : self
+    this.view.stage.throw = this.beamLength(watched.floor)
+    session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
+  }
+
+  private beamLength(floor: PlayerView['floor']) {
+    const { x, y, z } = this.view.stage.camera.position
+    const { yaw, pitch } = this.walker
+    const lit = this.world.reach(floor, { x, z }, yaw, BEAM_REACH)
+    const ahead = Math.hypot(lit.x - x, lit.z - z) / Math.max(0.2, Math.cos(pitch))
+    const edge = (pitch < 0 ? y - heightAt(floor, x, z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(pitch)))
+    return Math.min(ahead, edge)
+  }
+
+  private flicker({ dt, snapshot, watched }: Moment, { distance, isPresent }: Threat) {
+    const { night, monster, powered } = snapshot
+    this.flickerIn -= dt
+    if (this.flickerIn > 0 || night < 2 || !powered || !isPresent || monster.floor !== watched.floor || distance > FLICKER_RANGE) return
+    this.flickerIn = 1.6 + Math.random() * 3
+    this.disturbLamps(monster.floor, monster.x, monster.z, 0.25 + Math.random() * 0.4)
+  }
+
+  private beamStrength({ self, isActive }: Moment) {
+    if (!isActive || !self.light || self.battery <= 0) return 0
+    const isFailing = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
+    return isFailing ? 0.12 : 1
+  }
+
+  private draw(moment: Moment, { isSeen }: Threat) {
+    const { dt, session, snapshot, watched } = moment
+    const { stage, building, items, sites, actors, scares, oddities } = this.view
+    const eye = stage.camera.position
+    stage.dread = this.tension
+    stage.beam = this.beamStrength(moment)
+    building.machine.show(`${snapshot.deposited} / ${snapshot.quota}`, snapshot.powered)
+    building.entrances.open = snapshot.exitOpen
+    building.update(dt, watched.floor, eye)
+    items.update(eye)
+    sites.sync(snapshot.objective, session.world.shutters, this.time)
+    actors.update(dt, snapshot, session.id, eye, session.delay, isSeen)
+    scares.update(dt)
+    oddities.sync(snapshot.oddities, snapshot.powered)
+    oddities.update(dt, this.time, eye)
+    stage.render(dt)
+  }
+
+  private listen({ dt, snapshot, self, watched: { floor } }: Moment, { isChasing, occlusion }: Threat) {
+    const { sounds, walker, world } = this
+    const { x, y, z } = this.view.stage.camera.position
+    sounds.engine.listener(x, y, z, walker.yaw, walker.pitch)
+    sounds.update(dt, snapshot, {
+      night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased: isChasing, floor, x, z,
+      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden',
+    }, occlusion)
+    sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
+  }
+
+  private updateHud({ dt, snapshot, self, watched }: Moment, target: Target | null) {
+    const { guide, walker } = this
+    this.hud.update(dt, {
+      snapshot, self, target, guide,
+      turn: guide ? turnTowards(walker.body, walker.yaw, guide.ahead) : 0,
+      digits: this.controls.digits,
+      relay: relaySite(snapshot, self.id, this.aired) !== null,
+      stamina: walker.stamina,
+      attacked: this.attack > 0,
+      spectating: self.status === 'dead' ? watched.name : null,
+    })
+  }
+
+  private obey(moment: Moment, target: Target | null) {
+    const { controls } = this
+    this.enterCode(moment.session, target)
     for (const command of controls.commands()) {
       if (command === 'pause') return this.pause(true)
-      if (this.paused || this.attack > 0) continue
-      if (command === 'jump' && self.status === 'active') walker.jump()
-      if (command === 'light') this.light = !this.light
-      if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw: walker.yaw, pitch: walker.pitch })
-      if (command === 'relay') {
-        const site = relaySite(snapshot, self.id, this.aired)
-        if (site !== null) session.act({ type: 'relay', site })
-      }
-      if (command !== 'use') continue
-      if (this.hud.dismiss()) controls.using = false
-      else if (self.status === 'hidden') session.act({ type: 'unhide' })
-      else if (target && target.kind !== 'keypad') {
-        if (target.kind === 'site' && !target.usable) continue
-        session.act(target.action)
-        this.holding = isHold(target)
-      }
+      if (!this.paused && this.attack <= 0) this.perform(command, moment, target)
     }
     if (this.holding && !controls.using) {
       this.holding = false
-      session.act({ type: 'release' })
+      moment.session.act({ type: 'release' })
     }
+  }
+
+  private enterCode(session: Session, target: Target | null) {
+    const { controls } = this
+    if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
+    if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
+    controls.digits = ''
+  }
+
+  private perform(command: Command, moment: Moment, target: Target | null) {
+    const { session, snapshot, self } = moment
+    const { yaw, pitch } = this.walker
+    if (command === 'jump' && self.status === 'active') this.walker.jump()
+    if (command === 'light') this.light = !this.light
+    if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw, pitch })
+    if (command === 'relay') {
+      const site = relaySite(snapshot, self.id, this.aired)
+      if (site !== null) session.act({ type: 'relay', site })
+    }
+    if (command === 'use') this.use(moment, target)
+  }
+
+  private use({ session, self }: Moment, target: Target | null) {
+    if (this.hud.dismiss()) {
+      this.controls.using = false
+      return
+    }
+    if (self.status === 'hidden') return session.act({ type: 'unhide' })
+    if (!target || target.kind === 'keypad' || (target.kind === 'site' && !target.usable)) return
+    session.act(target.action)
+    this.holding = isHold(target)
   }
 }

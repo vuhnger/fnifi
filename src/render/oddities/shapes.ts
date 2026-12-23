@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT } from '../../../shared/building.ts'
+import { wrapAngle } from '../../../shared/math.ts'
 import type { OddityView } from '../../../shared/oddities.ts'
 
 export type Glow = { position: THREE.Vector3; color: number; intensity: number; distance: number }
@@ -46,4 +47,4 @@ export const ease = (value: number) => {
   return clamped * clamped * (3 - 2 * clamped)
 }
 
-export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
+export const turnTo = (from: number, to: number) => wrapAngle(to - from)
