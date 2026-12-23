@@ -8,11 +8,11 @@ import { type QualityName, gradeMachine } from '../src/render/quality.ts'
 import { openBrowser } from './browser.ts'
 
 type Counts = { programs: number; textures: number; geometries: number; calls: number; triangles: number }
-type Frame = Counts & { start: number; seconds: number; leg: string; work: number; parts: Record<string, number>; events: string[]; quality: string }
+type Frame = Counts & { start: number; seconds: number; leg: string; work: number; parts: Record<string, number>; events: string[]; added: string[]; quality: string }
 type Leg = { name: string; to?: Body; seconds?: number; spin?: number; meets?: boolean; quality?: QualityName }
 type Route = Leg & { points: Body[] }
 type Lab = Window & { fnifi: Game; frames: Frame[]; leg: string; drive: ((dt: number) => void) | null; parts: Record<string, number>; events: string[] }
-type Renderer = { info: { render: { calls: number; triangles: number }; memory: { textures: number; geometries: number }; programs: unknown[] }; shadowMap: object }
+type Renderer = { info: { render: { calls: number; triangles: number }; memory: { textures: number; geometries: number }; programs: { name: string; type: string }[] }; shadowMap: object }
 
 const [quality = 'high', trace] = process.argv.slice(2)
 const LEGS: Leg[] = [
@@ -21,13 +21,11 @@ const LEGS: Leg[] = [
   { name: 'up the stairs', to: { floor: 1, x: 100, z: 17 } },
   { name: 'turn above the void', seconds: 2, spin: 9 },
   { name: 'corridor upstairs', to: { floor: 1, x: 55, z: 15.4 } },
-  { name: 'down the stairs', to: { floor: 0, x: 45, z: 15.4 } },
+  { name: 'down the stairs', to: { floor: 0, x: 22, z: 15.4 } },
   { name: 'Pantemannen', seconds: 3, meets: true },
-  { name: 'corridor downstairs', to: { floor: 0, x: 65, z: 15.4 } },
-  { name: 'to potato', seconds: 2, quality: 'potato' },
-  { name: 'to low', seconds: 2, quality: 'low' },
-  { name: 'to medium', seconds: 2, quality: 'medium' },
-  { name: 'to high', seconds: 2, quality: 'high' },
+  { name: 'to potato', seconds: 1, quality: 'potato' },
+  { name: 'to medium', seconds: 1, quality: 'medium' },
+  { name: 'to high', seconds: 1, quality: 'high' },
 ]
 const LATE_MS = 25
 const STUCK_MS = 50
@@ -73,8 +71,16 @@ function recordFrames(seed: number) {
     const work = performance.now() - start
     const { stage, name } = lab.fnifi.view
     const { info } = stage.renderer as unknown as Renderer
-    lab.frames.push({ start: now, seconds: 0, leg, work, parts: lab.parts, events: lab.events, programs: info.programs.length, ...info.memory, ...info.render, quality: `${name} ${stage.renderer.getPixelRatio().toFixed(2)}` })
+    const added = info.programs.slice(last?.programs).map(({ name, type }) => name || type)
+    lab.frames.push({ start: now, seconds: 0, leg, work, parts: lab.parts, events: lab.events, added, programs: info.programs.length, ...info.memory, ...info.render, quality: `${name} ${stage.renderer.getPixelRatio().toFixed(2)}` })
   })
+}
+
+function forgetShaders(salt: number) {
+  const { shaderSource } = WebGL2RenderingContext.prototype
+  WebGL2RenderingContext.prototype.shaderSource = function (shader, source) {
+    shaderSource.call(this, shader, source.replace(/void main\(\s*(void)?\s*\)\s*\{/, (main) => `${main} ${source.includes('gl_Position') ? '' : `if (gl_FragCoord.x == -${salt}.5) return;`}`))
+  }
 }
 
 function timeParts() {
@@ -114,17 +120,18 @@ function runLeg({ name, points, seconds = 30, spin, meets, quality, doors }: Rou
   const ahead = [...points]
   const opened = new Set<number>()
   lab.leg = name
-  if (quality) fnifi.retune(quality)
   if (meets) {
     walker.yaw = Math.PI / 2
     sim.monster.place({ ...walker.body, x: walker.body.x + 14 }, true)
   }
+  let isTuning = quality !== undefined
+  if (quality) void fnifi.view.retune(quality).then(() => (isTuning = false))
   return new Promise<void>((resolve, reject) => {
     let left = seconds
     let still = 0
     let last = walker.body
     lab.drive = (dt) => {
-      left -= dt
+      if (!isTuning) left -= dt
       still = walker.body.x === last.x && walker.body.z === last.z ? still + dt : 0
       last = walker.body
       walker.stamina = 1
@@ -172,9 +179,9 @@ function summarize(name: string, frames: Frame[]) {
 }
 
 function explain(frame: Frame, before: Frame | undefined) {
-  const grown = (['programs', 'textures', 'geometries'] as const).map((key) => [key, frame[key] - (before?.[key] ?? 0)] as const).filter(([, count]) => count > 0)
+  const grown = (['textures', 'geometries'] as const).map((key) => [key, frame[key] - (before?.[key] ?? 0)] as const).filter(([, count]) => count > 0)
   const parts = Object.entries(frame.parts).filter(([, ms]) => ms > 1).map(([name, ms]) => `${name} ${ms.toFixed(0)}`)
-  return [`${(frame.seconds * 1000).toFixed(0)} ms`.padStart(7), frame.leg.padEnd(20), `script ${frame.work.toFixed(0)}`, ...parts, ...grown.map(([key, count]) => `+${count} ${key}`), ...new Set(frame.events)].join('  ')
+  return [`${(frame.seconds * 1000).toFixed(0)} ms`.padStart(7), frame.leg.padEnd(20), `script ${frame.work.toFixed(0)}`, ...parts, ...grown.map(([key, count]) => `+${count} ${key}`), ...(frame.added.length ? [`+${frame.added.length} programs ${frame.added.slice(0, 3)}`] : []), ...new Set(frame.events)].join('  ')
 }
 
 const { browser, base, close } = await openBrowser({ hasGpu: true })
@@ -183,6 +190,7 @@ try {
   const failure = new Promise<never>((_, reject) => page.on('pageerror', reject))
   await page.addInitScript((name) => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: name, name: 'Test', night: 1 })), quality)
   await page.addInitScript(recordFrames, SEED)
+  await page.addInitScript(forgetShaders, Date.now() % 1e6)
   await page.goto(base)
   await page.waitForSelector('body[data-ready]', { timeout: 90_000 })
   const renderer = await page.evaluate(() => {
