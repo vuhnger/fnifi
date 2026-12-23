@@ -1,6 +1,6 @@
 import { type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
-import { clamp, memoize } from './math.ts'
+import { clamp, distance, memoize } from './math.ts'
 import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
@@ -356,8 +356,7 @@ function trace(goal: number) {
 }
 
 export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: number; z: number }) {
-  const distance = Math.hypot(b.x - a.x, b.z - a.z)
-  const steps = Math.ceil(distance / 0.2)
+  const steps = Math.ceil(distance(a, b) / 0.2)
   for (let step = 1; step <= steps; step++) {
     const t = step / steps
     const index = cellAt(floor, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)

@@ -1,5 +1,5 @@
 import { roomAt } from './building.ts'
-import { bearing, distance } from './math.ts'
+import { bearing, clamp, distance } from './math.ts'
 import { type Oddity, type OddityCue, type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, type Site, ROBOT_SCARF, ROBOT_TRAIL } from './oddity.ts'
 import { LOOK_EVERY, type Stage, type Surroundings, type Update, behaviours, isFacing } from './oddityBehaviours.ts'
 import { aisles, planRobotRoute, sites } from './odditySites.ts'
@@ -54,7 +54,7 @@ export class Oddities {
 
   constructor(seed: number, night: number, world: Surroundings) {
     this.rng = createRng(seed * 31 + night * 6151)
-    this.plan = oddityNights[Math.min(oddityNights.length, Math.max(1, night)) - 1]
+    this.plan = oddityNights[clamp(night, 1, oddityNights.length) - 1]
     this.world = world
     this.stage = { rng: this.rng, world, robotVariants: this.plan.robotVariants, emit: (oddity, cue, at = oddity) => this.emit(oddity, cue, at) }
     const share = 420 / this.plan.big.length

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../shared/math.ts'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
 import { STAGE_DOOR } from '../../shared/pub.ts'
 import { strings } from '../locales/strings.ts'
@@ -76,7 +77,7 @@ function exitTexture() {
   context.lineWidth = 12
   context.lineCap = context.lineJoin = 'round'
   context.beginPath()
-  context.arc(112, 28, 10, 0, Math.PI * 2)
+  context.arc(112, 28, 10, 0, TAU)
   context.fill()
   const limb = (...points: number[]) => {
     context.beginPath()

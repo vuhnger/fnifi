@@ -1,3 +1,4 @@
+import { TAU } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { canvasOf, textureOf } from './canvas.ts'
 
@@ -28,7 +29,7 @@ function drawSheet(context: CanvasRenderingContext2D, { x, y, width, height, pap
   for (let line = 0.62; line < 0.92; line += 0.055) context.fillRect(x + width * 0.1, y + height * line, width * (0.3 + rng() * 0.5), height * 0.018)
   context.globalAlpha = 0.75
   context.beginPath()
-  context.ellipse(x + width * 0.5, y + height * 0.38, width * (0.18 + rng() * 0.14), height * 0.15, rng() * 3, 0, Math.PI * 2)
+  context.ellipse(x + width * 0.5, y + height * 0.38, width * (0.18 + rng() * 0.14), height * 0.15, rng() * 3, 0, TAU)
   context.fill()
   context.globalAlpha = 1
 }

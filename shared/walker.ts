@@ -1,5 +1,5 @@
 import { EXIT, doors, isSolid, rooms } from './building.ts'
-import { wrapAngle } from './math.ts'
+import { bearing, clamp, distance, wrapAngle } from './math.ts'
 import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from './nav.ts'
 import { type Rng, between, pick } from './rng.ts'
 import { EYE_STANDING } from './rules.ts'
@@ -13,8 +13,7 @@ export const WATCH_RANGE = 45
 const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
-export const gap = (a: Body, b: Body) => (a.floor === b.floor ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity)
-const flat = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
+export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
 export const destinations = rooms.filter((room) => !isSolid(room))
 
 export abstract class Walker {
@@ -48,7 +47,7 @@ export abstract class Walker {
 
   protected nearestTo(point: Body) {
     const standing = this.sim.standing()
-    const cost = (player: Player) => flat(player.body, point) + (player.body.floor === point.floor ? 0 : 25)
+    const cost = (player: Player) => distance(player.body, point) + (player.body.floor === point.floor ? 0 : 25)
     return standing.reduce<Player | null>((best, player) => (best && cost(best) <= cost(player) ? best : player), null)
   }
 
@@ -59,11 +58,11 @@ export abstract class Walker {
     for (let sample = 0; sample < WARP_SAMPLES; sample++) {
       const point = this.pointIn(pick(this.rng, destinations))
       if (!this.isOpen(point) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
-      if (players.some((player) => flat(player.body, point) < WARP_DISTANCE || this.watching(player, point))) continue
+      if (players.some((player) => distance(player.body, point) < WARP_DISTANCE || this.watching(player, point))) continue
       const nearest = this.nearestTo(point)
       if (!nearest) return null
-      const ahead = Math.cos(Math.atan2(point.x - nearest.body.x, point.z - nearest.body.z) - nearest.yaw)
-      const score = Math.abs(flat(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : 20) - ahead * 8
+      const ahead = Math.cos(bearing(nearest.body, point) - nearest.yaw)
+      const score = Math.abs(distance(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : 20) - ahead * 8
       if (!best || score < best.score) best = { point, score }
     }
     return best?.point ?? null
@@ -73,7 +72,7 @@ export abstract class Walker {
     let nearest = Infinity
     const standing = this.sim.standing()
     for (const player of standing.length > 0 ? standing : this.present()) {
-      nearest = Math.min(nearest, Math.hypot(player.body.x - from.x, player.body.z - from.z) + (player.body.floor === from.floor ? 0 : 25))
+      nearest = Math.min(nearest, distance(player.body, from) + (player.body.floor === from.floor ? 0 : 25))
     }
     return nearest
   }
@@ -133,27 +132,27 @@ export abstract class Walker {
       return false
     }
     if (this.blockedByDoor(dt, next)) return false
-    const heading = Math.atan2(next.x - this.body.x, next.z - this.body.z)
+    const heading = bearing(this.body, next)
     const error = wrapAngle(heading - this.yaw)
     const { radius, turn } = this.riding ? BIKE : FOOT
-    this.yaw = wrapAngle(this.yaw + Math.max(-turn * dt, Math.min(turn * dt, error)))
+    this.yaw = wrapAngle(this.yaw + clamp(error, -turn * dt, turn * dt))
     const pace = speed * this.drag * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
-    const distance = Math.min(pace * dt, Math.hypot(next.x - this.body.x, next.z - this.body.z) + 0.05)
-    const moved = this.sim.world.move(this.body, Math.sin(angle) * distance, Math.cos(angle) * distance, radius)
-    const progress = Math.hypot(moved.x - this.body.x, moved.z - this.body.z)
+    const stride = Math.min(pace * dt, distance(next, this.body) + 0.05)
+    const moved = this.sim.world.move(this.body, Math.sin(angle) * stride, Math.cos(angle) * stride, radius)
+    const progress = distance(moved, this.body)
     this.body = moved
     this.speed = progress / dt
-    this.unstick(dt, progress < distance * 0.25, next)
+    this.unstick(dt, progress < stride * 0.25, next)
     return false
   }
 
   private blockedByDoor(dt: number, next: Body) {
     const door = doors.find((entry) => {
       if (entry.floor !== this.body.floor || this.sim.world.doorOpen[entry.id]) return false
-      const near = Math.hypot(entry.x - this.body.x, entry.z - this.body.z) < (this.riding ? 1.5 : 1.1)
+      const near = distance(entry, this.body) < (this.riding ? 1.5 : 1.1)
       const facing = (entry.x - this.body.x) * (next.x - this.body.x) + (entry.z - this.body.z) * (next.z - this.body.z) > 0
-      return near && facing && this.path.slice(this.step, this.step + 6).some((node) => Math.hypot(node.x - entry.x, node.z - entry.z) < 0.6)
+      return near && facing && this.path.slice(this.step, this.step + 6).some((node) => distance(node, entry) < 0.6)
     })
     if (!door) {
       this.doorTimer = 0

@@ -1,6 +1,6 @@
 import { type Door, type Floor, type Room, type RoomKind, MACHINE, START, WALL_THICKNESS, doors, roomAt, rooms, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
-import { memoize } from './math.ts'
+import { distance, memoize } from './math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
 import { type Rng, pick, shuffled } from './rng.ts'
 import { BREAKER, REACH } from './rules.ts'
@@ -27,19 +27,19 @@ export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   phone: ['group', 'lounge', 'office', 'wardrobe', 'pub', 'archive'],
 }
 
-const ahead = (mount: Body & { yaw: number }, distance: number): Body => ({
+const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({
   floor: mount.floor,
-  x: mount.x + Math.sin(mount.yaw) * distance,
-  z: mount.z + Math.cos(mount.yaw) * distance,
+  x: mount.x + Math.sin(mount.yaw) * metres,
+  z: mount.z + Math.cos(mount.yaw) * metres,
 })
 
 export const standAt = (mount: Body & { yaw: number }) => ahead(mount, STAND)
 
 export const canUse = (body: Body, site: Body & { room: string }) =>
-  body.floor === site.floor && Math.hypot(body.x - site.x, body.z - site.z) <= REACH && roomAt(body.floor, body.x, body.z)?.id === site.room
+  body.floor === site.floor && distance(body, site) <= REACH && roomAt(body.floor, body.x, body.z)?.id === site.room
 
 function crowded(mount: Mount) {
-  const within = (other: { floor: Floor; x: number; z: number }, distance: number) => other.floor === mount.floor && Math.hypot(other.x - mount.x, other.z - mount.z) < distance
+  const within = (other: { floor: Floor; x: number; z: number }, limit: number) => other.floor === mount.floor && distance(other, mount) < limit
   return (
     doors.some((door) => within(door, door.width / 2 + 0.7)) ||
     lockers.some((locker) => within(locker, 1.1)) ||

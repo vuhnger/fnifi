@@ -4,7 +4,7 @@ import type { Player, Simulation } from './simulation.ts'
 import { type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
 import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, SiteState } from './state.ts'
 import type { Body } from './world.ts'
-import { clamp } from './math.ts'
+import { clamp, distance } from './math.ts'
 
 export type Site = Placement & {
   id: number
@@ -52,7 +52,7 @@ export const presentBodies = (sim: Simulation): Body[] => [
 ]
 
 export const doorwaysClear = (bodies: readonly Body[], ids: readonly number[]) =>
-  bodies.every((body) => ids.every((id) => body.floor !== doors[id].floor || Math.hypot(body.x - doors[id].x, body.z - doors[id].z) > doors[id].width / 2 + 0.7))
+  bodies.every((body) => ids.every((id) => body.floor !== doors[id].floor || distance(body, doors[id]) > doors[id].width / 2 + 0.7))
 
 export const inRoom = (body: Body, site: { floor: number; room: string }) => body.floor === site.floor && roomAt(body.floor, body.x, body.z)?.id === site.room
 

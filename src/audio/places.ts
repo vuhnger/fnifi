@@ -1,5 +1,6 @@
 import { doors, FLOOR_HEIGHT, floors, walls } from '../../shared/building.ts'
 import { lockers, type PropModel, props } from '../../shared/furniture.ts'
+import { distance } from '../../shared/math.ts'
 import { type Body, crosses, type Point } from '../../shared/world.ts'
 
 export type Listener = Point & { floor: number }
@@ -30,6 +31,6 @@ export const spotAbove = ({ floor, x, z }: Listener, height = 1.2) => ({ x, y: f
 
 export const placesAround = ({ floor, x, z }: Listener, kind: PlaceKind, near: number, far: number): Body[] =>
   places[kind].filter((place) => {
-    const distance = Math.hypot(place.x - x, place.z - z)
-    return Math.abs(place.floor - floor) <= 1 && distance > near && distance < far
+    const away = distance(place, { x, z })
+    return Math.abs(place.floor - floor) <= 1 && away > near && away < far
   })

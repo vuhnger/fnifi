@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../shared/math.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import { BAR, BAR_HEIGHT, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, TABLE_HEIGHT, pubChairs, pubPosts, pubTables } from '../../shared/pub.ts'
 import { Batch } from './batch.ts'
@@ -33,7 +34,7 @@ const E = { advance: 0.68, strokes: [[[0.5, 1], [0, 1], [0, 0], [0.5, 0]], [[0, 
 const LETTERS: { advance: number; strokes: Stroke[] }[] = [
   E,
   { advance: 0.68, strokes: [[...arc(0.25, 0.75, 0.25, 0.7, Math.PI * 1.5), ...arc(0.25, 0.25, 0.25, Math.PI / 2, -2.4)]] },
-  { advance: 1, strokes: [arc(0.5, 0.5, 0.5, 0.85, Math.PI * 2 - 0.85)] },
+  { advance: 1, strokes: [arc(0.5, 0.5, 0.5, 0.85, TAU - 0.85)] },
   { advance: 0.84, strokes: [[[0, 0], [0.34, 1], [0.68, 0]], [[0.12, 0.34], [0.56, 0.34]]] },
   { advance: 0.62, strokes: [[[0, 0], [0, 1], ...arc(0.2, 0.74, 0.26, Math.PI / 2, -Math.PI / 2), [0, 0.48]]] },
   E,
@@ -66,7 +67,7 @@ class PubBatch extends Batch<Paint> {
     const up = along.clone().cross(across)
     const ring = (centre: THREE.Vector3, size: number) =>
       Array.from({ length: sides }, (_, i) => {
-        const angle = ((i + 0.5) * Math.PI * 2) / sides
+        const angle = ((i + 0.5) * TAU) / sides
         return centre.clone().addScaledVector(across, Math.cos(angle) * size).addScaledVector(up, Math.sin(angle) * size).toArray() as Point
       })
     const near = ring(start, radius)

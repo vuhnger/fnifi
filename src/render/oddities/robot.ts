@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, heightAt } from '../../../shared/building.ts'
 import { strings } from '../../locales/strings.ts'
-import { approach, clamp, distance } from '../../../shared/math.ts'
+import { TAU, approach, clamp, distance } from '../../../shared/math.ts'
 import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../shared/oddity.ts'
 import { smear } from '../art.ts'
 import type { Assets } from '../assets.ts'
@@ -76,7 +76,7 @@ function bodyGeometry() {
 function brushGeometry() {
   const parts = [rod(STEEL, at(0, 0.05, 0), at(0, 0.09, 0), 0.05, 0.05, 12)]
   for (let i = 0; i < 40; i++) {
-    const angle = (i / 40) * Math.PI * 2
+    const angle = (i / 40) * TAU
     parts.push(rod(i % 5 ? 0x2a1712 : 0x4a1510, at(Math.cos(angle) * 0.04, 0.06, Math.sin(angle) * 0.04), at(Math.cos(angle + 0.3) * 0.17, 0.006, Math.sin(angle + 0.3) * 0.17), 0.006, 0.009, 4))
   }
   return merged(parts)

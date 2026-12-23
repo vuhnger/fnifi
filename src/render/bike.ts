@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { TAU } from '../../shared/math.ts'
 import { mergeByMaterial, type Part } from './geometry.ts'
 
 const WHEEL = 0.345
@@ -32,7 +33,7 @@ function merge(parts: THREE.BufferGeometry[]) {
 function wheelGeometry() {
   const rim = [new THREE.TorusGeometry(WHEEL - 0.035, 0.012, 8, 48).rotateY(Math.PI / 2), new THREE.CylinderGeometry(0.022, 0.022, 0.1, 12).rotateZ(Math.PI / 2)]
   for (let i = 0; i < 28; i++) {
-    const angle = (i / 28) * Math.PI * 2
+    const angle = (i / 28) * TAU
     const lean = angle + (i % 4 < 2 ? 0.28 : -0.28)
     const hub = at(i % 2 ? 0.035 : -0.035, Math.cos(lean) * 0.02, Math.sin(lean) * 0.02)
     rim.push(tube(hub, at(0, Math.cos(angle) * (WHEEL - 0.04), Math.sin(angle) * (WHEEL - 0.04)), 0.0013))
@@ -154,7 +155,7 @@ function addSteering(steering: THREE.Group, { paint, steel, rubber, glass }: Pai
     paint,
   )
   const bar = [at(-0.3, 1.0, 0.12), at(-0.27, 1.04, 0.24), at(-0.12, 1.04, 0.34), at(0, 1.0, 0.32), at(0.12, 1.04, 0.34), at(0.27, 1.04, 0.24), at(0.3, 1.0, 0.12)]
-  add(steering, merge([tube(local(HEAD_TOP), local(at(0, 1.0, 0.32)), 0.012), curve(bar.map(local), 0.011), new THREE.SphereGeometry(0.03, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(...local(at(0.16, 1.05, 0.32)).toArray())]), steel)
+  add(steering, merge([tube(local(HEAD_TOP), local(at(0, 1.0, 0.32)), 0.012), curve(bar.map(local), 0.011), new THREE.SphereGeometry(0.03, 14, 8, 0, TAU, 0, Math.PI / 2).translate(...local(at(0.16, 1.05, 0.32)).toArray())]), steel)
   add(steering, merge([-1, 1].map((s) => tube(local(at(s * 0.303, 0.998, 0.11)), local(at(s * 0.276, 1.035, 0.225)), 0.017))), rubber)
   const lampAt = local(at(0, 0.9, 0.46))
   add(steering, new THREE.CylinderGeometry(0.05, 0.03, 0.09, 18).rotateX(Math.PI / 2).translate(...lampAt.toArray()), steel)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../shared/math.ts'
 import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { createRng } from '../../shared/rng.ts'
@@ -52,7 +53,7 @@ const motifs: ((brush: Brush) => void)[] = [
     for (let i = 0; i < 24; i++) {
       brush.save()
       brush.translate(160, 268)
-      brush.rotate((i / 24) * Math.PI * 2)
+      brush.rotate((i / 24) * TAU)
       brush.fillRect(34, -4, i % 2 ? 36 : 54, 8)
       brush.restore()
     }
@@ -121,7 +122,7 @@ const looks: Record<Style, Look> = {
       brush.fillRect(60, 112, 200, 210)
       brush.fillStyle = '#26241f'
       brush.beginPath()
-      brush.ellipse(160 + index * 9, 196, 36 - index * 4, 50 + index * 12, index * 0.12, 0, Math.PI * 2)
+      brush.ellipse(160 + index * 9, 196, 36 - index * 4, 50 + index * 12, index * 0.12, 0, TAU)
       brush.fill()
       brush.fillRect(92, 264, 136, 58)
       brush.fillStyle = '#17191a'
@@ -150,7 +151,7 @@ function stain(brush: Brush, seed: number) {
   for (let i = 0; i < 40; i++) {
     brush.fillStyle = `rgba(40,30,15,${random() * 0.1})`
     brush.beginPath()
-    brush.ellipse(random() * WIDTH, random() * HEIGHT, random() * 40, random() * 26, random() * 3, 0, Math.PI * 2)
+    brush.ellipse(random() * WIDTH, random() * HEIGHT, random() * 40, random() * 26, random() * 3, 0, TAU)
     brush.fill()
   }
 }

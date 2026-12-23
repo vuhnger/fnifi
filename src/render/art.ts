@@ -1,3 +1,4 @@
+import { TAU } from '../../shared/math.ts'
 import { type Rng, between, createRng, pick } from '../../shared/rng.ts'
 import { strings } from '../locales/strings.ts'
 import { canvasOf, textureOf } from './canvas.ts'
@@ -12,7 +13,7 @@ const line = (brush: Brush, points: [number, number][]) => {
 
 const disc = (brush: Brush, x: number, y: number, rx: number, ry = rx) => {
   brush.beginPath()
-  brush.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+  brush.ellipse(x, y, rx, ry, 0, 0, TAU)
 }
 
 export function eyeball() {
@@ -22,7 +23,7 @@ export function eyeball() {
   context.fillStyle = '#cfc4ad'
   context.fillRect(0, 0, 1024, 512)
   for (let i = 0; i < 150; i++) {
-    let angle = rng() * Math.PI * 2
+    let angle = rng() * TAU
     let x = 256 + Math.cos(angle) * 260
     let y = 256 + Math.sin(angle) * 240
     context.strokeStyle = `rgba(${pick(rng, ['140,20,14', '96,8,8', '170,50,30'])},${between(rng, 0.3, 0.85)})`
@@ -51,7 +52,7 @@ export function eyeball() {
     disc(target, 256, 256, 92)
     target.fill()
     for (let i = 0; i < 90; i++) {
-      const angle = (i / 90) * Math.PI * 2
+      const angle = (i / 90) * TAU
       target.strokeStyle = `rgba(0,26,4,${0.2 + (i % 3) * 0.2})`
       target.lineWidth = 2
       line(target, [[256 + Math.cos(angle) * 30, 256 + Math.sin(angle) * 30], [256 + Math.cos(angle + 0.05) * 84, 256 + Math.sin(angle + 0.05) * 84]])
@@ -174,7 +175,7 @@ export function mural(night: number) {
   if (night === 4) {
     context.fillStyle = '#d9d8cf'
     context.beginPath()
-    context.ellipse(590, 420, 150, 330, 0, 0, Math.PI * 2)
+    context.ellipse(590, 420, 150, 330, 0, 0, TAU)
     context.fill()
     context.fillStyle = 'rgba(12,8,6,0.8)'
     for (let step = 0; step < 9; step++) {

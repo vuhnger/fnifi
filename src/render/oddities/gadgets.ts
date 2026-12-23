@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { strings } from '../../locales/strings.ts'
-import { bearing, clamp, distance } from '../../../shared/math.ts'
+import { TAU, bearing, clamp, distance } from '../../../shared/math.ts'
 import { FLOOR_HEIGHT, WALL_THICKNESS, roomAt, rooms } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import type { OddityView } from '../../../shared/oddity.ts'
@@ -351,7 +351,7 @@ export class Projector implements Act {
       context.fillText(strings.projector.signal, 512, 205)
     } else {
       context.beginPath()
-      context.ellipse(512, 92, 26, 37, 0.12, 0, Math.PI * 2)
+      context.ellipse(512, 92, 26, 37, 0.12, 0, TAU)
       context.fill()
       context.beginPath()
       context.moveTo(494, 122)
@@ -368,7 +368,7 @@ export class Projector implements Act {
       context.lineWidth = 6
       for (const x of [612, 780]) {
         context.beginPath()
-        context.arc(x, 340, 62, 0, Math.PI * 2)
+        context.arc(x, 340, 62, 0, TAU)
         context.stroke()
       }
       context.beginPath()

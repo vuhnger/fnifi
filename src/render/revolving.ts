@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { TAU } from '../../shared/math.ts'
 import { FLOOR_HEIGHT, walls } from '../../shared/building.ts'
 import type { Materials } from './materials.ts'
 
@@ -37,7 +38,7 @@ function wingGeometries() {
   const low = 0.03
   const high = GLASS_HEIGHT - 0.02
   for (let i = 0; i < WING_COUNT; i++) {
-    const turn = (i / WING_COUNT) * Math.PI * 2
+    const turn = (i / WING_COUNT) * TAU
     const add = (material: keyof typeof parts, geometry: THREE.BufferGeometry) => parts[material].push(geometry.rotateY(turn))
     add('frame', box(0.05, low, -0.022, WING_LENGTH, low + 0.16, 0.022))
     add('frame', box(0.05, high - 0.07, -0.022, WING_LENGTH, high, 0.022))
