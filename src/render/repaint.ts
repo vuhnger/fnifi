@@ -16,6 +16,7 @@ const PALETTE: Record<Cloth, number[]> = {
   trousers: [0x222226, 0x3d5a78, 0x26344a, 0x8a7a5a, 0x5d5f63, 0x4a3828],
 }
 const BRIGHTEST = 1.9
+const BRIGHTEST_SKIN = 1.25
 const UNPAINTED = 0.08
 
 const { smoothstep } = THREE.MathUtils
@@ -35,7 +36,7 @@ const sortDarkHead: Sort = (u, v, color) => {
 
 const sortBlondeHead: Sort = (u, v) => {
   if (isIn(EYE_AND_MOUTH, u, v)) return [null, 0]
-  const isHair = (v < 0.32 && !isInOval(u, v, 0.5, 0.34, 0.19, 0.22)) || (u > 0.48 && v > Math.max(0.62, 1.288 - 0.9 * u))
+  const isHair = (v < 0.32 && !isInOval(u, v, 0.5, 0.34, 0.19, 0.22)) || (u > 0.48 && v > Math.max(0.62, 1.32 - 0.9 * u))
   return [isHair ? 'hair' : 'skin', 1]
 }
 
@@ -88,7 +89,7 @@ function repaint({ data, width, height }: ImageData, sort: Sort, look: Look) {
     const target = channels(PALETTE[cloth][look[cloth]])
     const light = isSolid(index) ? luminance(color) / luminance(average) : 1
     target.forEach((value, i) => {
-      const share = Math.min(BRIGHTEST, cloth === 'skin' ? color[i] / Math.max(1, average[i]) : light)
+      const share = cloth === 'skin' ? Math.min(BRIGHTEST_SKIN, color[i] / Math.max(1, average[i])) : Math.min(BRIGHTEST, light)
       data[index * 4 + i] = color[i] * (1 - weight) + value * share * weight
     })
   })

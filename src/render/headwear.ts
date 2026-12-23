@@ -47,7 +47,7 @@ export function createBeanie({ width, depth, top, middle }: Skull) {
 
 export function createCap({ width, depth, top, middle }: Skull) {
   const edge = 0.138
-  const height = top + 0.018 - edge
+  const height = top + 0.028 - edge
   const crown = createShell(14, SEGMENTS, (along, around) => {
     const angle = -around * TAU
     const y = Math.sin(along * TAU / 4)
@@ -80,6 +80,6 @@ export function createHood({ width, depth, top, middle }: Skull) {
     const y = Math.sin(angle) * Math.cos(turn) * lip
     const z = Math.cos(angle) * (depth + 0.03)
     const fold = Math.sin(turn * 5 + angle * 3) * 0.003 * Math.sin(angle)
-    return new THREE.Vector3(x + fold, y > 0 ? 0.08 + y * (top - 0.055) : 0.08 + y * 0.2, middle - 0.012 + z)
+    return new THREE.Vector3(x + fold, y > 0 ? 0.08 + y * (top - 0.045) : 0.08 + y * 0.2, middle - 0.012 + z)
   })
 }

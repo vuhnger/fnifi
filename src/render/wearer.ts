@@ -16,7 +16,7 @@ const builds: { torso: Torso; skull: Skull }[] = [
   { torso: female, skull: { width: 0.1, depth: 0.114, top: 0.214, middle: 0.019 } },
 ]
 
-const PONYTAIL: Box[] = [[0.48, 0.62, 1, 1]]
+const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1]]
 const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
 const identity = new THREE.Matrix4()
 
