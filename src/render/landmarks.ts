@@ -10,7 +10,7 @@ import type { Body } from '../../shared/world.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { Pub } from './pub.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
-import { createGeometry } from './geometry.ts'
+import { createGeometry, mergeGeometries } from './geometry.ts'
 import { PANELS } from './wallSpots.ts'
 
 const CUBE = 1.6
@@ -36,7 +36,7 @@ const panel = ({ width, height, x, y, z }: (typeof PANELS)[keyof typeof PANELS],
 
 class WatchingEye {
   readonly root = new THREE.Group()
-  readonly light = new THREE.PointLight(0x5dff3a, 2.6, 9, 1.7)
+  readonly light = new THREE.PointLight(0xb9c4a0, 1.1, 7, 1.7)
   private readonly ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>
   private readonly gaze = new THREE.Vector3(0, 0, 1)
   private readonly aim = new THREE.Vector3(0, 0, 1)
@@ -45,23 +45,17 @@ class WatchingEye {
 
   constructor(x: number, y: number, z: number) {
     const { map, glow } = art.eyeball()
-    this.ball = new THREE.Mesh(new THREE.SphereGeometry(EYE_RADIUS, 48, 32), new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.12 }))
-    const cage = new THREE.Group()
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(EYE_RADIUS, 48, 32), new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.12 }))
     const rust = new THREE.MeshStandardMaterial({ color: 0x4a2412, roughness: 0.92, metalness: 0.35 })
-    const beam = new THREE.BoxGeometry(CUBE + 0.07, 0.07, 0.07)
+    const geometry = new THREE.BoxGeometry(CUBE + 0.07, 0.07, 0.07)
     const half = CUBE / 2
-    for (const a of [-half, half]) {
-      for (const b of [-half, half]) {
-        const bars = [0, 1, 2].map(() => new THREE.Mesh(beam, rust))
-        bars[0].position.set(0, a, b)
-        bars[1].position.set(a, 0, b)
-        bars[1].rotation.z = Math.PI / 2
-        bars[2].position.set(a, b, 0)
-        bars[2].rotation.y = Math.PI / 2
-        for (const bar of bars) bar.castShadow = true
-        cage.add(...bars)
-      }
-    }
+    const bars = [-half, half].flatMap((a) => [-half, half].flatMap((b) => [
+      new THREE.Matrix4().setPosition(0, a, b),
+      new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(a, 0, b),
+      new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(a, b, 0),
+    ]))
+    const cage = new THREE.Mesh(mergeGeometries(bars.map((matrix) => ({ geometry, matrix }))), rust)
+    cage.castShadow = true
     const sides: [number, number, number][] = [[0, 0, 0], [0, Math.PI / 2, 0], [0, Math.PI, 0], [0, -Math.PI / 2, 0], [Math.PI / 2, 0, 0], [-Math.PI / 2, 0, 0]]
     sides.forEach((turn, index) => {
       const glass = new THREE.MeshStandardMaterial({ map: art.pane(strings.cube[index]), transparent: true, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide })
