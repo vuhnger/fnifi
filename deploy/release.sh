@@ -21,14 +21,17 @@ if [ "${1:-}" = rollback ]; then
   start
 else
   git fetch -q origin main
-  green=$(gh run list --workflow ci --branch main --event push --status success --limit 1 --json headSha -q '.[0].headSha')
-  commit=$(git rev-parse --verify "${1:-$green}^{commit}")
-  git merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on main" >&2; exit 1; }
-  git archive "$commit" | docker build -q -f deploy/Dockerfile --label "commit=$commit" -t "$image:next" -
+  filter=(--status success)
+  if [ -n "${1:-}" ]; then filter+=(--commit "$(git rev-parse --verify "$1^{commit}")"); fi
+  read -r run commit < <(gh run list --workflow ci --branch main --event push "${filter[@]}" --limit 1 --json databaseId,headSha -q '.[] | "\(.databaseId) \(.headSha)"') || { echo "No green build on main" >&2; exit 1; }
+  package=$(mktemp -d)
+  trap 'rm -rf "$package"' EXIT
+  gh run download "$run" --name game --dir "$package"
+  docker build -q -f deploy/Dockerfile --label "commit=$commit" -t "$image:next" - < "$package/game.tar"
   if docker image inspect "$image:current" >/dev/null 2>&1; then docker tag "$image:current" "$image:previous"; fi
   docker tag "$image:next" "$image:current"
   docker rmi "$image:next" >/dev/null
-  start || { swap; start; echo "$commit did not start, the previous version is back" >&2; exit 1; }
+  start || { echo "$commit did not start, going back to the previous version" >&2; swap; start; exit 1; }
 fi
 
 docker image inspect -f 'Running {{ index .Config.Labels "commit" }}' "$image:current"

@@ -31,6 +31,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ${{ matrix.task }}
+      - if: matrix.task == 'build'
+        run: tar -chf game.tar package.json node_modules/ws node_modules/zod shared server dist deploy/Dockerfile
+      - if: matrix.task == 'build'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game
+          path: game.tar
+          retention-days: 30
+          if-no-files-found: error
 
   playtest:
     runs-on: ubuntu-24.04
