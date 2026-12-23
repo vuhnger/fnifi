@@ -1,3 +1,4 @@
+import { sensorsAreTripped } from '../../shared/sensorLights.ts'
 import type { LampSpot, LitArea } from './lampLayout.ts'
 
 type Sway = (time: number, x: number) => number
@@ -15,7 +16,7 @@ const tones: Record<LitArea, Tone> = {
   seminars: { color: 0xe3f0b8, strength: 9, sway: dipEvery(1, 0.09, 0.22) },
   bridge: { color: 0xb4d6e2, strength: 7, sway: (time) => 0.86 + Math.sin(time * 0.37) * 0.14 },
   library: { color: 0xffbe78, strength: 7, sway: still },
-  thirdFloor: { color: 0xf2bcc4, strength: 8, sway: (time, x) => 0.72 + Math.sin(time * 0.9 - x * 0.22) * 0.28 },
+  thirdFloor: { color: 0xf2bcc4, strength: 8, sway: (time, x) => (sensorsAreTripped(time, x) ? 1 : 0.4) },
   basement: { color: 0xffa860, strength: 6.5, sway: dipEvery(11, 0.5, 0.9) },
 }
 
