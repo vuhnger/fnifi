@@ -58,6 +58,7 @@ describe('a night', () => {
   it('does not keep money from a night that was lost', () => {
     const { sim, ada } = solo()
     sim.money = 12
+    sim.mercy = true
     sim.capture(ada)
     expect(sim.phase).toBe('lost')
     sim.startNight(1)
@@ -197,6 +198,7 @@ describe('Pantemannen', () => {
 
   it('notices, chases and catches someone standing in the light', () => {
     const { sim } = corridor()
+    sim.mercy = true
     tick(sim, 8)
     const events = sim.drain()
     expect(events.some((event) => event.type === 'chase')).toBe(true)
@@ -223,6 +225,7 @@ describe('Pantemannen', () => {
     const { sim, ada } = solo(2)
     const locker = lockers.find((entry) => entry.floor === 0)!
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.8, z: locker.z + Math.cos(locker.yaw) * 0.8 }
+    sim.mercy = true
     ada.body = { ...front }
     sim.monster.place({ ...front, x: front.x + Math.sin(locker.yaw) * 2.2, z: front.z + Math.cos(locker.yaw) * 2.2 }, false)
     sim.monster.alert(ada)

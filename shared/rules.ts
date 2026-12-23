@@ -17,6 +17,8 @@ export const DEPOSIT_SECONDS = 0.65
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
+export const MERCY_SECONDS = 7
+export const RELAY_NOISE = 14
 
 export const BREAKER = { floor: 0 as const, x: 103, z: 11 }
 

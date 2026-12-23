@@ -3,6 +3,7 @@ import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
 import { Monster } from './monster.ts'
 import { Objectives } from './objectives.ts'
+import { Oddities } from './oddities.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
   BAG_SIZE,
@@ -14,6 +15,7 @@ import {
   type Item,
   type ItemKind,
   MAX_PLAYERS,
+  MERCY_SECONDS,
   NIGHTS,
   NIGHT_SECONDS,
   PLAYER_RADIUS,
@@ -47,6 +49,7 @@ export type Player = {
   status: PlayerStatus
   locker: number | null
   bleed: number
+  recovering: boolean
   hold: { kind: HoldKind; progress: number; subject: string | null } | null
   allowance: number
   stride: number
@@ -57,6 +60,7 @@ type Flight = { x: number; z: number; floor: 0 | 1; dirX: number; dirZ: number; 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const MAX_STEP = 0.1
+const ODDITY_RANGE = 60
 
 const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach
 
@@ -79,8 +83,11 @@ export class Simulation {
   lastBottle: 'none' | 'loose' | 'done' = 'none'
   loss: LossReason | null = null
   ending: Ending | null = null
+  mercy = false
 
+  private readonly seed: number
   private readonly rng: Rng
+  private oddities: Oddities | null = null
   private events: GameEvent[] = []
   private flights: Flight[] = []
   private revision = 0
@@ -89,6 +96,7 @@ export class Simulation {
   private banked = 0
 
   constructor(seed: number) {
+    this.seed = seed
     this.rng = createRng(seed)
     this.monster = new Monster(this, this.rng)
     this.director = new Director(this, this.rng)
@@ -149,6 +157,7 @@ export class Simulation {
       status: 'active' as PlayerStatus,
       locker: null,
       bleed: 0,
+      recovering: false,
       hold: null,
       allowance: 0.5,
       stride: 0,
@@ -168,6 +177,7 @@ export class Simulation {
     this.lastBottle = 'none'
     this.loss = null
     this.ending = null
+    this.mercy = false
     this.flights = []
     this.monster.reset()
     this.director.reset()
@@ -178,6 +188,7 @@ export class Simulation {
     }
     for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
     this.objectives.reset()
+    this.oddities = new Oddities(this.seed, this.night, this.world)
     this.scatter()
     this.revision++
     this.emit({ type: 'night', night: this.night })
@@ -216,6 +227,23 @@ export class Simulation {
     for (let i = 0; i < bottles; i++) add(pick(this.rng, bottleKinds), spread[index++])
     for (let i = 0; i < batteries; i++) add('battery', spread[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) add('note', spread[index++], note)
+  }
+
+  private scatterBag(player: Player) {
+    const free = itemSpots.filter((spot) => (this.night >= 2 || !inWestWing(spot)) && !this.items.some((item) => near(item, spot, 0.1)))
+    const spots = shuffled(this.rng, free)
+    for (const kind of player.bag) {
+      const spot = kind === 'last' ? undefined : spots.pop()
+      if (spot) this.items.push({ id: this.nextItem++, kind, floor: spot.floor, x: spot.x, y: spot.y, z: spot.z, note: 0 })
+      else if (kind === 'last') this.returnLast()
+      else this.drop(kind, player.body)
+    }
+    this.revision++
+  }
+
+  private returnLast() {
+    this.items.push({ id: this.nextItem++, kind: 'last', floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3, note: 0 })
+    this.revision++
   }
 
   private drop(kind: ItemKind, body: Body) {
@@ -313,6 +341,8 @@ export class Simulation {
         return
       case 'code':
         return this.objectives.current?.enter(player, action.site, action.digits)
+      case 'relay':
+        return this.objectives.current?.relay(player, action.site)
       case 'exit':
         if (!near(player.body, EXIT, REACH + 0.6) || !this.exitOpen) return
         player.status = 'left'
@@ -411,17 +441,25 @@ export class Simulation {
   capture(player: Player) {
     this.releaseLocker(player)
     player.hold = null
-    const fatal = this.players.size === 1
+    const alone = this.players.size === 1
+    const spared = alone && !this.mercy
+    const fatal = alone && !spared
     player.status = 'downed'
-    player.bleed = BLEED_SECONDS
+    player.bleed = spared ? MERCY_SECONDS : BLEED_SECONDS
+    player.recovering = spared
     this.emit({ type: 'caught', player: player.id, fatal })
-    for (const kind of player.bag) this.drop(kind, player.body)
+    if (spared) {
+      this.mercy = true
+      this.scatterBag(player)
+      this.monster.sate()
+    } else for (const kind of player.bag) this.drop(kind, player.body)
     player.bag = []
     this.settle()
   }
 
   private settle() {
     if (this.phase !== 'playing' || this.standing().length > 0) return
+    if ([...this.players.values()].some((player) => player.recovering)) return
     const escaped = [...this.players.values()].some((player) => player.status === 'left')
     this.conclude(escaped ? 'won' : 'lost', 'caught')
   }
@@ -462,8 +500,7 @@ export class Simulation {
   private quotaReached() {
     if (this.night < NIGHTS) return this.emit({ type: 'quota' })
     this.lastBottle = 'loose'
-    this.items.push({ id: this.nextItem++, kind: 'last', floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3, note: 0 })
-    this.revision++
+    this.returnLast()
     this.emit({ type: 'returned' })
   }
 
@@ -491,7 +528,25 @@ export class Simulation {
     if (this.phase !== 'playing') return
     this.director.update(dt)
     this.objectives.update(dt)
+    this.haunt(dt)
     if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
+  }
+
+  private haunt(dt: number) {
+    if (!this.oddities) return
+    const players = this.standing().map(({ id, body, yaw, light, battery }) => ({ ...body, id, yaw, light: light && battery > 0 }))
+    const { body, state } = this.monster
+    this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state } })
+    for (const event of this.oddities.drain()) this.emit(event)
+    const lure = this.oddities.takeLure()
+    if (lure) this.monster.investigate(lure)
+  }
+
+  private odditiesNear(viewer?: string) {
+    if (this.phase !== 'playing' || !this.oddities) return []
+    const body = viewer === undefined ? undefined : this.players.get(viewer)?.body
+    const views = this.oddities.view()
+    return body ? views.filter((view) => Math.hypot(view.x - body.x, view.z - body.z) < ODDITY_RANGE) : views
   }
 
   private blackout() {
@@ -506,10 +561,19 @@ export class Simulation {
     if (player.status === 'downed') {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
       if (!helped) player.bleed -= dt
-      if (player.bleed <= 0) player.status = 'dead'
+      if (player.bleed <= 0 && player.recovering) this.recover(player)
+      else if (player.bleed <= 0) player.status = 'dead'
     }
     this.walkNoise(player, dt)
     if (player.hold) this.progress(player, player.hold, dt)
+  }
+
+  private recover(player: Player) {
+    player.status = 'active'
+    player.recovering = false
+    player.bleed = 0
+    player.battery = Math.max(player.battery, 0.25)
+    this.emit({ type: 'revived', player: player.id })
   }
 
   private walkNoise(player: Player, dt: number) {
@@ -543,9 +607,7 @@ export class Simulation {
     }
     const other = this.players.get(hold.subject!)
     if (other?.status !== 'downed') return
-    other.status = 'active'
-    other.battery = Math.max(other.battery, 0.25)
-    this.emit({ type: 'revived', player: other.id })
+    this.recover(other)
   }
 
   snapshot(viewer?: string): Snapshot {
@@ -586,6 +648,8 @@ export class Simulation {
       ending: this.ending,
       objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,
       objectives: { ...this.objectives.tally },
+      oddities: this.odditiesNear(viewer),
+      mercy: this.mercy,
     }
   }
 

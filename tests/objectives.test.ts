@@ -436,6 +436,59 @@ describe('the secret code', () => {
     expect(sitesOf(sim)[1].state).toBe('denied')
     expect(sim.objectives.tally.completed).toBe(0)
   })
+
+  it('reaches everyone when the reader sends it over the radio', () => {
+    const { room, sim, ids, inboxes, terminal, keypad, code } = reading()
+    room.act(ids[0], { type: 'relay', site: terminal.id })
+    room.act(ids[0], { type: 'relay', site: terminal.id })
+    for (let time = 0; time < 0.2; time += 0.05) room.update(0.05)
+    const radio = JSON.stringify({ type: 'radio', digits: code, player: ids[0] })
+    for (const [index, inbox] of inboxes.entries()) {
+      expect(inbox.filter((message) => message.includes(radio))).toHaveLength(1)
+      expect(sim.snapshot(ids[index]).objective!.code).toBe(code)
+    }
+    room.act(ids[1], { type: 'code', site: keypad.id, digits: code })
+    room.update(0.05)
+    expect(sim.objectives.tally.completed).toBe(1)
+  })
+
+  it('can only be sent by the one reading it, from the terminal', () => {
+    const { room, sim, ids, terminal, keypad } = reading()
+    sim.drain()
+    room.act(ids[1], { type: 'relay', site: terminal.id })
+    room.act(ids[0], { type: 'relay', site: keypad.id })
+    room.act(ids[0], { type: 'release' })
+    sim.update(0.05)
+    room.act(ids[0], { type: 'relay', site: terminal.id })
+    expect(sim.drain().some((event) => event.type === 'radio')).toBe(false)
+    expect(sim.snapshot(ids[1]).objective!.code).toBeNull()
+  })
+
+  it('forgets the sent digits when the terminal is let go of', () => {
+    const { room, sim, ids, terminal } = reading()
+    room.act(ids[0], { type: 'relay', site: terminal.id })
+    expect(sim.snapshot(ids[2]).objective!.code).not.toBeNull()
+    room.act(ids[0], { type: 'release' })
+    room.update(0.05)
+    expect(sim.snapshot(ids[2]).objective!.code).toBeNull()
+    room.act(ids[0], { type: 'hold', kind: 'objective', site: terminal.id })
+    for (let time = 0; time < 3; time += 0.05) room.update(0.05)
+    expect(sim.snapshot(ids[0]).objective!.code).not.toBeNull()
+    expect(sim.snapshot(ids[2]).objective!.code).toBeNull()
+  })
+
+  it('draws Pantemannen to the sender when it is sent', () => {
+    const { room, sim, ids, terminal } = reading()
+    const reader = sim.players.get(ids[0])!.body
+    const reachable = regionFrom(reader)
+    const spot = [6, 7, 8, 9]
+      .flatMap((radius) => Array.from({ length: 24 }, (_, step) => ({ floor: reader.floor, x: reader.x + Math.sin((step * Math.PI) / 12) * radius, z: reader.z + Math.cos((step * Math.PI) / 12) * radius })))
+      .find((body) => reachable(body) && !sim.world.clear(body.floor, body, reader, 1.6))!
+    sim.monster.place(spot, false)
+    expect(sim.monster.state).toBe('patrol')
+    room.act(ids[0], { type: 'relay', site: terminal.id })
+    expect(sim.monster.state).toBe('investigate')
+  })
 })
 
 describe('client messages', () => {
@@ -444,6 +497,7 @@ describe('client messages', () => {
   it('accept well formed objective actions', () => {
     expect(act({ type: 'hold', kind: 'objective', site: 12 })).toMatchObject({ action: { site: 12 } })
     expect(act({ type: 'code', site: 11, digits: '0420' })).toMatchObject({ action: { digits: '0420' } })
+    expect(act({ type: 'relay', site: 11 })).toMatchObject({ action: { type: 'relay', site: 11 } })
   })
 
   it.each([
@@ -456,6 +510,10 @@ describe('client messages', () => {
     { type: 'code', site: 11, digits: '12345' },
     { type: 'code', site: 11, digits: 'abcd' },
     { type: 'code', site: 11, digits: 1234 },
+    { type: 'relay' },
+    { type: 'relay', site: '11' },
+    { type: 'relay', site: -1 },
+    { type: 'relay', site: 11, digits: '0420' },
   ])('reject %j', (action) => {
     expect(act(action)).toBeNull()
   })
