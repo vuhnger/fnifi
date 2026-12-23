@@ -38,7 +38,7 @@ Coordinates are metres with x east, y up and z south. Yaw 0 faces south.
 
 Run `pnpm check` before every push, and `pnpm playtest` when you touch input, movement, the menu or the building. New logic gets a test. Never weaken a test to make it pass.
 
-`fallow` guards the import table above, dead code and duplication. SonarQube analyses `main`, and Kodus reviews pull requests.
+`fallow` guards the import table above, dead code and duplication. SonarQube analyses `main`. Kodus reviews nothing by itself: put an important change in a pull request and comment `@kody review`.
 
 ## The game
 
