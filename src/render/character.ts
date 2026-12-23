@@ -73,7 +73,7 @@ export class Character {
       this.action(this.current).timeScale = natural ? THREE.MathUtils.clamp(speed / natural, 0.35, 2.2) : 1
     }
     this.mixer.update(dt)
-    if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -this.mouth * 0.55))
+    if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.mouth * 0.75))
   }
 
   headPosition(out: THREE.Vector3) {

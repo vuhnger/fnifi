@@ -5,6 +5,7 @@ import { createBike } from '../../src/render/bike.ts'
 import { createItem } from '../../src/render/bottles.ts'
 import { Character } from '../../src/render/character.ts'
 import { Pantemannen } from '../../src/render/pantemannen.ts'
+import { variants } from '../../src/render/variants.ts'
 
 const query = new URLSearchParams(location.search)
 const view = query.get('view') ?? 'monster'
@@ -67,6 +68,18 @@ if (view === 'monster') {
   const face = stand('pantemannen', 'idle', 0, 0)
   face.mouth = Number(query.get('mouth') ?? 0)
   look(0.2, 1.8, 1.05, 0, 1.76, 0.05)
+} else if (view === 'variants' || view === 'faces') {
+  const near = view === 'faces'
+  variants.forEach((variant, index) => {
+    const column = near ? index % 3 : index
+    const figure = stand('pantemannen', near ? 'idle' : 'shamble', (column - (near ? 1 : 2.5)) * (near ? 0.8 : 1.15), index * 0.37)
+    ;(figure as Pantemannen).become(variant)
+    if (near) figure.root.position.y = index < 3 ? 0.62 : 0
+    if (near && index >= 3) figure.root.position.z = 0.5
+    figure.mouth = near && variant === 'gaunt' ? 0.8 : 0
+  })
+  if (near) look(0, 2.05, 2.9, 0, 2.0, 0)
+  else look(0, 1.5, 5.8, 0, 1.05, 0)
 } else if (view === 'bike') {
   const bike = createBike(createItem)
   bike.shine(1)
