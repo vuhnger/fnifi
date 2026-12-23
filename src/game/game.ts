@@ -252,6 +252,7 @@ export class Game {
     else if (!this.paused) {
       walker.look(turn, tilt)
       if (active && walker.step(dt, controls.intent(), this.world)) this.sounds.ownStep(walker.crouched, walker.sprinting)
+      if (active && walker.hasLanded) this.sounds.ownLanding()
     }
     this.aim(dt, snapshot, self)
     const eye = stage.camera.position
@@ -273,7 +274,7 @@ export class Game {
       const edge = (walker.pitch < 0 ? eye.y - heightAt(floor, eye.x, eye.z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(walker.pitch)))
       stage.throw = Math.min(ahead, edge)
       const body = active ? walker.body : self
-      session.input({ floor: body.floor, x: body.x, z: body.z, yaw: walker.yaw, pitch: walker.pitch, crouched: walker.crouched, light: this.light })
+      session.input({ floor: body.floor, x: body.x, z: body.z, yaw: walker.yaw, pitch: walker.pitch, crouched: walker.crouched, height: walker.height, light: this.light })
     }
 
     const { monster } = snapshot
@@ -331,7 +332,7 @@ export class Game {
     }
     const other = this.spectated(snapshot, self)
     let { x, z } = other === self ? walker.body : other
-    let height = walker.eye
+    let height = walker.eye + walker.height
     let { yaw, pitch } = walker
     let lean = 0
     if (other !== self) {
@@ -372,6 +373,7 @@ export class Game {
     for (const command of controls.commands()) {
       if (command === 'pause') return this.pause(true)
       if (this.paused || this.attack > 0) continue
+      if (command === 'jump' && self.status === 'active') walker.jump()
       if (command === 'light') this.light = !this.light
       if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw: walker.yaw, pitch: walker.pitch })
       if (command === 'relay') {

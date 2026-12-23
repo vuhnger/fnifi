@@ -128,6 +128,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .touch .use { right: var(--edge); bottom: 2rem; width: 5rem; height: 5rem; padding: 1.15rem; }
 .touch .light { right: calc(var(--edge) + 5.8rem); bottom: 1.8rem; }
 .touch .duck { right: calc(var(--edge) + 5rem); bottom: 6.2rem; }
+.touch .jump { right: calc(var(--edge) + 4.7rem); bottom: 10.6rem; }
 .touch .throw { right: calc(var(--edge) + 0.4rem); bottom: 7.9rem; }
 .touch .pause { right: var(--edge); top: 1rem; width: 2.75rem; height: 2.75rem; padding: 0.55rem; }
 

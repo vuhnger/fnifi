@@ -14,6 +14,7 @@ export type Footfall = { monster: boolean; x: number; y: number; z: number; spee
 const UNSEEN_SECONDS = 9
 const HEAD_BEAM = 34
 const TORCH = 46
+const JUMP_FOLLOW = 18
 
 const place = (object: THREE.Object3D, pose: Pose) => {
   object.position.set(pose.x, heightAt(pose.floor, pose.x, pose.z), pose.z)
@@ -89,12 +90,12 @@ class Friend {
     character.root.visible = near
     this.plate!.visible = near && !lying
     character.root.rotation.x = lying ? -Math.PI / 2 : 0
-    character.root.position.y = lying ? 0.14 : 0
+    character.root.position.y = lying ? 0.14 : THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt)
     character.play(lying ? 'idle' : pose.speed < 0.2 ? (view.crouched ? 'crouch' : 'idle') : pose.speed > 3.4 ? 'run' : 'walk')
     if (near) character.update(lying ? 0 : dt, pose.speed)
     this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
     this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
-    if (!lying && this.stride.step(pose.speed * dt, pose.speed > 3.4 ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+    if (!lying && view.height === 0 && this.stride.step(pose.speed * dt, pose.speed > 3.4 ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
   }
 }
 

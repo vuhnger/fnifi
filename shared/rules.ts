@@ -11,6 +11,7 @@ export const PLAYER_RADIUS = 0.28
 export const EYE_STANDING = 1.62
 export const EYE_CROUCHED = 0.92
 export const SPEED = { walk: 2.7, sprint: 5, crouch: 1.3 }
+export const JUMP = { speed: 3.1, gravity: 9.81, stamina: 0.08, noise: 7 }
 export const STAMINA_SECONDS = 5.5
 export const BATTERY_SECONDS = 230
 export const DEPOSIT_SECONDS = 0.65

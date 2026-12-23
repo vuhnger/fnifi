@@ -214,7 +214,7 @@ export class Team {
     if (distance < 1e-3) return
     const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, light: false })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: 0, light: false })
   }
 }
 

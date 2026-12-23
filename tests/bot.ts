@@ -20,7 +20,7 @@ function stepTowards(sim: Simulation, id: string, target: { x: number; z: number
   const distance = Math.hypot(dx, dz)
   const step = Math.min(distance, speed * STEP)
   const next = distance > 0 ? sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS) : player.body
-  sim.applyInput(id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, light: false })
+  sim.applyInput(id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: 0, light: false })
 }
 
 export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, limit = 200): boolean {

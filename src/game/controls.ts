@@ -1,11 +1,11 @@
 import type { Intent } from './walker.ts'
 
-export type Command = 'use' | 'throw' | 'light' | 'relay' | 'pause'
+export type Command = 'use' | 'throw' | 'light' | 'relay' | 'pause' | 'jump'
 
 const moves: Record<string, [forward: number, strafe: number]> = {
   KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1],
 }
-const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause' }
+const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause', Space: 'jump' }
 const STICK = 52
 const SPRINT_EDGE = 0.92
 

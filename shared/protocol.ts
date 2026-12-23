@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { JUMP } from './rules.ts'
 import type { GameEvent, Snapshot, WorldState } from './state.ts'
 import type { Body } from './world.ts'
 
@@ -42,6 +43,7 @@ const input = z.strictObject({
   yaw: angle,
   pitch: angle,
   crouched: z.boolean(),
+  height: z.number().min(0).max(JUMP.speed ** 2 / (2 * JUMP.gravity) + 0.01),
   light: z.boolean(),
 })
 

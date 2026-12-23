@@ -19,7 +19,7 @@ const shapes: Record<ItemKind, string> = {
 }
 
 const { hud, prompts, toasts } = strings
-const KEYS_SHOWN = 6
+const KEYS_SHOWN = 7
 
 const holding = (action: string) => fill(hud.holding, { action })
 

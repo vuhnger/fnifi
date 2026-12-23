@@ -1,7 +1,7 @@
 import type { Browser, Page } from 'playwright'
 import { openBrowser } from './browser.ts'
 
-type Probe = { fnifi: { time: number; session: { snapshot: { phase: string } } | null; walker: { body: { x: number; z: number }; yaw: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
+type Probe = { fnifi: { time: number; session: { snapshot: { phase: string } } | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }
 
 const walks: Expect[] = [
@@ -83,6 +83,11 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     console.log(ok ? 'ok  ' : 'FAIL', name, keys.join('+'), `${along.toFixed(2)} m`)
     if (!ok) faults.push(`${name}: ${keys.join('+')} moved ${along.toFixed(2)} m`)
   }
+  const jumped = page.waitForFunction(() => (window as unknown as Probe).fnifi.walker.height > 0.2, undefined, { timeout: 20000 }).then(() => true, () => false)
+  await page.keyboard.press('Space')
+  const ok = await jumped
+  console.log(ok ? 'ok  ' : 'FAIL', name, 'Space')
+  if (!ok) faults.push(`${name}: Space did not jump`)
   if (!hijacked) faults.push(...await followArrow(page))
   await page.close()
   return faults

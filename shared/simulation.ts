@@ -28,7 +28,7 @@ import {
   itemSpots,
   nightRules,
   pantValue,
-  quotaFor, MAX_STEP } from './rules.ts'
+  quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
@@ -42,6 +42,7 @@ export type Player = {
   pitch: number
   speed: number
   crouched: boolean
+  height: number
   light: boolean
   battery: number
   bag: ItemKind[]
@@ -149,6 +150,7 @@ export class Simulation {
       pitch: 0,
       speed: 0,
       crouched: false,
+      height: 0,
       light: true,
       battery: 1,
       bag: [] as ItemKind[],
@@ -301,7 +303,10 @@ export class Simulation {
     player.pitch = input.pitch
     player.crouched = input.crouched
     player.light = input.light
-    if (this.phase !== 'playing' || player.status !== 'active') return near(player.body, input, 0.3) ? null : { ...player.body }
+    const canMove = this.phase === 'playing' && player.status === 'active'
+    if (canMove && player.height > 0 && input.height === 0) this.monster.hear(player.body, JUMP.noise)
+    player.height = canMove ? input.height : 0
+    if (!canMove) return near(player.body, input, 0.3) ? null : { ...player.body }
     const dx = input.x - player.body.x
     const dz = input.z - player.body.z
     const distance = Math.hypot(dx, dz)
@@ -610,7 +615,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map(
-      ({ id, name, color, body, yaw, pitch, speed, crouched, light, battery, bag, status, locker, bleed, hold, host }): PlayerView => ({
+      ({ id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, hold, host }): PlayerView => ({
         id,
         name,
         color,
@@ -619,6 +624,7 @@ export class Simulation {
         pitch,
         speed,
         crouched,
+        height,
         light: light && battery > 0,
         battery,
         bag: [...bag],

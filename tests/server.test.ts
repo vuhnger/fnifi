@@ -60,9 +60,11 @@ describe('server', () => {
     ada.send({ t: 'proceed' })
     const started = await bo.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
     const self = started.snapshot.players.find((player) => player.id === id)!
-    ada.send({ t: 'input', input: { floor: 0, x: self.x, z: self.z + 0.4, yaw: 0, pitch: 0, crouched: true, light: false } })
+    ada.send({ t: 'input', input: { floor: 0, x: self.x, z: self.z + 0.4, yaw: 0, pitch: 0, crouched: true, height: 0.3, light: false } })
     const seen = await bo.next('snapshot', ({ snapshot }) => snapshot.players.some((player) => player.id === id && player.crouched))
-    expect(seen.snapshot.players.find((player) => player.id === id)!.z).toBeCloseTo(self.z + 0.4, 1)
+    const moved = seen.snapshot.players.find((player) => player.id === id)!
+    expect(moved.z).toBeCloseTo(self.z + 0.4, 1)
+    expect(moved.height).toBe(0.3)
   })
 
   it('corrects a player who teleports', async () => {
@@ -72,7 +74,7 @@ describe('server', () => {
     await ada.next('joined')
     ada.send({ t: 'proceed' })
     await ada.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
-    ada.send({ t: 'input', input: { floor: 1, x: 0, z: 14, yaw: 0, pitch: 0, crouched: false, light: true } })
+    ada.send({ t: 'input', input: { floor: 1, x: 0, z: 14, yaw: 0, pitch: 0, crouched: false, height: 0, light: true } })
     const { body } = await ada.next('correct')
     expect(Math.hypot(body.x - START.x, body.z - START.z)).toBeLessThan(5)
   })

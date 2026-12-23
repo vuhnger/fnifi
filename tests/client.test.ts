@@ -98,6 +98,41 @@ describe('walker', () => {
     expect(walker.winded).toBe(false)
   })
 
+  it('jumps, lands once and pays for it', () => {
+    const walker = new Walker(corridor)
+    walker.jump()
+    const heights: number[] = []
+    let landings = 0
+    for (let i = 0; i < 90; i++) {
+      walker.step(1 / 60, still, new World())
+      heights.push(walker.height)
+      if (walker.hasLanded) landings++
+      if (i === 5) expect(walker.stamina).toBeLessThan(1)
+    }
+    expect(Math.max(...heights)).toBeCloseTo(0.49, 1)
+    expect(walker.height).toBe(0)
+    expect(landings).toBe(1)
+  })
+
+  it('cannot jump again in the air, while crouching or out of breath', () => {
+    const walker = new Walker(corridor)
+    walker.jump()
+    run(walker, 0.2, still)
+    const { stamina } = walker
+    walker.jump()
+    expect(walker.stamina).toBe(stamina)
+    run(walker, 2, { ...still, crouch: true })
+    walker.jump()
+    run(walker, 0.1, { ...still, crouch: true })
+    expect(walker.height).toBe(0)
+    run(walker, 0.1, still)
+    walker.winded = true
+    walker.stamina = 0
+    walker.jump()
+    run(walker, 0.1, still)
+    expect(walker.height).toBe(0)
+  })
+
   it('is stopped by walls', () => {
     const walker = new Walker(corridor)
     walker.yaw = 0
@@ -156,7 +191,7 @@ describe('sessions', () => {
     expect(session.drain().map((event) => event.type)).toContain('night')
     for (let i = 0; i < 60; i++) session.update(1 / 60)
     expect(session.snapshot.elapsed).toBeCloseTo(1, 1)
-    session.input({ ...START, x: START.x + 40, yaw: 0, pitch: 0, crouched: false, light: true })
+    session.input({ ...START, x: START.x + 40, yaw: 0, pitch: 0, crouched: false, height: 0, light: true })
     expect(session.correction()).not.toBeNull()
   })
 
@@ -168,7 +203,7 @@ describe('sessions', () => {
     host.proceed()
     await expect.poll(() => guest.snapshot.phase).toBe('playing')
     const start = guest.snapshot.players.find((player) => player.id === guest.id)!
-    guest.input({ floor: start.floor, x: start.x, z: start.z + 0.2, yaw: 1, pitch: 0, crouched: true, light: false })
+    guest.input({ floor: start.floor, x: start.x, z: start.z + 0.2, yaw: 1, pitch: 0, crouched: true, height: 0, light: false })
     guest.update(1)
     await expect.poll(() => host.snapshot.players.find((player) => player.id === guest.id)?.crouched).toBe(true)
     guest.leave()

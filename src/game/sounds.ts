@@ -49,6 +49,10 @@ export class Sounds {
     this.engine.play('footstep', { gain: crouched ? 0.12 : sprinting ? 0.75 : 0.36, rate: 0.94 + Math.random() * 0.12 })
   }
 
+  ownLanding() {
+    this.engine.play('footstep', { gain: 1, rate: 0.78 })
+  }
+
   update(dt: number, { monster }: Snapshot, state: SoundscapeState, occluded: number) {
     this.wall = occluded
     this.monster = { ...at(monster, 1.6), occluded }

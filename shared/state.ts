@@ -24,6 +24,7 @@ export type PlayerView = Body & {
   pitch: number
   speed: number
   crouched: boolean
+  height: number
   light: boolean
   battery: number
   bag: ItemKind[]
@@ -146,4 +147,4 @@ export type Action =
   | { type: 'nest' }
   | { type: 'throw'; yaw: number; pitch: number }
 
-export type Input = Body & { yaw: number; pitch: number; crouched: boolean; light: boolean }
+export type Input = Body & { yaw: number; pitch: number; crouched: boolean; height: number; light: boolean }

@@ -67,6 +67,7 @@
     "keys": [
       ["W A S D", "Walk"],
       ["Shift", "Run"],
+      ["Space", "Jump, loudly"],
       ["C", "Crouch"],
       ["E / left click", "Use, or hold to work"],
       ["F", "Flashlight"],
@@ -128,6 +129,7 @@
   },
   "touch": {
     "crouch": "Crouch",
+    "jump": "Jump",
     "throw": "Throw a bottle",
     "light": "Flashlight",
     "use": "Use",

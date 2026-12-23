@@ -86,7 +86,7 @@ describe('a night', () => {
 describe('players', () => {
   it('cannot move faster than running speed', () => {
     const { sim, ada } = solo()
-    const corrected = sim.applyInput('a', { floor: 0, x: START.x - 20, z: START.z + 8, yaw: 0, pitch: 0, crouched: false, light: true })
+    const corrected = sim.applyInput('a', { floor: 0, x: START.x - 20, z: START.z + 8, yaw: 0, pitch: 0, crouched: false, height: 0, light: true })
     expect(corrected).not.toBeNull()
     expect(Math.hypot(ada.body.x - START.x, ada.body.z - START.z)).toBeLessThan(3)
   })
@@ -233,6 +233,18 @@ describe('Pantemannen', () => {
     expect(ada.status).toBe('hidden')
     tick(sim, 5)
     expect(sim.phase).toBe('lost')
+  })
+
+  it('hears someone land from a jump, but not while they are in the air', () => {
+    const { sim, ada } = corridor()
+    sim.monster.yaw = -Math.PI / 2
+    ada.body = { floor: 1, x: 63, z: 15 }
+    const input = { ...ada.body, yaw: 0, pitch: 0, crouched: false, light: false }
+    sim.applyInput('a', { ...input, height: 0.4 })
+    expect(sim.snapshot().players[0].height).toBe(0.4)
+    expect(sim.monster.state).not.toBe('investigate')
+    sim.applyInput('a', { ...input, height: 0 })
+    expect(sim.monster.state).toBe('investigate')
   })
 
   it('follows a noise', () => {
