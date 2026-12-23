@@ -293,7 +293,7 @@ export class Monster extends Walker {
   private considerWarp(dt: number) {
     if (this.sim.night < CRAWL_NIGHT) return
     this.warpRest = Math.max(0, this.warpRest - dt)
-    if (this.warpRest > 0 || this.slip > 0 || !['patrol', 'idle', 'search'].includes(this.state)) return
+    if (this.warpRest > 0 || this.slip > 0 || this.stateTime === 0 || !['patrol', 'idle', 'search'].includes(this.state)) return
     this.warpRest = 1
     if (this.present().some((player) => this.witnesses(player))) return
     const point = this.hideout(14 + this.menace * 25)
