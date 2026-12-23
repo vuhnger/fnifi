@@ -1,4 +1,5 @@
 import { type Floor, type Rect, type Room, type Stair, SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
+import { stageHeightAt } from './pub.ts'
 
 export { type Floor, type Rect, type Room, type RoomKind, type Stair, SIMULA_POLYGON, rooms, stairs } from './plan.ts'
 
@@ -55,7 +56,7 @@ function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): Wall
     const inner = typeof a === 'string' ? b : a
     if (typeof inner === 'string') return null
     if (a === 'solid' || b === 'solid') return 'plaster'
-    if (inner.floor < 0) return inner.id === 'escape' && alongX ? 'window' : 'plaster'
+    if (inner.floor < 0) return 'plaster'
     return GLASS_FACADES.has(inner.id) ? 'glass' : inner.kind === 'shaft' ? 'plaster' : 'window'
   }
   const has = (id: string) => a.id === id || b.id === id
@@ -173,7 +174,7 @@ export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
 
 export function heightAt(floor: Floor, x: number, z: number) {
   const stair = stairAt(floor, x, z)
-  return (stair ? stair.floor + stairProgress(stair, x, z) : floor) * FLOOR_HEIGHT
+  return (stair ? stair.floor + stairProgress(stair, x, z) : floor) * FLOOR_HEIGHT + (floor < 0 ? stageHeightAt(x, z) : 0)
 }
 
 export function floorAt(floor: Floor, x: number, z: number): Floor {

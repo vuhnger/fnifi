@@ -27,7 +27,7 @@ const looks: Record<Room['kind'], Look> = {
   wardrobe: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   lounge: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
-  pub: { floor: 'oakFloor', wall: 'redBrick', ceiling: 'blackCeiling' },
+  pub: { floor: 'concrete', wall: 'concrete', ceiling: 'blackCeiling' },
   technical: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
   storage: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
 }
@@ -187,6 +187,7 @@ export function buildStructure(materials: Materials) {
   const finishOf = (room: Room | null, other: Room | null): Finish => {
     if (!room) return other && CUBES.has(other.id) ? 'redBrick' : 'facade'
     if (room.floor === 0 && open(room) && other && CUBES.has(other.id)) return 'redBrick'
+    if (room.id === 'culvert' && other?.id === 'escape') return 'redBrick'
     return lookOf(room).wall
   }
   const beside = (span: Span) => {
@@ -238,11 +239,10 @@ export function buildStructure(materials: Materials) {
     const after = extra(wall, wall.x2, wall.z2)
     if (wall.kind === 'plaster') solid(wall, 0, CEILING_HEIGHT, before, after)
     else if (wall.kind === 'window') {
-      const sill = wall.floor < 0 ? 1.7 : 0.88
+      const sill = 0.88
       solid(wall, 0, sill, before, after)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
       glazing(wall, sill, 2.62, 1.45, 0.06)
-      if (wall.floor < 0) panel(wall, sill, 2.62, 0.02, 'blackCeiling', 'blackCeiling', -0.4)
     } else if (wall.kind === 'glass') {
       const [left, right] = beside(wall)
       const outer = !left || !right

@@ -8,6 +8,7 @@ import * as art from './art.ts'
 import { Batch } from './batch.ts'
 import type { Body } from '../../shared/world.ts'
 import { FINISHES, type Materials } from './materials.ts'
+import { Pub } from './pub.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 import { createGeometry } from './geometry.ts'
 import { PANELS } from './wallSpots.ts'
@@ -242,9 +243,11 @@ export class Landmarks {
   private readonly eye: WatchingEye | null = null
   private readonly mural = new THREE.MeshStandardMaterial({ roughness: 0.55 })
   private readonly panels = new THREE.MeshStandardMaterial({ roughness: 0.2, emissive: 0xffffff })
+  private readonly pub: Pub
   private powered = true
 
   constructor(materials: Materials) {
+    this.pub = new Pub(materials)
     const cube = props.find((prop) => prop.model === 'eyeCube')
     if (cube) {
       this.eye = new WatchingEye(cube.x, cube.floor * FLOOR_HEIGHT, cube.z)
@@ -252,6 +255,7 @@ export class Landmarks {
     }
     this.panels.map = this.panels.emissiveMap = art.switches()
     this.root.add(
+      this.pub.root,
       portals(materials),
       decals(),
       panel(PANELS.mural, this.mural),
@@ -270,10 +274,12 @@ export class Landmarks {
 
   setPower(on: boolean) {
     this.powered = on
+    this.pub.setPower(on)
   }
 
   update(time: number, eye: THREE.Vector3) {
     this.eye?.update(time, eye)
+    this.pub.update(time, eye)
     const stutter = Math.sin(time * 0.7) + Math.sin(time * 1.9) > 1.55 && Math.sin(time * 41) > 0 ? 0.12 : 1
     this.panels.emissiveIntensity = this.powered ? 0.55 * stutter : 0
   }

@@ -3,7 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, roomAt,
 export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean }
 
 const SPACING: Partial<Record<Room['kind'], [number, number]>> = {
-  corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5], pub: [4.6, 3.6], technical: [6, 5], storage: [5, 4],
+  corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5], technical: [6, 5], storage: [5, 4],
 }
 const HANGING = new Set<Room['kind']>(['corridor', 'canteen', 'lounge', 'wardrobe'])
 const VOID_DROP = 1.4

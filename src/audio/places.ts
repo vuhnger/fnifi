@@ -10,7 +10,7 @@ const places = {
   door: doors,
   wall: walls.filter(({ kind }) => kind === 'plaster').map(({ floor, x1, z1, x2, z2 }) => ({ floor, x: (x1 + x2) / 2, z: (z1 + z2) / 2 })),
   chair: propsOf('chair', 'diningChair', 'shellChair', 'barStool'),
-  table: propsOf('seminarTable', 'longTable', 'roundTable', 'barTable', 'officeDesk', 'bin'),
+  table: propsOf('seminarTable', 'longTable', 'roundTable', 'barTable', 'pubTable', 'officeDesk', 'bin'),
   shelf: propsOf('bookshelf', 'cabinet', 'kitchenCounter', 'servingCounter', 'officeDesk', 'box', 'whiteboard', 'printer'),
   heavy: [...propsOf('box', 'cabinet', 'oakBench', 'sofa', 'longTable', 'trashbag'), ...lockers],
 } satisfies Record<string, readonly Body[]>

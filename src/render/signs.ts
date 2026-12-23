@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
+import { STAGE_DOOR } from '../../shared/pub.ts'
 import { strings } from '../locales/strings.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
@@ -114,6 +115,7 @@ function exitSigns() {
     { floor: 0, x: 117.2, y: 2.72, z: 15.4, alongX: false },
     { floor: -1, x: 109.4, y: 2.72, z: 4.6, alongX: true },
     { floor: -1, x: 118.4, y: 2.72, z: 2.8, alongX: false },
+    { floor: -1, x: STAGE_DOOR.x, y: 2.62, z: STAGE_DOOR.z + 0.12, alongX: true },
     { floor: 1, x: 44.6, y: 2.72, z: 15.2, alongX: false },
     { floor: 1, x: 98.6, y: 2.72, z: 15.2, alongX: false },
     { floor: 1, x: 1, y: 2.72, z: 14, alongX: false },

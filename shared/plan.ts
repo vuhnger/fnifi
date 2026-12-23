@@ -268,10 +268,10 @@ export const rooms: Room[] = [
   room(-1, 'culvert', 'Kulvert', 'corridor', [
     [92, 1.7, 124.6, 3.9],
     [107.85, 3.9, 110.95, 5.4],
-    [107.85, -2.3, 110.25, 1.7],
+    [105.9, -2.3, 110.25, 1.7],
   ]),
   room(-1, 'escape', 'Escape', 'pub', [[104.3, -13.3, 118.3, -2.3]], '0711'),
-  room(-1, 'escapeToilets', 'WC', 'toilet', [[103.6, -2.3, 107.85, 1.7]]),
+  room(-1, 'escapeToilets', 'WC', 'toilet', [[103.6, -2.3, 105.9, 1.7]]),
   room(-1, 'beerStore', 'Ølkjeller', 'storage', [
     [110.25, -0.8, 119.3, 1.7],
     [110.25, -2.3, 112.5, -0.8],
@@ -393,7 +393,7 @@ export const doorPlans: DoorPlan[] = [
   alongX(-1, 111.35, -2.3),
   alongZ(-1, 119.3, 0.5, 'single', { opensNight: 2 }),
   alongX(-1, 122, 1.7, 'double', { opensNight: 2 }),
-  alongZ(-1, 107.85, -0.4),
+  alongZ(-1, 105.9, -0.4),
   alongX(-1, 113.4, 3.9),
   alongZ(-1, 117, 8.2),
   alongX(-1, 121, 3.9),

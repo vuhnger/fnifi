@@ -1,4 +1,5 @@
 import { type Floor, type Rect, type Room, MACHINE, NEST, WALL_THICKNESS, doors, roomAt, rooms, servesFloor, stairs, walls } from './building.ts'
+import { SCREEN, STAGE_DOOR, TABLE_HEIGHT, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
 
 export type PropModel =
@@ -47,7 +48,8 @@ export type PropModel =
   | 'column'
   | 'post'
   | 'eyeCube'
-  | 'pubBar'
+  | 'pubTable'
+  | 'fixture'
   | 'keg'
   | 'rack'
   | 'tank'
@@ -116,7 +118,8 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   board: [7.4, 0.1, 1.9, false],
   column: [0.46, 0.46, 3.2, true],
   post: [0.2, 0.2, 3.2, true],
-  pubBar: [2.4, 0.6, 1.12, true],
+  pubTable: [0.7, 0.7, TABLE_HEIGHT, true],
+  fixture: [0, 0, 0, true],
   keg: [0.42, 0.42, 0.6, true],
   rack: [2, 0.55, 2.1, true],
   tank: [1.1, 1.1, 2.3, true],
@@ -167,9 +170,8 @@ function fits(room: Room, area: Rect) {
 const backed = (floor: Floor, x: number, z: number) =>
   walls.some((wall) => wall.floor === floor && wall.kind === 'plaster' && wall.z1 === wall.z2 && Math.abs(wall.z1 - z) < 0.7 && x > Math.min(wall.x1, wall.x2) + 0.3 && x < Math.max(wall.x1, wall.x2) - 0.3)
 
-function place(room: Room, model: PropModel, x: number, z: number, yaw = 0, y = 0): boolean {
-  const [, , height, solid] = SIZES[model]
-  const area = footprint(model, x, z, yaw)
+function place(room: Room, model: PropModel, x: number, z: number, yaw = 0, y = 0, area = footprint(model, x, z, yaw), height = SIZES[model][2]): boolean {
+  const solid = SIZES[model][3]
   if (!holds(room, x, z)) return false
   if (y === 0 && solid) {
     if (!fits(room, area)) return false
@@ -497,34 +499,14 @@ function mezzanine(room: Room, rng: Rng) {
   locker(room, area.x0 + 4.2, area.z0 + 0.42, 0)
 }
 
-function pub(room: Room, area: Rect, rng: Rng) {
-  const bar = area.x0 + 2.1
-  for (let z = area.z0 + 1.5; z < area.z0 + 8; z += 2.43) {
-    place(room, 'pubBar', bar, z, Math.PI / 2)
-    place(room, 'kitchenCounter', area.x0 + 0.4, z, Math.PI / 2)
-    for (const along of [-0.75, 0.05, 0.8]) if (rng() < 0.8) place(room, 'barStool', bar + between(rng, 0.62, 0.95), z + along, rng() * 6)
-    spot(room, bar, z + between(rng, -0.8, 0.8), 1.13)
-  }
-  place(room, 'fridge', area.x0 + 0.42, area.z0 + 8.1, Math.PI / 2)
-  locker(room, area.x0 + 0.42, area.z0 + 9, Math.PI / 2)
-  for (const x of [area.x0 + 5.4, area.x0 + 8.4]) {
-    for (const z of [area.z0 + 2.4, area.z0 + 5, area.z0 + 7.6]) {
-      if (!place(room, 'roundTable', x, z)) continue
-      const turn = rng() * 6
-      for (let i = 0; i < 4; i++) {
-        const angle = turn + (i * Math.PI) / 2
-        if (rng() < 0.75) place(room, 'redChair', x + Math.sin(angle) * 0.85, z + Math.cos(angle) * 0.85, angle + Math.PI + between(rng, -0.4, 0.4))
-      }
-      if (rng() < 0.6) spot(room, x + between(rng, -0.25, 0.25), z, 0.77)
-    }
-  }
-  for (const z of [area.z0 + 2, area.z0 + 5, area.z0 + 8]) {
-    place(room, 'sofa', area.x1 - 0.5, z, -Math.PI / 2)
-    place(room, 'coffeeTable', area.x1 - 1.55, z)
-    spot(room, area.x1 - 1.55, z + 0.3, 0.4)
-  }
-  locker(room, area.x1 - 0.42, area.z1 - 1, -Math.PI / 2)
-  spot(room, area.x1 - 1.5, area.z1 - 0.6)
+function pub(room: Room) {
+  for (const { area, height } of pubFixtures) place(room, 'fixture', middle(area).x, middle(area).z, 0, 0, area, height)
+  for (const { x, z } of [SCREEN, STAGE_DOOR]) place(room, 'fixture', x, z, 0, 1)
+  for (const { x, z } of pubPosts) place(room, 'post', x, z)
+  for (const { x, z } of pubTables) place(room, 'pubTable', x, z)
+  for (const { x, z, yaw } of pubChairs) place(room, 'shellChair', x, z, yaw)
+  for (const { x, z, yaw } of pubLockers) locker(room, x, z, yaw)
+  for (const { x, z, y } of pubSpots) spot(room, x, z, y)
 }
 
 function storage(room: Room, rng: Rng) {
@@ -588,7 +570,7 @@ function furnish(room: Room) {
     office: () => (room.id === 'reception' ? reception(room) : office(room, area, rng)),
     print: () => copyRoom(room),
     corridor: () => (room.id === 'culvert' ? culvert(room, area) : corridor(room)),
-    pub: () => pub(room, area, rng),
+    pub: () => pub(room),
     storage: () => storage(room, rng),
     technical: () => technical(room, area),
     nest: () => nest(room),

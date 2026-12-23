@@ -222,10 +222,9 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   for (const x of [-1.3, 1.26]) box('receptionDesk', 'oak', x, 0, -0.4, x + 0.04, 1.0, 0.32)
 
   for (const top of [0.02, 0.86]) box('bin', 'steel', -0.225, top, -0.225, 0.225, top + 0.04, 0.225)
-  box('pubBar', 'ebony', -1.2, 0, -0.18, 1.2, 1.05, 0.22)
-  box('pubBar', 'oak', -1.2, 1.05, -0.3, 1.2, 1.1, 0.3)
-  box('pubBar', 'steel', -1.2, 0.2, 0.3, 1.2, 0.23, 0.33)
-  for (let x = -1.1; x < 1.1; x += 0.44) box('pubBar', 'oak', x, 0.16, 0.22, x + 0.36, 0.96, 0.235)
+  box('pubTable', 'ebony', -0.35, 0.7, -0.35, 0.35, 0.74, 0.35)
+  box('pubTable', 'dark', -0.03, 0.02, -0.03, 0.03, 0.7, 0.03)
+  box('pubTable', 'dark', -0.24, 0, -0.24, 0.24, 0.02, 0.24)
   for (const x of [-0.99, 0.95]) for (const z of [-0.26, 0.22]) box('rack', 'steel', x, 0, z, x + 0.04, 2.1, z + 0.04)
   for (const [i, y] of [0.12, 0.72, 1.32, 1.92].entries()) {
     box('rack', 'steel', -1, y, -0.27, 1, y + 0.03, 0.27)
@@ -288,7 +287,7 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
     { geometry: barrel(0.53, 0.05).translate(0, 1.5, 0), material: paints.steel, matrix: still },
     { geometry: barrel(0.09, 0.9).translate(0.2, 2.3, 0), material: paints.steel, matrix: still },
   ]
-  parts.eyeCube = []
+  parts.eyeCube = parts.fixture = []
   for (const [model, { name, scale, turn }] of Object.entries(scanned) as [PropModel, NonNullable<(typeof scanned)[PropModel]>][]) {
     const fit = new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn ?? 0), new THREE.Vector3(...(scale ?? [1, 1, 1])))
     const source = assets.models[name]

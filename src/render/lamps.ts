@@ -3,11 +3,12 @@ import { FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
 import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
+import { pubGlows } from './pub.ts'
 import { qualities } from './quality.ts'
 import type { ExitSign } from './signs.ts'
 
-type Mood = 'steady' | 'failing' | 'dead' | 'exit'
-type Lamp = LampSpot & { mood: Mood; seed: number; level: number; distance: number }
+type Mood = 'steady' | 'failing' | 'dead' | 'fixed'
+type Lamp = LampSpot & { mood: Mood; seed: number; level: number; distance: number; color: number; strength: number }
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
 
 const REACH = 26
@@ -54,6 +55,7 @@ export class Lamps {
   readonly slots: Slot[] = Array.from({ length: MAX_LAMPS }, () => ({ light: createLight(), lamp: null, next: null, fade: 0 }))
   private readonly ceiling: Lamp[]
   private readonly exits: Lamp[]
+  private readonly glows: Lamp[]
   private readonly near: Lamp[] = []
   private readonly stale: Slot[] = []
   private readonly panels: THREE.InstancedMesh
@@ -67,8 +69,9 @@ export class Lamps {
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
-    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0 }))
-    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'exit', seed: 0, level: 1, distance: 0 }))
+    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: 0xdfe9c0, strength: 9 }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
+    this.glows = pubGlows.map((glow) => ({ ...glow, floor: -1, y: glow.y - FLOOR_HEIGHT, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 }))
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
     this.arrange(MAX_LAMPS, false)
@@ -120,6 +123,7 @@ export class Lamps {
     this.near.length = 0
     this.updateCeiling(floor, x, y, z)
     for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
+    if (this.powered) for (const lamp of this.glows) this.addNear(lamp, floor, x, y, z, 0)
     this.near.sort((a, b) => a.distance - b.distance)
     this.indirect.intensity += (0.045 + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
     for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)
@@ -170,7 +174,7 @@ export class Lamps {
     const isLeaving = slot.next !== null || isOutOfRange
     slot.fade = Math.max(0, Math.min(1, slot.fade + (isLeaving ? -dt : dt) * FADES_PER_SECOND))
     if (isLeaving && slot.fade === 0) this.moveToNext(slot)
-    slot.light.intensity = slot.lamp ? slot.fade * slot.lamp.level * (slot.lamp.mood === 'exit' ? 1.1 : 9) : 0
+    slot.light.intensity = slot.lamp ? slot.fade * slot.lamp.level * slot.lamp.strength : 0
   }
 
   private isAmongNearest(lamp: Lamp, count: number) {
@@ -198,7 +202,7 @@ export class Lamps {
     slot.next = null
     if (!slot.lamp) return
     slot.light.position.set(slot.lamp.x, slot.lamp.y - 0.16, slot.lamp.z)
-    slot.light.color.set(slot.lamp.mood === 'exit' ? 0x3cff8c : 0xdfe9c0)
+    slot.light.color.set(slot.lamp.color)
     if (!this.stale.includes(slot)) this.stale.unshift(slot)
   }
 }

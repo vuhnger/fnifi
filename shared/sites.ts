@@ -14,7 +14,7 @@ const STAND = 0.75
 const SAMPLE = 0.5
 const MARGIN = 0.6
 const MOUNTS_PER_ROOM = 3
-const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6 }
+const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage'],
@@ -44,6 +44,7 @@ function crowded(mount: Mount) {
     doors.some((door) => within(door, door.width / 2 + 0.7)) ||
     lockers.some((locker) => within(locker, 1.1)) ||
     props.some((prop) => !prop.collider && within(prop, wideProps[prop.model] ?? 0)) ||
+    props.some(({ floor, collider }) => collider && floor === mount.floor && mount.x > collider.x0 - 0.2 && mount.x < collider.x1 + 0.2 && mount.z > collider.z0 - 0.2 && mount.z < collider.z1 + 0.2) ||
     within(MACHINE, 2.5) ||
     within(BREAKER, 2)
   )
