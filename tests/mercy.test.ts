@@ -90,11 +90,11 @@ describe('mercy for a lone player', () => {
     while (first.status === 'downed') sim.update(0.05)
     const locked = distancesFrom(first.body, { doorPenalty: (door) => (sim.world.doorLocked[doors[door].id] ? Infinity : 0) })
     expect(sim.monster.state).toBe('retreat')
-    expect(locked(sim.monster.body)).toBeGreaterThan(9)
+    expect(locked.to(sim.monster.body)).toBeGreaterThan(9)
     let nearest = Infinity
     for (let time = 0; time < 12; time += 0.05) {
       sim.update(0.05)
-      nearest = Math.min(nearest, locked(sim.monster.body))
+      nearest = Math.min(nearest, locked.to(sim.monster.body))
     }
     expect(nearest).toBeGreaterThan(9)
     expect(first.status).toBe('active')

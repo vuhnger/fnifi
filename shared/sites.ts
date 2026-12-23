@@ -14,6 +14,7 @@ const STAND = 0.75
 const SAMPLE = 0.5
 const MARGIN = 0.6
 const MOUNTS_PER_ROOM = 3
+const CELLS_PER_STEP = 2000
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
@@ -77,10 +78,11 @@ export const roomsFor = (kind: SiteKind, night: number) => roomsOn(night).filter
 const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
 const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
 
-export const walkFrom = (site: { floor: Floor; room: string }, to: Body) => distancesOf(roomOf(site))(to)
-export const roomPreparations = rooms.map((room) => () => {
-  if (mountsIn(room).length > 0) distancesOf(room)
-})
+export const walkFrom = (site: { floor: Floor; room: string }, to: Body) => distancesOf(roomOf(site)).to(to)
+export const roomMeasurements = (night: number) =>
+  roomsOn(night)
+    .filter((room) => Object.values(siteRooms).some((kinds) => kinds.includes(room.kind)))
+    .map((room) => () => distancesOf(room).settle(CELLS_PER_STEP))
 export const walkBetween = (a: Mount, b: Mount) => walkFrom(a, standAt(b))
 
 export const doorsOf = (site: { floor: Floor; room: string }): Door[] => doors.filter((door) => door.floor === site.floor && door.rooms.includes(site.room))

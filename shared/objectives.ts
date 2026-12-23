@@ -4,12 +4,12 @@ import { type Rng, between } from './rng.ts'
 import { FAILURE_NOISE, NIGHT_SECONDS } from './rules.ts'
 import type { Simulation } from './simulation.ts'
 import { cutPreparations } from './shutters.ts'
-import { roomPreparations, roomsFor } from './sites.ts'
+import { roomMeasurements, roomsFor } from './sites.ts'
 import type { GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from './state.ts'
 
 const FIRST_CALM: [number, number] = [40, 55]
 const CALM: [number, number] = [50, 75]
-const PREPARE_EVERY = 0.4
+const CUT_EVERY = 0.4
 const RETRY_SECONDS = 5
 const LAUNCH_ATTEMPTS = 6
 const DAWN_MARGIN = 25
@@ -25,8 +25,9 @@ export class Objectives {
   private readonly rng: Rng
   private calm = 0
   private attempts = 0
-  private preparations: (() => void)[] = []
-  private sincePrepared = 0
+  private measurements: (() => boolean)[] = []
+  private cuts: (() => void)[] = []
+  private sinceCut = 0
   private nextId = 1
 
   constructor(sim: Simulation, rng: Rng) {
@@ -40,16 +41,18 @@ export class Objectives {
     this.tally = { completed: 0, failed: 0, planned: this.plan.length }
     this.calm = between(this.rng, ...FIRST_CALM)
     this.attempts = 0
-    this.preparations = [...roomPreparations, ...(this.plan.includes('shutter') ? cutPreparations : [])]
-    this.sincePrepared = 0
+    this.measurements = roomMeasurements(this.sim.night)
+    this.cuts = this.plan.includes('shutter') ? [...cutPreparations] : []
+    this.sinceCut = 0
     roomsFor('safe', this.sim.night)
   }
 
   private prepare(dt: number) {
-    this.sincePrepared += dt
-    if (this.sincePrepared < PREPARE_EVERY) return
-    this.sincePrepared = 0
-    this.preparations.shift()?.()
+    if (this.measurements[0]?.()) this.measurements.shift()
+    this.sinceCut += dt
+    if (this.sinceCut < CUT_EVERY) return
+    this.sinceCut = 0
+    this.cuts.shift()?.()
   }
 
   update(dt: number) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { hotTub, lockers, props, spots } from '../shared/furniture.ts'
-import { findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
+import { distancesFrom, findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
 import { type Body, World } from '../shared/world.ts'
 
@@ -165,6 +165,15 @@ describe('world', () => {
       body = world.move(body, Math.sin(angle) * 0.25, Math.cos(angle) * 0.25, 0.3)
       if (!roomAt(body.floor, body.x, body.z)) throw new Error(`escaped at ${body.x},${body.z}`)
     }
+  })
+
+  it('measures the same distances in small steps as all at once', () => {
+    const stepwise = distancesFrom(START)
+    let steps = 1
+    while (!stepwise.settle(500)) steps++
+    const places = spots.filter((_, index) => index % 10 === 0)
+    expect(steps).toBeGreaterThan(20)
+    expect(places.map(stepwise.to)).toEqual(places.map((place) => distancesFrom(START).to(place)))
   })
 
   it('finds a walkable cell near the start', () => {

@@ -96,8 +96,8 @@ const rolling: PathCost = { doorPenalty: () => Infinity, stairs: false }
 
 const connected = aisles.reduce<Body[][]>((groups, body) => {
   if (groups.some((group) => group.includes(body))) return groups
-  const pathLength = distancesFrom(body, rolling)
-  return [...groups, aisles.filter((other) => other.floor === body.floor && pathLength(other) < Infinity)]
+  const distances = distancesFrom(body, rolling)
+  return [...groups, aisles.filter((other) => other.floor === body.floor && distances.to(other) < Infinity)]
 }, [])
 
 function aislesReachableFrom(from: Body): Body[] {

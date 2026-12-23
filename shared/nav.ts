@@ -286,7 +286,9 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
   return null
 }
 
-export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) => number {
+export type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }
+
+export function distancesFrom(from: Body, options: PathCost = {}): Distances {
   const start = nearestCell(from.floor, from.x, from.z)
   const lengths = new Float32Array(cells).fill(Infinity)
   const settled = new Uint8Array(cells)
@@ -295,9 +297,9 @@ export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) =>
     lengths[start] = 0
     heap.push(start, 0)
   }
-  while (heap.size > 0) {
+  const settleNext = () => {
     const index = heap.pop()
-    if (settled[index]) continue
+    if (settled[index]) return
     settled[index] = 1
     eachStep(index, options, (next, step) => {
       if (lengths[index] + step >= lengths[next]) return
@@ -305,9 +307,17 @@ export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) =>
       heap.push(next, lengths[next])
     })
   }
-  return (to) => {
-    const index = nearestCell(to.floor, to.x, to.z)
-    return index < 0 ? Infinity : lengths[index] * SIZE
+  return {
+    to: (body) => {
+      const index = nearestCell(body.floor, body.x, body.z)
+      if (index < 0) return Infinity
+      while (!settled[index] && heap.size > 0) settleNext()
+      return lengths[index] * SIZE
+    },
+    settle: (count) => {
+      for (let left = count; left > 0 && heap.size > 0; left--) settleNext()
+      return heap.size === 0
+    },
   }
 }
 
