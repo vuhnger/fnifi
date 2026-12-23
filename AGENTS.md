@@ -1,6 +1,6 @@
 # Working on Five Nights at Ifi
 
-A browser horror game for one to four players set in Ole-Johan Dahls hus. TypeScript, Three.js, a Node WebSocket server.
+A browser horror game for one to five players set in Ole-Johan Dahls hus. TypeScript, Three.js, a Node WebSocket server.
 
 ## Principles
 
