@@ -423,6 +423,9 @@ export class Monster {
       if (this.path[ahead].floor !== this.body.floor || !walkableLine(this.body.floor, this.body, this.path[ahead])) break
       aim = ahead
     }
+    let nearest = this.step
+    for (let ahead = this.step; ahead <= aim; ahead++) if (gap(this.path[ahead], this.body) < gap(this.path[nearest], this.body)) nearest = ahead
+    this.step = nearest
     const next = this.path[aim]
     if (this.riding && (next.floor !== this.body.floor || !canRide(next))) {
       this.dismount()

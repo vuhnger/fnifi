@@ -12,27 +12,28 @@ const cache = join(homedir(), '.cache/ms-playwright')
 const executablePath = existsSync(chromium.executablePath())
   ? undefined
   : readdirSync(cache)
-      .filter((name) => name.startsWith('chromium_headless_shell'))
-      .map((name) => join(cache, name, 'chrome-headless-shell-linux64/chrome-headless-shell'))
-      .find(existsSync)
+    .filter((name) => name.startsWith('chromium_headless_shell'))
+    .map((name) => join(cache, name, 'chrome-headless-shell-linux64/chrome-headless-shell'))
+    .find(existsSync)
 
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' })
 await server.listen()
 const base = server.resolvedUrls!.local[0]
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
-  await Promise.all(
-    shots.map(async (shot) => {
-      const [, name, path, width, height] = /^([^=]+)=(.+?)(?:@(\d+)x(\d+))?$/.exec(shot)!
-      const page = await browser.newPage({ viewport: { width: Number(width ?? 1280), height: Number(height ?? 720) } })
-      page.on('pageerror', (error) => console.log(name, 'error', error.message))
-      page.on('console', (message) => ['error', 'warning'].includes(message.type()) && !message.text().includes('GPU stall') && console.log(name, message.type(), message.text().slice(0, 300)))
-      await page.goto(new URL(path, base).href)
-      await page.waitForSelector('body[data-ready]', { timeout: 100_000 })
-      await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 })
-      console.log(name, 'saved')
-    }),
-  )
+  for (const shot of shots) {
+    const began = Date.now()
+    const [, name, path, width, height] = /^([^=]+)=(.+?)(?:@(\d+)x(\d+))?$/.exec(shot)!
+    const page = await browser.newPage({ viewport: { width: Number(width ?? 1280), height: Number(height ?? 720) } })
+    page.on('requestfailed', (request) => console.log(name, 'failed', request.url()))
+    page.on('pageerror', (error) => console.log(name, 'error', error.message))
+    page.on('console', (message) => ['error', 'warning'].includes(message.type()) && !message.text().includes('GPU stall') && console.log(name, message.type(), message.text().slice(0, 300)))
+    await page.goto(new URL(path, base).href)
+    await page.waitForSelector('body[data-ready]', { timeout: 45_000 })
+    await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 })
+    console.log(name, 'saved', Date.now() - began)
+    await page.close()
+  }
 } finally {
   await browser.close()
   await server.close()

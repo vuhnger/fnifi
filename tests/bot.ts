@@ -29,7 +29,7 @@ export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, lim
   for (let time = 0; time < limit && sim.phase === 'playing'; time += STEP) {
     const player = sim.players.get(id)!
     const reached = (node: Body) => node.floor === player.body.floor && Math.hypot(node.x - player.body.x, node.z - player.body.z) < 0.3
-    while (index < path.length && reached(path[index])) index++
+    for (let ahead = Math.min(path.length, index + 6) - 1; ahead >= index; ahead--) if (reached(path[ahead])) index = ahead + 1
     if (index >= path.length) return true
     let aim = index
     while (aim + 1 < Math.min(path.length, index + 6) && path[aim + 1].floor === player.body.floor && walkableLine(player.body.floor, player.body, path[aim + 1])) aim++
