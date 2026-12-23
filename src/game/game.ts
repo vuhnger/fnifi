@@ -189,6 +189,7 @@ export class Game {
     }
     building.lamps.setNight(snapshot.night)
     building.landmarks.setNight(snapshot.night)
+    building.memes.setNight(snapshot.night)
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
@@ -317,6 +318,7 @@ export class Game {
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
+    building.memes.watch(dt, snapshot.players.filter(({ status }) => status === 'active' || status === 'hidden'))
     building.update(dt, watched.floor, eye)
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)

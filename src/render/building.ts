@@ -10,6 +10,7 @@ import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
 import { LiftPanels } from './lift.ts'
 import { MainRoof } from './mainRoof.ts'
+import { Memes } from './memes.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
@@ -33,6 +34,7 @@ export class Building {
   private readonly roof: MainRoof
   readonly lamps: Lamps
   readonly landmarks: Landmarks
+  readonly memes: Memes
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
   private readonly microwave = new MicrowaveOven()
@@ -62,11 +64,12 @@ export class Building {
     this.outside = buildOutside(this.materials)
     this.landmarks = new Landmarks(this.materials)
     this.roof = new MainRoof(this.materials)
+    this.memes = new Memes(assets)
     this.scenery.absorb(buildNotices())
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
@@ -97,6 +100,7 @@ export class Building {
     this.entrances.update(dt, this.time, eye.x, this.reach.structure)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
     this.landmarks.update(this.time, eye)
+    this.memes.update(this.time, floor)
     this.outside.update(this.time, eye.x)
   }
 }

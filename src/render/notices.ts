@@ -6,6 +6,7 @@ import { createRng } from '../../shared/rng.ts'
 import { strings } from '../locales/strings.ts'
 import { placement } from './props.ts'
 import { canvasOf, textureOf } from './canvas.ts'
+import { HAND, SANS } from './oddities/fonts.ts'
 import { plate } from './signs.ts'
 import { wallSpots } from './wallSpots.ts'
 
@@ -18,8 +19,6 @@ const WIDTH = 320
 const HEIGHT = 452
 const MARGIN = 28
 const COLUMNS = 6
-const HAND = '"Reenie Beanie", cursive'
-const SANS = '"Helvetica Neue", Arial, sans-serif'
 
 const inkBills: [paper: string, ink: string, accent: string][] = [
   ['#7d1717', '#efe2c4', '#d9a441'],

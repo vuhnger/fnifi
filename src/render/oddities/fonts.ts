@@ -3,6 +3,7 @@ import '@fontsource-variable/doto/index.css'
 import '@fontsource-variable/sometype-mono/index.css'
 
 export const HAND = '"Reenie Beanie", cursive'
+export const SANS = '"Helvetica Neue", Arial, sans-serif'
 export const DOTS = '"Doto Variable", monospace'
 export const MONO = '"Sometype Mono Variable", monospace'
 

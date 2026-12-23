@@ -32,6 +32,7 @@ export async function createViewer() {
       part.setNight(number('night', 1))
       part.setPower(isPowered)
     }
+    building.memes.setNight(number('night', 1))
     building.breaker.set(isPowered)
     building.showMicrowave({ stage: query.has('cook') ? 'running' : 'empty', left: number('cook', 0), wanted: false }, isPowered, 1.5)
     building.doors.sync(building.doors.hung.map(() => query.has('open')))

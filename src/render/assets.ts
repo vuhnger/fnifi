@@ -27,6 +27,7 @@ export type Assets = {
   characters: Record<CharacterName, THREE.Group>
   clips: Clips
   night: THREE.Texture
+  memes: HTMLImageElement
 }
 
 type RawClips = Record<string, { duration: number; tracks: { bone: string; path: string; times: number[]; values: number[] }[] }>
@@ -83,13 +84,14 @@ export async function loadAssets(progress: (share: number) => void = () => undef
   const all = async <K extends string, V>(names: readonly K[], load: (name: K) => Promise<V>) =>
     Object.fromEntries(await Promise.all(names.map(async (name) => [name, await load(name)] as const))) as Record<K, V>
 
-  const [surfaces, models, characters, raw, night] = await Promise.all([
+  const [surfaces, models, characters, raw, night, memes] = await Promise.all([
     all(surfaceNames, surface),
     all(modelNames, (name) => scene(`/assets/models/${name}.glb`)),
     all(characterNames, (name) => scene(`/assets/characters/${name}.glb`)),
     new THREE.FileLoader(manager).setResponseType('json').loadAsync('/assets/characters/clips.json') as unknown as Promise<RawClips>,
     new HDRLoader(manager).loadAsync('/assets/env/night.hdr'),
+    new THREE.ImageLoader(manager).loadAsync('/assets/memes.webp'),
   ])
   night.mapping = THREE.EquirectangularReflectionMapping
-  return { surfaces, models, characters, clips: toClips(raw), night }
+  return { surfaces, models, characters, clips: toClips(raw), night, memes }
 }

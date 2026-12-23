@@ -7,6 +7,8 @@ Copyright (c) 2020 Microsoft
 
 Textures, models and the environment map come from Poly Haven (https://polyhaven.com) under CC0. Building footprints and surroundings contain data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), available under the Open Database License. Room positions were checked against MazeMap (https://www.mazemap.com).
 
+The pictures in public/assets/memes.webp come from Wikimedia Commons (https://commons.wikimedia.org), cropped and reduced. All are in the public domain, except the photograph "Cat Sleeping on Keyboard", which is CC0. The paintings and prints are by Vincent van Gogh (Vincent Willem van Gogh 002), Adolph Northen (Napoleons retreat from Moscow), Joseph Ducreux (Ducreux1 and Self-Portrait, Yawning), Caspar David Friedrich (Wanderer above the sea of fog), John Henry Fuseli (The Nightmare), Hokusai (Tsunami by hokusai 19th century), Titian (Punishment sisyph), C. M. Coolidge (A Friend in Need), Théodore Géricault (La Balsa de la Medusa), Francisco Goya (The sleep of reason produces monsters, No. 43), Pieter Bruegel the Elder (The Tower of Babel and The Blind Leading the Blind), Albrecht Dürer (Rhinoceros), Rembrandt (The Anatomy Lesson of Dr Nicolaes Tulp) and Edvard Munch (The Scream, 1893).
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
