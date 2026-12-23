@@ -4,7 +4,7 @@ import { findPath, isWalkable } from '../shared/nav.ts'
 import { parseClientMessage } from '../shared/protocol.ts'
 import { type QuestionKind, createQuestion, gates, inputPairs, parts, runProgram, services } from '../shared/questions.ts'
 import { createRng } from '../shared/rng.ts'
-import { NIGHTS, PLAYER_RADIUS, REACH, SPEED } from '../shared/rules.ts'
+import { NIGHTS, PLAYER_RADIUS, REACH, SPEED, SURGEON_NIGHT } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
 import type { GameEvent } from '../shared/state.ts'
 import { ARRIVAL, CAP_RADIUS, GATE_FRONT, HUB, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from '../shared/universe.ts'
@@ -210,6 +210,14 @@ describe('the gate', () => {
     expect(isInSpace(player.body)).toBe(false)
     enter(sim, other)
     expect(isInSpace(other.body)).toBe(false)
+    expect(sim.snapshot().universe.isOpen).toBe(false)
+  })
+
+  it.each([1, 2, 3, 4])('stays shut through the sixth night for %i', (count) => {
+    const { sim, players } = crew(count, SURGEON_NIGHT)
+    for (const player of players) enter(sim, player)
+    expect(players.some(({ body }) => isInSpace(body))).toBe(false)
+    for (let second = 0; second < 30; second++) sim.update(1)
     expect(sim.snapshot().universe.isOpen).toBe(false)
   })
 
