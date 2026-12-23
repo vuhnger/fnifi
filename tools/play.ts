@@ -21,11 +21,12 @@ try {
   await context.addInitScript(() => {
     const lab = window as unknown as Lab
     lab.beat = null
-    lab.clock = performance.now()
+    lab.clock = 0
     const native = window.requestAnimationFrame.bind(window)
     window.requestAnimationFrame = (callback) => {
       if (callback.name !== 'loop') return native(callback)
       lab.beat = callback
+      lab.clock = Math.max(lab.clock, lab.clock || performance.now())
       return 1
     }
   })
@@ -43,7 +44,7 @@ try {
     const render = stage.render
     const began = performance.now()
     for (let index = 0; index < frames; index++) {
-      stage.render = index === frames - 1 ? render : () => undefined
+      stage.render = index === frames - 1 ? () => render.call(stage, span) : () => undefined
       const beat = lab.beat!
       lab.beat = null
       beat((lab.clock += 1000 / 30))
@@ -51,6 +52,12 @@ try {
     stage.render = render
     return Math.round(performance.now() - began)
   }, seconds)
+  const programs = () => page.evaluate(() => {
+    const { stage } = (window as unknown as Lab).fnifi.view
+    const lights: string[] = []
+    stage.scene.traverseVisible((object) => void ('isLight' in object && lights.push(object.type)))
+    return `${(stage as unknown as { renderer: { info: { programs: unknown[] } } }).renderer.info.programs.length} programs, ${lights.length} lights`
+  })
   const shoot = async (name: string) => {
     if (wanted.length && !wanted.includes(name)) return
     await page.evaluate(async () => {
@@ -72,10 +79,10 @@ try {
       walker.place({ floor: f, x: px, z: pz })
       walker.yaw = turn
     }, [floor, x, z, yaw] as const)
-  log('first frame', await step(0.03), 'ms, second', await step(0.03), 'ms')
+  log('first frame', await step(0.03), 'ms, second', await step(1), 'ms', await programs())
   await page.waitForTimeout(900)
   await shoot('menu')
-  for (const [name, label] of [['together', 'Spill sammen'], ['options', 'Innstillinger']] as const) {
+  for (const [name, label] of [['together', 'Spill sammen'], ['options', 'Innstillinger'], ['controls', 'Styring'], ['credits', 'Takk til']] as const) {
     if (wanted.length && !wanted.includes(name)) continue
     await page.getByRole('button', { name: label }).click()
     await page.waitForTimeout(900)
@@ -84,7 +91,7 @@ try {
   }
   await page.getByRole('button', { name: 'Spill alene' }).click()
   await page.waitForFunction(() => (window as unknown as Lab).fnifi.session, null, { timeout: 10_000 })
-  log('playing', await step(0.2), 'ms')
+  log('playing', await step(0.2), 'ms', await programs())
   await shoot('night')
   log('seven seconds', await step(7), 'ms')
   await page.waitForTimeout(200)
@@ -98,9 +105,17 @@ try {
     const { info } = (view.stage as unknown as { renderer: { info: { render: { calls: number; triangles: number } } } }).renderer
     return JSON.stringify({ floor, x, z, status, elapsed: session!.snapshot.elapsed, render: info.render, quality: view.name, canvas: [view.canvas.width, view.canvas.height] })
   }))
-  await place(0, 116, 10, Math.PI / 2)
+  await place(0, 121.6, 10.4, -Math.PI / 2 - 0.2)
   await step(1)
   await shoot('machine')
+  const stage = (night: number, change: { monster?: object; self?: object }) => page.evaluate(([n, { monster, self }]) => {
+    const { fnifi } = window as unknown as Lab
+    const { sim, id } = fnifi.session as LocalSession
+    const inner = sim as unknown as { players: Map<string, { body: object }>; monster: object }
+    if (sim.snapshot(id).night !== n) sim.startNight(n)
+    Object.assign(inner.monster, monster)
+    Object.assign(inner.players.get(id)!, self)
+  }, [night, change] as const)
   await place(1, 55, 6, 0)
   await step(1)
   await shoot('terminal')

@@ -23,6 +23,7 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 const CODE_DIGITS = 4
 const MAX_STEP = 0.1
 const LOCKER_LEAN = 0.3
+const BEAM_REACH = 16
 const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 11
 
@@ -75,7 +76,7 @@ export class Game {
     this.last = performance.now()
     const loop = (now: number) => {
       requestAnimationFrame(loop)
-      const elapsed = (now - this.last) / 1000
+      const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
       this.view.pace(elapsed)
       this.frame(Math.min(elapsed, MAX_STEP))
@@ -160,7 +161,7 @@ export class Game {
     building.machine.show('PANT', true)
     this.view.items.sync([])
     this.view.sites.sync(null, [], 0)
-    this.view.actors.root.visible = false
+    this.view.actors.clear()
     stage.beam = 0
     stage.dread = 0.12
   }
@@ -169,7 +170,7 @@ export class Game {
     const { stage, building } = this.view
     const sway = Math.sin(this.time * 0.13)
     stage.camera.position.set(MACHINE.x + 4.6, 1.5, MACHINE.z + 1.9 + sway * 0.25)
-    watch.set(MACHINE.x, 1.15, MACHINE.z - (innerWidth > innerHeight ? 1.5 : 0) + sway * 0.1)
+    watch.set(MACHINE.x, 1.15, MACHINE.z + (innerWidth > innerHeight ? 1.5 : 0) + sway * 0.1)
     stage.camera.lookAt(watch)
     building.update(dt, 0, stage.camera.position)
     stage.render(dt)
@@ -180,7 +181,6 @@ export class Game {
     this.phase = snapshot.phase
     this.curtain = 0
     if (snapshot.phase === 'playing') {
-      this.view.actors.root.visible = true
       this.view.scares.clear()
       this.attack = 0
       this.light = true
@@ -268,6 +268,10 @@ export class Game {
     this.sendIn -= dt
     if (this.sendIn <= 0) {
       this.sendIn = 1 / INPUT_RATE
+      const lit = this.world.reach(floor, { x: eye.x, z: eye.z }, walker.yaw, BEAM_REACH)
+      const ahead = Math.hypot(lit.x - eye.x, lit.z - eye.z) / Math.max(0.2, Math.cos(walker.pitch))
+      const edge = (walker.pitch < 0 ? eye.y - heightAt(floor, eye.x, eye.z) : 1.6) / Math.max(0.01, Math.abs(Math.sin(walker.pitch)))
+      stage.throw = Math.min(ahead, edge)
       const body = active ? walker.body : self
       session.input({ floor: body.floor, x: body.x, z: body.z, yaw: walker.yaw, pitch: walker.pitch, crouched: walker.crouched, light: this.light })
     }

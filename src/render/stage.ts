@@ -78,6 +78,8 @@ export class Stage {
   private time = 0
   private scale = 1
   beam = 0
+  throw = 12
+  private iris = 210
   dread = 0
 
   constructor(canvas: HTMLCanvasElement, assets: Assets, name: QualityName) {
@@ -128,6 +130,14 @@ export class Stage {
     return composer
   }
 
+  async compile() {
+    const { renderer, scene, camera, composer } = this
+    if (composer) renderer.setRenderTarget(composer.inputBuffer)
+    const compiled = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await compiled
+  }
+
   rescale(scale: number) {
     this.scale = scale
     this.resize()
@@ -150,7 +160,8 @@ export class Stage {
     this.aim.slerp(this.camera.quaternion, 1 - Math.exp(-dt * 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.torch.intensity = this.beam * 210
+    this.iris += (Math.min(210, 6.5 * Math.max(0.7, this.throw) ** 1.45) - this.iris) * (1 - Math.exp(-dt * 7))
+    this.torch.intensity = this.beam * this.iris
     this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3
     this.bounce.position.copy(this.camera.position).addScaledVector(this.direction, 0.9)

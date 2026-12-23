@@ -126,6 +126,11 @@ export class Actors {
     this.root.add(this.monster.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
   }
 
+  clear() {
+    this.monster.root.visible = this.bike.root.visible = false
+    this.lamp.intensity = 0
+  }
+
   private present(id: string, players: PlayerView[]) {
     return players.filter((player) => player.id !== id)
   }

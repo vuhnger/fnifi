@@ -49,7 +49,7 @@ export class View {
   }
 
   async warm() {
-    const { renderer, scene, camera } = this.stage
+    const { stage } = this
     const hidden: THREE.Object3D[] = []
     for (const root of [this.actors.root, this.scares.root, this.items.root]) {
       root.traverse((object) => {
@@ -58,7 +58,7 @@ export class View {
         object.visible = true
       })
     }
-    await renderer.compileAsync(scene, camera)
+    await stage.compile()
     for (const object of hidden) object.visible = false
   }
 
