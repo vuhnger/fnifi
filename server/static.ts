@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
@@ -45,41 +45,48 @@ function readCompressed(file: string, tag: string) {
   return body
 }
 
-export async function serveStatic(root: string, request: IncomingMessage, response: ServerResponse) {
-  const refuse = (status: number) => {
-    response.writeHead(status, HEADERS)
-    response.end()
-  }
-  if (request.method !== 'GET' && request.method !== 'HEAD') return refuse(405)
-  let path: string
+function readPath(url = '/') {
   try {
-    path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)
+    const path = decodeURIComponent(new URL(url, 'http://localhost').pathname)
+    return path.includes('\0') ? null : path
   } catch {
-    return refuse(400)
+    return null
   }
-  if (path.includes('\0')) return refuse(400)
+}
+
+function getCacheControl(path: string) {
+  if (path.startsWith('/build/')) return 'public, max-age=31536000, immutable'
+  return path.startsWith('/assets/') ? 'public, max-age=3600' : 'no-cache'
+}
+
+async function findFile(root: string, path: string) {
   const base = resolve(root)
   const file = join(base, normalize(path === '/' ? '/index.html' : path))
-  if (!file.startsWith(base + sep)) return refuse(404)
   const type = TYPES[extname(file)]
+  if (!type || !file.startsWith(base + sep)) return null
   const info = await stat(file).catch(() => null)
-  if (!info?.isFile() || !type) return refuse(404)
-  const immutable = path.startsWith('/build/')
+  return info?.isFile() ? { file, type, info } : null
+}
+
+export async function serveStatic(root: string, request: IncomingMessage, response: ServerResponse) {
+  const reply = (status: number, headers: OutgoingHttpHeaders = HEADERS, body?: Buffer | null) => {
+    response.writeHead(status, headers)
+    response.end(body)
+  }
+  const isHead = request.method === 'HEAD'
+  if (request.method !== 'GET' && !isHead) return reply(405)
+  const path = readPath(request.url)
+  if (path === null) return reply(400)
+  const found = await findFile(root, path)
+  if (!found) return reply(404)
+  const { file, type, info } = found
   const canCompress = COMPRESSIBLE.has(extname(file)) && /\bbr\b/.test(String(request.headers['accept-encoding']))
   const tag = `"${info.size.toString(36)}-${Math.floor(info.mtimeMs).toString(36)}${canCompress ? '-br' : ''}"`
-  const headers = {
-    ...HEADERS,
-    ETag: tag,
-    Vary: 'Accept-Encoding',
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : path.startsWith('/assets/') ? 'public, max-age=3600' : 'no-cache',
-  }
-  if (request.headers['if-none-match'] === tag) {
-    response.writeHead(304, headers)
-    return response.end()
-  }
+  const headers = { ...HEADERS, ETag: tag, Vary: 'Accept-Encoding', 'Cache-Control': getCacheControl(path) }
+  if (request.headers['if-none-match'] === tag) return reply(304, headers)
   const body = canCompress ? await readCompressed(file, tag) : null
-  response.writeHead(200, { ...headers, 'Content-Type': type, 'Content-Length': body?.length ?? info.size, ...(body && { 'Content-Encoding': 'br' }) })
-  if (request.method === 'HEAD') return response.end()
-  if (body) return response.end(body)
+  const described = { ...headers, 'Content-Type': type, 'Content-Length': body?.length ?? info.size, ...(body && { 'Content-Encoding': 'br' }) }
+  if (isHead || body) return reply(200, described, isHead ? null : body)
+  response.writeHead(200, described)
   await pipeline(createReadStream(file), response).catch(() => response.destroy())
 }

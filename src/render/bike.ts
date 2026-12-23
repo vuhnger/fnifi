@@ -70,32 +70,40 @@ export type Bike = {
   shine: (power: number) => void
 }
 
-export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D): Bike {
-  const paint = new THREE.MeshStandardMaterial({ color: 0x23382f, roughness: 0.5, metalness: 0.35 })
-  const steel = new THREE.MeshStandardMaterial({ color: 0x8c8a84, roughness: 0.42, metalness: 0.9 })
-  const rust = new THREE.MeshStandardMaterial({ color: 0x5a3622, roughness: 0.88, metalness: 0.35 })
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.93 })
-  const leather = new THREE.MeshStandardMaterial({ color: 0x22150d, roughness: 0.65 })
-  const plastic = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.3, side: THREE.DoubleSide })
-  const blue = new THREE.MeshStandardMaterial({ color: 0x1c4d86, roughness: 0.55, side: THREE.DoubleSide })
-  const crateRed = new THREE.MeshStandardMaterial({ color: 0x8a1d1a, roughness: 0.6 })
-  const glass = new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffdca0, emissiveIntensity: 0, roughness: 0.2 })
-  const red = new THREE.MeshStandardMaterial({ color: 0x5c0503, emissive: 0xff1a08, emissiveIntensity: 0.9, roughness: 0.3 })
-
-  const root = new THREE.Group()
-  const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material) => {
-    const mesh = new THREE.Mesh(geometry, material)
-    mesh.castShadow = mesh.receiveShadow = true
-    parent.add(mesh)
-    return mesh
+function createPaints() {
+  return {
+    paint: new THREE.MeshStandardMaterial({ color: 0x23382f, roughness: 0.5, metalness: 0.35 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x8c8a84, roughness: 0.42, metalness: 0.9 }),
+    rust: new THREE.MeshStandardMaterial({ color: 0x5a3622, roughness: 0.88, metalness: 0.35 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.93 }),
+    leather: new THREE.MeshStandardMaterial({ color: 0x22150d, roughness: 0.65 }),
+    plastic: new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.3, side: THREE.DoubleSide }),
+    blue: new THREE.MeshStandardMaterial({ color: 0x1c4d86, roughness: 0.55, side: THREE.DoubleSide }),
+    crateRed: new THREE.MeshStandardMaterial({ color: 0x8a1d1a, roughness: 0.6 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffdca0, emissiveIntensity: 0, roughness: 0.2 }),
+    red: new THREE.MeshStandardMaterial({ color: 0x5c0503, emissive: 0xff1a08, emissiveIntensity: 0.9, roughness: 0.3 }),
   }
-  const marker = (parent: THREE.Object3D, position: THREE.Vector3) => {
-    const object = new THREE.Object3D()
-    object.position.copy(position)
-    parent.add(object)
-    return object
-  }
+}
 
+type Paints = ReturnType<typeof createPaints>
+
+function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material) {
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.castShadow = mesh.receiveShadow = true
+  parent.add(mesh)
+  return mesh
+}
+
+function addMarker(parent: THREE.Object3D, position: THREE.Vector3) {
+  const object = new THREE.Object3D()
+  object.position.copy(position)
+  parent.add(object)
+  return object
+}
+
+const local = (point: THREE.Vector3) => point.clone().sub(HEAD_LOW)
+
+function addFrame(root: THREE.Group, { paint, rust, leather, red }: Paints) {
   const seatCluster = at(0, 0.72, -0.225)
   add(
     root,
@@ -125,22 +133,18 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
     rust,
   )
   add(root, merge([new THREE.SphereGeometry(0.1, 20, 12).scale(1.05, 0.38, 1).translate(0, 0.885, -0.33), new THREE.SphereGeometry(0.05, 16, 10).scale(0.8, 0.5, 2.6).translate(0, 0.885, -0.22)]), leather)
+  add(root, new THREE.BoxGeometry(0.05, 0.035, 0.02).translate(0, 0.72, -0.9), red)
+}
 
-  const wheels = [REAR, FRONT].map((position, index) => {
-    const wheel = new THREE.Group()
-    add(wheel, wheelGeometry(), index ? steel : rust)
-    add(wheel, new THREE.TorusGeometry(WHEEL - 0.017, 0.018, 10, 56).rotateY(Math.PI / 2), rubber)
-    wheel.position.copy(position)
-    return wheel
-  })
-  root.add(wheels[0])
+function createWheel(position: THREE.Vector3, rim: THREE.Material, rubber: THREE.Material) {
+  const wheel = new THREE.Group()
+  add(wheel, wheelGeometry(), rim)
+  add(wheel, new THREE.TorusGeometry(WHEEL - 0.017, 0.018, 10, 56).rotateY(Math.PI / 2), rubber)
+  wheel.position.copy(position)
+  return wheel
+}
 
-  const steering = new THREE.Group()
-  steering.position.copy(HEAD_LOW)
-  root.add(steering)
-  const local = (point: THREE.Vector3) => point.clone().sub(HEAD_LOW)
-  wheels[1].position.copy(local(FRONT))
-  steering.add(wheels[1])
+function addSteering(steering: THREE.Group, { paint, steel, rubber, glass }: Paints) {
   add(
     steering,
     merge([
@@ -155,12 +159,12 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
   const lampAt = local(at(0, 0.9, 0.46))
   add(steering, new THREE.CylinderGeometry(0.05, 0.03, 0.09, 18).rotateX(Math.PI / 2).translate(...lampAt.toArray()), steel)
   add(steering, new THREE.CircleGeometry(0.045, 18).translate(lampAt.x, lampAt.y, lampAt.z + 0.047), glass)
-  const lamp = marker(steering, lampAt.clone().add(at(0, 0, 0.06)))
-  add(root, new THREE.BoxGeometry(0.05, 0.035, 0.02).translate(0, 0.72, -0.9), red)
+  return addMarker(steering, lampAt.clone().add(at(0, 0, 0.06)))
+}
 
+function createCranks(steel: THREE.Material) {
   const cranks = new THREE.Group()
   cranks.position.copy(CRANK)
-  root.add(cranks)
   add(
     cranks,
     merge([
@@ -173,12 +177,10 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
     ]),
     steel,
   )
-  const pedals = [1, -1].map((s) => {
-    const pedal = marker(cranks, at(s * 0.14, s * CRANK_LENGTH, 0))
-    add(pedal, new THREE.BoxGeometry(0.09, 0.022, 0.085), rubber)
-    return pedal
-  }) as [THREE.Object3D, THREE.Object3D]
+  return cranks
+}
 
+function hangBags(root: THREE.Group, steering: THREE.Group, { plastic, blue }: Paints) {
   const bags: [number, number, number, number, number, number, THREE.Material][] = [
     [0.24, 0.5, -0.62, 0.3, 0.62, 0.46, plastic],
     [-0.25, 0.47, -0.6, 0.32, 0.66, 0.5, plastic],
@@ -191,10 +193,9 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
     const bag = add(steering, bagGeometry(0.2, 0.42, 0.22, s * 4 + 9), s > 0 ? plastic : blue)
     bag.position.copy(local(at(s * 0.27, 0.76, 0.2)))
   }
+}
 
-  const crate = new THREE.Group()
-  crate.position.set(0, 0.77, -0.62)
-  root.add(crate)
+function createCrateGeometry() {
   const slats: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.34, 0.012, 0.44)]
   for (const y of [0.05, 0.13, 0.21]) {
     for (const s of [-1, 1]) {
@@ -202,20 +203,48 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
     }
   }
   for (const x of [-0.17, 0.17]) for (const z of [-0.22, 0.22]) slats.push(new THREE.BoxGeometry(0.022, 0.24, 0.022).translate(x, 0.12, z))
-  add(crate, merge(slats), crateRed)
-  if (bottles) {
-    const parts: Part[] = []
-    for (let i = 0; i < 12; i++) {
-      const bottle = bottles(i % 5 === 3 ? 'can' : 'bottle')
-      bottle.position.set(-0.11 + (i % 3) * 0.11, 0.01, -0.165 + Math.floor(i / 3) * 0.11)
-      bottle.rotation.set(Math.sin(i * 5) * 0.12, i, Math.cos(i * 3) * 0.12)
-      bottle.updateMatrixWorld()
-      bottle.traverse((mesh) => {
-        if (mesh instanceof THREE.Mesh) parts.push({ geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld })
-      })
-    }
-    for (const { geometry, material } of mergeByMaterial(parts)) add(crate, geometry, material).castShadow = false
+  return merge(slats)
+}
+
+type CreateBottle = (kind: 'bottle' | 'can') => THREE.Object3D
+
+function mergeBottles(createBottle: CreateBottle) {
+  const parts: Part[] = []
+  for (let i = 0; i < 12; i++) {
+    const bottle = createBottle(i % 5 === 3 ? 'can' : 'bottle')
+    bottle.position.set(-0.11 + (i % 3) * 0.11, 0.01, -0.165 + Math.floor(i / 3) * 0.11)
+    bottle.rotation.set(Math.sin(i * 5) * 0.12, i, Math.cos(i * 3) * 0.12)
+    bottle.updateMatrixWorld()
+    bottle.traverse((mesh) => {
+      if (mesh instanceof THREE.Mesh) parts.push({ geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld })
+    })
   }
+  return mergeByMaterial(parts)
+}
+
+export function createBike(createBottle?: CreateBottle): Bike {
+  const paints = createPaints()
+  const root = new THREE.Group()
+  addFrame(root, paints)
+  const wheels = [createWheel(REAR, paints.rust, paints.rubber), createWheel(local(FRONT), paints.steel, paints.rubber)]
+  const steering = new THREE.Group()
+  steering.position.copy(HEAD_LOW)
+  steering.add(wheels[1])
+  const lamp = addSteering(steering, paints)
+  const cranks = createCranks(paints.steel)
+  root.add(wheels[0], steering, cranks)
+  const pedals = [1, -1].map((s) => {
+    const pedal = addMarker(cranks, at(s * 0.14, s * CRANK_LENGTH, 0))
+    add(pedal, new THREE.BoxGeometry(0.09, 0.022, 0.085), paints.rubber)
+    return pedal
+  }) as [THREE.Object3D, THREE.Object3D]
+  hangBags(root, steering, paints)
+
+  const crate = new THREE.Group()
+  crate.position.set(0, 0.77, -0.62)
+  root.add(crate)
+  add(crate, createCrateGeometry(), paints.crateRed)
+  if (createBottle) for (const { geometry, material } of mergeBottles(createBottle)) add(crate, geometry, material).castShadow = false
 
   let crankAngle = 0.6
   const turnCranks = () => {
@@ -226,8 +255,8 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
   return {
     root,
     lamp,
-    seat: marker(root, at(0, 0.93, -0.33)),
-    grips: [marker(steering, local(at(0.29, 1.03, 0.16))), marker(steering, local(at(-0.29, 1.03, 0.16)))],
+    seat: addMarker(root, at(0, 0.93, -0.33)),
+    grips: [addMarker(steering, local(at(0.29, 1.03, 0.16))), addMarker(steering, local(at(-0.29, 1.03, 0.16)))],
     pedals,
     roll(distance, pedalling) {
       for (const wheel of wheels) wheel.rotation.x += distance / WHEEL
@@ -239,7 +268,7 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
       steering.rotation.y = angle
     },
     shine(power) {
-      glass.emissiveIntensity = power * 9
+      paints.glass.emissiveIntensity = power * 9
     },
   }
 }
