@@ -19,9 +19,10 @@ const JOIN_DEADLINE_MS = 10 * 60_000
 
 type Seat = { room: Room; id: string }
 
-function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'input' | 'act' | 'proceed' }>) {
+function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' | 'input' | 'act' | 'proceed' }>) {
   if (message.t === 'input') room.input(id, message.input, message.corrections)
   else if (message.t === 'act') room.act(id, message.action)
+  else if (message.t === 'dress') room.dress(id, message.look)
   else room.proceed(id)
 }
 
@@ -117,7 +118,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       if (seat) return
       if (!joins.take(address, Date.now())) return refuse('slow')
       if (message.t === 'return') return sit(rooms.find(message.code), (room) => room.resume(message.token, send, isBehind), 'unavailable')
-      const join = (room: Room) => (room.full ? null : room.join(message.name, send, isBehind))
+      const join = (room: Room) => (room.full ? null : room.join(message.name, send, isBehind, message.look))
       if (message.t === 'create') return sit(rooms.create(), join, 'busy')
       return sit(rooms.find(message.code), join, 'unavailable')
     }

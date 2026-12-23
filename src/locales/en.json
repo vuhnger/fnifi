@@ -20,6 +20,19 @@
     "share": "Send the link",
     "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox."
   },
+  "look": {
+    "title": "Your look",
+    "parts": { "figure": "Outfit", "skin": "Skin", "hair": "Hair", "headwear": "Headwear", "jacket": "Top", "trousers": "Trousers", "bag": "Bag" },
+    "choices": {
+      "figure": ["Track top", "T-shirt", "Zip jacket", "Blazer"],
+      "skin": ["Pale", "Light", "Tan", "Brown", "Dark"],
+      "hair": ["Black", "Dark brown", "Brown", "Red", "Blonde", "Grey", "Blue"],
+      "headwear": ["Nothing extra", "Beanie", "Cap", "Hood"],
+      "jacket": ["Dark red", "Navy", "Green", "Mustard", "Grey", "Black", "Pink", "Orange"],
+      "trousers": ["Black", "Denim", "Dark blue", "Khaki", "Grey", "Brown"],
+      "bag": ["None", "Backpack"]
+    }
+  },
   "room": {
     "name": "Name",
     "nameMissing": "Enter a name first.",

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { floors } from './building.ts'
 import type { Change } from './delta.ts'
+import { type LookPart, lookChoices, lookParts } from './look.ts'
 import { JUMP } from './rules.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from './universe.ts'
@@ -60,10 +61,15 @@ const input = z.strictObject({
 
 const code = z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`))
 
+const option = (part: LookPart) => z.number().int().min(0).max(lookChoices[part] - 1)
+
+export const lookSchema = z.strictObject(Object.fromEntries(lookParts.map((part) => [part, option(part)])) as Record<LookPart, ReturnType<typeof option>>)
+
 const clientMessage = z.discriminatedUnion('t', [
-  z.strictObject({ t: z.literal('create'), name }),
-  z.strictObject({ t: z.literal('join'), name, code }),
+  z.strictObject({ t: z.literal('create'), name, look: lookSchema.optional() }),
+  z.strictObject({ t: z.literal('join'), name, code, look: lookSchema.optional() }),
   z.strictObject({ t: z.literal('return'), code, token: z.uuid() }),
+  z.strictObject({ t: z.literal('dress'), look: lookSchema }),
   z.strictObject({ t: z.literal('input'), input, corrections: identifier }),
   z.strictObject({ t: z.literal('act'), action }),
   z.strictObject({ t: z.literal('proceed') }),

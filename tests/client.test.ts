@@ -3,6 +3,7 @@ import { startServer } from '../server/app.ts'
 import { EXIT, MACHINE, START, doors, insideExit } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
+import { seatLook } from '../shared/look.ts'
 import { createRng } from '../shared/rng.ts'
 import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -261,8 +262,8 @@ describe('sessions', () => {
   it('lets two clients share a night over the network', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
     const url = `ws://127.0.0.1:${server.port}/ws`
-    const host = await NetSession.open(url, 'A', null)
-    const guest = await NetSession.open(url, 'B', host.code)
+    const host = await NetSession.open(url, { name: 'A', look: seatLook(0) }, null)
+    const guest = await NetSession.open(url, { name: 'B', look: seatLook(1) }, host.code)
     host.proceed()
     await expect.poll(() => guest.snapshot.phase).toBe('playing')
     const start = guest.snapshot.players.find((player) => player.id === guest.id)!
@@ -276,7 +277,7 @@ describe('sessions', () => {
 
   it('explains why joining failed', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
-    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, 'A', 'ZZZZZZ')).rejects.toBe('unavailable')
-    await expect(NetSession.open('ws://127.0.0.1:1/ws', 'A', null)).rejects.toBe('offline')
+    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0) }, 'ZZZZZZ')).rejects.toBe('unavailable')
+    await expect(NetSession.open('ws://127.0.0.1:1/ws', { name: 'A', look: seatLook(0) }, null)).rejects.toBe('offline')
   })
 })

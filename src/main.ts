@@ -12,6 +12,7 @@ import { Sounds } from './game/sounds.ts'
 import { createTracker } from './game/tracking.ts'
 import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/assets.ts'
+import { Portraits } from './render/portrait.ts'
 import { measureFrameCap } from './render/quality.ts'
 import { Hud } from './ui/hud.ts'
 import { readInvite, showRoom } from './ui/invite.ts'
@@ -24,6 +25,7 @@ const sounds = new Sounds(settings.volume)
 const hud = new Hud(settings)
 const track = createTracker(import.meta.env.VITE_POSTHOG_KEY)
 let game: Game | null = null
+let portraits: Portraits | null = null
 let isNightRunning = false
 
 const seat = (session: Session) => ({ id: session.id, code: session.code, notes: session.world.notes })
@@ -43,6 +45,7 @@ function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
     saveSettings(settings)
   }
   if (curtain === 'disconnected') return invite(strings.menu.disconnected)
+  if (curtain === 'playing') portraits?.close()
   menu.curtain(curtain, snapshot, session && seat(session))
 }
 
@@ -70,8 +73,8 @@ const menu = new Menu(settings, {
     game?.controls.lock()
     void enter(() => new LocalSession(seed(), settings.name || strings.room.player, night))
   },
-  create: (name) => enter(() => NetSession.open(socket(), name, null)),
-  join: (name, code) => enter(() => NetSession.open(socket(), name, code)),
+  create: () => enter(() => NetSession.open(socket(), settings, null)),
+  join: (code) => enter(() => NetSession.open(socket(), settings, code)),
   proceed: () => {
     game?.controls.lock()
     game?.session?.proceed()
@@ -83,6 +86,8 @@ const menu = new Menu(settings, {
     showRoom(null)
     menu.home()
   },
+  dress: (look) => game?.session?.dress(look),
+  portray: (canvas, look, framing) => portraits?.draw(canvas, look, framing),
   apply: ({ volume, quality }) => {
     sounds.engine.setVolume(volume)
     game?.retune(quality)
@@ -111,6 +116,7 @@ async function start() {
   menu.loading(0)
   const [assets, frameCap] = await Promise.all([loadAssets((share) => menu.loading(share)), measureFrameCap()])
   await document.fonts.ready
+  portraits = new Portraits(assets)
   const built = new Game(world, assets, frameCap, sounds, hud, settings, onCurtain)
   await built.view.warm()
   game = built

@@ -1,22 +1,26 @@
 import { CODE_LENGTH, NAME_LENGTH } from '../../shared/protocol.ts'
+import { type Look, lookParts, withNext } from '../../shared/look.ts'
 import { MAX_PLAYERS, NIGHTS } from '../../shared/rules.ts'
-import type { Snapshot } from '../../shared/state.ts'
+import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Curtain } from '../game/game.ts'
 import { type Settings, saveSettings } from '../game/settings.ts'
+import type { Framing } from '../render/portrait.ts'
 import { qualityNames } from '../render/quality.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
 import { cleanCode, copyInvite, inviteAddress, readInvite } from './invite.ts'
 
-const { menu, options, paused, result, room } = strings
+const { look: looks, menu, options, paused, result, room } = strings
 
 export type MenuActions = {
   solo(night: number): void
-  create(name: string): Promise<string | null>
-  join(name: string, code: string): Promise<string | null>
+  create(): Promise<string | null>
+  join(code: string): Promise<string | null>
   proceed(): void
   resume(): void
   quit(): void
+  dress(look: Look): void
+  portray(canvas: HTMLCanvasElement, look: Look, framing: Framing): void
   apply(settings: Settings): void
 }
 
@@ -33,6 +37,7 @@ export class Menu {
   private readonly actions: MenuActions
   private readonly paper = h('section', { class: 'receipt' })
   private seatKey = ''
+  private readonly faces = new Map<string, HTMLCanvasElement>()
 
   constructor(settings: Settings, actions: MenuActions) {
     this.settings = settings
@@ -42,7 +47,8 @@ export class Menu {
 
   hide() {
     this.root.hidden = true
-    this.seatKey = ''
+    this.root.dataset.screen = this.seatKey = ''
+    this.faces.clear()
   }
 
   loading(share: number) {
@@ -71,6 +77,7 @@ export class Menu {
         night > 1 && row(menu.continue, () => this.actions.solo(night), fill(menu.night, { night })),
         row(night > 1 ? menu.restart : menu.solo, () => this.actions.solo(1)),
         row(menu.together, () => this.together(), fill(menu.upTo, { players: MAX_PLAYERS })),
+        row(looks.title, () => this.look(() => this.home())),
         row(menu.controls, () => this.controls(() => this.home())),
         row(menu.options, () => this.options(() => this.home())),
         row(menu.credits, () => this.credits())),
@@ -88,21 +95,26 @@ export class Menu {
   }
 
   private print(name: string, ...parts: Part[]) {
+    const isNew = this.root.dataset.screen !== name
+    const chosen = isNew ? 0 : Math.max(0, [...this.paper.querySelectorAll('input, button')].indexOf(document.activeElement!))
     this.root.hidden = false
     this.root.dataset.screen = name
+    this.root.replaceChildren(this.paper)
     this.paper.className = `receipt ${name}`
     this.paper.replaceChildren(...parts.filter((part): part is Node | string => Boolean(part)))
+    const controls = this.paper.querySelectorAll<HTMLElement>('input, button')
+    ;(controls[chosen] ?? controls[0])?.focus({ preventScroll: true })
+    if (!isNew) return
     this.paper.scrollTop = 0
     this.paper.style.animation = 'none'
     void this.paper.offsetWidth
     this.paper.style.animation = ''
-    this.paper.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   }
 
   invited(code: string, message = '') {
     const entry = this.entry(message)
     this.print('together', h('h1', {}, fill(room.invited, { code })), entry.status,
-      h('form', { submit: (event) => { event.preventDefault(); void entry.send((name) => this.actions.join(name, code)) } },
+      h('form', { submit: (event) => { event.preventDefault(); void entry.send(() => this.actions.join(code)) } },
         ...entry.name, h('button', { class: 'row' }, room.join)),
       row(menu.back, this.actions.quit))
   }
@@ -110,7 +122,7 @@ export class Menu {
   private entry(message = '') {
     const status = h('p', { class: 'stamp', role: 'alert' }, message)
     const input = h('input', { id: 'name', maxlength: NAME_LENGTH, autocomplete: 'nickname', value: this.settings.name })
-    const send = async (go: (name: string) => Promise<string | null>) => {
+    const send = async (go: () => Promise<string | null>) => {
       const chosen = input.value.trim()
       if (!chosen) {
         status.textContent = room.nameMissing
@@ -120,7 +132,7 @@ export class Menu {
       saveSettings(this.settings)
       status.textContent = ''
       this.paper.inert = true
-      const failure = await go(chosen)
+      const failure = await go()
       this.paper.inert = false
       if (failure) status.textContent = failure
     }
@@ -134,21 +146,22 @@ export class Menu {
       code.value = cleanCode(code.value)
     })
     const join = () => {
-      if (code.value.length === CODE_LENGTH) return void send((chosen) => this.actions.join(chosen, code.value))
+      if (code.value.length === CODE_LENGTH) return void send(() => this.actions.join(code.value))
       status.textContent = fill(room.codeLength, { length: CODE_LENGTH })
       code.focus()
     }
     const form = h('form', { submit: (event) => { event.preventDefault(); join() } },
       ...name,
-      row(room.create, () => void send((chosen) => this.actions.create(chosen))),
+      row(room.create, () => void send(this.actions.create)),
       h('label', { for: 'code' }, room.code), code,
       h('button', { class: 'row' }, room.join))
     this.print('together', h('h1', {}, menu.together), status, form, row(menu.back, () => this.home()))
   }
 
   private lobby(snapshot: Snapshot, seat: Seat) {
+    if (this.root.dataset.screen === 'look') return
     const players = snapshot.players.filter(({ status }) => status !== 'left')
-    const key = players.map(({ id, name, host, status }) => `${id}${name}${host}${status}`).join()
+    const key = JSON.stringify(players.map(({ id, name, host, status, look }) => [id, name, host, status, look]))
     if (key === this.seatKey) return
     this.seatKey = key
     const host = players.find((player) => player.host)
@@ -156,9 +169,40 @@ export class Menu {
       h('h1', { class: 'code', 'aria-label': room.code }, seat.code ?? ''),
       h('p', {}, room.share),
       seat.code && this.copier(seat.code),
-      h('ol', {}, ...players.map(({ id, name, status }) => h('li', { class: id === seat.id ? 'self' : '' }, status === 'away' ? fill(strings.hud.isAway, { name }) : name))),
+      h('ol', {}, ...players.map((player) => h('li', { class: player.id === seat.id ? 'self' : '' }, this.face(player), player.status === 'away' ? fill(strings.hud.isAway, { name: player.name }) : player.name))),
       host?.id === seat.id ? row(room.start, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host })),
+      row(looks.title, () => this.look(() => {
+        this.root.dataset.screen = this.seatKey = ''
+      })),
       row(room.leave, this.actions.quit))
+  }
+
+  private face({ id, look }: PlayerView) {
+    const key = JSON.stringify([id, look])
+    const known = this.faces.get(key)
+    if (known) return known
+    const canvas = h('canvas', { width: 96, height: 96, 'aria-hidden': 'true' })
+    this.actions.portray(canvas, look, 'face')
+    this.faces.set(key, canvas)
+    return canvas
+  }
+
+  private look(back: () => void) {
+    const { settings } = this
+    const canvas = h('canvas', { class: 'figure', width: 600, height: 960, 'aria-hidden': 'true' })
+    const choices = lookParts.map((part) => {
+      const choice = row(looks.parts[part], () => {
+        settings.look = withNext(settings.look, part)
+        saveSettings(settings)
+        this.actions.dress(settings.look)
+        choice.lastChild!.textContent = looks.choices[part][settings.look[part]]
+        this.actions.portray(canvas, settings.look, 'figure')
+      }, looks.choices[part][settings.look[part]])
+      return choice
+    })
+    this.print('look', h('h1', {}, looks.title), h('nav', {}, ...choices), row(menu.back, back))
+    this.root.append(canvas)
+    this.actions.portray(canvas, settings.look, 'figure')
   }
 
   private copier(code: string) {

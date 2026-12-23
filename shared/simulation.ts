@@ -4,6 +4,7 @@ import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
 import { startFight } from './fight.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
+import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
 import { Mourners } from './mourners.ts'
@@ -162,14 +163,19 @@ export class Simulation {
     return [...this.players.values()].filter((player) => player.status === 'active' || player.status === 'hidden')
   }
 
-  addPlayer(id: string, name: string): Player | null {
+  addPlayer(id: string, name: string, look?: Look): Player | null {
     if (this.players.size >= MAX_PLAYERS) return null
     const taken = new Set([...this.players.values()].map((player) => player.color))
     const color = Array.from({ length: MAX_PLAYERS }, (_, index) => index).find((entry) => !taken.has(entry))!
-    const player: Player = { id, name, color, host: this.players.size === 0, resume: null, ...this.fresh(color) }
+    const player: Player = { id, name, color, look: look ?? seatLook(color), host: this.players.size === 0, resume: null, ...this.fresh(color) }
     if (this.phase === 'playing') player.status = 'waiting'
     this.players.set(id, player)
     return player
+  }
+
+  dress(id: string, look: Look) {
+    const player = this.players.get(id)
+    if (player && this.phase === 'lobby') player.look = look
   }
 
   removePlayer(id: string) {
@@ -796,11 +802,12 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host, torchBackAt } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host, torchBackAt } = player
       return {
         id,
         name,
         color,
+        look,
         ...body,
         yaw,
         pitch,

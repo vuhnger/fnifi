@@ -1,4 +1,5 @@
 import type { Floor } from './building.ts'
+import type { Look } from './look.ts'
 import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
 import type { PenguinsView } from './penguins.ts'
@@ -26,6 +27,7 @@ export type PlayerView = Body & {
   id: string
   name: string
   color: number
+  look: Look
   yaw: number
   pitch: number
   speed: number

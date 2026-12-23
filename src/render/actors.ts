@@ -1,16 +1,17 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
 import { wrapAngle } from '../../shared/math.ts'
+import type { Look } from '../../shared/look.ts'
 import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { Clock, type Pose, Track, follow } from './track.ts'
 import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
-import { Character } from './character.ts'
 import type { Prototypes } from './items.ts'
 import { type Footfall, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
 import { variantFor } from './variants.ts'
+import { Wearer } from './wearer.ts'
 
 const UNSEEN_SECONDS = 9
 const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
@@ -43,9 +44,9 @@ class Friend {
   private readonly torch = new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6)
   private readonly stride = new Stride()
   private readonly assets: Assets
-  private character: Character | null = null
+  private character: Wearer | null = null
   private plate: THREE.Sprite | null = null
-  private worn = ''
+  private worn: Look | null = null
 
   constructor(assets: Assets) {
     this.assets = assets
@@ -61,11 +62,12 @@ class Friend {
   }
 
   private wear(view: PlayerView) {
-    if (this.worn === view.id) return
-    this.worn = view.id
-    if (this.character) this.root.remove(this.character.root)
-    if (this.plate) this.root.remove(this.plate)
-    this.character = new Character(this.assets, `student${(view.color % 4) + 1}` as 'student1')
+    if (this.worn === view.look) return
+    this.worn = view.look
+    this.character?.root.removeFromParent()
+    this.character?.dispose()
+    this.plate?.removeFromParent()
+    this.character = new Wearer(this.assets, view.look)
     this.plate = nameplate(view.name)
     this.root.add(this.character.root, this.plate)
   }

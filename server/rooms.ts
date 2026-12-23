@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { diff, settle } from '../shared/delta.ts'
+import type { Look } from '../shared/look.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/protocol.ts'
 import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -45,9 +46,9 @@ export class Room {
     return this.idle > IDLE_SECONDS
   }
 
-  join(name: string, send: Send, isBehind = () => false): string | null {
+  join(name: string, send: Send, isBehind = () => false, look?: Look): string | null {
     const id = randomUUID()
-    if (!this.sim.addPlayer(id, name)) return null
+    if (!this.sim.addPlayer(id, name, look)) return null
     this.seat(id, randomUUID(), send, isBehind)
     return id
   }
@@ -77,6 +78,10 @@ export class Room {
   leave(id: string) {
     this.members.delete(id)
     this.sim.removePlayer(id)
+  }
+
+  dress(id: string, look: Look) {
+    this.sim.dress(id, look)
   }
 
   input(id: string, input: Input, corrections: number) {

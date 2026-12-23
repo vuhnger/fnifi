@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Room, Rooms } from '../server/rooms.ts'
+import { seatLook } from '../shared/look.ts'
 import { REPLACED, type ServerMessage } from '../shared/protocol.ts'
 import { RETURN_SECONDS } from '../shared/rules.ts'
 import type { PlayerStatus } from '../shared/state.ts'
@@ -93,7 +94,7 @@ describe('coming back over the network', () => {
   it('has the client dial again by itself', async () => {
     server = await launchServer()
     const url = `ws://127.0.0.1:${server.port}/ws`
-    const session = await NetSession.open(url, 'A', null)
+    const session = await NetSession.open(url, { name: 'A', look: seatLook(0) }, null)
     const { id, code, token } = session
     const thief = await NetSession.resume(url, { code, token })
     await expect.poll(() => session.closed).toBe(true)
