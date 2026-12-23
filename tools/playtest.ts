@@ -1,6 +1,7 @@
 import { type Browser, devices, type Page } from 'playwright'
 import { SPEED } from '../shared/rules.ts'
 import { openBrowser } from './browser.ts'
+import { playWithFriend } from './friends.ts'
 
 type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }
@@ -109,6 +110,7 @@ async function openOnPhone(browser: Browser, base: string) {
 
 const { browser, base, close } = await openBrowser()
 const faults = (await Promise.all([walk(browser, base, false), walk(browser, base, true), openOnPhone(browser, base)])).flat()
+faults.push(...(await playWithFriend(browser, base)))
 await close()
 if (faults.length) console.error(faults.join('\n'))
 process.exit(faults.length ? 1 : 0)
