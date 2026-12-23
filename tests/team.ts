@@ -1,0 +1,228 @@
+import { EXIT, MACHINE, NEST, doors, stairs } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { findPath, walkableLine } from '../shared/nav.ts'
+import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
+import { type Player, Simulation } from '../shared/simulation.ts'
+import { standAt } from '../shared/sites.ts'
+import type { GameEvent, ObjectiveView } from '../shared/state.ts'
+import type { Body } from '../shared/world.ts'
+
+const STEP = 0.1
+const WALK = 3.2
+const RUN = 4.6
+const FEAR = 9
+const DANGER = 20
+
+type Goal = { key: string; at: Body; near: number; arrive: () => void }
+type Walk = { key: string; barriers: string; path: Body[]; index: number; stalled: number; last: Body }
+
+const gap = (a: Body, b: Body) => (a.floor === b.floor ? 0 : 40) + Math.hypot(a.x - b.x, a.z - b.z)
+
+const inside = (body: Body, { x0, x1, z0, z1 }: (typeof stairs)[number]['rect']) => body.x > x0 && body.x < x1 && body.z > z0 && body.z < z1
+
+function footing(body: Body): Body {
+  const stair = stairs.find((entry) => inside(body, entry.rect))
+  if (!stair) return body
+  const outward = Math.sign(stair.lowX - stair.highX) * 0.6
+  const z = (stair.rect.z0 + stair.rect.z1) / 2
+  return body.floor === 0 ? { floor: 0, x: stair.lowX + outward, z } : { floor: 1, x: stair.highX - outward, z }
+}
+
+export class Team {
+  readonly events: GameEvent[] = []
+  readonly idle = new Set<string>()
+  readonly deaf = new Set<string>()
+  private readonly sim: Simulation
+  private readonly walks = new Map<string, Walk>()
+  private readonly shunned = new Map<string, number>()
+  private readonly refused = new Map<string, { route: string; until: number }>()
+  private heard: string | null = null
+
+  constructor(sim: Simulation) {
+    this.sim = sim
+  }
+
+  play(seconds: number, until: () => boolean = () => false) {
+    for (let time = 0; time < seconds && this.sim.phase === 'playing' && !until(); time += STEP) {
+      this.listen()
+      for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
+      this.sim.update(STEP)
+      this.events.push(...this.sim.drain())
+    }
+  }
+
+  private listen() {
+    const objective = this.sim.snapshot().objective
+    if (objective?.kind !== 'code') {
+      this.heard = null
+      return
+    }
+    for (const player of this.sim.standing()) this.heard = this.sim.snapshot(player.id).objective?.code ?? this.heard
+  }
+
+  private act(player: Player) {
+    if (player.status === 'hidden') {
+      if (!this.hunted(player, player.body)) this.sim.act(player.id, { type: 'unhide' })
+      return
+    }
+    this.defend(player)
+    const goal = this.refuge(player) ?? this.goalFor(player)
+    if (!goal) return
+    if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
+    this.walk(player, goal)
+  }
+
+  private defend(player: Player) {
+    const { monster, world } = this.sim
+    if (monster.state !== 'chase' || !player.bag.some(isBottle) || gap(player.body, monster.body) > FEAR) return
+    if (!world.clear(player.body.floor, player.body, monster.body, 1.4)) return
+    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(monster.body.x - player.body.x, monster.body.z - player.body.z), pitch: 0 })
+  }
+
+  private hunted(player: Player, body: Body) {
+    const { monster, world } = this.sim
+    return (monster.state === 'chase' || (player.status === 'hidden' && monster.state !== 'absent')) && gap(body, monster.body) < (player.status === 'hidden' ? FEAR : DANGER) && !world.barred(body, monster.body)
+  }
+
+  private refuge(player: Player): Goal | null {
+    const { monster } = this.sim
+    if (!this.hunted(player, player.body) || (monster.target !== player.id && gap(player.body, monster.body) > FEAR)) return null
+    const spot = lockers
+      .map((locker) => ({ locker, cost: gap(player.body, locker) - gap(monster.body, locker) * 0.7 }))
+      .filter(({ locker }) => gap(monster.body, locker) > 6 && !this.isShunned(`locker${locker.id}`))
+      .sort((a, b) => a.cost - b.cost)[0]?.locker
+    if (!spot) return null
+    const at = { floor: spot.floor, x: spot.x + Math.sin(spot.yaw) * 0.8, z: spot.z + Math.cos(spot.yaw) * 0.8 }
+    const arrive = () => {
+      if (monster.sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
+      else this.sim.act(player.id, { type: 'locker', id: spot.id })
+    }
+    return { key: `locker${spot.id}`, at, near: 1, arrive }
+  }
+
+  private hold(player: Player, kind: 'machine' | 'breaker') {
+    if (player.hold?.kind !== kind) this.sim.act(player.id, { type: 'hold', kind })
+  }
+
+  private goalFor(player: Player): Goal | null {
+    const { sim } = this
+    const rescue = this.rescue(player)
+    if (rescue) return rescue
+    if (player.bag.includes('last')) return { key: 'nest', at: NEST, near: 1.6, arrive: () => sim.act(player.id, { type: 'nest' }) }
+    if (sim.exitOpen) return { key: 'exit', at: EXIT, near: 1.8, arrive: () => sim.act(player.id, { type: 'exit' }) }
+    const { objective } = sim.snapshot(player.id)
+    const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
+    if (duty) return duty
+    const last = sim.items.find((item) => item.kind === 'last')
+    if (last) return this.fetch(player, last)
+    const bottles = player.bag.filter(isBottle).length
+    const carried = sim.standing().reduce((sum, other) => sum + other.bag.filter(isBottle).length, 0)
+    const enough = sim.deposited + carried >= sim.quota
+    const item = bottles >= BAG_SIZE || (enough && bottles > 0) ? null : this.nextItem(player, objective)
+    if (item) return this.fetch(player, item)
+    if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.8, arrive: () => this.hold(player, 'breaker') }
+    if (bottles === 0) return null
+    return { key: 'machine', at: { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }, near: 0.7, arrive: () => this.hold(player, 'machine') }
+  }
+
+  private rescue(player: Player): Goal | null {
+    const downed = [...this.sim.players.values()].find((other) => other.status === 'downed' && !this.isShunned(`revive${other.id}`))
+    if (!downed) return null
+    const able = this.sim.standing().filter((other) => !this.idle.has(other.id))
+    const closest = able.sort((a, b) => gap(a.body, downed.body) - gap(b.body, downed.body))[0]
+    if (closest !== player) return null
+    const arrive = () => {
+      if (player.hold?.kind !== 'revive') this.sim.act(player.id, { type: 'hold', kind: 'revive', player: downed.id })
+    }
+    return { key: `revive${downed.id}`, at: downed.body, near: 1.4, arrive }
+  }
+
+  private duty(player: Player, objective: ObjectiveView): Goal | null {
+    const site = objective.sites.find((entry) => entry.assigned === player.id)
+    if (!site || site.state === 'done') return null
+    const arrive = () => {
+      if (site.kind === 'keypad') {
+        if (this.heard && site.state !== 'denied') this.sim.act(player.id, { type: 'code', site: site.id, digits: this.heard })
+      } else if (player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
+    }
+    const stand = standAt(site)
+    if (site.kind === 'safe' && site.state === 'waiting' && objective.sealed) return this.waitBy(stand)
+    return { key: `site${site.id}`, at: stand, near: 0.5, arrive }
+  }
+
+  private waitBy(stand: Body): Goal {
+    const [door] = doors.filter((entry) => entry.floor === stand.floor).sort((a, b) => gap({ floor: a.floor, x: a.x, z: a.z }, stand) - gap({ floor: b.floor, x: b.x, z: b.z }, stand))
+    const along = door.alongX ? { x: 0, z: 1.8 } : { x: 1.8, z: 0 }
+    const outside = [1, -1].map((sign) => ({ floor: door.floor, x: door.x + along.x * sign, z: door.z + along.z * sign }))
+    const at = outside.sort((a, b) => gap(b, stand) - gap(a, stand))[0]
+    return { key: `wait${door.id}`, at, near: 1, arrive: () => {} }
+  }
+
+  private nextItem(player: Player, objective: ObjectiveView | null) {
+    const phone = objective?.kind === 'call' ? objective.sites[0] : null
+    const taken = new Set([...this.walks].filter(([id]) => id !== player.id).map(([, walk]) => walk.key))
+    const current = this.walks.get(player.id)?.key
+    return this.sim.items
+      .filter((item) => isBottle(item.kind) && !this.isShunned(`item${item.id}`) && !taken.has(`item${item.id}`) && !(phone && gap(phone, item) < 14))
+      .map((item) => ({ item, cost: `item${item.id}` === current ? 0 : gap(player.body, item) }))
+      .sort((a, b) => a.cost - b.cost)[0]?.item
+  }
+
+  private fetch(player: Player, item: Body & { id: number }): Goal {
+    return { key: `item${item.id}`, at: item, near: 1.9, arrive: () => this.sim.act(player.id, { type: 'item', id: item.id }) }
+  }
+
+  private isShunned(key: string) {
+    return (this.shunned.get(key) ?? 0) > this.sim.time
+  }
+
+  private walk(player: Player, goal: Goal) {
+    const { sim } = this
+    const { doorLocked, shutters } = sim.world
+    const barriers = `${doorLocked.map(Number).join('')}${shutters.length}`
+    const route = `${goal.key} ${barriers}`
+    const refusal = this.refused.get(player.id)
+    if (refusal?.route === route && refusal.until > sim.time) return
+    let walk = this.walks.get(player.id)
+    if (!walk || walk.key !== goal.key || walk.barriers !== barriers || walk.stalled > 2 || gap(walk.path.at(-1)!, goal.at) > 2.5) {
+      const path = findPath(footing(player.body), goal.at, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0), shutters })
+      if (!path) {
+        this.shunned.set(goal.key, sim.time + 15)
+        this.refused.set(player.id, { route, until: sim.time + 2 })
+        this.walks.delete(player.id)
+        return
+      }
+      walk = { key: goal.key, barriers, path, index: 0, stalled: 0, last: player.body }
+      this.walks.set(player.id, walk)
+    }
+    const { path } = walk
+    const { floor, x, z } = player.body
+    const reached = (node: Body) => node.floor === floor && Math.hypot(node.x - x, node.z - z) < 0.35
+    for (let ahead = Math.min(path.length, walk.index + 8) - 1; ahead >= walk.index; ahead--) if (reached(path[ahead])) walk.index = ahead + 1
+    if (walk.index >= path.length) walk.index = path.length - 1
+    while (walk.index + 1 < path.length && path[walk.index + 1].floor === floor && walkableLine(floor, player.body, path[walk.index + 1])) walk.index++
+    const door = doors.find((entry) => entry.floor === floor && !sim.world.doorOpen[entry.id] && !doorLocked[entry.id] && Math.hypot(entry.x - x, entry.z - z) < 1.1)
+    if (door) sim.act(player.id, { type: 'door', id: door.id })
+    this.stride(player, path[walk.index])
+    walk.stalled = gap(walk.last, player.body) > 0.4 ? 0 : walk.stalled + STEP
+    if (walk.stalled === 0) walk.last = player.body
+  }
+
+  private stride(player: Player, target: Body) {
+    const { sim } = this
+    const dx = target.x - player.body.x
+    const dz = target.z - player.body.z
+    const distance = Math.hypot(dx, dz)
+    if (distance < 1e-3) return
+    const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * STEP)
+    const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, light: false })
+  }
+}
+
+export function teamOf(size: number, seed: number, night: number) {
+  const sim = new Simulation(seed)
+  for (let index = 0; index < size; index++) sim.addPlayer(`p${index}`, `P${index}`)
+  sim.startNight(night)
+  return { sim, team: new Team(sim) }
+}

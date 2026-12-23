@@ -182,6 +182,12 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@fontsource-variable/doto':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/sometype-mono':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/reenie-beanie':
         specifier: 5.3.1
         version: 5.3.1
@@ -274,6 +280,12 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/doto@5.3.1':
+    resolution: {integrity: sha512-fmmf2LUvvSi1iyvhQ0GLLj5JEiCcZj8A7DdSFKeLfpkYvMwaxATZP9hlQwhfgRet282l8wilLyoQO2QJf80hJw==}
+
+  '@fontsource-variable/sometype-mono@5.3.1':
+    resolution: {integrity: sha512-FUZD3n1Kc8t4C7NYu5hC3m3I2XcQCMeCztfOwoYkRqICB7ovBtoF23LkS3LTVSh7QRZe9UmQHwT+BWVIzOWwWQ==}
 
   '@fontsource/reenie-beanie@5.3.1':
     resolution: {integrity: sha512-84s6kE0vZ99eyFG+iIRA9P4xedjXHvQvo1zmdpcFzGkz2Vy8Jt01lHraaeqH11Tu9sZc18CDRyVjEcq/QHuGZw==}
@@ -1406,6 +1418,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/doto@5.3.1': {}
+
+  '@fontsource-variable/sometype-mono@5.3.1': {}
 
   '@fontsource/reenie-beanie@5.3.1': {}
 

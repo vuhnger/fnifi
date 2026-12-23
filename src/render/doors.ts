@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type Door as Opening, FLOOR_HEIGHT, doors, rooms } from '../../shared/building.ts'
+import { type Door as Opening, FLOOR_HEIGHT, type Floor, doors, rooms } from '../../shared/building.ts'
 import { Batch } from './batch.ts'
 import type { Materials } from './materials.ts'
 import { DOOR_HEIGHT } from './structure.ts'
@@ -96,7 +96,7 @@ export class Doors {
     }
   }
 
-  show(x: number, range: number) {
-    this.root.children.forEach((child) => (child.visible = Math.abs(child.position.x - x) < range))
+  show(x: number, floor: Floor, range: number) {
+    this.root.children.forEach((child, index) => (child.visible = this.hung[index].opening.floor === floor && Math.abs(child.position.x - x) < range))
   }
 }

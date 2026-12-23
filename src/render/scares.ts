@@ -1,0 +1,244 @@
+import * as THREE from 'three'
+import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import { props } from '../../shared/furniture.ts'
+import type { ItemKind } from '../../shared/rules.ts'
+import type { GameEvent } from '../../shared/state.ts'
+import type { Assets } from './assets.ts'
+import type { Building } from './building.ts'
+import type { Prototypes } from './items.ts'
+import { Pantemannen } from './pantemannen.ts'
+import { type Variant, variants } from './variants.ts'
+
+type Scare = Extract<GameEvent, { type: 'scare' }>
+type Effect = { left: number; run: (dt: number, left: number) => void; end: () => void }
+
+export const FACE_SECONDS = 2.1
+const LUNGE = 0.44
+const ESCAPE = 1.2
+const spin = new THREE.Vector3()
+const toward = new THREE.Vector3()
+
+export class Scares {
+  readonly root = new THREE.Group()
+  shake = 0
+  private readonly ghost: Pantemannen
+  private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
+  private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, 2.4, 1.2)
+  private readonly screens: THREE.Mesh[]
+  private readonly shards: THREE.InstancedMesh
+  private readonly prototypes: Prototypes
+  private readonly building: Building
+  private effects: Effect[] = []
+  private facing = 0
+
+  constructor(assets: Assets, prototypes: Prototypes, building: Building) {
+    this.prototypes = prototypes
+    this.building = building
+    this.ghost = new Pantemannen(assets, 'gape')
+    this.ghost.root.visible = false
+    const screen = new THREE.PlaneGeometry(0.53, 0.315)
+    const lit = new THREE.MeshBasicMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide })
+    this.screens = Array.from({ length: 6 }, () => new THREE.Mesh(screen, lit))
+    for (const mesh of this.screens) mesh.visible = false
+    this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
+    this.shards.visible = false
+    this.shards.frustumCulled = false
+    this.root.add(this.ghost.root, this.glow, this.faceLight, this.shards, ...this.screens)
+  }
+
+  get busy() {
+    return this.facing > 0
+  }
+
+  private add(seconds: number, run: Effect['run'], end: () => void = () => {}) {
+    this.effects.push({ left: seconds, run, end })
+  }
+
+  private summon(variant: Variant, floor: 0 | 1, x: number, z: number, yaw: number) {
+    this.ghost.become(variant)
+    this.ghost.crawl(0)
+    this.ghost.root.visible = true
+    this.ghost.root.position.set(x, heightAt(floor, x, z), z)
+    this.ghost.root.rotation.set(0, yaw, 0)
+  }
+
+  private readonly banish = () => {
+    this.ghost.root.visible = false
+  }
+
+  play(scare: Scare, eye: THREE.Vector3) {
+    const { kind, floor, x, z, yaw, ref } = scare
+    const any = variants[Math.floor(Math.random() * variants.length)]
+    if (this.busy) return
+    if (kind === 'phantom' || kind === 'window') {
+      this.summon(any, floor, x, z, yaw)
+      this.ghost.play('idle', 0)
+      this.ghost.glint(0.9)
+      this.add(kind === 'window' ? 3 : 1.9, (dt) => {
+        this.ghost.watch(eye)
+        this.ghost.update(dt)
+      }, () => {
+        this.building.lamps.disturb(floor, x, z, 0.9)
+        this.banish()
+      })
+    } else if (kind === 'rush') {
+      this.summon('gape', floor, x, z, yaw)
+      this.ghost.play('run', 0)
+      this.ghost.mouth = 1
+      this.ghost.glint(1)
+      this.building.lamps.disturb(floor, x, z, 2)
+      let near = false
+      this.add(3, (dt) => {
+        if (near) return
+        const { root } = this.ghost
+        toward.copy(eye).sub(root.position).setY(0)
+        near = toward.length() < ESCAPE
+        if (near) this.banish()
+        root.rotation.y = Math.atan2(toward.x, toward.z)
+        root.position.addScaledVector(toward.normalize(), dt * 9)
+        this.ghost.watch(eye)
+        this.ghost.update(dt, 9)
+      }, this.banish)
+    } else if (kind === 'monitors') this.wake(ref)
+    else if (kind === 'roll') this.bowl(floor, x, z, eye)
+    else if (kind === 'flicker') this.building.lamps.disturb(floor, x, z, 2.4)
+  }
+
+  private wake(ref: number) {
+    const first = props.find((prop) => prop.id === ref)
+    if (!first) return
+    const nearby = props
+      .filter((prop) => prop.model === first.model && prop.floor === first.floor)
+      .sort((a, b) => Math.hypot(a.x - first.x, a.z - first.z) - Math.hypot(b.x - first.x, b.z - first.z))
+    this.screens.forEach((mesh, index) => {
+      const prop = nearby[index]
+      if (!prop || Math.hypot(prop.x - first.x, prop.z - first.z) > 6) return
+      mesh.visible = true
+      mesh.position.set(0, 0.292, -0.026).applyAxisAngle(THREE.Object3D.DEFAULT_UP, prop.yaw)
+      mesh.position.add(spin.set(prop.x, prop.floor * FLOOR_HEIGHT + prop.y, prop.z))
+      mesh.rotation.y = prop.yaw + Math.PI
+    })
+    this.glow.position.set(first.x - Math.sin(first.yaw), first.floor * FLOOR_HEIGHT + 1.3, first.z - Math.cos(first.yaw))
+    this.add(4.5, (_, left) => (this.glow.intensity = left > 4.2 && left % 0.1 > 0.05 ? 0 : 7), () => {
+      this.glow.intensity = 0
+      for (const mesh of this.screens) mesh.visible = false
+    })
+  }
+
+  private bowl(floor: 0 | 1, x: number, z: number, eye: THREE.Vector3) {
+    const bottle = this.prototypes.create('bottle')
+    const heading = Math.atan2(eye.x - x, eye.z - z)
+    const pivot = new THREE.Group()
+    pivot.add(bottle)
+    pivot.rotation.order = 'YXZ'
+    bottle.rotation.z = Math.PI / 2
+    this.root.add(pivot)
+    let gone = 0
+    this.add(9, (dt, left) => {
+      const speed = Math.max(0, left - 5.8) * 0.55
+      gone += speed * dt
+      pivot.position.set(x + Math.sin(heading) * gone, floor * FLOOR_HEIGHT + 0.036, z + Math.cos(heading) * gone)
+      pivot.rotation.set(gone / 0.034, heading, 0)
+    }, () => this.root.remove(pivot))
+  }
+
+  throw({ x, y, z, toX, toZ, floor, seconds }: Extract<GameEvent, { type: 'throw' }>) {
+    const bottle = this.prototypes.create('bottle')
+    const pivot = new THREE.Group()
+    pivot.add(bottle)
+    bottle.position.y = -0.11
+    this.root.add(pivot)
+    const total = Math.max(0.05, seconds)
+    this.add(total, (dt, left) => {
+      const share = 1 - Math.max(0, left) / total
+      const from = floor * FLOOR_HEIGHT + y
+      pivot.position.set(x + (toX - x) * share, from * (1 - share) + floor * FLOOR_HEIGHT * share + Math.sin(share * Math.PI) * total * 0.7, z + (toZ - z) * share)
+      pivot.rotation.x += dt * 13
+    }, () => this.root.remove(pivot))
+  }
+
+  smash(floor: 0 | 1, x: number, z: number) {
+    const matrix = new THREE.Matrix4()
+    const pieces = Array.from({ length: this.shards.count }, () => {
+      const angle = Math.random() * Math.PI * 2
+      const push = 0.6 + Math.random() * 2.4
+      return { x: Math.sin(angle) * push, z: Math.cos(angle) * push, y: 1 + Math.random() * 2.4 }
+    })
+    this.shards.visible = true
+    let time = 0
+    this.add(8, (dt) => {
+      time += dt
+      if (time > 1.2) return
+      pieces.forEach((piece, index) => {
+        const flight = Math.min(time, piece.y / 4.9)
+        matrix.makeRotationY(index + flight * 9)
+        matrix.setPosition(x + piece.x * flight, heightAt(floor, x, z) + 0.012 + Math.max(0, piece.y * flight - 4.9 * flight * flight), z + piece.z * flight)
+        this.shards.setMatrixAt(index, matrix)
+      })
+      this.shards.instanceMatrix.needsUpdate = true
+    }, () => (this.shards.visible = false))
+  }
+
+  feed(kind: ItemKind, from: THREE.Vector3) {
+    const bottle = this.prototypes.create(kind)
+    this.root.add(bottle)
+    const start = from.clone().add(new THREE.Vector3(0, -0.35, 0))
+    this.add(0.42, (_, left) => {
+      bottle.position.lerpVectors(start, this.building.machine.mouth, 1 - Math.max(0, left) / 0.42)
+      bottle.rotation.x = 1.3
+    }, () => this.root.remove(bottle))
+  }
+
+  attack(camera: THREE.PerspectiveCamera, variant: Variant, reduced: boolean) {
+    this.effects = this.effects.filter((effect) => {
+      effect.end()
+      return false
+    })
+    this.facing = FACE_SECONDS
+    this.ghost.become(variant)
+    this.ghost.crawl(0)
+    this.ghost.play('rage', 0)
+    this.ghost.glint(0.7)
+    this.ghost.root.visible = true
+    this.add(FACE_SECONDS, (dt, left) => {
+      const time = FACE_SECONDS - left
+      this.facing = left
+      const yaw = camera.rotation.y - Math.PI
+      const reach = time < 0.14 ? THREE.MathUtils.lerp(1.5, LUNGE, time / 0.14) : LUNGE + Math.sin(time * 5) * 0.03
+      this.ghost.mouth = 0.4 + Math.min(0.6, time * 2)
+      this.ghost.root.rotation.set(0, yaw + Math.PI, 0)
+      this.ghost.root.position.set(camera.position.x, camera.position.y - 1.7, camera.position.z)
+      this.ghost.watch(camera.position)
+      this.ghost.update(dt)
+      this.ghost.root.updateMatrixWorld(true)
+      this.ghost.headPosition(spin)
+      toward.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(reach).add(camera.position).sub(spin)
+      toward.y -= 0.04
+      this.ghost.root.position.add(toward)
+      this.faceLight.position.copy(camera.position).add(spin.set(Math.cos(yaw) * 0.25, -0.35, -Math.sin(yaw) * 0.25))
+      this.faceLight.intensity = 1.5 * (reduced ? 1 : 0.7 + Math.random() * 0.5)
+      this.shake = reduced ? 0 : Math.max(0, 1 - time / FACE_SECONDS)
+    }, () => {
+      this.facing = 0
+      this.shake = 0
+      this.faceLight.intensity = 0
+      this.banish()
+    })
+  }
+
+  clear() {
+    for (const effect of this.effects) effect.end()
+    this.effects = []
+  }
+
+  update(dt: number) {
+    const running = this.effects
+    this.effects = []
+    for (const effect of running) {
+      effect.left -= dt
+      effect.run(dt, effect.left)
+      if (effect.left <= 0) effect.end()
+      else this.effects.push(effect)
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, do
 import { type Prop, props } from './furniture.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
+export type Shutter = Segment & { floor: Floor }
 export type Point = { x: number; z: number }
 
 const CELL = 4
@@ -94,6 +95,23 @@ export type Body = { floor: Floor; x: number; z: number }
 export class World {
   readonly doorOpen: boolean[] = doors.map(() => false)
   readonly doorLocked: boolean[] = doors.map(() => false)
+  shutters: readonly Shutter[] = []
+
+  sync({ doors: open, locked, shutters }: { doors: readonly boolean[]; locked: readonly boolean[]; shutters: readonly Shutter[] }) {
+    for (let i = 0; i < doors.length; i++) {
+      this.doorOpen[i] = open[i]
+      this.doorLocked[i] = locked[i]
+    }
+    this.shutters = shutters
+  }
+
+  barred(a: Body, b: Body) {
+    if (a.floor !== b.floor) return false
+    return (
+      this.shutters.some((shutter) => shutter.floor === a.floor && crosses(a, b, shutter)) ||
+      doorSegments.some((segment, i) => this.doorLocked[i] && doors[i].floor === a.floor && crosses(a, b, segment))
+    )
+  }
 
   private resolve(floor: Floor, point: Point, radius: number) {
     const key = Math.floor((point.z - bounds.z0) / CELL) * columns + Math.floor((point.x - bounds.x0) / CELL)
@@ -106,6 +124,7 @@ export class World {
       if (this.doorOpen[i] || doors[i].floor !== floor) continue
       if (Math.abs(doors[i].x - point.x) < 3 && Math.abs(doors[i].z - point.z) < 3) pushFromSegment(point, doorSegments[i], radius + 0.04)
     }
+    for (const shutter of this.shutters) if (shutter.floor === floor) pushFromSegment(point, shutter, radius + 0.04)
   }
 
   move(body: Body, dx: number, dz: number, radius: number): Body {
@@ -134,6 +153,7 @@ export class World {
     for (let i = 0; i < doors.length; i++) {
       if (doors[i].floor === floor && !this.doorOpen[i] && !doorSeeThrough(doors[i]) && crosses(a, b, doorSegments[i])) return false
     }
+    if (this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter))) return false
     for (const prop of props) {
       const area = prop.collider
       if (!area || prop.floor !== floor || prop.height < eyeHeight) continue

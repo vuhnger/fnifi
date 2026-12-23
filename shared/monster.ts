@@ -378,9 +378,13 @@ export class Monster {
 
   private travel(goal: Body) {
     this.goal = { ...goal }
-    this.path = findPath(this.body, goal, { doorPenalty: (door) => (this.sim.world.doorLocked[door] ? Infinity : this.sim.world.doorOpen[door] ? 0 : 3) }) ?? []
+    this.path = findPath(this.body, goal, { doorPenalty: (door) => (this.sim.world.doorLocked[door] ? Infinity : this.sim.world.doorOpen[door] ? 0 : 3), shutters: this.sim.world.shutters }) ?? []
     this.step = 0
     this.considerRiding()
+  }
+
+  reroute() {
+    if (this.goal) this.travel(this.goal)
   }
 
   private considerRiding() {
@@ -473,6 +477,7 @@ export class Monster {
     this.dismount()
     if (this.stuck < 2) return
     this.stuck = 0
-    this.body = { ...next }
+    if (this.sim.world.barred(this.body, next)) this.path = []
+    else this.body = { ...next }
   }
 }

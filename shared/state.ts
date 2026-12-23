@@ -1,13 +1,19 @@
 import type { Floor } from './building.ts'
 import type { Item, ItemKind } from './rules.ts'
-import type { Body } from './world.ts'
+import type { Body, Shutter } from './world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir'
 export type LossReason = 'caught' | 'dawn'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
-export type HoldKind = 'machine' | 'revive' | 'breaker'
+export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective'
+
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
+export type ObjectiveKind = (typeof objectiveKinds)[number]
+export type ObjectiveStage = 'active' | 'gather' | 'split'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone'
+export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
   id: string
@@ -30,6 +36,35 @@ export type PlayerView = Body & {
 export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null }
 export type BikeView = Body & { yaw: number }
 
+export type SiteView = Body & {
+  id: number
+  kind: SiteKind
+  room: string
+  yaw: number
+  state: SiteState
+  progress: number
+  latch: number
+  assigned: string | null
+  holder: string | null
+}
+
+export type ObjectiveView = {
+  id: number
+  kind: ObjectiveKind
+  stage: ObjectiveStage
+  left: number
+  limit: number
+  progress: number
+  latching: boolean
+  named: string | null
+  code: string | null
+  sealed: { floor: Floor; room: string } | null
+  barriers: Shutter[]
+  sites: SiteView[]
+}
+
+export type ObjectiveTally = { completed: number; failed: number; planned: number }
+
 export type Snapshot = {
   time: number
   phase: Phase
@@ -45,9 +80,11 @@ export type Snapshot = {
   bike: BikeView
   loss: LossReason | null
   ending: Ending | null
+  objective: ObjectiveView | null
+  objectives: ObjectiveTally
 }
 
-export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; items: Item[]; notes: number[] }
+export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
 
 export const scareKinds = ['flicker', 'phantom', 'slam', 'whisper', 'bell', 'monitors', 'roll', 'window', 'steps', 'phone', 'locker', 'rush'] as const
 export type ScareKind = (typeof scareKinds)[number]
@@ -73,6 +110,9 @@ export type GameEvent =
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }
   | { type: 'left'; player: string }
+  | { type: 'objective'; id: number; kind: ObjectiveKind; state: 'started' | 'split' | 'completed' | 'failed' | 'lapsed'; credit: number }
+  | { type: 'site'; id: number; kind: SiteKind; state: 'engaged' | 'released' | 'done' | 'denied' | 'ring'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
   | { type: 'over'; phase: Phase }
 
 export type Action =
@@ -83,6 +123,8 @@ export type Action =
   | { type: 'hold'; kind: 'machine' }
   | { type: 'hold'; kind: 'breaker' }
   | { type: 'hold'; kind: 'revive'; player: string }
+  | { type: 'hold'; kind: 'objective'; site: number }
+  | { type: 'code'; site: number; digits: string }
   | { type: 'release' }
   | { type: 'exit' }
   | { type: 'nest' }

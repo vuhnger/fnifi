@@ -1,0 +1,58 @@
+import type { LoopName, OneShotName, SoundName } from './synth.ts'
+
+export type Quality = 'low' | 'high'
+export type BusName = 'effects' | 'ambience' | 'score'
+export type Trait = { bus: BusName; gain: number; priority: number; near: number }
+export type Claim = { priority: number; loudness: number }
+
+export const RENDER_RATE = 24000
+export const SILENCE = 0.0015
+export const voiceLimit: Record<Quality, number> = { low: 12, high: 32 }
+
+const effect = (gain: number, priority = 1, near = 1.6): Trait => ({ bus: 'effects', gain, priority, near })
+const ambient = (gain: number, priority = 1, near = 3): Trait => ({ bus: 'ambience', gain, priority, near })
+const scored = (gain: number, priority = 3): Trait => ({ bus: 'score', gain, priority, near: 1 })
+
+const oneShotTraits: Record<OneShotName, Trait> = {
+  footstep: effect(0.34, 0, 1.2), monsterStep: effect(1, 2, 3), clink: effect(0.55), crinkle: effect(0.6), pickup: effect(0.5, 2), smash: effect(0.95, 2, 3.5), roll: effect(0.6, 1, 2), pipeKnock: ambient(0.6, 0, 4),
+  doorCreak: effect(0.8, 1, 2.4), doorSlam: effect(1, 2, 4), doorLocked: effect(0.7, 1, 1.8), lockerOpen: effect(0.6, 2, 1.8), lockerClose: effect(0.75, 2, 2.2), liftDing: effect(0.5, 1, 2.6), liftDoors: effect(0.8, 1, 2.4),
+  bell: ambient(0.75, 1, 6), bikeBell: effect(0.8, 2, 3), phone: effect(0.5, 1, 2.6), depositMotor: effect(0.7, 1, 2), depositBeep: effect(0.45, 2, 2), receipt: effect(0.55, 1, 1.6), breaker: effect(0.9, 2, 3), powerDown: effect(0.9, 3, 6), powerUp: effect(0.8, 3, 6), printer: effect(0.75, 1, 2), coffee: effect(0.55, 1, 2),
+  whisper: effect(0.6, 2, 1.4), mumble: effect(0.9, 2, 2.6), rage: effect(1, 3, 5), scream: effect(1, 3, 6), cough: effect(0.7, 1, 2.4), applause: effect(0.8, 1, 4),
+  stingerCluster: scored(0.95), stingerDrop: scored(0.9), stingerScrape: scored(0.85), heartbeat: scored(0.8, 2),
+}
+
+const loopTraits: Record<LoopName, Trait> = {
+  freewheel: effect(0.75, 3, 2.4), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
+  breathing: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
+}
+
+export const traits: Record<SoundName, Trait> = { ...oneShotTraits, ...loopTraits }
+
+export const attenuation = (distance: number, near: number) => near / (near + 1.35 * Math.max(0, distance - near))
+
+export const muffle = (occluded: number) => ({ cutoff: 11000 * (380 / 11000) ** Math.min(1, Math.max(0, occluded)), gain: 1 - 0.45 * Math.min(1, Math.max(0, occluded)) })
+
+export const roomShare = (distance: number, near: number) => 0.1 + 0.5 * (1 - attenuation(distance, near))
+
+export const outranks = (a: Claim, b: Claim) => a.priority + a.loudness * 1.6 > b.priority + b.loudness * 1.6
+
+export function weakest(claims: readonly Claim[]) {
+  let index = -1
+  for (let i = 0; i < claims.length; i++) if (index < 0 || outranks(claims[index], claims[i])) index = i
+  return index
+}
+
+export type Admission = { admit: boolean; evict: number }
+
+export function admission(playing: readonly Claim[], candidate: Claim, limit: number): Admission {
+  if (candidate.loudness < SILENCE) return { admit: false, evict: -1 }
+  if (playing.length < limit) return { admit: true, evict: -1 }
+  const evict = weakest(playing)
+  return outranks(candidate, playing[evict]) ? { admit: true, evict } : { admit: false, evict: -1 }
+}
+
+export function nextVariant(count: number, previous: number, roll: number) {
+  if (count < 2) return 0
+  if (previous < 0) return Math.floor(roll * count)
+  return (previous + 1 + Math.floor(roll * (count - 1))) % count
+}

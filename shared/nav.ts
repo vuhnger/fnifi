@@ -1,6 +1,6 @@
 import { START, type Floor, bounds, doors, roomAt, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
-import type { Body } from './world.ts'
+import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
 const GREED = 1.15
@@ -180,10 +180,33 @@ const NEIGHBOURS = [
   [-1, -1, Math.SQRT2],
 ] as const
 
-export type PathCost = { doorPenalty: (door: number) => number }
-const FREE: PathCost = { doorPenalty: () => 0 }
+export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean }
 
-export function findPath(from: Body, to: Body, options: PathCost = FREE): Body[] | null {
+export const gridLine = (x: number) => bounds.x0 + Math.round((x - bounds.x0) / SIZE) * SIZE
+
+function severed(shutters: readonly Shutter[], index: number, next: number) {
+  const floor = cellFloor(index)
+  return shutters.some((shutter) => shutter.floor === floor && cellX(index) < shutter.x1 !== cellX(next) < shutter.x1 && cellZ(index) > Math.min(shutter.z1, shutter.z2) && cellZ(index) < Math.max(shutter.z1, shutter.z2))
+}
+
+function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true }: PathCost, visit: (next: number, step: number) => void) {
+  const column = index % width
+  const row = Math.floor((index % layer) / width)
+  for (const [di, dj, length] of NEIGHBOURS) {
+    if (column + di < 0 || column + di >= width || row + dj < 0 || row + dj >= height) continue
+    const next = index + di + dj * width
+    if (!walkable[next]) continue
+    if (di !== 0 && dj !== 0 && (!walkable[index + di] || !walkable[index + dj * width])) continue
+    if (shutters.length > 0 && di !== 0 && severed(shutters, index, next)) continue
+    const door = doorOfCell[next]
+    const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
+    if (penalty !== Infinity) visit(next, length * (1 + extraCost[next] * 1.4) + penalty)
+  }
+  const link = climbs ? links.get(index) : undefined
+  if (link) visit(link.to, link.cost)
+}
+
+export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
   const start = nearestCell(from.floor, from.x, from.z)
   const goal = nearestCell(to.floor, to.x, to.z)
   if (start < 0 || goal < 0) return null
@@ -197,35 +220,68 @@ export function findPath(from: Body, to: Body, options: PathCost = FREE): Body[]
   parent[start] = -1
   visited[start] = stamp
   heap.push(start, estimate(start))
-  const relax = (index: number, next: number, step: number) => {
-    const total = cost[index] + step
-    if (visited[next] === stamp && total >= cost[next]) return
-    visited[next] = stamp
-    cost[next] = total
-    parent[next] = index
-    heap.push(next, total + estimate(next) * GREED)
-  }
   while (heap.size > 0) {
     const index = heap.pop()
     if (closed[index] === stamp) continue
     closed[index] = stamp
     if (index === goal) return trace(goal)
-    const column = index % width
-    const row = Math.floor((index % layer) / width)
-    for (const [di, dj, length] of NEIGHBOURS) {
-      if (column + di < 0 || column + di >= width || row + dj < 0 || row + dj >= height) continue
-      const next = index + di + dj * width
-      if (!walkable[next] || closed[next] === stamp) continue
-      if (di !== 0 && dj !== 0 && (!walkable[index + di] || !walkable[index + dj * width])) continue
-      const door = doorOfCell[next]
-      const penalty = door < 0 ? 0 : options.doorPenalty(door)
-      if (penalty !== Infinity) relax(index, next, length * (1 + extraCost[next] * 1.4) + penalty)
-    }
-    const link = links.get(index)
-    if (link && closed[link.to] !== stamp) relax(index, link.to, link.cost)
+    eachStep(index, options, (next, step) => {
+      if (closed[next] === stamp) return
+      const total = cost[index] + step
+      if (visited[next] === stamp && total >= cost[next]) return
+      visited[next] = stamp
+      cost[next] = total
+      parent[next] = index
+      heap.push(next, total + estimate(next) * GREED)
+    })
   }
   return null
 }
+
+export function distancesFrom(from: Body, options: PathCost = {}): (to: Body) => number {
+  const start = nearestCell(from.floor, from.x, from.z)
+  const lengths = new Float32Array(layer * 2).fill(Infinity)
+  const settled = new Uint8Array(layer * 2)
+  const heap = new Heap()
+  if (start >= 0) {
+    lengths[start] = 0
+    heap.push(start, 0)
+  }
+  while (heap.size > 0) {
+    const index = heap.pop()
+    if (settled[index]) continue
+    settled[index] = 1
+    eachStep(index, options, (next, step) => {
+      if (lengths[index] + step >= lengths[next]) return
+      lengths[next] = lengths[index] + step
+      heap.push(next, lengths[next])
+    })
+  }
+  return (to) => {
+    const index = nearestCell(to.floor, to.x, to.z)
+    return index < 0 ? Infinity : lengths[index] * SIZE
+  }
+}
+
+export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => boolean {
+  const start = nearestCell(from.floor, from.x, from.z)
+  const reached = new Uint8Array(layer * 2)
+  const queue = start < 0 ? [] : [start]
+  if (start >= 0) reached[start] = 1
+  for (let head = 0; head < queue.length; head++) {
+    eachStep(queue[head], options, (next) => {
+      if (reached[next]) return
+      reached[next] = 1
+      queue.push(next)
+    })
+  }
+  return (body) => {
+    const index = nearestCell(body.floor, body.x, body.z)
+    return index >= 0 && reached[index] === 1
+  }
+}
+
+export const doorAt = (body: Body) => doorOfCell[cellAt(body.floor, body.x, body.z)]
 
 function trace(goal: number) {
   const path: Body[] = []

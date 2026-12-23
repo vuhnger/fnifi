@@ -2,15 +2,10 @@ import { N8AOPostPass } from 'n8ao'
 import { BlendFunction, BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, NoiseEffect, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { Assets } from './assets.ts'
-import type { Quality } from './building.ts'
 import { GradeEffect } from './grade.ts'
+import { type Quality, type QualityName, qualities } from './quality.ts'
 
-export type QualityName = 'low' | 'medium' | 'high'
-export const qualities: Record<QualityName, Quality & { ratio: number; occlusion: boolean; torch: number }> = {
-  low: { lamps: 3, shadows: false, clutter: 30, ratio: 0.8, occlusion: false, torch: 512 },
-  medium: { lamps: 4, shadows: true, clutter: 40, ratio: 1, occlusion: true, torch: 1024 },
-  high: { lamps: 5, shadows: true, clutter: 60, ratio: 1.5, occlusion: true, torch: 2048 },
-}
+export type { QualityName }
 
 function cookie() {
   const canvas = document.createElement('canvas')
@@ -71,8 +66,8 @@ export class Stage {
   readonly camera = new THREE.PerspectiveCamera(74, 1, 0.05, 220)
   readonly torch: THREE.SpotLight
   private readonly bounce = new THREE.PointLight(0xe8d9bd, 0, 7, 1.4)
-  readonly quality: (typeof qualities)[QualityName]
-  private readonly composer: EffectComposer
+  readonly quality: Quality
+  private readonly composer: EffectComposer | null = null
   private readonly vignette = new VignetteEffect({ darkness: 0.78, offset: 0.2 })
   private readonly noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false })
   private readonly fringe = new ChromaticAberrationEffect({ offset: new THREE.Vector2(), radialModulation: true, modulationOffset: 0.3 })
@@ -81,32 +76,40 @@ export class Stage {
   private readonly aim = new THREE.Quaternion()
   private readonly direction = new THREE.Vector3()
   private time = 0
+  private scale = 1
   beam = 0
   dread = 0
 
   constructor(canvas: HTMLCanvasElement, assets: Assets, name: QualityName) {
     this.quality = qualities[name]
-    this.renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false })
-    this.renderer.shadowMap.enabled = true
+    this.renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: !this.quality.effects })
+    this.renderer.shadowMap.enabled = this.quality.torch > 0
     this.renderer.shadowMap.type = THREE.PCFShadowMap
-    this.renderer.toneMapping = THREE.NoToneMapping
+    this.renderer.toneMapping = this.quality.effects ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     this.renderer.info.autoReset = false
+    if (!this.quality.effects) canvas.style.filter = 'saturate(0.55) contrast(1.06)'
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
     this.scene.environmentIntensity = 0.16
-    this.scene.fog = new THREE.FogExp2(0x060707, 0.022)
+    this.scene.fog = new THREE.FogExp2(0x060707, this.quality.fog)
 
     this.torch = new THREE.SpotLight(0xfff1dc, 0, 38, 0.56, 0.6, 1.45)
     this.torch.map = cookie()
-    this.torch.castShadow = true
-    this.torch.shadow.mapSize.set(this.quality.torch, this.quality.torch)
+    this.torch.castShadow = this.quality.torch > 0
+    this.torch.shadow.mapSize.setScalar(this.quality.torch || 1)
     this.torch.shadow.camera.near = 0.15
     this.torch.shadow.bias = -0.0006
     this.torch.shadow.normalBias = 0.02
     this.scene.add(this.torch, this.torch.target, this.bounce, this.camera, this.dust.points)
 
-    this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType })
-    this.composer.addPass(new RenderPass(this.scene, this.camera))
+    if (this.quality.effects) this.composer = this.compose(name)
+    this.renderer.toneMappingExposure = 1.15
+    this.resize()
+  }
+
+  private compose(name: QualityName) {
+    const composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType })
+    composer.addPass(new RenderPass(this.scene, this.camera))
     if (this.quality.occlusion) {
       const occlusion = new N8AOPostPass(this.scene, this.camera)
       occlusion.configuration.aoRadius = 0.9
@@ -115,21 +118,26 @@ export class Stage {
       occlusion.configuration.halfRes = name === 'medium'
       occlusion.configuration.gammaCorrection = false
       occlusion.setQualityMode(name === 'high' ? 'Medium' : 'Low')
-      this.composer.addPass(occlusion)
+      composer.addPass(occlusion)
     }
     this.noise.blendMode.opacity.value = 0.13
     const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.5, luminanceThreshold: 0.85, luminanceSmoothing: 0.3, radius: 0.66 })
-    this.composer.addPass(new EffectPass(this.camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
-    this.composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.grade, this.vignette, this.noise))
-    this.composer.addPass(new EffectPass(this.camera, this.fringe))
-    this.renderer.toneMappingExposure = 1.15
+    composer.addPass(new EffectPass(this.camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+    composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.grade, this.vignette, this.noise))
+    composer.addPass(new EffectPass(this.camera, this.fringe))
+    return composer
+  }
+
+  rescale(scale: number) {
+    this.scale = scale
     this.resize()
   }
 
   resize() {
     const { innerWidth: width, innerHeight: height } = window
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.ratio))
-    this.composer.setSize(width, height)
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.ratio) * this.scale)
+    if (this.composer) this.composer.setSize(width, height)
+    else this.renderer.setSize(width, height)
     this.camera.aspect = width / height
     this.camera.fov = width < height ? 88 : 74
     this.camera.updateProjectionMatrix()
@@ -143,7 +151,7 @@ export class Stage {
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
     this.torch.intensity = this.beam * 210
-    this.torch.castShadow = this.beam > 0
+    this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3
     this.bounce.position.copy(this.camera.position).addScaledVector(this.direction, 0.9)
     this.dust.uniforms.time.value = this.time
@@ -153,7 +161,8 @@ export class Stage {
     this.noise.blendMode.opacity.value = 0.13 + this.dread * 0.25
     this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035)
     this.grade.dread = this.dread
-    this.composer.render(dt)
+    if (this.composer) this.composer.render(dt)
+    else this.renderer.render(this.scene, this.camera)
   }
 
   snap() {
@@ -161,7 +170,7 @@ export class Stage {
   }
 
   dispose() {
-    this.composer.dispose()
+    this.composer?.dispose()
     this.renderer.dispose()
   }
 }

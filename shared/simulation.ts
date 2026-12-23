@@ -2,6 +2,7 @@ import { type Door, EXIT, MACHINE, NEST, START, doors } from './building.ts'
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
 import { Monster } from './monster.ts'
+import { Objectives } from './objectives.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
   BAG_SIZE,
@@ -28,7 +29,7 @@ import {
   quotaFor,
 } from './rules.ts'
 import type { Action, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
-import { type Body, World } from './world.ts'
+import { type Body, type Shutter, World } from './world.ts'
 
 export type Player = {
   id: string
@@ -64,6 +65,7 @@ export class Simulation {
   readonly players = new Map<string, Player>()
   readonly monster: Monster
   readonly director: Director
+  readonly objectives: Objectives
   items: Item[] = []
   notes: number[] = []
   phase: Phase = 'lobby'
@@ -90,6 +92,7 @@ export class Simulation {
     this.rng = createRng(seed)
     this.monster = new Monster(this, this.rng)
     this.director = new Director(this, this.rng)
+    this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
   }
 
   get rules() {
@@ -168,11 +171,13 @@ export class Simulation {
     this.flights = []
     this.monster.reset()
     this.director.reset()
+    this.world.shutters = []
     for (const door of doors) {
       this.world.doorLocked[door.id] = door.opensNight > this.night
       this.world.doorOpen[door.id] = !this.world.doorLocked[door.id] && this.rng() < 0.3
     }
     for (const player of this.players.values()) Object.assign(player, this.fresh(player.color))
+    this.objectives.reset()
     this.scatter()
     this.revision++
     this.emit({ type: 'night', night: this.night })
@@ -238,6 +243,21 @@ export class Simulation {
     this.emit({ type: 'door', door: id, open, slam })
   }
 
+  lockDoors(ids: readonly number[], locked: boolean) {
+    for (const id of ids) {
+      if (locked) this.setDoor(id, false, true)
+      this.world.doorLocked[id] = locked || doors[id].opensNight > this.night
+    }
+    this.revision++
+    this.monster.reroute()
+  }
+
+  setShutters(shutters: readonly Shutter[]) {
+    this.world.shutters = shutters
+    this.revision++
+    this.monster.reroute()
+  }
+
   nearestOpenDoor(body: Body, min: number, max: number): Door | null {
     const distance = (door: Door) => Math.hypot(door.x - body.x, door.z - body.z)
     const occupied = (door: Door) => [...this.players.values()].some((player) => near(player.body, door, 1.4)) || near(this.monster.body, door, 1.4)
@@ -289,7 +309,10 @@ export class Simulation {
         if (action.kind === 'machine' && near(player.body, MACHINE) && player.bag.length > 0) player.hold = { kind: 'machine', progress: 0, subject: null }
         if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered) player.hold = { kind: 'breaker', progress: 0, subject: null }
         if (action.kind === 'revive') this.beginRevive(player, action.player)
+        if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
         return
+      case 'code':
+        return this.objectives.current?.enter(player, action.site, action.digits)
       case 'exit':
         if (!near(player.body, EXIT, REACH + 0.6) || !this.exitOpen) return
         player.status = 'left'
@@ -426,7 +449,17 @@ export class Simulation {
     if (isBottle(kind)) this.money += pantValue[kind]
     this.emit({ type: 'deposit', player: player.id, kind, deposited: this.deposited })
     this.monster.hear(player.body, 22)
-    if (this.deposited !== this.quota) return
+    if (this.deposited === this.quota) this.quotaReached()
+  }
+
+  credit(amount: number) {
+    this.deposited += amount
+    this.money += amount * pantValue.bottle
+    for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
+    if (this.deposited === this.quota) this.quotaReached()
+  }
+
+  private quotaReached() {
     if (this.night < NIGHTS) return this.emit({ type: 'quota' })
     this.lastBottle = 'loose'
     this.items.push({ id: this.nextItem++, kind: 'last', floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3, note: 0 })
@@ -457,6 +490,7 @@ export class Simulation {
     this.monster.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
+    this.objectives.update(dt)
     if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
   }
 
@@ -489,6 +523,7 @@ export class Simulation {
   }
 
   private progress(player: Player, hold: NonNullable<Player['hold']>, dt: number) {
+    if (hold.kind === 'objective') return
     const seconds = { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS }[hold.kind]
     if (hold.kind === 'machine' && !this.powered) return
     hold.progress += dt / seconds
@@ -513,7 +548,7 @@ export class Simulation {
     this.emit({ type: 'revived', player: other.id })
   }
 
-  snapshot(): Snapshot {
+  snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map(
       ({ id, name, color, body, yaw, pitch, speed, crouched, light, battery, bag, status, locker, bleed, hold, host }): PlayerView => ({
         id,
@@ -549,11 +584,13 @@ export class Simulation {
       bike: { ...this.monster.bike },
       loss: this.loss,
       ending: this.ending,
+      objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,
+      objectives: { ...this.objectives.tally },
     }
   }
 
   worldState(): WorldState {
-    return { revision: this.revision, doors: [...this.world.doorOpen], locked: [...this.world.doorLocked], items: this.items, notes: [...this.notes] }
+    return { revision: this.revision, doors: [...this.world.doorOpen], locked: [...this.world.doorLocked], shutters: [...this.world.shutters], items: this.items, notes: [...this.notes] }
   }
 
   get worldRevision() {

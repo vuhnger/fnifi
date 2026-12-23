@@ -42,7 +42,7 @@ export class LocalSession implements Session {
     this.sim = new Simulation(seed)
     this.sim.addPlayer(this.id, name)
     this.sim.startNight(night)
-    this.snapshot = this.sim.snapshot()
+    this.snapshot = this.sim.snapshot(this.id)
     this.world = this.sim.worldState()
     this.publish()
   }
@@ -88,7 +88,7 @@ export class LocalSession implements Session {
   }
 
   private publish() {
-    this.snapshot = this.sim.snapshot()
+    this.snapshot = this.sim.snapshot(this.id)
     if (this.world.revision !== this.sim.worldRevision) this.world = this.sim.worldState()
     this.events.push(...this.sim.drain())
   }

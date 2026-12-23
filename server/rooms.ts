@@ -75,7 +75,7 @@ export class Room {
       this.sentRevision = this.sim.worldRevision
       this.broadcast({ t: 'world', world: this.sim.worldState() })
     }
-    this.broadcast({ t: 'snapshot', snapshot: this.sim.snapshot(), events: this.pending })
+    for (const [id, send] of this.members) send({ t: 'snapshot', snapshot: this.sim.snapshot(id), events: this.pending })
     this.pending = []
   }
 

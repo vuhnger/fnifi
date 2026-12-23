@@ -1,7 +1,8 @@
 import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, doors } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { BREAKER, type Item, REACH } from '../../shared/rules.ts'
-import type { Action, PlayerView } from '../../shared/state.ts'
+import type { Action, ObjectiveKind, ObjectiveView, PlayerView, SiteView } from '../../shared/state.ts'
+import { canUse } from '../../shared/sites.ts'
 import type { World } from '../../shared/world.ts'
 
 export type Target =
@@ -13,16 +14,24 @@ export type Target =
   | { kind: 'revive'; name: string; action: Action }
   | { kind: 'exit'; open: boolean; action: Action }
   | { kind: 'nest'; action: Action }
+  | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
+  | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: 0 | 1; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; objective?: ObjectiveView | null }
 
-const holds = new Set<Target['kind']>(['machine', 'breaker', 'revive'])
+const holds = new Set<Target['kind']>(['machine', 'breaker', 'revive', 'site'])
 export const isHold = (target: Target) => holds.has(target.kind)
+
+function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
+  if (site.kind === 'keypad') return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
+  const free = site.holder === null || site.holder === self.id
+  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id), action: { type: 'hold', kind: 'objective', site: site.id } }
+}
 
 type Point = { floor: number; x: number; y: number; z: number }
 
-export function findTarget(view: View, { world, items, players, self, powered, exitOpen }: Surroundings): Target | null {
+export function findTarget(view: View, { world, items, players, self, powered, exitOpen, objective }: Surroundings): Target | null {
   const ahead = { x: Math.sin(view.yaw) * Math.cos(view.pitch), y: Math.sin(view.pitch), z: Math.cos(view.yaw) * Math.cos(view.pitch) }
   let best: Target | null = null
   let lowest = Infinity
@@ -59,6 +68,10 @@ export function findTarget(view: View, { world, items, players, self, powered, e
   for (const player of players) {
     if (player.id === self.id || player.status !== 'downed') continue
     consider({ ...player, y: player.floor * FLOOR_HEIGHT + 0.3 }, 0.7, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
+  }
+  for (const site of objective?.sites ?? []) {
+    if (site.state === 'done' || !canUse(view, site)) continue
+    consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
   }
   const ready = !powered ? 'dark' : self.bag.length ? 'feed' : 'empty'
   consider({ ...MACHINE, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })

@@ -1,0 +1,204 @@
+import * as THREE from 'three'
+import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import type { PlayerView, Snapshot } from '../../shared/state.ts'
+import { Clock, type Pose, Track } from '../game/track.ts'
+import type { Assets, ClipName } from './assets.ts'
+import { type Bike, createBike } from './bike.ts'
+import { Character } from './character.ts'
+import type { Prototypes } from './items.ts'
+import { Pantemannen } from './pantemannen.ts'
+import { variantFor } from './variants.ts'
+
+export type Footfall = { monster: boolean; x: number; y: number; z: number; speed: number }
+
+const UNSEEN_SECONDS = 9
+const HEAD_BEAM = 34
+const TORCH = 46
+
+const place = (object: THREE.Object3D, pose: Pose) => {
+  object.position.set(pose.x, heightAt(pose.floor, pose.x, pose.z), pose.z)
+  object.rotation.y = pose.yaw
+}
+
+class Stride {
+  private travelled = 0
+
+  step(distance: number, length: number) {
+    this.travelled += distance
+    if (this.travelled < length) return false
+    this.travelled %= length
+    return true
+  }
+}
+
+function nameplate(name: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 48
+  const context = canvas.getContext('2d')!
+  context.font = '500 30px "Sometype Mono Variable", monospace'
+  context.textAlign = 'center'
+  context.fillStyle = '#e9e4d6'
+  context.fillText(name, 128, 34)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.75 }))
+  sprite.scale.set(0.9, 0.17, 1)
+  sprite.position.y = 2.02
+  return sprite
+}
+
+class Friend {
+  readonly root = new THREE.Group()
+  readonly track = new Track()
+  private readonly torch = new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6)
+  private readonly stride = new Stride()
+  private readonly assets: Assets
+  private character: Character | null = null
+  private plate: THREE.Sprite | null = null
+  private id = ''
+
+  constructor(assets: Assets) {
+    this.assets = assets
+    this.torch.position.set(0.18, 1.35, 0.25)
+    this.root.add(this.torch, this.torch.target)
+  }
+
+  private wear(view: PlayerView) {
+    if (this.id === view.id) return
+    this.id = view.id
+    if (this.character) this.root.remove(this.character.root)
+    if (this.plate) this.root.remove(this.plate)
+    this.character = new Character(this.assets, `student${(view.color % 4) + 1}` as 'student1')
+    this.plate = nameplate(view.name)
+    this.root.add(this.character.root, this.plate)
+  }
+
+  update(dt: number, view: PlayerView | undefined, time: number, eye: THREE.Vector3, onStep: (footfall: Footfall) => void) {
+    const pose = view && this.track.at(time)
+    if (!view || !pose || view.status === 'hidden' || view.status === 'left') {
+      this.torch.intensity = 0
+      if (this.character) this.character.root.visible = this.plate!.visible = false
+      return
+    }
+    this.wear(view)
+    const character = this.character!
+    const lying = view.status === 'downed' || view.status === 'dead'
+    place(this.root, pose)
+    const near = this.root.position.distanceTo(eye) < 46
+    character.root.visible = near
+    this.plate!.visible = near && !lying
+    character.root.rotation.x = lying ? -Math.PI / 2 : 0
+    character.root.position.y = lying ? 0.14 : 0
+    character.play(lying ? 'idle' : pose.speed < 0.2 ? (view.crouched ? 'crouch' : 'idle') : pose.speed > 3.4 ? 'run' : 'walk')
+    if (near) character.update(lying ? 0 : dt, pose.speed)
+    this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
+    this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
+    if (!lying && this.stride.step(pose.speed * dt, pose.speed > 3.4 ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+}
+
+export class Actors {
+  readonly root = new THREE.Group()
+  readonly monster: Pantemannen
+  readonly bike: Bike
+  readonly head = new THREE.Vector3()
+  private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
+  private readonly friends: Friend[]
+  private readonly track = new Track()
+  private readonly clock = new Clock()
+  private readonly stride = new Stride()
+  private readonly onStep: (footfall: Footfall) => void
+  private latest = -1
+  private visit = 0
+  private unseen = 0
+  private lean = 0
+  private away = true
+  private clinging = 0
+  private height = 0
+
+  constructor(assets: Assets, prototypes: Prototypes, seats: number, onStep: (footfall: Footfall) => void) {
+    this.onStep = onStep
+    this.monster = new Pantemannen(assets)
+    this.monster.root.traverse((part) => (part.castShadow = true))
+    this.bike = createBike((kind) => prototypes.create(kind))
+    this.friends = Array.from({ length: seats }, () => new Friend(assets))
+    this.root.add(this.monster.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
+  }
+
+  private present(id: string, players: PlayerView[]) {
+    return players.filter((player) => player.id !== id)
+  }
+
+  update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean) {
+    const others = this.present(selfId, snapshot.players)
+    if (snapshot.time !== this.latest) {
+      this.latest = snapshot.time
+      this.track.push(snapshot.time, snapshot.monster)
+      this.friends.forEach((friend, index) => others[index] && friend.track.push(snapshot.time, others[index]))
+    }
+    const time = this.clock.update(dt, snapshot.time, delay)
+    this.friends.forEach((friend, index) => friend.update(dt, others[index], time, eye, this.onStep))
+    this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
+  }
+
+  private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, pose: Pose, eye: THREE.Vector3, seen: boolean) {
+    const { monster, bike, lamp } = this
+    const gone = view.state === 'absent'
+    this.unseen = seen ? 0 : this.unseen + dt
+    if ((this.away && !gone) || (night >= 3 && this.unseen > UNSEEN_SECONDS)) {
+      this.visit++
+      this.unseen = 0
+      monster.become(variantFor(night, this.visit))
+    }
+    this.away = gone
+    monster.root.visible = !gone
+    const before = bike.root.rotation.y
+    if (view.riding && !gone) {
+      place(bike.root, pose)
+      this.lean += (THREE.MathUtils.clamp(Math.atan2(Math.sin(pose.yaw - before), Math.cos(pose.yaw - before)) / Math.max(dt, 0.008) / 3, -0.5, 0.5) - this.lean) * Math.min(1, dt * 6)
+      bike.root.rotation.z = -this.lean * 0.35
+      bike.steer(this.lean)
+      bike.roll(pose.speed * dt, true)
+    } else {
+      bike.root.position.set(parked.x, heightAt(parked.floor, parked.x, parked.z), parked.z)
+      bike.root.rotation.set(0, parked.yaw, 0.13)
+      bike.steer(0.4)
+    }
+    bike.root.visible = bike.root.position.distanceTo(eye) < 60 && Math.abs(bike.root.position.y - eye.y) < FLOOR_HEIGHT + 1.4
+    const power = view.riding && !gone ? HEAD_BEAM : 0
+    lamp.intensity = power
+    bike.shine(power ? 1 : 0)
+    if (gone) return
+    const surface = 'cling' in view ? (view.cling as number) : -1
+    this.clinging += ((surface >= 0 ? 1 : 0) - this.clinging) * Math.min(1, dt * 7)
+    this.height += ((surface > 0 ? 3.2 : 0) - this.height) * Math.min(1, dt * 9)
+    monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height)
+    place(monster.root, pose)
+    monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
+    const distance = monster.root.position.distanceTo(eye)
+    monster.play(this.clip(view.state, view.riding, pose.speed))
+    monster.glint(view.state === 'chase' || view.state === 'attack' ? 1 : 0.45)
+    monster.watch(seen || distance < 7 ? eye : null)
+    monster.mouth += ((view.state === 'attack' ? 1 : view.state === 'chase' ? 0.55 : 0) - monster.mouth) * Math.min(1, dt * 5)
+    if (distance < 60) {
+      monster.update(dt, pose.speed)
+      if (view.riding) monster.ride(bike)
+    }
+    monster.headPosition(this.head)
+    if (power) {
+      bike.lamp.getWorldPosition(lamp.position)
+      lamp.target.position.set(lamp.position.x + Math.sin(pose.yaw) * 6, lamp.position.y - 0.6, lamp.position.z + Math.cos(pose.yaw) * 6)
+    }
+    if (!view.riding && this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.4 : 0.72)) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
+  }
+
+  private clip(state: Snapshot['monster']['state'], riding: boolean, speed: number): ClipName {
+    if (riding) return 'sit'
+    if (state === 'attack') return 'rage'
+    if (state === 'stunned') return 'crouch'
+    if (speed < 0.12) return state === 'search' || state === 'investigate' ? 'look' : 'idle'
+    if (state === 'chase' || state === 'retreat') return speed < 4.2 ? 'hunt' : 'run'
+    return state === 'patrol' ? 'shamble' : 'walk'
+  }
+}

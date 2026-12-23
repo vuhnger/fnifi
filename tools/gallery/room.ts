@@ -39,5 +39,6 @@ function show() {
   mark(`drawn ${stage.renderer.info.render.calls}`)
   document.body.dataset.ready = marks.join(', ')
 }
+Object.assign(window, { stage, building })
 addEventListener('hashchange', show)
 show()
