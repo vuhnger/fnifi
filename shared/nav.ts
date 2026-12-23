@@ -1,32 +1,62 @@
-import { type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
-import { memoize } from './math.ts'
+import { clamp, memoize } from './math.ts'
 import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
 const GREED = 1.15
 const CLEARANCE = 0.32
 const STAIR_COST = 14
-const width = Math.ceil((bounds.x1 - bounds.x0) / SIZE)
-const height = Math.ceil((bounds.z1 - bounds.z0) / SIZE)
-const layer = width * height
-const cells = layer * floors.length
+const NEIGHBOURS = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+] as const
+
+const columnOf = (x: number) => Math.floor((x - bounds.x0) / SIZE)
+const rowOf = (z: number) => Math.floor((z - bounds.z0) / SIZE)
+
+let cells = 0
+const grids = floors.map((floor) => {
+  const { x0, z0, x1, z1 } = outlineOf(rooms.filter((entry) => entry.floor === floor))
+  const [left, top] = [columnOf(x0), rowOf(z0)]
+  const width = columnOf(x1) - left + 1
+  const height = rowOf(z1) - top + 1
+  const first = cells
+  cells += width * height
+  return { floor, left, top, width, height, first, offsets: NEIGHBOURS.map(([di, dj]) => di + dj * width) }
+})
+
+const xs = new Float64Array(cells)
+const zs = new Float64Array(cells)
+const gridOf = new Uint8Array(cells)
+grids.forEach(({ left, top, width, height, first }, grid) => {
+  for (let index = 0; index < width * height; index++) {
+    xs[first + index] = bounds.x0 + (left + (index % width) + 0.5) * SIZE
+    zs[first + index] = bounds.z0 + (top + Math.floor(index / width) + 0.5) * SIZE
+    gridOf[first + index] = grid
+  }
+})
 
 const walkable = new Uint8Array(cells)
 const extraCost = new Float32Array(cells)
 const doorOfCell = new Int16Array(cells).fill(-1)
 const links = new Map<number, { to: number; cost: number }[]>()
 
-const cellX = (index: number) => bounds.x0 + ((index % width) + 0.5) * SIZE
-const cellZ = (index: number) => bounds.z0 + (Math.floor((index % layer) / width) + 0.5) * SIZE
-const cellFloor = (index: number): Floor => floors[0] + Math.floor(index / layer)
+const cellFloor = (index: number): Floor => floors[gridOf[index]]
 
-export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x: cellX(index), z: cellZ(index) })
+export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x: xs[index], z: zs[index] })
 
 function cellAt(floor: Floor, x: number, z: number) {
-  const i = Math.min(width - 1, Math.max(0, Math.floor((x - bounds.x0) / SIZE)))
-  const j = Math.min(height - 1, Math.max(0, Math.floor((z - bounds.z0) / SIZE)))
-  return (floor - floors[0]) * layer + j * width + i
+  const { left, top, width, height, first } = grids[floor - floors[0]]
+  const i = clamp(columnOf(x) - left, 0, width - 1)
+  const j = clamp(rowOf(z) - top, 0, height - 1)
+  return first + j * width + i
 }
 
 function segmentDistance(x: number, z: number, x1: number, z1: number, x2: number, z2: number) {
@@ -59,7 +89,7 @@ function build() {
     for (let z = z0 - reach; z <= z1 + reach; z += SIZE / 2) {
       for (let x = x0 - reach; x <= x1 + reach; x += SIZE / 2) {
         const index = cellAt(floor, x, z)
-        const gap = distance(cellX(index), cellZ(index))
+        const gap = distance(xs[index], zs[index])
         if (gap < CLEARANCE) walkable[index] = 0
         else extraCost[index] = Math.max(extraCost[index], Math.max(0, 0.9 - gap))
       }
@@ -97,8 +127,9 @@ function dropIslands() {
   reached[queue[0]] = 1
   for (let head = 0; head < queue.length; head++) {
     const index = queue[head]
-    for (const next of [index + 1, index - 1, index + width, index - width, ...(links.get(index) ?? []).map(({ to }) => to)]) {
-      if (next < 0 || !walkable[next] || reached[next]) continue
+    const sides = grids[gridOf[index]].offsets.slice(0, 4).map((offset) => index + offset)
+    for (const next of [...sides, ...(links.get(index) ?? []).map(({ to }) => to)]) {
+      if (!walkable[next] || reached[next]) continue
       reached[next] = 1
       queue.push(next)
     }
@@ -118,7 +149,7 @@ export function nearestCell(floor: Floor, x: number, z: number): number {
     for (let j = -radius; j <= radius; j++) {
       for (let i = -radius; i <= radius; i++) {
         const index = cellAt(floor, x + i * SIZE, z + j * SIZE)
-        const distance = Math.hypot(cellX(index) - x, cellZ(index) - z)
+        const distance = Math.hypot(xs[index] - x, zs[index] - z)
         if (walkable[index] && distance < bestDistance) {
           best = index
           bestDistance = distance
@@ -181,37 +212,26 @@ class Heap {
   }
 }
 
-const NEIGHBOURS = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, Math.SQRT2],
-  [1, -1, Math.SQRT2],
-  [-1, 1, Math.SQRT2],
-  [-1, -1, Math.SQRT2],
-] as const
-
 export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean }
 
 export const gridLine = (x: number) => bounds.x0 + Math.round((x - bounds.x0) / SIZE) * SIZE
 
 function severed(shutters: readonly Shutter[], index: number, next: number) {
   const floor = cellFloor(index)
-  return shutters.some((shutter) => shutter.floor === floor && cellX(index) < shutter.x1 !== cellX(next) < shutter.x1 && cellZ(index) > Math.min(shutter.z1, shutter.z2) && cellZ(index) < Math.max(shutter.z1, shutter.z2))
+  return shutters.some((shutter) => shutter.floor === floor && xs[index] < shutter.x1 !== xs[next] < shutter.x1 && zs[index] > Math.min(shutter.z1, shutter.z2) && zs[index] < Math.max(shutter.z1, shutter.z2))
 }
 
-const OFFSETS = NEIGHBOURS.map(([di, dj]) => di + dj * width)
-const steps = new Float32Array(walkable.length * NEIGHBOURS.length)
+const steps = new Float32Array(cells * NEIGHBOURS.length)
 
 function measureSteps() {
-  for (let index = 0; index < walkable.length; index++) {
+  for (let index = 0; index < cells; index++) {
     if (!walkable[index]) continue
-    const column = index % width
-    const row = Math.floor((index % layer) / width)
+    const { width, height, first, offsets } = grids[gridOf[index]]
+    const column = (index - first) % width
+    const row = Math.floor((index - first) / width)
     NEIGHBOURS.forEach(([di, dj, length], direction) => {
       if (column + di < 0 || column + di >= width || row + dj < 0 || row + dj >= height) return
-      const next = index + OFFSETS[direction]
+      const next = index + offsets[direction]
       if (!walkable[next] || !walkable[index + di] || !walkable[index + dj * width]) return
       steps[index * NEIGHBOURS.length + direction] = length * (1 + extraCost[next] * 1.4)
     })
@@ -221,10 +241,11 @@ function measureSteps() {
 measureSteps()
 
 function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true }: PathCost, visit: (next: number, step: number) => void) {
-  for (let direction = 0; direction < OFFSETS.length; direction++) {
-    const step = steps[index * OFFSETS.length + direction]
+  const { offsets } = grids[gridOf[index]]
+  for (let direction = 0; direction < offsets.length; direction++) {
+    const step = steps[index * offsets.length + direction]
     if (step === 0) continue
-    const next = index + OFFSETS[direction]
+    const next = index + offsets[direction]
     if (shutters.length > 0 && severed(shutters, index, next)) continue
     const door = doorOfCell[next]
     const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
@@ -238,10 +259,10 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
   const goal = nearestCell(to.floor, to.x, to.z)
   if (start < 0 || goal < 0) return null
   stamp++
-  const goalX = cellX(goal)
-  const goalZ = cellZ(goal)
+  const goalX = xs[goal]
+  const goalZ = zs[goal]
   const goalFloor = cellFloor(goal)
-  const estimate = (index: number) => Math.hypot(cellX(index) - goalX, cellZ(index) - goalZ) / SIZE + Math.abs(cellFloor(index) - goalFloor) * STAIR_COST
+  const estimate = (index: number) => Math.hypot(xs[index] - goalX, zs[index] - goalZ) / SIZE + Math.abs(cellFloor(index) - goalFloor) * STAIR_COST
   const heap = new Heap()
   cost[start] = 0
   parent[start] = -1
@@ -349,5 +370,5 @@ export const isWalkable = (body: Body) => walkable[cellAt(body.floor, body.x, bo
 
 export function distanceToWalkable(body: Body) {
   const index = nearestCell(body.floor, body.x, body.z)
-  return index < 0 ? Infinity : Math.hypot(cellX(index) - body.x, cellZ(index) - body.z)
+  return index < 0 ? Infinity : Math.hypot(xs[index] - body.x, zs[index] - body.z)
 }

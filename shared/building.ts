@@ -160,13 +160,17 @@ export const START = { floor: 0, x: 98.35, z: 6.6 }
 export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 
-const outline = rooms.flatMap((entry) => entry.rects)
-export const bounds = {
-  x0: Math.min(...outline.map((area) => area.x0)) - 0.5,
-  x1: Math.max(...outline.map((area) => area.x1)) + 0.5,
-  z0: Math.min(...outline.map((area) => area.z0)) - 0.5,
-  z1: Math.max(...outline.map((area) => area.z1)) + 0.5,
+export function outlineOf(area: Room[]): Rect {
+  const rects = area.flatMap((entry) => entry.rects)
+  return {
+    x0: Math.min(...rects.map(({ x0 }) => x0)) - 0.5,
+    x1: Math.max(...rects.map(({ x1 }) => x1)) + 0.5,
+    z0: Math.min(...rects.map(({ z0 }) => z0)) - 0.5,
+    z1: Math.max(...rects.map(({ z1 }) => z1)) + 0.5,
+  }
 }
+
+export const bounds = outlineOf(rooms)
 
 export const servesFloor = (stair: Stair, floor: Floor) => floor === stair.floor || floor === stair.floor + 1
 
