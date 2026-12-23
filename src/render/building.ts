@@ -11,6 +11,7 @@ import { createParts } from './models.ts'
 import { buildOutside } from './outside.ts'
 import { PROP_CHUNK, buildProps } from './props.ts'
 import { type Build, Finish, type Quality, buildOf } from './quality.ts'
+import { RevolvingDoors } from './revolving.ts'
 import { buildSigns } from './signs.ts'
 import { buildStructure } from './structure.ts'
 
@@ -21,6 +22,7 @@ export class Building {
   readonly root = new THREE.Group()
   readonly materials: Materials
   readonly doors: Doors
+  readonly entrances: RevolvingDoors
   readonly lamps: Lamps
   readonly landmarks: Landmarks
   readonly machine = new MachineFace()
@@ -50,10 +52,11 @@ export class Building {
     for (const { mesh, chunk } of buildProps(parts)) place(mesh, chunk, true, PROP_CHUNK)
     const signs = buildSigns()
     this.doors = new Doors(this.materials)
+    this.entrances = new RevolvingDoors(this.materials)
     this.lamps = new Lamps(signs.exits)
     this.outside = buildOutside(this.materials, parts.tree)
     this.landmarks = new Landmarks(this.materials)
-    this.root.add(signs.group, this.landmarks.root, this.doors.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
+    this.root.add(signs.group, this.landmarks.root, this.doors.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
@@ -77,6 +80,7 @@ export class Building {
     this.doors.show(eye.x, floor, this.view)
     this.doors.update(dt)
     if (this.doors.moving) this.lamps.refreshNear(eye.x, eye.z, 16)
+    this.entrances.update(dt, this.time, eye.x, this.view)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
     this.landmarks.update(this.time, eye)
     this.outside.update(this.time, eye.x)

@@ -131,8 +131,13 @@ function footprint(model: PropModel, x: number, z: number, yaw: number): Rect {
 
 const overlaps = (a: Rect, b: Rect, margin: number) => a.x0 < b.x1 + margin && a.x1 > b.x0 - margin && a.z0 < b.z1 + margin && a.z1 > b.z0 - margin
 
+const entrances = walls
+  .filter((wall) => wall.kind === 'entrance')
+  .map((wall) => ({ floor: wall.floor, x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2, width: Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1), alongX: wall.z1 === wall.z2 }))
+const doorways = [...doors, ...entrances]
+
 function blocksDoor(floor: Floor, area: Rect) {
-  const nearDoor = doors.some((door) => {
+  const nearDoor = doorways.some((door) => {
     const reach = door.width / 2 + 0.15
     const zone = door.alongX
       ? { x0: door.x - reach, x1: door.x + reach, z0: door.z - 1.25, z1: door.z + 1.25 }

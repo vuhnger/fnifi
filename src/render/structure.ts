@@ -239,6 +239,8 @@ export function buildStructure(materials: Materials) {
           batch.box('frame', chunkOf(wall.floor, x), x - 0.012, y, z - 0.012, x + 0.012, y + 0.9, z + 0.012)
         }
       }
+    } else if (wall.kind === 'entrance') {
+      glazing(wall, 2.5, CEILING_HEIGHT, 1.5, 0.06, 'mullion')
     } else if (wall.kind === 'partition') {
       glazing(wall, 0, 2.62, 1.2, 0.05)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)

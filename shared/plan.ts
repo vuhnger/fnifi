@@ -20,7 +20,7 @@ export type RoomKind =
   | 'terminal'
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
 export type Stair = { id: string; rect: Rect; axis: 'x' | 'z'; low: number; high: number }
-export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open'; width?: number; opensNight?: number }
+export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
 
 type Box = [x0: number, z0: number, x1: number, z1: number]
 
@@ -337,6 +337,8 @@ export const doorPlans: DoorPlan[] = [
   alongZ(1, 76.65, 5.9),
   alongX(1, 78.1, 12.6, 'open', { width: 2.2 }),
   alongX(1, 89.5, 12.6),
+  alongX(0, 98.35, 1.95, 'revolving', { width: 2 }),
+  alongX(1, 119.9, 1.95, 'revolving', { width: 2 }),
   alongX(1, 96.45, 19.5, 'open', { width: 1.5 }),
   alongX(1, 105.7, 14.4),
   alongX(1, 112.2, 14.4),

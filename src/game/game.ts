@@ -292,6 +292,7 @@ export class Game {
     const low = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
     stage.beam = active && self.light && self.battery > 0 ? (low ? 0.12 : 1) : 0
     building.machine.show(`${snapshot.deposited} / ${snapshot.quota}`, snapshot.powered)
+    building.entrances.open = snapshot.exitOpen
     building.update(dt, floor, eye)
     view.items.update(eye)
     view.sites.sync(snapshot.objective, session.world.shutters, this.time)

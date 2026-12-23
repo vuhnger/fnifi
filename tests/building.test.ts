@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs } from '../shared/building.ts'
-import { lockers } from '../shared/furniture.ts'
+import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
+import { lockers, props } from '../shared/furniture.ts'
 import { findPath, nearestCell } from '../shared/nav.ts'
 import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
 import { type Body, World } from '../shared/world.ts'
@@ -8,6 +8,20 @@ import { type Body, World } from '../shared/world.ts'
 const start = { ...START }
 
 describe('building', () => {
+  it('has a revolving main entrance in a facade on both floors, with the exit right inside the lower one', () => {
+    const entrances = walls.filter((wall) => wall.kind === 'entrance')
+    expect(entrances.map((wall) => wall.floor)).toEqual([0, 1])
+    for (const wall of entrances) {
+      expect(wall.rooms.filter((id) => id === '')).toHaveLength(1)
+      const blocking = props.filter(({ floor, collider }) => collider && floor === wall.floor && collider.x1 > wall.x1 && collider.x0 < wall.x2 && collider.z0 < wall.z1 + 1.2 && collider.z1 > wall.z1)
+      expect(blocking.map(({ model }) => model)).toEqual([])
+    }
+    const [lower] = entrances
+    expect(EXIT.x).toBeCloseTo((lower.x1 + lower.x2) / 2)
+    expect(EXIT.z - lower.z1).toBeCloseTo(0.1)
+    expect(findPath(start, { floor: 0, x: EXIT.x, z: lower.z1 - 3 })?.at(-1)?.z ?? EXIT.z).toBeGreaterThan(lower.z1)
+  })
+
   it('keeps enough bottle spots, all within reach of walkable floor', () => {
     expect(itemSpots.length).toBeGreaterThan(200)
     for (const night of nightRules) expect(night.quota * 2.35 * 1.7 + 8).toBeLessThan(itemSpots.length)
