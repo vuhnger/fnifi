@@ -122,6 +122,19 @@ describe('the director', () => {
     expect((place.x - x) * Math.sin(players[0].yaw) + (place.z - z) * Math.cos(players[0].yaw)).toBeLessThan(-2)
   })
 
+  it('slams only doors behind a player', () => {
+    const { sim, players } = start(2, 1, ['a'])
+    const [player] = players
+    const door = sim.nearestOpenDoor(player.body, 3, 18)!
+    const towards = Math.atan2(door.x - player.body.x, door.z - player.body.z)
+    player.yaw = towards
+    expect(sim.director.stage('slam', player)).toBeNull()
+    expect(sim.world.doorOpen[door.id]).toBe(true)
+    player.yaw = towards + Math.PI
+    expect(sim.director.stage('slam', player)).toMatchObject({ ref: door.id })
+    expect(sim.world.doorOpen[door.id]).toBe(false)
+  })
+
   it('hangs figures from the ceiling only once the monster has learnt to climb', () => {
     expect(start(3, 1, ['a']).sim.director.stage('ceiling', start(3, 1, ['a']).players[0])).toBeNull()
     const { sim, players } = start(4, 1, ['a'])
@@ -135,7 +148,10 @@ describe('the director', () => {
     sim.monster.body = { floor: 1, x: 10, z: 10 }
     expect(listen(sim, 60).some(({ kind }) => kind === 'uproar')).toBe(false)
     sim.deposited = Math.ceil(sim.quota * SCARE.escalateAt)
-    const heard = listen(sim, 300)
+    const open = [...sim.world.doorOpen]
+    const roars = listen(sim, 1)
+    expect([...sim.world.doorOpen]).toEqual(open)
+    const heard = [...roars, ...listen(sim, 300)]
     expect(heard.filter(({ kind }) => kind === 'uproar').map(({ player, floor }) => [player, floor])).toEqual([['a', 1], ['b', 1]])
     const gaps = heard.slice(2).map(({ at }, index, all) => (index > 0 ? at - all[index - 1].at : Infinity))
     expect(Math.min(...gaps)).toBeLessThan(nightRules[0].scareGap[0])

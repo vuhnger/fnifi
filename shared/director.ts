@@ -57,10 +57,7 @@ export class Director {
   private escalate() {
     this.escalated = true
     this.wait = this.sim.rules.scareGap[0]
-    for (const player of this.sim.standing()) {
-      this.present('uproar', player)
-      this.stage('slam', player)
-    }
+    for (const player of this.sim.standing()) this.present('uproar', player)
   }
 
   private choosePlayer(): Player | undefined {
@@ -128,7 +125,7 @@ export class Director {
       }
       case 'slam': {
         const door = this.sim.nearestOpenDoor(player.body, 3, 18)
-        if (!door) return null
+        if (!door || (door.x - x) * Math.sin(player.yaw) + (door.z - z) * Math.cos(player.yaw) > 0) return null
         this.sim.setDoor(door.id, false, true)
         return at(door, door.id)
       }
