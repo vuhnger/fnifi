@@ -11,6 +11,7 @@ A browser horror game for one to four players set in Ole-Johan Dahls hus. TypeSc
 5. Export only what another module uses.
 6. No comments. No Markdown files except this one and `README.md`.
 7. Trunk based: small verified commits straight to `main`, rebased first.
+8. Every request becomes a GitHub issue before anyone builds it, and the commit that finishes it says `Closes #n`.
 
 ## Naming
 

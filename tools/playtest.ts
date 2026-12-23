@@ -18,18 +18,18 @@ const GUIDED_SECONDS = 25
 
 async function followArrow(page: Page) {
   const read = () => page.evaluate(() => {
-    const { walker, guide } = (window as unknown as Probe).fnifi
+    const { time, walker, guide } = (window as unknown as Probe).fnifi
     const arrow = document.querySelector<SVGElement>('.way svg')!
     walker.yaw -= parseFloat(arrow.style.rotate)
-    return { distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', prompted: document.querySelector('.prompt.on kbd:not([hidden])') !== null }
+    return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', prompted: document.querySelector('.prompt.on kbd:not([hidden])') !== null }
   })
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
   const start = await read()
   let { distance } = start
   await page.keyboard.down('KeyW')
-  for (let tries = 0; tries < GUIDED_SECONDS * 5 && distance > 2; tries++) {
-    await page.waitForTimeout(200)
-    const now = await read()
+  for (let now = start; now.time < start.time + GUIDED_SECONDS && distance > 2;) {
+    await page.waitForTimeout(100)
+    now = await read()
     distance = now.distance
     if (now.prompted) await page.keyboard.press('KeyE')
   }
