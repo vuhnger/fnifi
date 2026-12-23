@@ -5,7 +5,7 @@ import { Batch } from './batch.ts'
 
 export type Part = { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 }
 
-type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter'
+type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow'
 
 const scanned: Partial<Record<PropModel, { name: ModelName; scale?: [number, number, number]; turn?: number }>> = {
   chair: { name: 'SchoolChair_01' },
@@ -54,6 +54,38 @@ function vents(count: number) {
   return map
 }
 
+function shell() {
+  const profile = [[0.24, 0.425], [0.19, 0.45], [0.05, 0.44], [-0.1, 0.435], [-0.18, 0.47], [-0.225, 0.56], [-0.25, 0.7], [-0.275, 0.86]]
+  const columns = 8
+  const points: number[] = []
+  const index: number[] = []
+  profile.forEach(([z, y], row) => {
+    const back = Math.max(0, row - 3) / 4
+    const half = 0.225 - Math.max(0, row - 5) * 0.028 - (row === 0 ? 0.03 : 0)
+    for (let column = 0; column <= columns; column++) {
+      const side = (column / columns) * 2 - 1
+      points.push(side * half, y + side * side * 0.028 * (1 - back), z + side * side * 0.055 * back)
+      if (row && column) {
+        const here = row * (columns + 1) + column
+        index.push(here, here - columns - 1, here - 1, here - 1, here - columns - 1, here - columns - 2)
+      }
+    }
+  })
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((points.length / 3) * 2), 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+function rod(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
+  const geometry = new THREE.CylinderGeometry(radius, radius, from.distanceTo(to), 8)
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()))
+  geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2)
+  return geometry
+}
+
 export function createParts(assets: Assets): Record<PropModel, Part[]> {
   const { map, normalMap, armMap } = assets.surfaces.oak_veneer_01
   const carpet = assets.surfaces.dirty_carpet
@@ -66,11 +98,13 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
     dark: plain(0x17191b, 0.42),
     steel: plain(0x8d9295, 0.34, 0.9),
     enamel: new THREE.MeshStandardMaterial({ map: vents(5), roughness: 0.5, metalness: 0.35 }),
-    fabric: cloth(0xa44a3a),
+    fabric: cloth(0x2a2b2e),
     plaid: cloth(0x7a7258),
     bedding: cloth(0xb5a68a),
     dead: plain(0x050607, 0.12),
     counter: plain(0x3a3d3e, 0.3, 0.2),
+    ebony: plain(0x0f0f10, 0.5),
+    glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xe9f0dc, emissiveIntensity: 0.55 }),
   }
   const batch = new Batch<Paint>((paint) => (paint === 'oak' ? 1.6 : paint === 'enamel' ? 1 : 0.8))
   const box = (model: PropModel, paint: Paint, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => batch.box(paint, model, x0, y0, z0, x1, y1, z1)
@@ -133,20 +167,50 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   box('fridge', 'steel', -0.365, 0.1, 0.315, 0.365, 1.98, 0.35)
   box('fridge', 'dark', 0.25, 0.8, 0.35, 0.28, 1.4, 0.39)
 
+  box('seatRow', 'ebony', -1.62, 0.71, -0.45, 1.62, 0.745, -0.06)
+  box('seatRow', 'ebony', -1.62, 0.12, -0.44, 1.62, 0.71, -0.415)
   for (let seat = 0; seat < 5; seat++) {
     const x = -1.28 + seat * 0.64
-    box('seatRow', 'fabric', x - 0.26, 0.4, -0.3, x + 0.26, 0.48, 0.16)
-    batch.quad('fabric', 'seatRow', [x + 0.26, 0.45, 0.14], [x - 0.26, 0.45, 0.14], [x - 0.26, 0.9, 0.27], [x + 0.26, 0.9, 0.27])
-    batch.quad('oak', 'seatRow', [x - 0.26, 0.38, 0.19], [x + 0.26, 0.38, 0.19], [x + 0.26, 0.9, 0.31], [x - 0.26, 0.9, 0.31])
-    batch.quad('fabric', 'seatRow', [x - 0.26, 0.9, 0.31], [x + 0.26, 0.9, 0.31], [x + 0.26, 0.9, 0.27], [x - 0.26, 0.9, 0.27])
-    batch.quad('oak', 'seatRow', [x + 0.26, 0.38, 0.19], [x + 0.26, 0.45, 0.14], [x + 0.26, 0.9, 0.27], [x + 0.26, 0.9, 0.31])
-    batch.quad('oak', 'seatRow', [x - 0.26, 0.45, 0.14], [x - 0.26, 0.38, 0.19], [x - 0.26, 0.9, 0.31], [x - 0.26, 0.9, 0.27])
+    box('seatRow', 'fabric', x - 0.23, 0.4, 0.04, x + 0.23, 0.47, 0.38)
+    batch.quad('fabric', 'seatRow', [x + 0.23, 0.45, 0.35], [x - 0.23, 0.45, 0.35], [x - 0.23, 0.86, 0.42], [x + 0.23, 0.86, 0.42])
+    batch.quad('ebony', 'seatRow', [x - 0.23, 0.38, 0.39], [x + 0.23, 0.38, 0.39], [x + 0.23, 0.87, 0.45], [x - 0.23, 0.87, 0.45])
+    batch.quad('ebony', 'seatRow', [x - 0.23, 0.87, 0.45], [x + 0.23, 0.87, 0.45], [x + 0.23, 0.86, 0.42], [x - 0.23, 0.86, 0.42])
+    batch.quad('ebony', 'seatRow', [x + 0.23, 0.38, 0.39], [x + 0.23, 0.45, 0.35], [x + 0.23, 0.86, 0.42], [x + 0.23, 0.87, 0.45])
+    batch.quad('ebony', 'seatRow', [x - 0.23, 0.45, 0.35], [x - 0.23, 0.38, 0.39], [x - 0.23, 0.87, 0.45], [x - 0.23, 0.86, 0.42])
+    box('seatRow', 'steel', x - 0.02, 0, 0.18, x + 0.02, 0.4, 0.22)
   }
-  for (let arm = 0; arm <= 5; arm++) {
-    const x = -1.6 + arm * 0.64
-    box('seatRow', 'dark', x - 0.02, 0, -0.1, x + 0.02, 0.6, 0.06)
-    box('seatRow', 'oak', x - 0.03, 0.6, -0.26, x + 0.03, 0.63, 0.12)
+  for (const x of [-1.6, 0, 1.58]) box('seatRow', 'dark', x, 0, -0.42, x + 0.03, 0.71, -0.1)
+
+  box('longTable', 'oak', -2.4, 0.71, -0.45, 2.4, 0.75, 0.45)
+  for (const x of [-1.9, 0, 1.9]) {
+    box('longTable', 'counter', x - 0.03, 0.03, -0.03, x + 0.03, 0.71, 0.03)
+    box('longTable', 'counter', x - 0.035, 0, -0.34, x + 0.035, 0.03, 0.34)
+    box('longTable', 'counter', x - 0.03, 0.68, -0.36, x + 0.03, 0.71, 0.36)
   }
+  for (const x of [-1.2, 1.1]) box('longTable', 'dead', x - 0.06, 0.75, -0.06, x + 0.06, 0.88, 0.06)
+
+  box('oakBench', 'oak', -1, 0.12, -0.3, 1, 0.45, 0.3)
+  for (const x of [-0.82, 0.78]) {
+    box('oakBench', 'dark', x, 0, -0.28, x + 0.04, 0.12, -0.24)
+    box('oakBench', 'dark', x, 0, 0.24, x + 0.04, 0.12, 0.28)
+    box('oakBench', 'dark', x, 0, -0.28, x + 0.04, 0.03, 0.28)
+  }
+
+  box('barTable', 'oak', -1.2, 1.06, -0.25, 1.2, 1.1, 0.25)
+  for (const x of [-1.05, 1.01]) box('barTable', 'dark', x, 0, -0.03, x + 0.04, 1.06, 0.03)
+  box('barStool', 'ebony', -0.17, 0.72, -0.17, 0.17, 0.76, 0.17)
+  for (const x of [-0.15, 0.13]) for (const z of [-0.15, 0.13]) box('barStool', 'steel', x, 0, z, x + 0.02, 0.72, z + 0.02)
+  for (const z of [-0.15, 0.13]) box('barStool', 'steel', -0.15, 0.26, z, 0.15, 0.28, z + 0.02)
+
+  batch.quad('ebony', 'lectern', [-0.55, 0, 0.36], [0.55, 0, 0.36], [0.75, 1.02, 0.2], [-0.75, 1.02, 0.2])
+  batch.quad('ebony', 'lectern', [0.55, 0, -0.36], [-0.55, 0, -0.36], [-0.75, 1.02, -0.2], [0.75, 1.02, -0.2])
+  batch.quad('ebony', 'lectern', [0.55, 0, 0.36], [0.55, 0, -0.36], [0.75, 1.02, -0.2], [0.75, 1.02, 0.2])
+  batch.quad('ebony', 'lectern', [-0.55, 0, -0.36], [-0.55, 0, 0.36], [-0.75, 1.02, 0.2], [-0.75, 1.02, -0.2])
+  box('lectern', 'dark', -0.76, 1.02, -0.36, 0.76, 1.07, 0.36)
+
+  box('board', 'ebony', -3.7, 0.22, -0.03, 3.7, 1.9, 0.03)
+  box('board', 'steel', -3.7, 0.2, 0, 3.7, 0.22, 0.09)
+  box('board', 'glow', -3.6, 0.02, -0.02, 3.6, 0.1, 0.01)
 
   box('mattress', 'plaid', -0.45, 0, -1, 0.45, 0.13, 1)
   box('mattress', 'bedding', -0.47, 0.03, -0.35, 0.46, 0.17, 0.98)
@@ -165,6 +229,18 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
 
   const parts = {} as Record<PropModel, Part[]>
   for (const { mesh, chunk } of batch.meshes(paints)) (parts[chunk as PropModel] ??= []).push({ geometry: mesh.geometry, material: mesh.material as THREE.Material, matrix: new THREE.Matrix4() })
+  const still = new THREE.Matrix4()
+  const seat = shell()
+  const legs = [-1, 1].flatMap((x) => [-1, 1].map((z) => rod(new THREE.Vector3(x * 0.12, 0.44, z * 0.1), new THREE.Vector3(x * 0.21, 0, z * 0.2 - 0.02), 0.009)))
+  for (const [model, color] of [['shellChair', 0x0c0c0d], ['redChair', 0x8e1410]] as const) {
+    const plastic = new THREE.MeshStandardMaterial({ color, roughness: 0.38, side: THREE.DoubleSide })
+    parts[model] = [{ geometry: seat, material: plastic, matrix: still }, ...legs.map((geometry) => ({ geometry, material: paints.steel, matrix: still }))]
+  }
+  const cast = assets.surfaces.brushed_concrete
+  const round = (radius: number) => new THREE.CylinderGeometry(radius, radius, 3.2, 24, 1, true).translate(0, 1.6, 0)
+  parts.column = [{ geometry: round(0.22), material: new THREE.MeshStandardMaterial({ map: cast.map, normalMap: cast.normalMap, roughnessMap: cast.armMap, color: 0xa9a69e }), matrix: still }]
+  parts.post = [{ geometry: round(0.08), material: paints.ebony, matrix: still }]
+  parts.eyeCube = []
   for (const [model, { name, scale, turn }] of Object.entries(scanned) as [PropModel, NonNullable<(typeof scanned)[PropModel]>][]) {
     const fit = new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn ?? 0), new THREE.Vector3(...(scale ?? [1, 1, 1])))
     const source = assets.models[name]

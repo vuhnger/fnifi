@@ -5,25 +5,35 @@ import { FINISHES, type Finish, type Materials } from './materials.ts'
 
 export const DOOR_HEIGHT = 2.12
 
+const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
+const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])
+
 type Look = { floor: Finish; wall: Finish; ceiling: Finish }
 const looks: Record<Room['kind'], Look> = {
-  corridor: { floor: 'tile', wall: 'plaster', ceiling: 'ceilingConcrete' },
-  stairs: { floor: 'tile', wall: 'concrete', ceiling: 'ceilingConcrete' },
-  void: { floor: 'tile', wall: 'concrete', ceiling: 'ceilingConcrete' },
+  corridor: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
+  stairs: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
+  void: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
   shaft: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
   seminar: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
   group: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
   terminal: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
   office: { floor: 'carpet', wall: 'plaster', ceiling: 'ceilingTile' },
-  print: { floor: 'concreteFloor', wall: 'plaster', ceiling: 'ceilingTile' },
+  print: { floor: 'terrazzo', wall: 'plaster', ceiling: 'ceilingTile' },
   library: { floor: 'carpet', wall: 'oak', ceiling: 'ceilingTile' },
-  auditorium: { floor: 'redCarpet', wall: 'oak', ceiling: 'ceilingTile' },
-  canteen: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
-  kitchen: { floor: 'tile', wall: 'kitchenTile', ceiling: 'ceilingTile' },
-  wardrobe: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
-  lounge: { floor: 'oakFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
+  auditorium: { floor: 'oakFloor', wall: 'darkOak', ceiling: 'darkOak' },
+  canteen: { floor: 'terrazzo', wall: 'redBrick', ceiling: 'blackCeiling' },
+  kitchen: { floor: 'terrazzo', wall: 'kitchenTile', ceiling: 'ceilingTile' },
+  wardrobe: { floor: 'terrazzo', wall: 'concrete', ceiling: 'blackCeiling' },
+  lounge: { floor: 'terrazzo', wall: 'plaster', ceiling: 'blackCeiling' },
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
 }
+
+const lookOf = (room: Room): Look => {
+  if (room.id === 'smalltalk') return { floor: 'oakFloor', wall: 'oak', ceiling: 'darkOak' }
+  if (room.id === 'foyer') return { ...looks.lounge, wall: 'redBrick' }
+  return looks[room.kind]
+}
+const open = (room: Room) => room.kind === 'corridor' || room.kind === 'canteen' || room.kind === 'lounge'
 
 function subtract(area: Rect, hole: Rect): Rect[] {
   const x0 = Math.max(area.x0, hole.x0)
@@ -65,7 +75,7 @@ export function buildStructure(materials: Materials) {
 
   for (const room of rooms) {
     const base = room.floor * FLOOR_HEIGHT
-    const look = looks[room.kind]
+    const look = lookOf(room)
     for (const area of room.rects) {
       if (room.kind === 'stairs' || room.kind === 'void') {
         if (room.floor === 1) plane(look.ceiling, 1, area, base + CEILING_HEIGHT, false)
@@ -85,8 +95,8 @@ export function buildStructure(materials: Materials) {
     const clockwise = THREE.ShapeUtils.area(corners) > 0
     const [p, q, r] = clockwise ? [corners[0], corners[2], corners[1]] : corners
     const chunk = chunkOf(0, 70)
-    batch.quad('redCarpet', chunk, [p.x, 0, p.y], [q.x, 0, q.y], [r.x, 0, r.y], [r.x, 0, r.y])
-    batch.quad('ceilingTile', chunk, [p.x, CEILING_HEIGHT, p.y], [r.x, CEILING_HEIGHT, r.y], [q.x, CEILING_HEIGHT, q.y], [q.x, CEILING_HEIGHT, q.y])
+    batch.quad('oakFloor', chunk, [p.x, 0, p.y], [q.x, 0, q.y], [r.x, 0, r.y], [r.x, 0, r.y])
+    batch.quad('darkOak', chunk, [p.x, CEILING_HEIGHT, p.y], [r.x, CEILING_HEIGHT, r.y], [q.x, CEILING_HEIGHT, q.y], [q.x, CEILING_HEIGHT, q.y])
   }
 
   for (const { x0, x1, z0, z1 } of holes) {
@@ -127,7 +137,7 @@ export function buildStructure(materials: Materials) {
     }
   }
 
-  const glazing = (span: Span, y0: number, y1: number, gap: number, bar: number, pane: Finish = 'glass', offset = 0) => {
+  const glazing = (span: Span, y0: number, y1: number, gap: number, bar: number, frame: Finish = 'frame') => {
     const length = Math.hypot(span.x2 - span.x1, span.z2 - span.z1)
     const dx = (span.x2 - span.x1) / length
     const dz = (span.z2 - span.z1) / length
@@ -135,35 +145,38 @@ export function buildStructure(materials: Materials) {
     const piece = (from: number, to: number, low: number, high: number, thickness: number, finish: Finish) => {
       const a = at(from)
       const b = at(to)
-      panel({ floor: span.floor, x1: a.x, z1: a.z, x2: b.x, z2: b.z }, low, high, thickness, finish, finish, offset)
+      panel({ floor: span.floor, x1: a.x, z1: a.z, x2: b.x, z2: b.z }, low, high, thickness, finish, finish)
     }
-    piece(0, length, y0, y0 + bar, bar * 1.6, 'frame')
-    piece(0, length, y1 - bar, y1, bar * 1.6, 'frame')
+    piece(0, length, y0, y0 + bar, bar * 1.6, frame)
+    piece(0, length, y1 - bar, y1, bar * 1.6, frame)
     const count = Math.max(1, Math.round(length / gap))
     for (let i = 0; i <= count; i++) {
       const center = Math.min(length - bar / 2, Math.max(bar / 2, (i / count) * length))
-      piece(center - bar / 2, center + bar / 2, y0 + bar, y1 - bar, bar * 1.6, 'frame')
+      piece(center - bar / 2, center + bar / 2, y0 + bar, y1 - bar, bar * 1.6, frame)
       if (i === count) continue
       const base = span.floor * FLOOR_HEIGHT
       const a = at((i / count) * length)
       const b = at(((i + 1) / count) * length)
-      const nx = -dz * offset
-      const nz = dx * offset
-      batch.quad(pane, chunkOf(span.floor, a.x), [a.x + nx, base + y0, a.z + nz], [b.x + nx, base + y0, b.z + nz], [b.x + nx, base + y1, b.z + nz], [a.x + nx, base + y1, a.z + nz])
+      batch.quad('glass', chunkOf(span.floor, a.x), [a.x, base + y0, a.z], [b.x, base + y0, b.z], [b.x, base + y1, b.z], [a.x, base + y1, a.z])
     }
   }
 
-  const finishOf = (floor: Floor, x: number, z: number): Finish => {
-    const room = roomAt(floor, x, z)
-    return room ? looks[room.kind].wall : 'concrete'
+  const finishOf = (room: Room | null, other: Room | null): Finish => {
+    if (!room) return other && CUBES.has(other.id) ? 'redBrick' : 'facade'
+    if (room.floor === 0 && open(room) && other && CUBES.has(other.id)) return 'redBrick'
+    return lookOf(room).wall
   }
-  const sides = (span: Span): [Finish, Finish] => {
+  const beside = (span: Span) => {
     const length = Math.hypot(span.x2 - span.x1, span.z2 - span.z1)
     const nx = (-(span.z2 - span.z1) / length) * 0.4
     const nz = ((span.x2 - span.x1) / length) * 0.4
     const x = (span.x1 + span.x2) / 2
     const z = (span.z1 + span.z2) / 2
-    return [finishOf(span.floor, x - nx, z - nz), finishOf(span.floor, x + nx, z + nz)]
+    return [roomAt(span.floor, x - nx, z - nz) ?? null, roomAt(span.floor, x + nx, z + nz) ?? null] as const
+  }
+  const sides = (span: Span): [Finish, Finish] => {
+    const [left, right] = beside(span)
+    return [finishOf(left, right), finishOf(right, left)]
   }
 
   const horizontal = (wall: Wall) => near(wall.z1, wall.z2)
@@ -178,6 +191,16 @@ export function buildStructure(materials: Materials) {
     const [left, right] = sides(wall)
     panel(wall, y0, y1, WALL_THICKNESS, left, right, 0, before, after)
     if (y0 === 0) panel(wall, 0, 0.09, WALL_THICKNESS + 0.028, 'skirting', 'skirting', 0, 0, 0)
+    beside(wall).forEach((room, index) => {
+      if (room?.id !== 'simula') return
+      const out = index === 0 ? -1 : 1
+      const lit = Math.max(y0, 0.1)
+      panel(wall, lit, y1, 0.01, 'amber', 'amber', out * (WALL_THICKNESS / 2 + 0.006))
+      for (const low of BANDS) {
+        const [from, to] = [Math.max(low, y0), Math.min(low + 0.57, y1)]
+        if (to > from) panel(wall, from, to, 0.05, 'oak', 'oak', out * (WALL_THICKNESS / 2 + 0.04))
+      }
+    })
   }
 
   const balustrade = (span: Span) => {
@@ -196,9 +219,21 @@ export function buildStructure(materials: Materials) {
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
       glazing(wall, 0.88, 2.62, 1.45, 0.06)
     } else if (wall.kind === 'glass') {
-      glazing(wall, 0, 2.5, 1.5, 0.07)
-      glazing(wall, 2.5, CEILING_HEIGHT, 1.5, 0.07)
-      panel(wall, 0.98, 1.03, 0.09, 'frame', 'frame')
+      const [left, right] = beside(wall)
+      const outer = !left || !right
+      glazing(wall, 0, 2.5, 1.5, 0.06, outer ? 'mullion' : 'frame')
+      glazing(wall, 2.5, CEILING_HEIGHT, 1.5, 0.06, outer ? 'mullion' : 'frame')
+      if (outer) {
+        const inward = left ? -0.14 : 0.14
+        panel(wall, 0.9, 0.93, 0.03, 'frame', 'frame', inward)
+        panel(wall, 0.46, 0.475, 0.015, 'frame', 'frame', inward)
+        const [dx, dz] = [(wall.x2 - wall.x1) / length, (wall.z2 - wall.z1) / length]
+        for (let along = 0.75; along < length; along += 1.5) {
+          const [x, z] = [wall.x1 + dx * along - dz * inward, wall.z1 + dz * along + dx * inward]
+          const y = wall.floor * FLOOR_HEIGHT
+          batch.box('frame', chunkOf(wall.floor, x), x - 0.012, y, z - 0.012, x + 0.012, y + 0.9, z + 0.012)
+        }
+      }
     } else if (wall.kind === 'partition') {
       glazing(wall, 0, 2.62, 1.2, 0.05)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
@@ -289,7 +324,7 @@ export function buildStructure(materials: Materials) {
         const at = (angle: number): [number, number] => [y - 0.24 + Math.sin(angle) * 0.17, z + 0.42 + Math.cos(angle) * 0.17]
         const [ya, za] = at(a0)
         const [yb, zb] = at(a1)
-        batch.quad('steel', chunk, [part.x0, ya, za], [part.x1, ya, za], [part.x1, yb, zb], [part.x0, yb, zb])
+        batch.quad('frame', chunk, [part.x0, ya, za], [part.x1, ya, za], [part.x1, yb, zb], [part.x0, yb, zb])
       }
       for (let x = Math.ceil(part.x0 / 2.5) * 2.5; x < part.x1; x += 2.5) {
         batch.box('frame', chunk, x, y - 0.43, z + 0.24, x + 0.03, y, z + 0.6)
@@ -301,6 +336,8 @@ export function buildStructure(materials: Materials) {
     const room = roomById(id === 'corridor0' ? 0 : 1, id)
     const [area] = room.rects
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0)
+    services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0 + 2.6)
   }
+  for (const id of ['entrance', 'canteen', 'foyer']) for (const { x0, x1, z0, z1 } of roomById(0, id).rects) for (let z = z0 + 1.4; z < z1 - 1.6; z += 3.4) if (id !== 'canteen' || x0 < voidRect.x0 - 3) services(0, x0 + 0.1, id === 'canteen' ? voidRect.x0 : x1 - 0.1, z)
   return batch.meshes(materials)
 }

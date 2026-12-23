@@ -11,6 +11,8 @@ const spacing: Partial<Record<Room['kind'], [number, number]>> = {
   corridor: [4.6, 3], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5],
 }
 const REACH = 26
+const HANGING = new Set(['corridor', 'canteen', 'lounge', 'wardrobe'])
+const DROP = 0.42
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -35,18 +37,25 @@ export class Lamps {
             const z = area.z0 + ((row + 0.5) * (area.z1 - area.z0)) / rows + (room.id.startsWith('corridor') ? 0.1 : 0)
             const high = room.id === 'canteen' && roomAt(1, x, z)?.kind === 'void'
             if (stairs.some(({ rect }) => x > rect.x0 - 0.7 && x < rect.x1 + 0.7 && z > rect.z0 - 0.3 && z < rect.z1 + 0.3)) continue
-            this.lamps.push({ floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + CEILING_HEIGHT + (high ? FLOOR_HEIGHT - 1.4 : 0), z, mood: 'dead', seed: this.lamps.length * 7.31, level: 0, panel: this.lamps.length })
+            this.lamps.push({ floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + CEILING_HEIGHT + (high ? FLOOR_HEIGHT - 1.4 : 0) - (HANGING.has(room.kind) ? DROP : 0), z, mood: 'dead', seed: this.lamps.length * 7.31, level: 0, panel: this.lamps.length })
           }
         }
       }
     }
-    const geometry = new THREE.BoxGeometry(1.25, 0.035, 0.3)
+    const geometry = new THREE.BoxGeometry(1.5, 0.045, 0.26)
     this.panels = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), this.lamps.length)
     const matrix = new THREE.Matrix4()
     for (const lamp of this.lamps) {
       this.panels.setMatrixAt(lamp.panel, matrix.makeTranslation(lamp.x, lamp.y - 0.02, lamp.z))
       this.panels.setColorAt(lamp.panel, this.color.setScalar(0.05))
     }
+    const hung = this.lamps.filter((lamp) => lamp.y % FLOOR_HEIGHT < CEILING_HEIGHT - 0.1 && lamp.y % FLOOR_HEIGHT > 1.9)
+    const wires = new THREE.InstancedMesh(new THREE.BoxGeometry(0.008, 1, 0.008), new THREE.MeshBasicMaterial({ color: 0x050505 }), hung.length * 2)
+    hung.forEach((lamp, index) => {
+      for (const side of [0, 1]) wires.setMatrixAt(index * 2 + side, matrix.makeScale(1, DROP, 1).setPosition(lamp.x + side * 1.3 - 0.65, lamp.y + DROP / 2, lamp.z))
+    })
+    wires.frustumCulled = false
+    this.root.add(wires)
     this.panels.frustumCulled = false
     this.root.add(this.panels)
     for (const { floor, x, y, z } of exits) this.lamps.push({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, mood: 'exit', seed: 0, level: 1, panel: -1 })
@@ -113,7 +122,7 @@ export class Lamps {
       const before = lamp.level
       lamp.level = this.levelOf(lamp)
       if (lamp.panel >= 0 && lamp.level !== before && Math.abs(lamp.x - x) < 60) {
-        this.panels.setColorAt(lamp.panel, this.color.setRGB(0.06 + lamp.level * 2.1, 0.06 + lamp.level * 2.2, 0.06 + lamp.level * 1.95))
+        this.panels.setColorAt(lamp.panel, this.color.setRGB(0.05 + lamp.level * 2.05, 0.05 + lamp.level * 2.2, 0.05 + lamp.level * 1.7))
         this.panels.instanceColor!.needsUpdate = true
       }
       if (lamp.mood === 'dead' || (!this.powered && lamp.mood !== 'exit')) continue
@@ -135,7 +144,7 @@ export class Lamps {
         slot.next = null
         if (slot.lamp) {
           slot.light.position.set(slot.lamp.x, slot.lamp.y - 0.16, slot.lamp.z)
-          slot.light.color.set(slot.lamp.mood === 'exit' ? 0x3cff8c : 0xf1f4e2)
+          slot.light.color.set(slot.lamp.mood === 'exit' ? 0x3cff8c : 0xdfe9c0)
           slot.light.shadow.needsUpdate = true
         }
       }

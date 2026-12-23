@@ -31,11 +31,10 @@ export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, lim
     const reached = (node: Body) => node.floor === player.body.floor && Math.hypot(node.x - player.body.x, node.z - player.body.z) < 0.3
     for (let ahead = Math.min(path.length, index + 6) - 1; ahead >= index; ahead--) if (reached(path[ahead])) index = ahead + 1
     if (index >= path.length) return true
-    let aim = index
-    while (aim + 1 < Math.min(path.length, index + 6) && path[aim + 1].floor === player.body.floor && walkableLine(player.body.floor, player.body, path[aim + 1])) aim++
+    while (index + 1 < path.length && path[index + 1].floor === player.body.floor && walkableLine(player.body.floor, player.body, path[index + 1])) index++
     const door = doors.find((entry) => entry.floor === player.body.floor && !sim.world.doorOpen[entry.id] && Math.hypot(entry.x - player.body.x, entry.z - player.body.z) < 1)
     if (door) sim.act(id, { type: 'door', id: door.id })
-    stepTowards(sim, id, path[aim], speed)
+    stepTowards(sim, id, path[index], speed)
     sim.update(STEP)
   }
   return false

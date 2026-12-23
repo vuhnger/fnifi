@@ -36,6 +36,17 @@ export type PropModel =
   | 'mattress'
   | 'receptionDesk'
   | 'tree'
+  | 'longTable'
+  | 'shellChair'
+  | 'redChair'
+  | 'oakBench'
+  | 'barTable'
+  | 'barStool'
+  | 'lectern'
+  | 'board'
+  | 'column'
+  | 'post'
+  | 'eyeCube'
 
 export type Prop = {
   id: number
@@ -87,6 +98,17 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   mattress: [0.9, 2, 0.16, false],
   receptionDesk: [2.6, 0.8, 1.05, true],
   tree: [1, 1, 5, false],
+  longTable: [4.8, 0.9, 0.75, true],
+  shellChair: [0.5, 0.52, 0.86, false],
+  redChair: [0.5, 0.52, 0.86, false],
+  oakBench: [2, 0.6, 0.45, true],
+  barTable: [2.4, 0.5, 1.1, true],
+  barStool: [0.36, 0.36, 0.76, false],
+  lectern: [1.5, 0.75, 1.08, true],
+  board: [7.4, 0.1, 1.9, false],
+  column: [0.46, 0.46, 3.2, true],
+  post: [0.2, 0.2, 3.2, true],
+  eyeCube: [2.1, 2.1, 2.8, true],
 }
 
 export const props: Prop[] = []
@@ -211,6 +233,16 @@ function groupRoom(room: Room, area: Rect, rng: Rng) {
   place(room, 'screen', center.x, area.z0 + 0.13, 0, 0.8)
 }
 
+function longTable(room: Room, rng: Rng, chair: PropModel, x: number, z: number, missing: number) {
+  if (!place(room, 'longTable', x, z, Math.PI / 2)) return
+  for (const side of [-1, 1]) {
+    for (let seat = 0; seat < 6; seat++) {
+      if (rng() < missing) continue
+      place(room, chair, x + side * between(rng, 0.62, 0.82), z - 2 + seat * 0.8, -side * (Math.PI / 2) + between(rng, -0.35, 0.35))
+    }
+  }
+}
+
 function lounge(room: Room, area: Rect, rng: Rng) {
   const center = middle(area)
   if (width(area) < 3) {
@@ -256,7 +288,7 @@ function library(room: Room, rng: Rng) {
 function auditorium(room: Room, rng: Rng) {
   const [area] = room.rects
   const center = middle(area)
-  place(room, 'screen', center.x - 1, -7.3, 0.28, 0.9)
+  place(room, 'board', 73.2, -8.86, 0.276, 0.85)
   for (let row = 0; row < 6; row++) {
     for (const column of [-1.5, -0.5, 0.5, 1.5]) {
       const x = center.x + column * 3.25 + Math.sign(column) * 0.7
@@ -265,24 +297,23 @@ function auditorium(room: Room, rng: Rng) {
       if (rng() < 0.3) spot(room, x + between(rng, -1.2, 1.2), z + 0.85)
     }
   }
-  place(room, 'receptionDesk', center.x - 5, -6.2, 0)
-  spot(room, center.x - 4.4, -6.2, 1.06)
+  place(room, 'lectern', center.x - 5, -6.2, 0)
+  spot(room, center.x - 4.6, -6.2, 1.09)
   locker(room, area.x0 + 0.42, 4.6, Math.PI / 2)
 }
 
 function canteen(room: Room, rng: Rng) {
   const [area] = room.rects
-  for (let x = area.x0 + 3.2; x < area.x1 - 1; x += 3) {
-    for (let z = area.z0 + 2; z < area.z1 - 3; z += 2.9) {
-      if (!place(room, 'roundTable', x, z)) continue
-      for (let seat = 0; seat < 4; seat++) {
-        if (rng() < 0.2) continue
-        const angle = seat * (Math.PI / 2) + between(rng, -0.3, 0.3)
-        place(room, 'diningChair', x + Math.sin(angle) * 0.85, z + Math.cos(angle) * 0.85, angle + Math.PI)
-      }
-      if (rng() < 0.55) spot(room, x + 0.2, z + 0.1, 0.76)
-      if (rng() < 0.2) spot(room, x + 1.4, z + 0.9)
+  for (let x = area.x0 + 3.9; x < area.x1 - 1.4; x += 2.7) {
+    for (const z of [area.z0 + 4.2, area.z0 + 10.4]) {
+      longTable(room, rng, 'shellChair', x, z, 0.22)
+      for (const along of [-1.7, 0.4]) if (rng() < 0.5) spot(room, x + between(rng, -0.2, 0.2), z + along, 0.76)
+      if (rng() < 0.35) spot(room, x + 1.3, z + between(rng, -2, 2))
     }
+  }
+  for (let x = area.x0 + 4; x < area.x1 - 2; x += 3.6) {
+    if (!place(room, 'barTable', x, area.z1 - 0.75)) continue
+    for (const side of [-0.7, 0.1, 0.8]) place(room, 'barStool', x + side, area.z1 - 1.3)
   }
   place(room, 'machine', MACHINE.x, MACHINE.z, MACHINE.yaw)
   place(room, 'bin', MACHINE.x, MACHINE.z - 1.1)
@@ -355,7 +386,7 @@ function corridor(room: Room) {
     const [area] = room.rects
     for (let x = area.x0 + 14; x < area.x1 - 6; x += 17) {
       const northern = area.z0 + 0.45
-      place(room, 'longSofa', x, area.z1 - 0.62, Math.PI)
+      place(room, 'oakBench', x, area.z1 - 0.62, Math.PI)
       spot(room, x + 1.8, area.z1 - 0.5)
       place(room, 'plant', x + 3.6, area.z1 - 0.5, x)
       if (place(room, 'bin', x + 5, northern)) spot(room, x + 5.6, northern - 0.05)
@@ -364,6 +395,7 @@ function corridor(room: Room) {
       place(room, 'extinguisher', x + 8.4, northern - 0.2, 0, 0.9)
       place(room, 'camera', x + 1, area.z0 + 0.35, 0, 2.7)
     }
+    for (let x = area.x0 + 5; x < area.x1 - 2; x += 7.2) place(room, room.floor === 0 ? 'column' : 'post', x, area.z1 - 0.62)
     return
   }
   const [area] = room.rects
@@ -377,19 +409,18 @@ function corridor(room: Room) {
   if (room.id === 'entrance') {
     place(room, 'plant', area.x0 + 0.8, area.z0 + 0.7, 0)
     place(room, 'plant', area.x1 - 0.8, area.z0 + 0.7, 2)
-    place(room, 'armChair', area.x0 + 1, area.z0 + 4.8, Math.PI / 2)
-    place(room, 'armChair', area.x0 + 1, area.z0 + 6, Math.PI / 2)
+    place(room, 'oakBench', area.x0 + 0.65, area.z0 + 5.5, Math.PI / 2)
+    place(room, 'eyeCube', area.x1 - 3.4, area.z0 + 7.5)
+    for (const x of [area.x0 + 3.6, area.x1 - 3.6]) place(room, 'column', x, area.z1 - 0.5)
     spot(room, area.x0 + 0.8, area.z0 + 6.9)
   }
 }
 
 function mezzanine(room: Room, rng: Rng) {
   const [north, south] = room.rects
-  for (let z = north.z0 + 2; z < north.z1 - 3.5; z += 3.2) {
-    place(room, 'roundTable', north.x0 + 5.6, z)
-    place(room, 'diningChair', north.x0 + 4.7, z, Math.PI / 2 + rng())
-    place(room, 'diningChair', north.x0 + 6.5, z, -Math.PI / 2 + rng())
-    spot(room, north.x0 + 5.7, z + 0.1, 0.76)
+  for (const z of [north.z0 + 3.4, north.z0 + 8.9]) {
+    longTable(room, rng, 'redChair', north.x0 + 5.6, z, 0.25)
+    for (const along of [-1.4, 1]) spot(room, north.x0 + 5.7, z + along, 0.76)
   }
   place(room, 'sofa', south.x1 - 0.7, south.z0 + 1.7, -Math.PI / 2)
   place(room, 'plant', south.x1 - 0.6, south.z1 - 0.4, 0)
