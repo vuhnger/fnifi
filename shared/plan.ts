@@ -253,8 +253,8 @@ export const rooms: Room[] = [
   room(-1, 'archive', 'Arkiv', 'archive', [[39, 5.6, 73.55, 17.2]]),
   room(-1, 'archiveLanding', 'Trapperom', 'corridor', [[73.55, 5.6, 76.65, 7.6]]),
   room(-1, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
-  ...towerRooms,
   ...thirdFloorRooms,
+  ...towerRooms,
 ]
 
 const flights: Flight[] = [
