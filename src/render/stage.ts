@@ -90,12 +90,13 @@ export class Stage {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.toneMapping = THREE.NoToneMapping
+    this.renderer.info.autoReset = false
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
-    this.scene.environmentIntensity = 0.1
-    this.scene.fog = new THREE.FogExp2(0x050805, 0.034)
+    this.scene.environmentIntensity = 0.16
+    this.scene.fog = new THREE.FogExp2(0x060707, 0.022)
 
-    this.torch = new THREE.SpotLight(0xffeed2, 0, 30, 0.52, 0.55, 1.6)
+    this.torch = new THREE.SpotLight(0xfff1dc, 0, 38, 0.56, 0.6, 1.45)
     this.torch.map = cookie()
     this.torch.castShadow = true
     this.torch.shadow.mapSize.set(this.quality.torch, this.quality.torch)
@@ -116,8 +117,8 @@ export class Stage {
       occlusion.setQualityMode(name === 'high' ? 'Medium' : 'Low')
       this.composer.addPass(occlusion)
     }
-    this.noise.blendMode.opacity.value = 0.3
-    const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.75, luminanceThreshold: 0.75, luminanceSmoothing: 0.25, radius: 0.72 })
+    this.noise.blendMode.opacity.value = 0.13
+    const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.5, luminanceThreshold: 0.85, luminanceSmoothing: 0.3, radius: 0.66 })
     this.composer.addPass(new EffectPass(this.camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
     this.composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.grade, this.vignette, this.noise))
     this.composer.addPass(new EffectPass(this.camera, this.fringe))
@@ -136,19 +137,20 @@ export class Stage {
 
   render(dt: number) {
     this.time += dt
+    this.renderer.info.reset()
     this.camera.updateMatrixWorld()
     this.aim.slerp(this.camera.quaternion, 1 - Math.exp(-dt * 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.torch.intensity = this.beam * 88
+    this.torch.intensity = this.beam * 210
     this.torch.castShadow = this.beam > 0
-    this.bounce.intensity = this.beam * 0.55
+    this.bounce.intensity = this.beam * 1.3
     this.bounce.position.copy(this.camera.position).addScaledVector(this.direction, 0.9)
     this.dust.uniforms.time.value = this.time
     this.dust.uniforms.eye.value.copy(this.camera.position)
     this.dust.uniforms.beam.value = this.beam
     this.vignette.darkness = 0.78 + this.dread * 0.25
-    this.noise.blendMode.opacity.value = 0.3 + this.dread * 0.25
+    this.noise.blendMode.opacity.value = 0.13 + this.dread * 0.25
     this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035)
     this.grade.dread = this.dread
     this.composer.render(dt)

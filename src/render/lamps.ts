@@ -20,6 +20,7 @@ export class Lamps {
   private readonly lamps: Lamp[] = []
   private readonly panels: THREE.InstancedMesh
   private readonly color = new THREE.Color()
+  private readonly indirect = new THREE.HemisphereLight(0xc9cdb8, 0x6b6455, 0)
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
   private powered = 1
   private time = 0
@@ -71,6 +72,7 @@ export class Lamps {
       this.root.add(light)
       return { light, lamp: null, next: null, fade: 0 }
     })
+    this.root.add(this.indirect)
     this.setNight(1)
   }
 
@@ -117,6 +119,7 @@ export class Lamps {
   update(dt: number, floor: Floor, x: number, y: number, z: number) {
     this.time += dt
     this.outage.left -= dt
+    let spill = 0
     const near: { lamp: Lamp; distance: number }[] = []
     for (const lamp of this.lamps) {
       const before = lamp.level
@@ -127,8 +130,10 @@ export class Lamps {
       }
       if (lamp.mood === 'dead' || (!this.powered && lamp.mood !== 'exit')) continue
       const distance = Math.hypot(lamp.x - x, (lamp.y - y) * (lamp.floor === floor ? 1 : 2.4), lamp.z - z) + (lamp.mood === 'exit' ? 4 : 0)
+      if (lamp.mood !== 'exit') spill += lamp.level * Math.exp(-distance / 4.5)
       if (distance < REACH) near.push({ lamp, distance })
     }
+    this.indirect.intensity += (0.045 + Math.min(1.6, spill) * 0.26 - this.indirect.intensity) * (1 - Math.exp(-dt * 9))
     near.sort((a, b) => a.distance - b.distance)
     const wanted = near.slice(0, this.slots.length).map(({ lamp }) => lamp)
     const keep = new Set(near.slice(0, this.slots.length + 1).map(({ lamp }) => lamp))

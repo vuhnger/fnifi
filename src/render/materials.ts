@@ -25,12 +25,15 @@ export function weather(material: THREE.MeshStandardMaterial, amount: number, we
         float streak = smoothstep(0.62, 0.86, noise3(vec3(vPlace.x * 3.1, vPlace.y * 0.22, vPlace.z * 3.1))) * 0.6;
         float grime = clamp(smoothstep(0.42, 0.78, blotch) * 0.7 + edge + streak * step(0.07, level), 0.0, 1.0) * ${amount.toFixed(2)};
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.4, 0.36, 0.28), grime);
-        float damp = noise3(vPlace * vec3(0.17, 0.3, 0.17) + 40.0);
-        float mould = fbm(vPlace * vec3(5.3, 5.3, 5.3) + 17.0) + smoothstep(1.9, 3.2, level) * 0.16 + smoothstep(0.5, 0.0, level) * 0.1 * step(0.07, level);
-        float rot = smoothstep(0.52, 0.68, damp) * smoothstep(0.42, 0.62, mould);
-        float seep = smoothstep(0.55, 0.75, damp) * smoothstep(0.6, 0.78, noise3(vec3(vPlace.x * 7.0, vPlace.y * 0.35, vPlace.z * 7.0) + 3.0)) * step(0.07, level);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.2, 0.11), seep * ${Math.min(1, amount * 1.1).toFixed(2)});
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.014, 0.01), rot * ${Math.min(1, amount * 1.2).toFixed(2)});`,
+        float corner = smoothstep(2.2, 3.2, level) + smoothstep(0.7, 0.05, level) * 0.7 * step(0.07, level);
+        float damp = noise3(vPlace * vec3(0.17, 0.3, 0.17) + 40.0) * 0.72 + corner * 0.2;
+        float bloom = fbm(vPlace * 2.1 + 17.0) * 0.55 + fbm(vPlace * 23.0 + 5.0) * 0.45;
+        float rot = smoothstep(0.5, 0.74, damp) * smoothstep(0.4, 0.72, bloom);
+        float ring = smoothstep(0.03, 0.0, abs(damp + bloom * 0.22 - 0.6)) * smoothstep(0.35, 0.6, bloom);
+        float seep = smoothstep(0.46, 0.66, damp) * smoothstep(0.55, 0.85, noise3(vec3(vPlace.x * 7.0, vPlace.y * 0.35, vPlace.z * 7.0) + 3.0)) * step(0.07, level);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.5, 0.34), clamp(seep * 0.7 + ring * 0.55, 0.0, 1.0) * ${Math.min(1, amount * 1.1).toFixed(2)});
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.29, 0.24), rot * ${Math.min(1, amount * 1.1).toFixed(2)});
+        diffuseColor.rgb *= 0.9 + 0.2 * fbm(vPlace * 6.3);`,
       )
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, smoothstep(0.52, 0.74, blotch) * ${wet.toFixed(2)});`)
   }
