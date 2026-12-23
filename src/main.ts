@@ -11,6 +11,7 @@ import { Sounds } from './game/sounds.ts'
 import { createTracker } from './game/tracking.ts'
 import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/assets.ts'
+import { measureFrameCap } from './render/quality.ts'
 import { Hud } from './ui/hud.ts'
 import { Menu } from './ui/menu.ts'
 import { TouchPad } from './ui/touch.ts'
@@ -88,9 +89,9 @@ app.append(hud.root, menu.root)
 menu.loading(0)
 
 async function start() {
-  const assets = await loadAssets((share) => menu.loading(share))
+  const [assets, frameCap] = await Promise.all([loadAssets((share) => menu.loading(share)), measureFrameCap()])
   await document.fonts.ready
-  const built = new Game(world, assets, sounds, hud, settings, onCurtain)
+  const built = new Game(world, assets, frameCap, sounds, hud, settings, onCurtain)
   await built.view.warm()
   game = built
   if (import.meta.env.DEV) Object.assign(window, { fnifi: built })

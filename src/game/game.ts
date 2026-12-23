@@ -81,13 +81,13 @@ export class Game {
     },
   }
 
-  constructor(host: HTMLElement, assets: Assets, sounds: Sounds, hud: Hud, settings: Settings, onCurtain: (curtain: Curtain, snapshot: Snapshot | null) => void) {
+  constructor(host: HTMLElement, assets: Assets, frameCap: number, sounds: Sounds, hud: Hud, settings: Settings, onCurtain: (curtain: Curtain, snapshot: Snapshot | null) => void) {
     this.sounds = sounds
     this.hud = hud
     this.settings = settings
     this.onCurtain = onCurtain
     this.controls = new Controls(host)
-    this.view = new View(host, assets, settings.quality, (footfall) => sounds.step(footfall))
+    this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
     hud.onDigit = (digit) => (this.controls.digits += digit)
     hud.onRelay = () => this.controls.send('relay')
     showBackdrop(this.view)

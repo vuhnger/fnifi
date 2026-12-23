@@ -49,23 +49,42 @@ export function detectQuality(): QualityName {
 }
 
 const TARGET = 1 / 60
-const SLOW = 1 / 48
-const FAST = 1 / 56
+const SLOW = 1.25
+const FAST = 1.07
+const SLOWEST_CAP = 1 / 30
 const FLOOR = 0.5
+
+export async function measureFrameCap(count = 20): Promise<number> {
+  const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
+  let last = await nextFrame()
+  let shortest = Infinity
+  for (let i = 0; i < count; i++) {
+    const now = await nextFrame()
+    shortest = Math.min(shortest, now - last)
+    last = now
+  }
+  return shortest / 1000
+}
 
 export class Pacer {
   scale = 1
   exhausted = false
-  private average = TARGET
+  private readonly target: number
+  private average: number
   private slow = 0
   private fast = 0
   private patience = 6
 
+  constructor(frameCap = TARGET) {
+    this.target = THREE.MathUtils.clamp(frameCap, TARGET, SLOWEST_CAP)
+    this.average = this.target
+  }
+
   frame(seconds: number): boolean {
     if (seconds > 0.5) return false
     this.average += (seconds - this.average) * 0.06
-    this.slow = this.average > SLOW ? this.slow + seconds : 0
-    this.fast = this.average < FAST ? this.fast + seconds : 0
+    this.slow = this.average > this.target * SLOW ? this.slow + seconds : 0
+    this.fast = this.average < this.target * FAST ? this.fast + seconds : 0
     if (this.slow > 1.5) {
       this.slow = 0
       this.patience = Math.min(60, this.patience * 2)
@@ -73,8 +92,8 @@ export class Pacer {
         this.exhausted = true
         return false
       }
-      this.scale = Math.max(FLOOR, this.scale * THREE.MathUtils.clamp(Math.sqrt(TARGET / this.average), 0.7, 0.9))
-      this.average = TARGET
+      this.scale = Math.max(FLOOR, this.scale * THREE.MathUtils.clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))
+      this.average = this.target
       return true
     }
     if (this.fast > this.patience && this.scale < 1) {

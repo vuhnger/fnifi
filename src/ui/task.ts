@@ -14,5 +14,7 @@ export function describeTask({ objective, finale, players }: Pick<Snapshot, 'obj
     const { title } = stage ?? strings.objectives[objective.kind]
     return { title, text: objectiveBrief(objective, players, self), status: fill(hud.seconds, { seconds: Math.ceil(objective.left) }) }
   }
-  return stage && { ...stage, status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
+  if (!stage) return null
+  const isAlone = players.filter(({ status }) => status === 'active').length === 1
+  return { title: stage.title, text: (isAlone && stage.alone) || stage.text, status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
 }

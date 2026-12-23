@@ -22,9 +22,10 @@ export class View {
   readonly sites = new Sites()
   readonly scares: Scares
   readonly oddities: OddityField
-  pacer = new Pacer()
+  pacer: Pacer
   actors: Actors
   private readonly assets: Assets
+  private readonly frameCap: number
   private readonly prototypes = new Prototypes()
   private readonly onStep: (footfall: Footfall) => void
   private readonly prepared: Promise<void>
@@ -34,9 +35,11 @@ export class View {
   private rehearsal: (() => void) | null = null
   private accents: Accents
 
-  constructor(host: HTMLElement, assets: Assets, name: QualityName, onStep: (footfall: Footfall) => void) {
+  constructor(host: HTMLElement, assets: Assets, name: QualityName, frameCap: number, onStep: (footfall: Footfall) => void) {
     host.replaceChildren(this.canvas)
     this.assets = assets
+    this.frameCap = frameCap
+    this.pacer = new Pacer(frameCap)
     this.name = name
     this.onStep = onStep
     this.stage = new Stage(this.canvas, assets, name)
@@ -90,7 +93,7 @@ export class View {
     this.name = name
     const quality = qualities[name]
     const build = buildOf(quality)
-    this.pacer = new Pacer()
+    this.pacer = new Pacer(this.frameCap)
     this.stage.tune(name)
     this.stage.rescale(1)
     this.building.tune(quality)

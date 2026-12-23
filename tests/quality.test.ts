@@ -16,6 +16,19 @@ describe('Pacer', () => {
     expect(pacer.scale).toBe(1)
   })
 
+  it.each([[1 / 30, 1], [1 / 60, 0.5]])('judges thirty frames a second against a display that allows a frame every %d s', (frameCap, scale) => {
+    const pacer = new Pacer(frameCap)
+    run(pacer, 60, 1 / 30)
+    expect(pacer.scale).toBe(scale)
+    expect(pacer.exhausted).toBe(scale < 1)
+  })
+
+  it('still lowers a machine too slow for its capped display', () => {
+    const pacer = new Pacer(1 / 30)
+    run(pacer, 60, 1 / 15)
+    expect(pacer.exhausted).toBe(true)
+  })
+
   it('shrinks on a slow machine until it asks for a lower tier', () => {
     const pacer = new Pacer()
     run(pacer, 30, 1 / 20)

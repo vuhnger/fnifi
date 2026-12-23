@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START } from '../shared/building.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
-import type { FinaleView, GameEvent, SiteView, Snapshot } from '../shared/state.ts'
+import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../shared/state.ts'
 import type { Target } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
 import { messageFor } from '../src/ui/messages.ts'
@@ -69,6 +69,13 @@ describe('the task card', () => {
   it('names every stage of the fight and says how far it is', () => {
     strings.finale.pantemannen.forEach(({ title, text }, stage) => expect(describeTask(finale(stage), 'a', null)).toMatchObject({ title, text, status: '' }))
     expect(describeTask(finale(1, 0.5), 'a', null)?.status).toContain('50')
+  })
+
+  it('does not ask a player who is alone to aim together', () => {
+    const [alone, downed] = [{ id: 'a', status: 'active' }, { id: 'b', status: 'downed' }] as PlayerView[]
+    const together = [alone, { ...alone, id: 'b' }]
+    expect(describeTask({ ...finale(1), players: [alone, downed] }, 'a', null)?.text).toBe(strings.finale.pantemannen[1].alone)
+    expect(describeTask({ ...finale(1), players: together }, 'a', null)?.text).toBe(strings.finale.pantemannen[1].text)
   })
 
   it('puts an urgent goal before the stage', () => {
