@@ -11,7 +11,8 @@
     "start": "node server/main.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "playtest": "node tools/playtest.ts"
   },
   "dependencies": {
     "n8ao": "2.1.2",
