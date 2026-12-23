@@ -406,6 +406,11 @@
     "r2234": "Paper store",
     "r2216": "Meeting room",
     "r2161": "Quiet room",
-    "r40": "Group room"
+    "r40": "Group room",
+    "building": "Closed for rebuilding",
+    "closet3": "Cleaners' cupboard",
+    "copy3": "Copy room",
+    "store3": "Store",
+    "store3b": "Material store"
   }
 }

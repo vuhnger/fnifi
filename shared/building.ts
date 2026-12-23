@@ -25,8 +25,8 @@ const OPEN_PLAN = [
   ['corridor1', 'mezzanine'],
 ]
 const GLASS_FRONTS = new Set(['java', 'logo', 'terminal', 'scheme', 'eta', 'epsilon', 'delta', 'gamma', 'beta', 'alfa', 'r40', 'r2161', 'canteen'])
-const GLASS_FACADES = new Set(['corridor0', 'corridor1', 'entrance', 'canteen', 'void', 'mezzanine', 'west', 'cross', 'knhBridge', 'stairA', 'stairB', 'stairN', 'stairC'])
-const HALLS = ['corridor0', 'corridor1', 'west']
+const GLASS_FACADES = new Set(['corridor0', 'corridor1', 'entrance', 'canteen', 'void', 'mezzanine', 'west', 'cross', 'knhBridge', 'stairA', 'stairB', 'stairN', 'stairC', 'stairD', 'stairhall', 'corridor2'])
+const HALLS = ['corridor0', 'corridor1', 'corridor2', 'west']
 const LEDGES = ['corridor1', 'mezzanine', 'stairA', 'stairB', 'stairN', 'stairC']
 
 const contains = (area: Rect, x: number, z: number) => x >= area.x0 && x < area.x1 && z >= area.z0 && z < area.z1

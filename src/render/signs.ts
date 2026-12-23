@@ -34,7 +34,7 @@ export const labelled = doors.flatMap((door) => {
 
 function doorPlates() {
   const columns = 4
-  const rows = 16
+  const rows = Math.ceil(new Set(labelled.map(({ inner }) => `${inner.floor}${inner.id}`)).size / columns)
   const { canvas, context } = canvasOf(1024, rows * 128)
   const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.4 })
   const group = new THREE.Group()
@@ -111,6 +111,8 @@ function exitSigns() {
     { floor: 1, x: 98.6, y: 2.72, z: 15.2, alongX: false },
     { floor: 1, x: 1, y: 2.72, z: 14, alongX: false },
     { floor: 1, x: -20.5, y: 2.72, z: 10.6, alongX: false },
+    { floor: 2, x: 99.6, y: 2.72, z: 16.6, alongX: false },
+    { floor: 2, x: 122.4, y: 2.72, z: 16.6, alongX: false },
   ]
   const material = new THREE.MeshBasicMaterial({ map: exitTexture() })
   material.color.setScalar(1.5)

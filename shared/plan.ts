@@ -1,5 +1,6 @@
 import { type DoorPlan, type Flight, type Room, type Stair, alongX, alongZ, flight, room } from './shapes.ts'
 import { towerDoors, towerFlights, towerRooms } from './tower.ts'
+import { thirdFloorDoors, thirdFloorFlights, thirdFloorRooms } from './thirdFloor.ts'
 
 export const rooms: Room[] = [
   room(0, 'corridor0', 'Korridor', 'corridor', [
@@ -203,7 +204,7 @@ export const rooms: Room[] = [
     [90.25, 1.95, 103.45, 12.6],
     [15.7, 17.8, 27.3, 19.5],
     [39, 17.8, 95.7, 19.5],
-    [97.2, 17.8, 107, 19.5],
+    [97.2, 17.8, 99.9, 19.5],
   ]),
   room(1, 'knhBridge', 'Gangbro', 'corridor', [[95.7, 19.5, 97.2, 35.4]]),
   room(1, 'cross', 'Vestfløyen', 'corridor', [[-1.8, -0.1, 1.8, 19.6]]),
@@ -253,6 +254,7 @@ export const rooms: Room[] = [
   room(-1, 'archiveLanding', 'Trapperom', 'corridor', [[73.55, 5.6, 76.65, 7.6]]),
   room(-1, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
   ...towerRooms,
+  ...thirdFloorRooms,
 ]
 
 const flights: Flight[] = [
@@ -265,6 +267,7 @@ const flights: Flight[] = [
   flight(-1, 'spiral', 'z', 3.4, 0, false, true),
   flight(-1, 'coreStair2', 'z', 7.6, 14.4, true),
   ...towerFlights,
+  ...thirdFloorFlights,
 ]
 
 export const stairs: Stair[] = flights.map((entry) => ({ ...entry, rect: rooms.find(({ id }) => id === entry.id)!.rects[0] }))
@@ -368,4 +371,5 @@ export const doorPlans: DoorPlan[] = [
   alongX(-1, 43.1, 5.6, 'single', { opensNight: 3 }),
   alongZ(-1, 73.55, 6.6, 'single', { opensNight: 3 }),
   ...towerDoors,
+  ...thirdFloorDoors,
 ]

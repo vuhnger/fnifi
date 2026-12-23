@@ -65,7 +65,7 @@ const lookOf = (room: Room): Look => {
   if (room.id === 'west' || room.id === 'cross') return { floor: 'linoleum', wall: 'concrete', ceiling: 'blackCeiling' }
   if (isInTower(room) && room.kind === 'corridor') return towerCorridors[room.floor] ?? looks.corridor
   if (room.floor < 0 && room.kind === 'corridor') return looks.technical
-  return (room.floor === 1 && upstairs[room.kind]) || looks[room.kind]
+  return (room.floor > 0 && !isInTower(room) && upstairs[room.kind]) || looks[room.kind]
 }
 const open = (room: Room) => room.kind === 'corridor' || room.kind === 'canteen' || room.kind === 'lounge'
 
@@ -384,8 +384,8 @@ export function buildStructure(materials: Materials) {
       }
     }
   }
-  for (const id of ['corridor0', 'corridor1'] as const) {
-    const room = roomById(id === 'corridor0' ? 0 : 1, id)
+  for (const floor of [0, 1, 2]) {
+    const room = roomById(floor, `corridor${floor}`)
     const [area] = room.rects
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0)
     services(room.floor, area.x0 + 0.1, area.x1 - 0.1, area.z0 + 2.6)
