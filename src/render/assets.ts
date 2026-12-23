@@ -14,6 +14,8 @@ export const modelNames = [
 ] as const
 export type ModelName = (typeof modelNames)[number]
 
+const PANE_OPACITY = 0.1
+
 const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4'] as const
 export type CharacterName = (typeof characterNames)[number]
 export type ClipName = 'walk' | 'shamble' | 'run' | 'hunt' | 'idle' | 'look' | 'rage' | 'crouch' | 'sit'
@@ -71,7 +73,13 @@ export async function loadAssets(progress: (share: number) => void = () => undef
     ])
     return { map, normalMap, armMap }
   }
-  const scene = async (path: string) => (await gltf.loadAsync(path)).scene
+  const scene = async (path: string) => {
+    const { scene: root } = await gltf.loadAsync(path)
+    root.traverse((object) => {
+      if (object instanceof THREE.Mesh && object.material.transmission > 0) Object.assign(object.material, { transmission: 0, opacity: PANE_OPACITY })
+    })
+    return root
+  }
   const all = async <K extends string, V>(names: readonly K[], load: (name: K) => Promise<V>) =>
     Object.fromEntries(await Promise.all(names.map(async (name) => [name, await load(name)] as const))) as Record<K, V>
 
