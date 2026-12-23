@@ -234,7 +234,7 @@ export class Stage {
     this.aim.slerp(this.camera.quaternion, approach(dt, 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.iris += (Math.min(210, 6.5 * Math.max(0.7, this.throw) ** 1.45) - this.iris) * approach(dt, 7)
+    this.iris += (this.irisFor(this.throw) - this.iris) * approach(dt, 7)
     this.torch.intensity = this.beam * this.iris
     this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3
@@ -252,5 +252,10 @@ export class Stage {
 
   snap() {
     this.aim.copy(this.camera.quaternion)
+    this.iris = this.irisFor(this.throw)
+  }
+
+  private irisFor(reach: number) {
+    return Math.min(210, 6.5 * Math.max(0.7, reach) ** 1.45)
   }
 }
