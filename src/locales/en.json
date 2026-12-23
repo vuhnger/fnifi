@@ -305,5 +305,76 @@
     "verdicts": ["TURN AROUND", "THERE YOU ARE", "WE SEE YOU", "HE IS COMING"]
   },
   "printer": { "title": ["HE SEES", "YOU NOW"], "body": "any empties any empties any emp" },
-  "projector": { "task": "Question 1", "question": "Who is behind you?", "signal": "No signal" }
+  "projector": { "task": "Question 1", "question": "Who is behind you?", "signal": "No signal" },
+  "posters": {
+    "bills": [
+      { "title": ["CHRISTMAS", "DINNER"], "lines": ["Friday at seven, in the canteen", "Bring your own glass"] },
+      { "title": ["EMPTIES", "FUND THE", "REVUE"], "lines": ["Leave your bottles on the floor", "Somebody collects them"] },
+      { "title": ["GAME JAM", "48 HOURS"], "lines": ["Started in November", "Nobody has left yet"] },
+      { "title": ["CHESS", "CLUB"], "lines": ["Tuesdays in the library", "White has already moved"] },
+      { "title": ["CHOIR", "NEEDS", "A BASS"], "lines": ["We rehearse after closing", "You have heard us"] },
+      { "title": ["LATE", "CINEMA"], "lines": ["One seat is always taken", "Sit in front of it"] },
+      { "title": ["PUB QUIZ"], "lines": ["Teams of four", "Count again when you leave"] }
+    ],
+    "sheets": [
+      { "title": ["Building closed"], "lines": ["Between 23 and 06.", "If you are here anyway,", "stay off the second floor."] },
+      { "title": ["Fire drill"], "lines": ["Postponed until the", "doors open again."] },
+      { "title": ["Lift notice"], "lines": ["If it opens and is dark,", "it is not the lift."] },
+      { "title": ["Wet floor"], "lines": ["We did not mop here.", "Do not follow the tracks."] },
+      { "title": ["Exam seating"], "lines": ["Your number is already", "scratched into the desk."] },
+      { "title": ["Rest your eyes"], "lines": ["Look up every twenty", "minutes. Not at the window."] },
+      { "title": ["Lost property"], "lines": ["One shoe, one bicycle bell,", "eleven identical student cards."] },
+      { "title": ["Print queue"], "lines": ["Pages you did not send", "are his. Leave them."] },
+      { "title": ["Coffee money"], "lines": ["Two kroner a cup.", "The tin is counted nightly."] },
+      { "title": ["Ventilation"], "lines": ["Breathing in the ducts is", "within the normal range."] }
+    ],
+    "missing": [
+      { "title": ["MISSING"], "lines": ["Last seen in the terminal room,", "December 1989.", "Had a bicycle with him."] },
+      { "title": ["SEEN HER?"], "lines": ["Night cleaner, second floor.", "The mop was still moving."] },
+      { "title": ["FOUND"], "lines": ["Please stop looking.", "Do not ring the number."] }
+    ],
+    "scraps": [
+      { "title": ["Flatmate wanted"], "lines": ["room has no window", "must tolerate humming"] },
+      { "title": ["Bike for sale"], "lines": ["only ridden indoors", "ring the bell and wait"] },
+      { "title": ["Study group"], "lines": ["we meet at three", "not in the afternoon"] },
+      { "title": ["Free sofa"], "lines": ["carry it out yourself", "if you get out"] }
+    ]
+  },
+  "whiteboards": [
+    ["thesis: chapter nine", "chapter ten: see chapter nine"],
+    ["1989 + 1 = 1989", "supervisor does not reply"],
+    ["who moved my bottles", "I had thirteen"],
+    ["O(n) nights left", "n = 5"],
+    ["no singing upstairs", "he joins in"],
+    ["hand in: tomorrow", "hand in: yesterday"],
+    ["proof by exhaustion", "I am exhausted"],
+    ["while (alone) wait()", "it returned"],
+    ["do not turn round", "during the exam"],
+    ["null is also a person", "be kind to null"],
+    ["lights out at midnight", "that was not me"],
+    ["attendance: 31", "chairs: 30"]
+  ],
+  "scrawls": [["1989"], ["I am", "not done"], ["two", "kroner"], ["he counts", "you too"], ["no bikes", "indoors"], ["it knows", "the stairs"], ["do not", "hum"], ["five", "nights"], ["look", "up"]],
+  "cube": [["I see", "you"], ["who is", "counting?"], ["ON", "OFF"], ["nobody", "goes home"], ["0110", "1001"], ["open", "until six"]],
+  "plates": {
+    "wc1249": "Women",
+    "wc1250": "Men",
+    "wcEast": "Accessible toilet",
+    "wcMid": "Shower",
+    "wcWest": "Cleaners' toilet",
+    "wc2248": "Out of order",
+    "wc2346": "Staff toilet",
+    "wc2311": "Knock twice",
+    "wcN": "Toilet, west wing",
+    "r1242": "Night manager",
+    "r1330": "Caretaker",
+    "r2330": "Thesis office",
+    "r2265": "Office to let",
+    "r1234": "Copy room",
+    "print1462": "Print room",
+    "r2234": "Paper store",
+    "r2216": "Meeting room",
+    "r2161": "Quiet room",
+    "r40": "Group room"
+  }
 }

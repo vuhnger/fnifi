@@ -3,6 +3,7 @@ import { CEILING_HEIGHT, EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, WALL_THICKNES
 import { props } from '../../shared/furniture.ts'
 import { findPath } from '../../shared/nav.ts'
 import { between, createRng } from '../../shared/rng.ts'
+import { strings } from '../locales/strings.ts'
 import * as art from './art.ts'
 import { Batch } from './batch.ts'
 import type { Body } from '../../shared/world.ts'
@@ -13,6 +14,7 @@ import { createGeometry } from './geometry.ts'
 const CUBE = 1.6
 const EYE_RADIUS = 0.36
 const PORTAL_DEPTH = 0.16
+const MARKS_PER_SCRAWL = 9
 
 const still = (object: THREE.Object3D) => {
   object.updateMatrix()
@@ -55,10 +57,9 @@ class WatchingEye {
         cage.add(...bars)
       }
     }
-    const texts = [['jeg ser', 'deg'], ['hvem', 'teller?'], ['ON', 'OFF', 'ON'], ['ingen', 'går hjem'], ['0110', '1001', '1989'], ['åpent', 'til 06']]
     const sides: [number, number, number][] = [[0, 0, 0], [0, Math.PI / 2, 0], [0, Math.PI, 0], [0, -Math.PI / 2, 0], [Math.PI / 2, 0, 0], [-Math.PI / 2, 0, 0]]
     sides.forEach((turn, index) => {
-      const glass = new THREE.MeshStandardMaterial({ map: art.pane(texts[index]), transparent: true, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide })
+      const glass = new THREE.MeshStandardMaterial({ map: art.pane(strings.cube[index]), transparent: true, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide })
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(CUBE, CUBE), glass)
       pane.rotation.set(...turn)
       pane.translateZ(half)
@@ -125,6 +126,7 @@ function onPlaster() {
   const normals: number[] = []
   const uvs: number[] = []
   const cell = 1 / art.MARKS
+  let placed = 0
   for (const wall of walls) {
     if (wall.kind !== 'plaster' && wall.kind !== 'partition') continue
     const alongX = Math.abs(wall.z1 - wall.z2) < 0.01
@@ -154,7 +156,10 @@ function onPlaster() {
         const offset = WALL_THICKNESS / 2 + 0.006 + index * 0.0008
         const [nx, nz] = alongX ? [0, side] : [side, 0]
         const [rx, rz] = [nz, -nx]
-        const mark = Math.floor(rng() * art.MARKS * art.MARKS)
+        const drawing = Math.floor(rng() * art.DRAWINGS)
+        const isWritten = placed % MARKS_PER_SCRAWL === 0 && placed / MARKS_PER_SCRAWL < strings.scrawls.length
+        const mark = isWritten ? art.DRAWINGS + placed / MARKS_PER_SCRAWL : drawing
+        placed++
         const [u, v] = [(mark % art.MARKS) * cell, 1 - (Math.floor(mark / art.MARKS) + 1) * cell]
         const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]
         for (const [a, b] of corners) {

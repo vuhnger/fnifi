@@ -1,4 +1,5 @@
 import { type Rng, between, createRng, pick } from '../../shared/rng.ts'
+import { strings } from '../locales/strings.ts'
 import { canvasOf, textureOf } from './signs.ts'
 
 type Brush = CanvasRenderingContext2D
@@ -246,6 +247,7 @@ export function coral() {
 }
 
 export const MARKS = 4
+export const DRAWINGS = 7
 
 export function marks() {
   const cell = 384
@@ -273,7 +275,8 @@ export function marks() {
     }
     context.restore()
   }
-  const scrawl = (words: string[], size: number) => {
+  const scrawl = (words: string[]) => {
+    const size = words.length > 1 ? 120 : 190
     context.fillStyle = ink(0.88)
     words.forEach((word, index) => {
       let fitted = size
@@ -286,11 +289,6 @@ export function marks() {
   const drawings: (() => void)[] = [
     () => { hand(190, 190, 92, -0.2); for (let i = 0; i < 6; i++) drip(130 + i * 24, 210, between(rng, 40, 140)) },
     () => { hand(110, 120, 64, 0.3); hand(250, 210, 68, -0.1); hand(150, 300, 58, 0.6) },
-    () => scrawl(['1989'], 190),
-    () => scrawl(['jeg er', 'ikke ferdig'], 120),
-    () => scrawl(['to kroner', 'to kroner', 'to kroner'], 110),
-    () => scrawl(['han teller', 'dere også'], 120),
-    () => scrawl(['ikke', 'sykle inne'], 125),
     () => {
       context.lineCap = 'round'
       for (let row = 0; row < 5; row++) {
@@ -341,7 +339,8 @@ export function marks() {
     context.rect((index % MARKS) * cell, Math.floor(index / MARKS) * cell, cell, cell)
     context.clip()
     context.translate((index % MARKS) * cell, Math.floor(index / MARKS) * cell)
-    drawings[index % drawings.length]()
+    if (index < DRAWINGS) drawings[index]()
+    else if (index - DRAWINGS < strings.scrawls.length) scrawl(strings.scrawls[index - DRAWINGS])
     context.restore()
   }
   return textureOf(canvas)

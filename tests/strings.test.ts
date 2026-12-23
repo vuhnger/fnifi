@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { props } from '../shared/furniture.ts'
 import { ROBOT_LINES } from '../shared/oddities.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { fill, strings } from '../src/locales/strings.ts'
+import { labelled } from '../src/render/signs.ts'
 
 const textsIn = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [])
 
@@ -17,5 +19,16 @@ describe('the texts', () => {
 
   it('are English without dashes or placeholder stars', () => {
     expect(textsIn(strings).filter((text) => /[\u2013\u2014*æøåÆØÅ]/.test(text))).toEqual([])
+  })
+
+  it('never repeat on two things in the building', () => {
+    const { posters, whiteboards, scrawls, cube, lecture, printer, projector, robot } = strings
+    const plates = new Map(labelled.map(({ inner, name }) => [inner, name]))
+    const texts = [...textsIn({ posters, whiteboards, scrawls, cube, lecture, printer, projector, robot }), ...plates.values()].map((text) => text.toLowerCase())
+    expect(texts.filter((text, index) => texts.indexOf(text) !== index)).toEqual([])
+  })
+
+  it('cover every whiteboard', () => {
+    expect(strings.whiteboards.length).toBeGreaterThanOrEqual(props.filter(({ model }) => model === 'whiteboard').length)
   })
 })

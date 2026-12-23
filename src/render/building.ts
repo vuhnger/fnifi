@@ -12,6 +12,7 @@ import { buildOutside } from './outside.ts'
 import { PROP_CHUNK, buildProps } from './props.ts'
 import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
+import { buildNotices } from './notices.ts'
 import { buildSigns } from './signs.ts'
 import { buildStructure } from './structure.ts'
 
@@ -56,7 +57,7 @@ export class Building {
     this.lamps = new Lamps(signs.exits)
     this.outside = buildOutside(this.materials)
     this.landmarks = new Landmarks(this.materials)
-    this.root.add(signs.group, this.landmarks.root, this.doors.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
+    this.root.add(signs.group, buildNotices(), this.landmarks.root, this.doors.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
