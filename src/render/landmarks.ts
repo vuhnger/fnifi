@@ -13,10 +13,12 @@ import { FINISHES, type Materials } from './materials.ts'
 import { Pub } from './pub.ts'
 import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import { createGeometry, mergeGeometries } from './geometry.ts'
-import { createScrawls } from './scrawls.ts'
+import { createMarks, createScrawls } from './scrawls.ts'
+import { VICTIM_FLOOR, drags, handprints, victims } from './victims.ts'
 import { PANELS } from './wallSpots.ts'
 
 const CUBE = 1.6
+const FRESH_BLOOD = [14, 2.2, 1.8] as const
 const EYE_RADIUS = 0.36
 const PORTAL_DEPTH = 0.16
 const PANEL_GLOW = 0.22
@@ -139,7 +141,7 @@ function trail(floor: number, points: [number, number][], width: number, repeat:
       normals.push(0, 1, 0)
       uvs.push(((step / steps) * length) / repeat, (side + 1) / 2)
     }
-    if (step < steps) indices.push(step * 2, step * 2 + 2, step * 2 + 1, step * 2 + 1, step * 2 + 2, step * 2 + 3)
+    if (step < steps) indices.push(step * 2, step * 2 + 1, step * 2 + 2, step * 2 + 1, step * 2 + 3, step * 2 + 2)
   }
   return createGeometry({ positions, normals, uvs, indices })
 }
@@ -155,6 +157,14 @@ const dragged = (from: Body, to: Body): [number, number][] => {
   return path.filter((_, index) => index % 6 === 0 || index === path.length - 1).map(({ x, z }) => [x, z])
 }
 
+function pools() {
+  const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+  return mergeGeometries(victims.map(({ x, z, pool }, index) => ({
+    geometry: plane,
+    matrix: new THREE.Matrix4().makeRotationY(index * 2.4).scale(new THREE.Vector3(pool, 1, pool)).setPosition(x, VICTIM_FLOOR * FLOOR_HEIGHT + 0.01 + index * 0.0004, z),
+  })))
+}
+
 function decals() {
   const group = new THREE.Group()
   const stained = (map: THREE.Texture, roughness: number) => new THREE.MeshStandardMaterial({ map, roughness, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, forceSinglePass: true })
@@ -167,7 +177,13 @@ function decals() {
     mesh.receiveShadow = true
     group.add(still(mesh))
   }
-  add(createScrawls(), stained(art.marks(), 0.4))
+  const inked = stained(art.marks(), 0.4)
+  const bloodied = inked.clone()
+  bloodied.color.setRGB(...FRESH_BLOOD)
+  add(createMarks(createScrawls()), inked)
+  add(createMarks(handprints()), bloodied)
+  add(pools(), stained(art.pool(), 0.12))
+  for (const [from, to] of drags) add(trail(VICTIM_FLOOR, dragged(from, to), 0.66, 2.4), wet)
   for (let track = 0; track < 3; track++) {
     add(trail(0, wander(track + 1, 17, 116, 15.4 + track * 0.35, 0.5), 0.045, 0.24), dry)
     add(trail(1, wander(track + 9, 17, 115, 15.4 + track * 0.4, 0.45), 0.045, 0.24), dry)

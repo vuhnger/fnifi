@@ -12,6 +12,7 @@ import { Landmarks } from './landmarks.ts'
 import { LiftPanels } from './lift.ts'
 import { MainRoof } from './mainRoof.ts'
 import { Memes } from './memes.ts'
+import { addMassacre } from './massacre.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
@@ -61,6 +62,7 @@ export class Building {
     }
     addProps(this.scenery, parts)
     for (const { mesh, chunk } of buildDressing()) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
+    addMassacre(this.scenery, assets)
     this.doors = new Doors(this.materials, this.scenery)
     this.entrances = new RevolvingDoors(this.materials)
     this.outside = buildOutside(this.materials)

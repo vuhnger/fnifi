@@ -5,7 +5,7 @@ import { strings } from '../locales/strings.ts'
 import { DRAWINGS, MARKS } from './art.ts'
 import { type SurfaceData, createGeometry } from './geometry.ts'
 
-type Scrawl = { x: number; y: number; z: number; nx: number; nz: number; size: number; drawing: number }
+export type Mark = { x: number; y: number; z: number; nx: number; nz: number; size: number; mark: number }
 
 const MARKS_PER_SENTENCE = 9
 const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]]
@@ -25,7 +25,7 @@ function facingInto(room: Room, wall: Wall) {
 const isBlocked = (wall: Wall, x: number, z: number, size: number) =>
   doors.some((door) => door.floor === wall.floor && distance(door, { x, z }) < door.width / 2 + size / 2 + 0.1) || stairAt(wall.floor, x, z) !== null
 
-function scrawlsIn(room: Room, wall: Wall, length: number, rng: Rng): Scrawl[] {
+function scrawlsIn(room: Room, wall: Wall, length: number, rng: Rng): Mark[] {
   const normal = facingInto(room, wall)
   if (!normal) return []
   const [nx, nz] = normal
@@ -38,7 +38,7 @@ function scrawlsIn(room: Room, wall: Wall, length: number, rng: Rng): Scrawl[] {
     if (isBlocked(wall, x, z, size)) return []
     const y = wall.floor * FLOOR_HEIGHT + Math.min(CEILING_HEIGHT - size / 2 - 0.05, between(rng, 1.0, 2.1))
     const offset = WALL_THICKNESS / 2 + 0.006 + index * 0.0008
-    return [{ x: x + nx * offset, y, z: z + nz * offset, nx, nz, size, drawing: Math.floor(rng() * DRAWINGS) }]
+    return [{ x: x + nx * offset, y, z: z + nz * offset, nx, nz, size, mark: Math.floor(rng() * DRAWINGS) }]
   }).flat()
 }
 
@@ -52,17 +52,20 @@ function scrawlsOn(wall: Wall, rng: Rng) {
     .flatMap((room) => scrawlsIn(room, wall, length, rng))
 }
 
-function markFor(drawing: number, index: number) {
+function withSentence(scrawl: Mark, index: number) {
   const sentence = index / MARKS_PER_SENTENCE
-  return Number.isInteger(sentence) && sentence < strings.scrawls.length ? DRAWINGS + sentence : drawing
+  return Number.isInteger(sentence) && sentence < strings.scrawls.length ? { ...scrawl, mark: DRAWINGS + sentence } : scrawl
 }
 
 export function createScrawls() {
   const rng = createRng(2310)
+  return walls.flatMap((wall) => scrawlsOn(wall, rng)).map(withSentence)
+}
+
+export function createMarks(marks: Mark[]) {
   const cell = 1 / MARKS
   const surface: SurfaceData = { positions: [], normals: [], uvs: [], indices: [] }
-  walls.flatMap((wall) => scrawlsOn(wall, rng)).forEach(({ x, y, z, nx, nz, size, drawing }, index) => {
-    const mark = markFor(drawing, index)
+  marks.forEach(({ x, y, z, nx, nz, size, mark }, index) => {
     const [column, row] = [mark % MARKS, Math.floor(mark / MARKS)]
     for (const [right, up] of CORNERS) {
       const across = (right - 0.5) * size

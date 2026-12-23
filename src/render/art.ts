@@ -367,6 +367,49 @@ export function smear() {
   return textureOf(canvas)
 }
 
+export function pool() {
+  const { canvas, context } = canvasOf(512, 512)
+  const rng = createRng(31)
+  const blot = (reach: number, color: string) => {
+    context.fillStyle = color
+    for (let i = 0; i < 46; i++) {
+      const angle = rng() * TAU
+      const away = reach * Math.sqrt(rng())
+      disc(context, 256 + Math.cos(angle) * away, 256 + Math.sin(angle) * away, between(rng, 14, 62), between(rng, 14, 52))
+      context.fill()
+    }
+  }
+  blot(165, 'rgba(92,12,8,0.55)')
+  blot(140, 'rgba(58,6,4,0.7)')
+  for (let i = 0; i < 60; i++) {
+    const angle = rng() * TAU
+    const away = between(rng, 170, 245)
+    context.fillStyle = 'rgba(78,10,6,0.85)'
+    disc(context, 256 + Math.cos(angle) * away, 256 + Math.sin(angle) * away, between(rng, 1, 5))
+    context.fill()
+  }
+  return textureOf(canvas)
+}
+
+export function shroud() {
+  const { canvas, context } = canvasOf(512, 1024)
+  const rng = createRng(47)
+  context.fillStyle = '#878172'
+  context.fillRect(0, 0, 512, 1024)
+  const soak = (x: number, y: number, reach: number, color: string) => {
+    const gradient = context.createRadialGradient(x, y, 0, x, y, reach)
+    gradient.addColorStop(0, `rgba(${color},0.95)`)
+    gradient.addColorStop(0.72, `rgba(${color},0.8)`)
+    gradient.addColorStop(0.86, `rgba(${color},0.45)`)
+    gradient.addColorStop(1, `rgba(${color},0)`)
+    context.fillStyle = gradient
+    context.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+  }
+  for (let i = 0; i < 26; i++) soak(256 + between(rng, -110, 110), 560 + between(rng, -190, 170), between(rng, 20, 78), pick(rng, ['64,9,6', '48,6,5', '86,18,11']))
+  for (let i = 0; i < 9; i++) soak(256 + between(rng, -36, 36), 880 + between(rng, -40, 40), between(rng, 14, 40), '58,8,6')
+  return textureOf(canvas)
+}
+
 export function tread() {
   const { canvas, context } = canvasOf(256, 32)
   context.fillStyle = 'rgba(16,12,9,0.62)'

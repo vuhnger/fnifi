@@ -19,6 +19,9 @@ const PANEL_REACH = 60
 const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
 const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2]
+const COLD_SHARE = 0.5
+const WARM = 0xdfe9c0
+const COLD = 0x9dbfe6
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
 function createPanels(spots: LampSpot[]) {
@@ -53,7 +56,7 @@ function createLight() {
   return light
 }
 
-const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0 })
+const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, cold: false, mood: 'fixed', seed: 0, level: 1, distance: 0 })
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -77,8 +80,8 @@ export class Lamps {
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
-    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: 0xdfe9c0, strength: 9 }))
-    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
+    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, color: spot.cold ? COLD : WARM, strength: 9 }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, cold: false, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
     this.glows = [...pubGlows, hotTubGlow, gateGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
@@ -101,7 +104,8 @@ export class Lamps {
     for (const lamp of this.ceiling) {
       const chance = lamp.bright ? share : share * 0.42
       const roll = rng()
-      lamp.mood = roll < chance * 0.78 ? 'steady' : roll < chance ? 'failing' : 'dead'
+      if (lamp.cold) lamp.mood = roll < COLD_SHARE ? 'failing' : 'dead'
+      else lamp.mood = roll < chance * 0.78 ? 'steady' : roll < chance ? 'failing' : 'dead'
     }
   }
 
