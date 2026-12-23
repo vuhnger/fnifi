@@ -70,9 +70,12 @@ export class Scares {
   }
 
   private readonly vanish = () => {
-    const { x, y, z } = this.ghost.root.position
-    this.building.lamps.disturb(y < FLOOR_HEIGHT / 2 ? 0 : 1, x, z, 0.9)
+    this.disturbAround(this.ghost.root.position, 0.9)
     this.banish()
+  }
+
+  private disturbAround({ x, y, z }: THREE.Vector3, seconds: number) {
+    this.building.lamps.disturb(Math.floor((y + 0.1) / FLOOR_HEIGHT), x, z, seconds)
   }
 
   private isInView(camera: THREE.Camera) {
@@ -99,7 +102,7 @@ export class Scares {
     else if (kind === 'monitors') this.wake(ref)
     else if (kind === 'roll') this.bowl(floor, x, z, eye)
     else if (kind === 'flicker') this.building.lamps.disturb(floor, x, z, 2.4)
-    else if (kind === 'uproar') this.building.lamps.disturb(eye.y < FLOOR_HEIGHT ? 0 : 1, eye.x, eye.z, 4.5)
+    else if (kind === 'uproar') this.disturbAround(eye, 4.5)
   }
 
   private stand({ floor, x, z, yaw }: Scare, eye: THREE.Vector3, seconds: number) {
