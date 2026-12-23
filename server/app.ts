@@ -12,6 +12,8 @@ const MAX_PAYLOAD = 2048
 const MAX_CONNECTIONS = 400
 const MAX_PER_ADDRESS = 12
 const MAX_BUFFERED = 512 * 1024
+const REJECT_GRACE_MS = 2_000
+const SOCKET_IDLE_MS = 30_000
 const HEARTBEAT_MS = 15_000
 const JOIN_DEADLINE_MS = 10 * 60_000
 
@@ -42,6 +44,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   })
   http.requestTimeout = 15_000
   http.headersTimeout = 10_000
+  http.setTimeout(SOCKET_IDLE_MS, (socket) => socket.destroy())
 
   const allowedOrigin = (origin: string | undefined, host: string | undefined) => {
     if (!origin) return true
@@ -58,13 +61,19 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   http.on('upgrade', (request, socket, head) => {
     const address = addressOf(request.headers, request.socket.remoteAddress)
     const reject = (status: string) => {
+      socket.once('finish', () => socket.destroy())
+      setTimeout(() => socket.destroy(), REJECT_GRACE_MS).unref()
       socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
     }
     socket.on('error', () => socket.destroy())
+    if (!requests.take(address, Date.now())) return reject('429 Too Many Requests')
     if (request.url !== '/ws') return reject('404 Not Found')
     if (!allowedOrigin(request.headers.origin, request.headers.host)) return reject('403 Forbidden')
     if (sockets.clients.size >= MAX_CONNECTIONS || (connections.get(address) ?? 0) >= MAX_PER_ADDRESS) return reject('503 Service Unavailable')
-    sockets.handleUpgrade(request, socket, head, (client) => accept(client, address))
+    sockets.handleUpgrade(request, socket, head, (client) => {
+      request.socket.setTimeout(0)
+      accept(client, address)
+    })
   })
 
   function accept(client: WebSocket, address: string) {

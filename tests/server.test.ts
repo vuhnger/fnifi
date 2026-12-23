@@ -1,3 +1,4 @@
+import { createConnection } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 import { startServer } from '../server/app.ts'
@@ -107,6 +108,19 @@ describe('server', () => {
     client.socket.send('{"t":"input"}')
     expect(await closed).toBe(1008)
     await expect(connect(port, { origin: 'https://evil.example' })).rejects.toThrow('403')
+  })
+
+  it('closes the connection behind a rejected upgrade', async () => {
+    const { port } = await launch()
+    const socket = createConnection({ port, host: '127.0.0.1', allowHalfOpen: true })
+    socket.write('GET /nope HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n')
+    const answer = await new Promise<string>((resolve) => socket.once('data', (data) => resolve(data.toString())))
+    expect(answer).toContain('404')
+    socket.on('error', () => undefined)
+    const gone = new Promise((resolve) => socket.once('close', resolve))
+    const poke = setInterval(() => socket.write('x'), 20)
+    await gone
+    clearInterval(poke)
   })
 
   it('removes the room when the last player leaves', async () => {
