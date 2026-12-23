@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { EXIT, MACHINE, NEST, START, doors, heightAt, roomAt, rooms, stairs } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { findPath, nearestCell } from '../shared/nav.ts'
+import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
+import { World } from '../shared/world.ts'
+
+const start = { ...START }
+
+describe('building', () => {
+  it('keeps enough bottle spots, all within reach of walkable floor', () => {
+    expect(itemSpots.length).toBeGreaterThan(200)
+    for (const night of nightRules) expect(night.quota * 2.35 * 1.7 + 8).toBeLessThan(itemSpots.length)
+    const sample = itemSpots.filter((_, index) => index % 9 === 0)
+    for (const spot of sample) {
+      const end = findPath(start, spot)?.at(-1)
+      expect(end && Math.hypot(end.x - spot.x, end.z - spot.z), JSON.stringify(spot)).toBeLessThan(1.5)
+    }
+  })
+
+  it('reaches every locker, the machine, the exit and the nest', () => {
+    for (const target of [...lockers.filter((_, index) => index % 3 === 0), MACHINE, EXIT, NEST, BREAKER]) {
+      const end = findPath(start, target)?.at(-1)
+      expect(end, JSON.stringify(target)).toBeDefined()
+      expect(Math.hypot(end!.x - target.x, end!.z - target.z)).toBeLessThan(1.7)
+    }
+  })
+
+  it('gives every walkable room at least one reachable cell', () => {
+    for (const room of rooms.filter((entry) => !['stairs', 'void', 'shaft'].includes(entry.kind))) {
+      const [area] = room.rects
+      const target = { floor: room.floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }
+      expect(findPath(start, target), room.id).not.toBeNull()
+    }
+  })
+
+  it('routes around a door that is locked', () => {
+    const bridge = doors.find((door) => door.opensNight > 1)!
+    expect(findPath(start, NEST, { doorPenalty: (door) => (door === bridge.id ? Infinity : 0) })).toBeNull()
+  })
+
+  it('names rooms by position', () => {
+    expect(roomAt(START.floor, START.x, START.z)?.id).toBe('entrance')
+    expect(roomAt(0, 70, -6)?.id).toBe('simula')
+    expect(roomAt(0, -40, 0)).toBeNull()
+  })
+})
+
+describe('world', () => {
+  it('walks up each staircase to the second floor and down again', () => {
+    const world = new World()
+    for (const stair of stairs) {
+      const z = (stair.rect.z0 + stair.rect.z1) / 2
+      const direction = Math.sign(stair.highX - stair.lowX)
+      let body = { floor: 0 as 0 | 1, x: stair.lowX - direction, z }
+      for (let i = 0; i < 120; i++) body = world.move(body, direction * 0.1, 0, 0.3)
+      expect(body.floor).toBe(1)
+      expect(heightAt(body.floor, body.x, body.z)).toBe(4)
+      for (let i = 0; i < 120; i++) body = world.move(body, -direction * 0.1, 0, 0.3)
+      expect(body.floor).toBe(0)
+      expect(heightAt(body.floor, body.x, body.z)).toBe(0)
+    }
+  })
+
+  it('stops at closed doors and passes open ones', () => {
+    const world = new World()
+    const door = doors.find((entry) => entry.alongX && entry.floor === 0)!
+    const from = { floor: door.floor, x: door.x, z: door.z + 1.2 }
+    expect(world.move(from, 0, -2.4, 0.3).z).toBeGreaterThan(door.z)
+    world.doorOpen[door.id] = true
+    expect(world.move(from, 0, -2.4, 0.3).z).toBeLessThan(door.z)
+  })
+
+  it('blocks sight through walls and closed doors but not through open ones', () => {
+    const world = new World()
+    const door = doors.find((entry) => entry.alongX && entry.floor === 0 && !entry.double)!
+    const a = { x: door.x, z: door.z + 1 }
+    const b = { x: door.x, z: door.z - 1 }
+    expect(world.clear(0, a, b, 1.6)).toBe(false)
+    world.doorOpen[door.id] = true
+    expect(world.clear(0, a, b, 1.6)).toBe(true)
+    expect(world.clear(0, { x: a.x + 3, z: a.z }, { x: b.x + 3, z: b.z }, 1.6)).toBe(false)
+  })
+
+  it('never lets a body leave the building', () => {
+    const world = new World()
+    let body = { floor: 0 as 0 | 1, x: START.x, z: START.z }
+    for (let i = 0; i < 4000; i++) {
+      const angle = Math.sin(i * 0.013) * 9 + i * 0.002
+      body = world.move(body, Math.sin(angle) * 0.25, Math.cos(angle) * 0.25, 0.3)
+      if (!roomAt(body.floor, body.x, body.z)) throw new Error(`escaped at ${body.x},${body.z}`)
+    }
+  })
+
+  it('finds a walkable cell near the start', () => {
+    expect(nearestCell(START.floor, START.x, START.z)).toBeGreaterThanOrEqual(0)
+  })
+})

@@ -1,0 +1,62 @@
+import { roomAt, stairAt } from './building.ts'
+import { type Spot, spots } from './furniture.ts'
+import { distanceToWalkable } from './nav.ts'
+
+export const BAG_SIZE = 6
+export const MAX_PLAYERS = 4
+export const NIGHTS = 5
+export const REACH = 2.3
+export const NIGHT_SECONDS = 480
+export const PLAYER_RADIUS = 0.28
+export const EYE_STANDING = 1.62
+export const EYE_CROUCHED = 0.92
+export const SPEED = { walk: 2.7, sprint: 5, crouch: 1.3 }
+export const STAMINA_SECONDS = 5.5
+export const BATTERY_SECONDS = 230
+export const DEPOSIT_SECONDS = 0.65
+export const REVIVE_SECONDS = 3
+export const BREAKER_SECONDS = 2.5
+export const BLEED_SECONDS = 60
+
+export const BREAKER = { floor: 0 as const, x: 100.2, z: 12.4 }
+
+export type NightRules = {
+  quota: number
+  arrival: number
+  walk: number
+  run: number
+  patrolRide: number
+  ride: number
+  sight: number
+  noticeSeconds: number
+  hearing: number
+  lockerChance: number
+  searchSeconds: number
+  scareGap: [number, number]
+  blackoutAt: number | null
+  rush: boolean
+  thief: boolean
+}
+
+export const nightRules: NightRules[] = [
+  { quota: 6, arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
+  { quota: 8, arrival: 50, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
+  { quota: 10, arrival: 40, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
+  { quota: 12, arrival: 30, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
+  { quota: 13, arrival: 20, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
+]
+
+export const quotaFor = (night: number, players: number) => Math.round(nightRules[night - 1].quota * (1 + 0.45 * (Math.max(1, players) - 1)))
+
+export const bottleKinds = ['bottle', 'can', 'large'] as const
+export type BottleKind = (typeof bottleKinds)[number]
+export type ItemKind = BottleKind | 'last' | 'battery' | 'note'
+export type Item = { id: number; kind: ItemKind; floor: 0 | 1; x: number; y: number; z: number; note: number }
+
+export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
+export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
+
+export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
+export const inWestWing = (spot: { floor: number; x: number }) => spot.floor === 1 && spot.x < 0
+
+export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)
