@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { Assets } from '../assets.ts'
+import { createBookSpines } from './books.ts'
 
-export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow'
+export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow' | 'books'
 
 function vents(count: number) {
   const canvas = document.createElement('canvas')
@@ -47,6 +48,7 @@ export function createPaints(assets: Assets): Record<Paint, THREE.Material> {
     dead: plain(0x050607, 0.12),
     counter: plain(0x3a3d3e, 0.3, 0.2),
     ebony: plain(0x0f0f10, 0.5),
+    books: new THREE.MeshStandardMaterial({ map: createBookSpines(), roughness: 0.85, alphaTest: 0.5 }),
     glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xe9f0dc, emissiveIntensity: 0.55 }),
   }
 }

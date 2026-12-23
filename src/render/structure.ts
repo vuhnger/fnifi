@@ -3,6 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floo
 import { Batch, chunkOf } from './batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
+import { cutOut } from './rects.ts'
 import { addSpiral } from './spiral.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 
@@ -43,28 +44,13 @@ const upstairs: Partial<Record<Room['kind'], Look>> = {
 
 const lookOf = (room: Room): Look => {
   if (room.id === 'smalltalk') return { floor: 'oakFloor', wall: 'oak', ceiling: 'darkOak' }
+  if (room.id === 'spiral' && room.floor === 0) return looks.library
   if (room.id === 'foyer') return { ...looks.lounge, wall: 'redBrick' }
   if (room.id === 'west' || room.id === 'cross') return { floor: 'linoleum', wall: 'concrete', ceiling: 'blackCeiling' }
   if (room.floor < 0 && room.kind === 'corridor') return looks.technical
   return (room.floor === 1 && upstairs[room.kind]) || looks[room.kind]
 }
 const open = (room: Room) => room.kind === 'corridor' || room.kind === 'canteen' || room.kind === 'lounge'
-
-function subtract(area: Rect, hole: Rect): Rect[] {
-  const x0 = Math.max(area.x0, hole.x0)
-  const x1 = Math.min(area.x1, hole.x1)
-  const z0 = Math.max(area.z0, hole.z0)
-  const z1 = Math.min(area.z1, hole.z1)
-  if (x0 >= x1 - 1e-3 || z0 >= z1 - 1e-3) return [area]
-  return [
-    { ...area, x1: x0 },
-    { ...area, x0: x1 },
-    { x0, x1, z0: area.z0, z1: z0 },
-    { x0, x1, z0: z1, z1: area.z1 },
-  ].filter((part) => part.x1 - part.x0 > 1e-3 && part.z1 - part.z0 > 1e-3)
-}
-
-const cutOut = (areas: Rect[], holes: Rect[]) => holes.reduce((parts, hole) => parts.flatMap((part) => subtract(part, hole)), areas)
 
 function split(area: Rect): Rect[] {
   const parts: Rect[] = []

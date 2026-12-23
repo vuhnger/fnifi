@@ -1,17 +1,5 @@
-import type { Paint } from './paints.ts'
-import type { Box, PropBuilders } from './builder.ts'
-
-const SPINES: Paint[] = ['plaid', 'ebony', 'dark', 'plaid', 'enamel', 'ebony', 'white']
-
-function bookRow(box: Box, y: number, side: number, shelf: number) {
-  for (let i = 0, x = -0.56; i < 10; i++) {
-    const seed = (i * 7 + shelf * 5 + (side + 1) * 3) % 11
-    const wide = 0.06 + seed * 0.007
-    const [near, far] = [side * 0.02, side * (0.25 - (seed % 3) * 0.02)]
-    if (seed !== 4) box(SPINES[seed % SPINES.length], x, y, Math.min(near, far), Math.min(0.56, x + wide), y + 0.22 + (seed % 4) * 0.03, Math.max(near, far))
-    x += wide + (seed % 2) * 0.01
-  }
-}
+import { shelveBooks } from './books.ts'
+import type { PropBuilders } from './builder.ts'
 
 export const furniture = {
   seminarTable({ box }) {
@@ -117,11 +105,12 @@ export const furniture = {
       box('dark', 0.2 - i * 0.05, y + 0.03, -0.16, 0.85 - i * 0.1, y + 0.3 + i * 0.05, 0.18)
     }
   },
-  stack({ box }) {
+  stack({ box, quad }) {
+    box('dark', -0.57, 0.1, -0.004, 0.57, 2.3, 0.004)
     for (const x of [-0.6, 0.57]) box('dark', x, 0, -0.29, x + 0.03, 2.35, 0.29)
     for (const [i, y] of [0.08, 0.46, 0.84, 1.22, 1.6, 1.98].entries()) {
       box('dark', -0.57, y, -0.28, 0.57, y + 0.02, 0.28)
-      for (const side of [-1, 1]) bookRow(box, y + 0.02, side, i)
+      for (const side of [-1, 1]) shelveBooks(quad, y + 0.02, side, i)
     }
   },
 } satisfies PropBuilders
