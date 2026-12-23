@@ -17,6 +17,9 @@ const VIEWS = {
   upstairs: 'room.html#floor=1&x=55&z=6&yaw=0&beam=1',
   void: 'room.html#floor=1&x=100&z=15.4&yaw=1.57&beam=1',
   archive: 'room.html#floor=-1&x=45&z=16&yaw=1.57&beam=1',
+  passage: 'room.html#floor=0&x=-15.2&z=13&yaw=3.14&beam=1',
+  servers: 'room.html#floor=3&x=-18.5&z=-9&yaw=3.5&beam=1',
+  exam: 'room.html#floor=4&x=-18.4&z=-9.5&yaw=3.7&beam=1',
   lecture: 'oddities.html#kind=lecture&beam=1',
   robot: 'oddities.html#kind=robot&beam=1',
 }

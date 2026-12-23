@@ -68,6 +68,12 @@ describe('building', () => {
     for (const { id } of exits) expect(findPath(archive, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
   })
 
+  it('opens the tower a few floors at a time from the third night', () => {
+    const halls = rooms.filter(({ id, floor }) => id.startsWith(`towerHall${floor}`))
+    const openFloors = (night: number) => [...new Set(halls.filter(({ floor, rects: [{ x0, z0 }] }) => isOpenOn(night, { floor, x: x0 + 1, z: z0 + 1 })).map(({ floor }) => floor))]
+    expect([1, 2, 3, 4, 5].map((night) => openFloors(night).length)).toEqual([0, 0, 4, 7, 10])
+  })
+
   it('lets nobody see far across the archive and offers places to hide', () => {
     const world = new World()
     const inside = props.filter(({ room, model }) => room === 'archive' && model === 'stack')
