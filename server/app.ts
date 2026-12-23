@@ -26,7 +26,7 @@ function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'input' 
 }
 
 export async function startServer(options: Options): Promise<{ port: number; rooms: Rooms; close: () => Promise<void> }> {
-  const rooms = new Rooms(options.maxRooms ?? 100)
+  const rooms = new Rooms(options.maxRooms ?? 60)
   const joins = new KeyedLimiter(8, 0.2)
   const requests = new KeyedLimiter(300, 60)
   const connections = new Map<string, number>()
