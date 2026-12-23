@@ -9,6 +9,7 @@ const BUDGETS = {
 } satisfies Record<string, Census>
 
 const VIEWS = {
+  basement: 'room.html#floor=-1&x=111&z=-3.2&yaw=3.14&beam=1',
   room: 'room.html#floor=0&x=92&z=8&yaw=0&beam=1',
   corridor: 'room.html#floor=0&x=40&z=15.4&yaw=1.57&beam=1',
   canteen: 'room.html#floor=0&x=121.6&z=10.4&yaw=-1.77&beam=1',
