@@ -6,6 +6,8 @@ import { distanceToWalkable } from './nav.ts'
 export const BAG_SIZE = 6
 export const MAX_PLAYERS = 4
 export const NIGHTS = 5
+export const SURGEON_NIGHT = NIGHTS + 1
+export const FALSE_ENDING_SECONDS = 11
 export const REACH = 2.3
 export const NIGHT_SECONDS = 480
 export const PLAYER_RADIUS = 0.28
@@ -19,6 +21,7 @@ export const DEPOSIT_SECONDS = 0.65
 export const MICROWAVE_SECONDS = 8
 export const MICROWAVE_LOAD_SECONDS = 1.2
 export const RAGE = { speed: 1.2, patience: 2 }
+export const CUT_BLEED_SECONDS = 15
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
@@ -30,6 +33,84 @@ export const RING_SECONDS = 6
 export const BEAM = { range: 11, angle: 0.32 }
 export const BURN = { alone: 12, together: 18, beams: 2, rounds: 3, provokeSeconds: 8, batteries: 3, cans: 6, minimumBattery: 0.5 }
 export const LURE_SECONDS = 45
+
+export const SURGEON_ARRIVAL = 14
+export const DISARM_BOTTLES = 8
+export const GLIMPSE = { fromNight: 4, at: 210 }
+export const REMAINS_AFTER_NIGHT = 2
+
+export const WOUND_SECONDS = 22
+export const DRUG_SECONDS = 6
+export const paceOf = ({ held, wounded, drugged }: { held: boolean; wounded: boolean; drugged: boolean }) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1))
+
+export const weaponRules = {
+  knife: { reach: 1.7, windUp: 0.6, recover: 0.9, arc: 0.8 },
+  saw: { reach: 2.7, windUp: 1.05, recover: 1.7, arc: 1.3 },
+  syringe: { reach: 1.5, windUp: 0.5, recover: 1.1, arc: 0.6 },
+}
+
+export const weaponCount = (players: number) => 3 + Math.floor(players / 2)
+
+export const SURGEON = {
+  stalk: 2.9,
+  hunt: 4.6,
+  huntPerTeammate: 0.35,
+  charge: 7.2,
+  lunge: 4.2,
+  nearest: 0.8,
+  sight: 24,
+  hearing: 1.3,
+  noticeSeconds: 1.2,
+  stalkSeconds: 7,
+  huntSeconds: 20,
+  flankSeconds: 1.5,
+  flankDistance: 9,
+  switchSeconds: [6, 11] as [number, number],
+  floorCost: 45,
+  heldAppeal: 14,
+  commitShare: 0.85,
+  aimTurn: 2.2,
+  chargeFrom: [3.5, 10],
+  chargeWarning: 0.75,
+  chargeSeconds: 1.5,
+  chargeTurn: 0.9,
+  chargeRest: 7,
+  stunSeconds: 1.8,
+  staggerSeconds: 0.7,
+  disarmedSeconds: 3,
+  patienceSeconds: 16,
+  searchChance: 0.35,
+  leaveSeconds: 1,
+  leaveLimit: 6,
+  goneSeconds: [2, 5] as [number, number],
+  restSeconds: [9, 14] as [number, number],
+  returnDistance: 16,
+  withdrawDistance: 40,
+  trapSeconds: 2.2,
+  trapChance: 0.6,
+  armedTraps: 6,
+  glimpseDistance: 22,
+  glimpseNearest: 13,
+  glimpseSeconds: 7,
+}
+
+export const TRAP = {
+  limit: 10,
+  distance: 9,
+  spacing: 7,
+  sparedRadius: 6,
+  radius: 0.45,
+  wireHalfWidth: 1.1,
+  wireDepth: 0.25,
+  wireHeight: 0.25,
+  gasRadius: 2.6,
+  gasSeconds: 6,
+  wireSeconds: 1.5,
+  noise: 26,
+  disarmSeconds: 1.8,
+  freeSeconds: 1.2,
+  struggleSeconds: 6,
+}
 
 export const BREAKER = { floor: 0, x: 103, z: 11 }
 
@@ -59,6 +140,8 @@ export const nightRules: NightRules[] = [
   { quota: 13, arrival: 20, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
+const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], quota: 0, arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
+
 const easeRules = (ease: number): NightRules[] => nightRules.map((rules) => ({
   ...rules,
   quota: rules.quota * (1 - 0.3 * ease),
@@ -73,7 +156,7 @@ const easeRules = (ease: number): NightRules[] => nightRules.map((rules) => ({
 }))
 
 const teamRules = [easeRules(1), easeRules(0.5), nightRules]
-export const rulesFor = (night: number, players: number) => teamRules[clamp(players, 1, teamRules.length) - 1][night - 1]
+export const rulesFor = (night: number, players: number) => (night === SURGEON_NIGHT ? surgeonNightRules : teamRules[clamp(players, 1, teamRules.length) - 1][night - 1])
 export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.45 * (Math.max(1, players) - 1)))
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const

@@ -121,7 +121,7 @@ export class Objectives {
     if (state === 'failed') this.tally.failed++
     this.report(objective, state, credit)
     if (credit > 0) this.sim.credit(credit)
-    if (state === 'failed') this.sim.monster.hear(objective.sites[0], FAILURE_NOISE)
+    if (state === 'failed') this.sim.noise(objective.sites[0], FAILURE_NOISE)
   }
 
   private report(objective: Objective, state: Ending | 'started', credit: number) {

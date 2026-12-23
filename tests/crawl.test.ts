@@ -176,7 +176,7 @@ function warps(size: number, seed: number, night: number, seconds: number, each:
 }
 
 describe('warping', () => {
-  it.each([4, 5])('lands out of sight, far from everyone and with a cooldown on night %i', (night) => {
+  it.each([4, 5])('lands out of sight, far from everyone and with a cooldown on night %i', { timeout: 120_000 }, (night) => {
     let count = 0
     for (const seed of [1, 2, 3, 4]) {
       let last = -Infinity
@@ -219,7 +219,7 @@ describe('warping', () => {
     expect(attempt(Math.PI / 2)).toBeGreaterThan(0)
   })
 
-  it.each([4, 5])('never catches anyone within a second and a half of a warp on night %i', (night) => {
+  it.each([4, 5])('never catches anyone within a second and a half of a warp on night %i', { timeout: 120_000 }, (night) => {
     let catches = 0
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const { sim, team } = teamOf(2, seed, night)

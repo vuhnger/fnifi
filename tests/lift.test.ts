@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Floor } from '../shared/building.ts'
+import { type Floor, EXIT } from '../shared/building.ts'
 import { LIFT, isInLift, liftDoorOn } from '../shared/lift.ts'
+import { SURGEON_NIGHT } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { tick } from './bot.ts'
 
@@ -104,5 +105,27 @@ describe('the lift', () => {
     }
     expect(rode).toBe(true)
     expect(monster.body.floor).toBe(8)
+  })
+
+  it('brings the Surgeon up after a player it is hunting', () => {
+    const { sim, ada } = visit(SURGEON_NIGHT)
+    const { surgeon } = sim
+    sim.setPower(true)
+    ada.body = landing(8)
+    Object.assign(surgeon, { body: landing(0), state: 'hunt', target: 'a', switchIn: 60 })
+    let rode = false
+    tick(sim, 25, () => (rode ||= surgeon.body.floor > 0 && isInLift(surgeon.body)))
+    expect(rode).toBe(true)
+    expect(surgeon.body.floor).toBe(8)
+  })
+
+  it('is never a place for a trap, however long somebody walks about in it', () => {
+    const { sim, ada } = visit(SURGEON_NIGHT)
+    for (let step = 0; step < 20; step++) {
+      ada.speed = 2
+      tick(sim, 0.5)
+    }
+    ada.body = { floor: 0, x: EXIT.x, z: EXIT.z }
+    expect(sim.traps.busiestSpot()).toBeNull()
   })
 })

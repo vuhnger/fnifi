@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { props } from '../shared/furniture.ts'
 import { ROBOT_LINES } from '../shared/oddity.ts'
-import { NIGHTS } from '../shared/rules.ts'
+import { SURGEON_NIGHT } from '../shared/rules.ts'
 import { finaleStages } from '../shared/state.ts'
 import { fill, strings } from '../src/locales/strings.ts'
 import { labelled } from '../src/render/signs.ts'
@@ -14,12 +14,13 @@ describe('the texts', () => {
   })
 
   it('have one entry per night and robot line', () => {
-    expect(strings.nights).toHaveLength(NIGHTS)
+    expect(strings.nights).toHaveLength(SURGEON_NIGHT)
     expect(strings.robot.lines).toHaveLength(ROBOT_LINES)
   })
 
   it('have one entry per stage of a finale', () => {
     expect(strings.finale.pantemannen).toHaveLength(finaleStages.pantemannen.length)
+    expect(strings.finale.surgeon).toHaveLength(finaleStages.surgeon.length)
   })
 
   it('are English without dashes or placeholder stars', () => {

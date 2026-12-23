@@ -7,6 +7,9 @@ import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
 import { isOpenOn } from './nav.ts'
+import { startSixthNight } from './sixthNight.ts'
+import { Surgeon } from './surgeon.ts'
+import { Traps } from './traps.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
@@ -14,9 +17,12 @@ import {
   BAG_SIZE,
   BATTERY_SECONDS,
   BLEED_SECONDS,
+  CUT_BLEED_SECONDS,
   BREAKER,
   BREAKER_SECONDS,
   DEPOSIT_SECONDS,
+  FALSE_ENDING_SECONDS,
+  GLIMPSE,
   type Item,
   type ItemKind,
   MAX_PLAYERS,
@@ -26,12 +32,15 @@ import {
   NIGHT_SECONDS,
   PLAYER_RADIUS,
   REACH,
+  REMAINS_AFTER_NIGHT,
   REVIVE_SECONDS,
   SPEED,
+  SURGEON_NIGHT,
   bottleKinds,
   isBottle,
   nextReturn,
   itemSpots,
+  paceOf,
   rulesFor,
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
@@ -55,6 +64,9 @@ export type Player = {
   status: PlayerStatus
   locker: number | null
   bleed: number
+  held: boolean
+  wounded: number
+  drugged: number
   recovering: boolean
   hold: { kind: HoldKind; progress: number; subject: string | null } | null
   allowance: number
@@ -73,6 +85,8 @@ export class Simulation {
   readonly world = new World()
   readonly players = new Map<string, Player>()
   readonly monster: Monster
+  readonly surgeon: Surgeon
+  readonly traps: Traps
   readonly director: Director
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
@@ -102,11 +116,15 @@ export class Simulation {
   private nextItem = 1
   private blackedOut = false
   private banked = 0
+  private curtainIn = 0
 
   constructor(seed: number) {
     this.seed = seed
     this.rng = createRng(seed)
     this.monster = new Monster(this, this.rng)
+    const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
+    this.surgeon = new Surgeon(this, surgeonRng)
+    this.traps = new Traps(this, surgeonRng)
     this.director = new Director(this, createRng(~seed))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
   }
@@ -116,6 +134,7 @@ export class Simulation {
   }
 
   get exitOpen() {
+    if (this.night === SURGEON_NIGHT) return this.finale?.opensExit ?? false
     return this.deposited >= this.quota && (this.night < NIGHTS || this.lastBottle === 'done')
   }
 
@@ -166,6 +185,9 @@ export class Simulation {
       status: 'active' as PlayerStatus,
       locker: null,
       bleed: 0,
+      held: false,
+      wounded: 0,
+      drugged: 0,
       recovering: false,
       hold: null,
       allowance: 0.5,
@@ -174,7 +196,7 @@ export class Simulation {
   }
 
   startNight(night: number) {
-    this.night = Math.max(1, Math.min(NIGHTS, night))
+    this.night = Math.max(1, Math.min(SURGEON_NIGHT, night))
     if (this.night === 1) this.banked = 0
     this.money = this.banked
     this.phase = 'playing'
@@ -189,8 +211,7 @@ export class Simulation {
     this.mercy = false
     this.finale = null
     this.flights = []
-    this.monster.reset()
-    this.microwave.reset()
+    this.clearThreats()
     this.director.reset()
     this.world.shutters = []
     for (const door of doors) {
@@ -203,13 +224,18 @@ export class Simulation {
     this.oddities = new Oddities(this.seed, this.night, this.world)
     this.scatter()
     this.revision++
+    this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
     this.emit({ type: 'night', night: this.night })
+    if (this.night === SURGEON_NIGHT) this.finale = startSixthNight(this)
   }
 
   toLobby() {
     this.phase = 'lobby'
-    this.monster.reset()
-    this.microwave.reset()
+    this.clearThreats()
+  }
+
+  private clearThreats() {
+    for (const threat of [this.monster, this.microwave, this.surgeon, this.traps]) threat.reset()
   }
 
   proceed(id: string) {
@@ -217,11 +243,12 @@ export class Simulation {
     if (this.phase === 'lobby') this.startNight(1)
     else if (this.phase === 'lost') this.retry()
     else if (this.phase === 'won') this.startNight(this.night + 1)
+    else if (this.phase === 'ending' && this.night === NIGHTS) this.startNight(SURGEON_NIGHT)
     else if (this.phase === 'ending') this.toLobby()
   }
 
   private retry() {
-    const isRematch = this.finale !== null
+    const isRematch = this.finale !== null && this.night === NIGHTS
     this.startNight(this.night)
     if (!isRematch) return
     this.deposited = this.quota
@@ -247,17 +274,17 @@ export class Simulation {
     for (let i = 0; i < bottles; i++) this.lay(pick(this.rng, bottleKinds), spread[index++])
     for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
-    this.lay('socks', spread[index++])
+    if (this.night < SURGEON_NIGHT) this.lay('socks', spread[index++])
   }
 
   private freeSpots() {
-    return shuffled(this.rng, itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1))))
+    return itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1)))
   }
 
   restock(kind: ItemKind, count: number) {
     const missing = count - this.items.filter((item) => item.kind === kind).length
     if (missing <= 0) return
-    for (const spot of this.freeSpots().slice(0, missing)) this.lay(kind, spot)
+    for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, missing)) this.lay(kind, spot)
     this.revision++
   }
 
@@ -266,7 +293,7 @@ export class Simulation {
   }
 
   private scatterBag(player: Player) {
-    const spots = this.freeSpots()
+    const spots = shuffled(this.rng, this.freeSpots())
     for (const kind of player.bag) {
       const spot = kind === 'last' ? undefined : spots.pop()
       if (spot) this.lay(kind, spot)
@@ -338,8 +365,8 @@ export class Simulation {
     player.pitch = input.pitch
     player.crouched = input.crouched
     player.light = input.light
-    const canMove = this.phase === 'playing' && player.status === 'active'
-    if (canMove && player.height > 0 && input.height === 0) this.monster.hear(player.body, JUMP.noise)
+    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held
+    if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
     player.height = canMove ? input.height : 0
     if (!canMove) return near(player.body, input, 0.3) ? null : { ...player.body }
     const dx = input.x - player.body.x
@@ -398,6 +425,7 @@ export class Simulation {
     if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
+    if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
   }
 
@@ -410,7 +438,7 @@ export class Simulation {
     else player.bag.push(item.kind)
     this.removeItem(id)
     this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note })
-    if (isBottle(item.kind)) this.monster.hear(player.body, 5)
+    if (isBottle(item.kind)) this.noise(player.body, 5)
   }
 
   private useDoor(player: Player, id: number) {
@@ -420,7 +448,7 @@ export class Simulation {
     const open = !this.world.doorOpen[id]
     if (!open && [...this.players.values()].some((other) => near(other.body, door, 0.45))) return
     this.setDoor(id, open, false)
-    this.monster.hear(player.body, player.crouched ? 3 : 8)
+    this.noise(player.body, player.crouched ? 3 : 8)
   }
 
   private useLift(player: Player, floor: Floor) {
@@ -434,11 +462,12 @@ export class Simulation {
     if (!locker || !near(player.body, locker)) return
     if ([...this.players.values()].some((other) => other.locker === id)) return
     this.monster.sawHide(player, id)
+    this.surgeon.sawHide(player)
     player.status = 'hidden'
     player.locker = id
     player.speed = 0
     player.hold = null
-    this.monster.hear(player.body, 5)
+    this.noise(player.body, 5)
     this.emit({ type: 'locker', player: player.id, locker: id, entered: true })
   }
 
@@ -478,14 +507,25 @@ export class Simulation {
       flight.x += flight.dirX * travelled
       flight.z += flight.dirZ * travelled
       flight.left -= travelled
-      const hit = this.monster.state !== 'absent' && near(this.monster.body, flight, 0.85)
+      const hit = this.strike(flight)
       if (hit) {
-        this.monster.stun()
         flight.left = 0
-      } else if (flight.left <= 0) this.monster.hear(flight, 22)
+      } else if (flight.left <= 0) this.noise(flight, 22)
       if (flight.left <= 0) this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit })
     }
     this.flights = this.flights.filter((flight) => flight.left > 0)
+  }
+
+  private strike(flight: Flight) {
+    if (this.surgeon.state !== 'absent' && near(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner)
+    if (this.monster.state === 'absent' || !near(this.monster.body, flight, 0.85)) return false
+    this.monster.stun()
+    return true
+  }
+
+  noise(source: Body, radius: number) {
+    this.monster.hear(source, radius)
+    this.surgeon.hear(source, radius)
   }
 
   capture(player: Player) {
@@ -495,7 +535,7 @@ export class Simulation {
     const spared = alone && !this.mercy
     const fatal = alone && !spared
     player.status = 'downed'
-    player.bleed = spared ? MERCY_SECONDS : BLEED_SECONDS
+    player.bleed = spared ? MERCY_SECONDS : this.night === SURGEON_NIGHT ? CUT_BLEED_SECONDS : BLEED_SECONDS
     player.recovering = spared
     this.emit({ type: 'caught', player: player.id, fatal })
     this.microwave.returnFrom(player)
@@ -512,6 +552,7 @@ export class Simulation {
     if (this.phase !== 'playing' || this.standing().length > 0) return
     if ([...this.players.values()].some((player) => player.recovering)) return
     const escaped = [...this.players.values()].some((player) => player.status === 'left')
+    if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
     this.conclude(escaped ? 'won' : 'lost', 'caught')
   }
 
@@ -526,6 +567,8 @@ export class Simulation {
     this.lastBottle = 'done'
     this.ending = ending
     this.phase = 'ending'
+    this.curtainIn = FALSE_ENDING_SECONDS
+    this.surgeon.reset()
     this.emit({ type: 'over', phase: 'ending' })
   }
 
@@ -537,7 +580,7 @@ export class Simulation {
     this.deposited++
     if (isBottle(kind)) this.money += pantValue[kind]
     this.emit({ type: 'deposit', player: player.id, kind, deposited: this.deposited })
-    this.monster.hear(player.body, 22)
+    this.noise(player.body, 22)
     if (this.deposited === this.quota) this.quotaReached()
   }
 
@@ -570,24 +613,38 @@ export class Simulation {
 
   private tick(dt: number) {
     this.time += dt
+    if (this.phase === 'ending') this.breakEnding(dt)
     if (this.phase !== 'playing') return
     const before = this.elapsed
     if (!this.finale) this.elapsed += dt
-    const passed = (moment: number) => before < moment && this.elapsed >= moment
     for (const player of this.players.values()) this.updatePlayer(player, dt)
     if (this.phase !== 'playing') return
-    if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
-    if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
+    this.passMilestones(before)
     this.fly(dt)
     this.microwave.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
+    this.surgeon.update(dt)
+    this.traps.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
     if (this.finale) this.finale.update(dt)
     else this.objectives.update(dt)
     this.haunt(dt)
     if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some((player) => player.status === 'left') ? 'won' : 'lost', 'dawn')
+  }
+
+  private passMilestones(before: number) {
+    const passed = (moment: number) => before < moment && this.elapsed >= moment
+    if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
+    if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
+    if (this.night >= GLIMPSE.fromNight && passed(GLIMPSE.at)) this.surgeon.glimpse()
+  }
+
+  private breakEnding(dt: number) {
+    if (this.night !== NIGHTS) return
+    this.curtainIn -= dt
+    if (this.curtainIn <= 0) this.startNight(SURGEON_NIGHT)
   }
 
   private haunt(dt: number) {
@@ -619,7 +676,9 @@ export class Simulation {
   }
 
   private updatePlayer(player: Player, dt: number) {
-    player.allowance = Math.min(2.6, player.allowance + SPEED.sprint * 1.25 * dt)
+    player.allowance = Math.min(2.6, player.allowance + SPEED.sprint * 1.25 * paceOf(this.ailments(player)) * dt)
+    player.wounded = Math.max(0, player.wounded - dt)
+    player.drugged = Math.max(0, player.drugged - dt)
     if (player.light && player.battery > 0 && player.status === 'active') player.battery = Math.max(0, player.battery - dt / BATTERY_SECONDS)
     if (player.status === 'downed') {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
@@ -631,7 +690,12 @@ export class Simulation {
     if (player.hold) this.progress(player, player.hold, dt)
   }
 
+  private ailments({ held, wounded, drugged }: Player) {
+    return { held, wounded: wounded > 0, drugged: drugged > 0 }
+  }
+
   private recover(player: Player) {
+    player.wounded = player.drugged = 0
     player.status = 'active'
     player.recovering = false
     player.bleed = 0
@@ -645,13 +709,13 @@ export class Simulation {
     player.stride = 0
     if (player.status !== 'active' || this.time % STEP_SECONDS > dt) return
     const clink = player.bag.length * 0.7
-    if (player.speed > SPEED.walk + 0.7) this.monster.hear(player.body, 11 + clink)
-    else if (player.speed > SPEED.crouch + 0.4) this.monster.hear(player.body, 3.5 + clink * 0.4)
+    if (player.speed > SPEED.walk + 0.7) this.noise(player.body, 11 + clink)
+    else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, 3.5 + clink * 0.4)
   }
 
   private progress(player: Player, hold: NonNullable<Player['hold']>, dt: number) {
     if (hold.kind === 'objective') return
-    const seconds = { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[hold.kind]
+    const seconds = hold.kind === 'trap' ? this.traps.secondsFor(player, Number(hold.subject)) : { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[hold.kind]
     if (hold.kind === 'machine' && !this.powered) return
     hold.progress += dt / seconds
     if (hold.progress < 1) return
@@ -663,9 +727,10 @@ export class Simulation {
     }
     player.hold = null
     if (hold.kind === 'microwave') return this.microwave.use(player)
+    if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
       this.setPower(true)
-      this.monster.hear(player.body, 26)
+      this.noise(player.body, 26)
       return
     }
     const other = this.players.get(hold.subject!)
@@ -674,8 +739,9 @@ export class Simulation {
   }
 
   snapshot(viewer?: string): Snapshot {
-    const players = [...this.players.values()].map(
-      ({ id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, hold, host }): PlayerView => ({
+    const players = [...this.players.values()].map((player): PlayerView => {
+      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, hold, host } = player
+      return {
         id,
         name,
         color,
@@ -691,10 +757,11 @@ export class Simulation {
         status,
         locker,
         bleed,
+        ...this.ailments(player),
         hold: hold && { kind: hold.kind, progress: hold.progress },
         host,
-      }),
-    )
+      }
+    })
     return {
       time: this.time,
       phase: this.phase,
@@ -715,8 +782,8 @@ export class Simulation {
       oddities: this.odditiesNear(viewer),
       mercy: this.mercy,
       lift: this.lift.view(),
-      surgeon: null,
-      traps: [],
+      surgeon: this.surgeon.view(),
+      traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),
     }

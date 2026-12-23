@@ -1,4 +1,5 @@
 import { NAME_LENGTH } from '../../shared/protocol.ts'
+import { SURGEON_NIGHT } from '../../shared/rules.ts'
 import { type QualityName, detectQuality, isQuality } from '../render/quality.ts'
 
 export type Settings = { name: string; volume: number; sensitivity: number; quality: QualityName; calm: boolean; captions: boolean; night: number }
@@ -22,7 +23,7 @@ export function parseSettings(raw: string | null, defaults: { quality: () => Qua
     quality: typeof quality === 'string' && isQuality(quality) ? quality : defaults.quality(),
     calm: typeof calm === 'boolean' ? calm : defaults.calm,
     captions: typeof captions === 'boolean' ? captions : true,
-    night: Math.round(within(saved.night, 1, 5, 1)),
+    night: Math.round(within(saved.night, 1, SURGEON_NIGHT, 1)),
   }
 }
 

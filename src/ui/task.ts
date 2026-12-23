@@ -16,5 +16,5 @@ export function describeTask({ objective, finale, players }: Pick<Snapshot, 'obj
   }
   if (!stage) return null
   const isAlone = players.filter(({ status }) => status === 'active').length === 1
-  return { title: stage.title, text: (isAlone && stage.alone) || stage.text, status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
+  return { title: stage.title, text: (isAlone && 'alone' in stage && stage.alone) || stage.text, status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
 }

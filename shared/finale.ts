@@ -7,6 +7,7 @@ const RELAUNCH_SECONDS = 2
 export abstract class Stage {
   progress = 0
   isVulnerable = false
+  readonly opensExit: boolean = false
   protected readonly sim: Simulation
 
   constructor(sim: Simulation) {
@@ -71,6 +72,10 @@ export class Finale {
 
   update(dt: number) {
     if (this.stage.update(dt)) this.next()
+  }
+
+  get opensExit() {
+    return this.stage.opensExit
   }
 
   view(): FinaleView {

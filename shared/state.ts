@@ -4,11 +4,11 @@ import type { Item, ItemKind } from './rules.ts'
 import type { Body, Shutter } from './world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
-export type Ending = 'home' | 'heir'
+export type Ending = 'home' | 'heir' | 'morning'
 export type LossReason = 'caught' | 'dawn'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
-export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave'
+export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -32,6 +32,9 @@ export type PlayerView = Body & {
   status: PlayerStatus
   locker: number | null
   bleed: number
+  held: boolean
+  wounded: boolean
+  drugged: boolean
   hold: { kind: HoldKind; progress: number } | null
   host: boolean
 }
@@ -67,12 +70,14 @@ export type ObjectiveView = {
 }
 
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
-export type SurgeonWeapon = 'knife' | 'saw' | 'syringe'
+export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
+export type SurgeonWeapon = (typeof surgeonWeapons)[number]
 export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
-export type TrapKind = 'snare' | 'wire' | 'gas'
+export const trapKinds = ['snare', 'wire', 'gas'] as const
+export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
 
-export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'] } as const
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'] } as const
 export type Foe = keyof typeof finaleStages
 export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean }
 
@@ -124,6 +129,8 @@ export type GameEvent =
   | { type: 'quota' }
   | { type: 'returned' }
   | { type: 'stage'; foe: Foe; stage: number }
+  | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
+  | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean }
   | { type: 'voice'; line: 'mutter' | 'spot' | 'lost' | 'hear' | 'rage' | 'steal' }
@@ -155,6 +162,7 @@ export type Action =
   | { type: 'hold'; kind: 'microwave' }
   | { type: 'hold'; kind: 'revive'; player: string }
   | { type: 'hold'; kind: 'objective'; site: number }
+  | { type: 'hold'; kind: 'trap'; trap: number }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay'; site: number }
   | { type: 'release' }

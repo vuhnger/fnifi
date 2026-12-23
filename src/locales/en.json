@@ -119,6 +119,8 @@
   "guide": {
     "hide": { "title": "He is after you", "text": "Get out of his sight, then hide in a locker." },
     "revive": { "title": "Someone is down", "text": "Reach them and hold the button to help them up." },
+    "trapped": { "title": "You are caught", "text": "Hold the button to work the wire off your ankle." },
+    "free": { "title": "Someone is caught", "text": "Get them loose. It is quicker with two." },
     "leave": { "title": "Get out", "text": "You have enough bottles. Leave by the main entrance." },
     "last": { "title": "The last bottle", "text": "Carry it to where he lives. Or feed it to the machine." },
     "power": { "title": "The power is out", "text": "Turn it back on at the fuse box." },
@@ -164,6 +166,9 @@
     "machineIdle": "The machine wants bottles",
     "breaker": "Turn the power back on",
     "revive": "Help {name} up",
+    "trapDisarm": "Take the trap apart",
+    "trapFree": "Free {name}",
+    "trapStruggle": "Work the wire loose",
     "exitOpen": "Go home",
     "exitLocked": "The exit is locked until you have returned enough bottles",
     "nest": "Put the bottle down"
@@ -178,6 +183,13 @@
     "quota": "That is enough bottles. Get out through the main entrance.",
     "quotaLast": "The machine rattled. It gave something back.",
     "returned": "The machine gave back a bottle.",
+    "sprung": {
+      "snare": "Your ankle is caught.",
+      "wire": "The wire cut you. You are slower until it stops bleeding.",
+      "gas": "The gas goes straight to your legs. Get out of it."
+    },
+    "caught": "{name} walked into a trap.",
+    "disarmed": "It fell out of his hand.",
     "powerOn": "The power is back.",
     "powerOff": "The power is out. The fuse box is by the cloakroom.",
     "escaped": "He lost your trail.",
@@ -192,7 +204,8 @@
     { "intro": "The bridge to the west wing has been unlocked. Not by the caretaker.", "won": "Someone had mopped up your footprints." },
     { "intro": "The power is failing. That is not his doing.", "won": "You recognised the cough on the bus." },
     { "intro": "If something drips, do not look up.", "won": "Now it drips at home too." },
-    { "intro": "The last bottle is in here somewhere.", "won": "" }
+    { "intro": "The last bottle is in here somewhere.", "won": "" },
+    { "intro": "It is past six. The doors are still locked.", "won": "" }
   ],
   "caught": [
     "He took the bottles. Then he took the rest.",
@@ -215,6 +228,14 @@
         "The machine took the last bottle and printed your name.",
         "You were only going to fetch one sheet of paper. It is dark in the west wing, and the bottles stand where they always stood.",
         "Next Christmas somebody else will stay behind after the party."
+      ]
+    },
+    "morning": {
+      "title": "Morning",
+      "lines": [
+        "The front door gives, and the cold comes in. Behind you the lights go out one floor at a time.",
+        "There is no operating room in this building. There never was.",
+        "The police find a bicycle, a neat row of bottles and a pair of gloves. The gloves are still warm."
       ]
     }
   },
@@ -314,6 +335,12 @@
       { "title": "Burn him", "text": "Keep your flashlights on him together. One beam only slows him.", "alone": "Keep your flashlight on him.", "started": "It is dark. He cannot stand a flashlight." },
       { "title": "The cage", "text": "Lure him behind the shutters.", "started": "He is weak now. Lock him in." },
       { "title": "The last bottle", "text": "Pick it up at the machine.", "started": "He is locked in. The machine gave something back." }
+    ],
+    "surgeon": [
+      { "title": "Find some light", "text": "Close the switches before he comes.", "started": "You are still inside. So is somebody else." },
+      { "title": "Call for help", "text": "Answer the telephone.", "started": "That is not him. Get to a telephone." },
+      { "title": "Take his tools", "text": "Throw a bottle when he raises his hand or runs at you.", "started": "Help is an hour away. Knock the tools out of his hands." },
+      { "title": "Get out", "text": "Run to the main entrance. Jump the wires.", "started": "The front door is open. He has more tools." }
     ]
   },
   "brief": {

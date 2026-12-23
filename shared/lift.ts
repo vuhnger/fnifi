@@ -77,10 +77,10 @@ export class Lift {
     this.floor = goal
     this.clock = -DWELL_SECONDS
     this.stops.shift()
-    this.sim.monster.hear({ floor: goal, ...LIFT }, ARRIVAL_NOISE)
+    this.sim.noise({ floor: goal, ...LIFT }, ARRIVAL_NOISE)
   }
 
   private people() {
-    return [...[...this.sim.players.values()].map(({ body }) => body), this.sim.monster.body]
+    return [...this.sim.players.values(), this.sim.monster, this.sim.surgeon].map(({ body }) => body)
   }
 }

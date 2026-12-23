@@ -1,6 +1,6 @@
 import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from './rng.ts'
-import { RELAY_NOISE, RING_SECONDS } from './rules.ts'
+import { NIGHTS, RELAY_NOISE, RING_SECONDS } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
@@ -97,7 +97,7 @@ class Code extends Objective {
     if (this.code === null || this.shared || terminal.id !== id || terminal.holder !== player.id) return
     this.shared = true
     this.sim.emit({ type: 'radio', digits: this.code, player: player.id })
-    this.sim.monster.hear(player.body, RELAY_NOISE)
+    this.sim.noise(player.body, RELAY_NOISE)
   }
 
   enter(player: Player, id: number, digits: string) {
@@ -105,7 +105,7 @@ class Code extends Objective {
     if (keypad.id !== id || keypad.done || keypad.denied > 0 || !canUse(player.body, keypad)) return
     if (this.code !== null && digits === this.code) return this.settle(keypad)
     this.deny(keypad, player.id)
-    this.sim.monster.hear(player.body, 14)
+    this.sim.noise(player.body, 14)
   }
 
   protected advance() {
@@ -309,7 +309,7 @@ class Call extends Objective {
     if (this.ring > 0) return
     this.ring = RING_SECONDS
     this.announce(phone, 'ring', this.called)
-    this.sim.monster.hear(standAt(phone), 12)
+    this.sim.noise(standAt(phone), 12)
   }
 }
 
@@ -377,5 +377,6 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches'), 'vault']
   if (night === 4) return [one('code', 'rounds'), 'shutter', one('vault', 'call')]
+  if (night > NIGHTS) return []
   return shuffled(rng, [one('switches', 'rounds'), one('vault', 'code', 'call'), 'shutter'])
 }

@@ -2,7 +2,7 @@ import { EXIT, MACHINE, NEST, doors, stairAt, stairMouth } from '../shared/build
 import { lockers } from '../shared/furniture.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
 import { inRoom } from '../shared/objective.ts'
-import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
 import { siteRooms, standAt } from '../shared/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../shared/state.ts'
@@ -13,6 +13,11 @@ const WALK = 3.2
 const RUN = 4.6
 const FEAR = 9
 const DANGER = 20
+const REACTION_SECONDS = 0.45
+const AIM_ERROR = 0.2
+const THROW_RANGE = 6
+const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
+const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
 export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
@@ -37,6 +42,8 @@ export class Team {
   private readonly shunned = new Map<string, number>()
   private readonly refused = new Map<string, { route: string; until: number }>()
   private heard: string | null = null
+  private exposedFor = 0
+  private openings = 0
 
   constructor(sim: Simulation) {
     this.sim = sim
@@ -45,6 +52,8 @@ export class Team {
   play(seconds: number, until: () => boolean = () => false) {
     for (let time = 0; time < seconds && this.sim.phase === 'playing' && !until(); time += STEP) {
       this.listen()
+      if (this.sim.surgeon.isExposed && this.exposedFor === 0) this.openings++
+      this.exposedFor = this.sim.surgeon.isExposed ? this.exposedFor + STEP : 0
       for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
       this.sim.update(STEP)
       this.events.push(...this.sim.drain())
@@ -67,7 +76,8 @@ export class Team {
     }
     if (this.stage() === 'light') return this.shine(player)
     this.defend(player)
-    const goal = this.refuge(player) ?? this.goalFor(player)
+    if (this.handleTrap(player)) return
+    const goal = (this.stage() === 'disarm' ? null : this.refuge(player)) ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
@@ -75,7 +85,31 @@ export class Team {
 
   private stage() {
     const finale = this.sim.finale?.view()
-    return finale?.foe === 'pantemannen' ? finaleStages.pantemannen[finale.stage] : null
+    return finale ? finaleStages[finale.foe][finale.stage] : null
+  }
+
+  private foe() {
+    const { monster, surgeon, night, world } = this.sim
+    if (night < SURGEON_NIGHT) return { body: monster.body, target: monster.target, isPresent: monster.state !== 'absent', isChasing: monster.state === 'chase', sees: (player: Player) => monster.sees(player) }
+    const { body } = surgeon
+    return {
+      body,
+      target: surgeon.view()?.target ?? null,
+      isPresent: surgeon.state !== 'absent',
+      isChasing: ['hunt', 'charge', 'attack'].includes(surgeon.state),
+      sees: (player: Player) => gap(body, player.body) < 20 && world.clear(body.floor, body, player.body, EYE_STANDING),
+    }
+  }
+
+  private handleTrap(player: Player) {
+    const traps = this.sim.traps.view()
+    const own = traps.find((trap) => trap.held === player.id)
+    const captive = traps.find((trap) => trap.held !== null && gap(trap, player.body) < REACH * 0.9)
+    const ahead = traps.find((trap) => trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.radius + 1)
+    const trap = own ?? captive ?? (this.hunted(player, player.body) ? null : ahead)
+    if (!trap) return false
+    if (player.hold?.kind !== 'trap') this.sim.act(player.id, { type: 'hold', kind: 'trap', trap: trap.id })
+    return player.hold !== null
   }
 
   private shine(player: Player) {
@@ -98,34 +132,35 @@ export class Team {
   }
 
   private defend(player: Player) {
-    const { monster, world } = this.sim
-    if (monster.state !== 'chase' || !player.bag.some(isBottle) || gap(player.body, monster.body) > FEAR) return
-    if (!world.clear(player.body.floor, player.body, monster.body, 1.4)) return
-    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(monster.body.x - player.body.x, monster.body.z - player.body.z), pitch: 0 })
+    const { world, night } = this.sim
+    const { body, isChasing } = this.foe()
+    const isTimely = night < SURGEON_NIGHT || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
+    if (!isChasing || !isTimely || !player.bag.some(isBottle) || gap(player.body, body) > FEAR) return
+    if (!world.clear(player.body.floor, player.body, body, 1.4)) return
+    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (night < SURGEON_NIGHT ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
   }
 
   private hunted(player: Player, body: Body) {
-    const { monster, world } = this.sim
     if (this.stage() === 'choice') return false
-    return (monster.state === 'chase' || (player.status === 'hidden' && monster.state !== 'absent')) && gap(body, monster.body) < (player.status === 'hidden' ? FEAR : DANGER) && !world.barred(body, monster.body)
+    const foe = this.foe()
+    return (foe.isChasing || (player.status === 'hidden' && foe.isPresent)) && gap(body, foe.body) < (player.status === 'hidden' ? FEAR : DANGER) && !this.sim.world.barred(body, foe.body)
   }
 
   private refuge(player: Player): Goal | null {
-    const { monster } = this.sim
-    if (!this.hunted(player, player.body) || (monster.target !== player.id && gap(player.body, monster.body) > FEAR)) return null
+    const foe = this.foe()
+    if (!this.hunted(player, player.body) || (foe.target !== player.id && gap(player.body, foe.body) > FEAR)) return null
     const spot = lockers
-      .map((locker) => ({ locker, cost: gap(player.body, locker) - gap(monster.body, locker) * 0.7 }))
-      .filter(({ locker }) => gap(monster.body, locker) > 6 && !this.isShunned(`locker${locker.id}`))
+      .map((locker) => ({ locker, cost: gap(player.body, locker) - gap(foe.body, locker) * 0.7 }))
+      .filter(({ locker }) => gap(foe.body, locker) > 6 && !this.isShunned(`locker${locker.id}`))
       .sort((a, b) => a.cost - b.cost)[0]?.locker
     if (!spot) return null
     return this.enterLocker(player, spot)
   }
 
   private enterLocker(player: Player, spot: (typeof lockers)[number]): Goal {
-    const { monster } = this.sim
     const at = { floor: spot.floor, x: spot.x + Math.sin(spot.yaw) * 0.8, z: spot.z + Math.cos(spot.yaw) * 0.8 }
     const arrive = () => {
-      if (monster.sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
+      if (this.foe().sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
       else this.sim.act(player.id, { type: 'locker', id: spot.id })
     }
     return { key: `locker${spot.id}`, at, near: 1, arrive }
@@ -137,6 +172,8 @@ export class Team {
 
   private goalFor(player: Player): Goal | null {
     const { sim } = this
+    const captive = sim.standing().find((other) => other.held && other !== player)
+    if (captive) return { key: `free${captive.id}`, at: captive.body, near: 1.2, arrive: () => {} }
     const rescue = this.rescue(player)
     if (rescue) return rescue
     if (player.bag.includes('last')) return { key: 'nest', at: NEST, near: 1.6, arrive: () => sim.act(player.id, { type: 'nest' }) }
@@ -144,9 +181,14 @@ export class Team {
     const { objective } = sim.snapshot(player.id)
     const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
     if (duty) return duty
+    if (sim.night === SURGEON_NIGHT) return this.gather(player)
     if (objective?.kind === 'cage') return this.leaveCage(player, objective)
     const last = sim.items.find((item) => item.kind === 'last')
-    if (last) return this.fetch(player, last)
+    return last ? this.fetch(player, last) : this.collect(player, objective)
+  }
+
+  private collect(player: Player, objective: ObjectiveView | null): Goal | null {
+    const { sim } = this
     const bottles = player.bag.filter(isBottle).length
     const carried = sim.standing().reduce((sum, other) => sum + other.bag.filter(isBottle).length, 0)
     const enough = sim.deposited + carried >= sim.quota
@@ -155,6 +197,11 @@ export class Team {
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
     if (bottles === 0) return null
     return { key: 'machine', at: { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }, near: 0.7, arrive: () => this.hold(player, 'machine') }
+  }
+
+  private gather(player: Player): Goal | null {
+    const item = player.bag.some(isBottle) ? null : this.nextItem(player, null)
+    return item ? this.fetch(player, item) : null
   }
 
   private rescue(player: Player): Goal | null {
@@ -246,9 +293,10 @@ export class Team {
     const dz = target.z - player.body.z
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-3) return
-    const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * STEP)
+    const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0 }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: 0, light: false })
+    const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : 0, light: false })
   }
 }
 
