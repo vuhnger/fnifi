@@ -11,6 +11,11 @@ import { Sites } from './sites.ts'
 import { Stage } from './stage.ts'
 
 const PRIMING_SCALE = 0.1
+const ignoreShadow = THREE.Object3D.prototype.onBeforeShadow
+
+const updateShadowProgram: typeof ignoreShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, material) => {
+  material.needsUpdate = true
+}
 
 export class View {
   readonly canvas = document.createElement('canvas')
@@ -109,10 +114,15 @@ export class View {
   private reveal<Result>(work: () => Result) {
     const hidden: THREE.Object3D[] = []
     const culled: THREE.Object3D[] = []
+    const casters: THREE.Object3D[] = []
     this.stage.scene.traverse((object) => {
       if (object.frustumCulled && !(object instanceof THREE.BatchedMesh)) {
         culled.push(object)
         object.frustumCulled = false
+      }
+      if (object.castShadow && !(object instanceof THREE.BatchedMesh) && !(object instanceof THREE.Light)) {
+        casters.push(object)
+        object.onBeforeShadow = updateShadowProgram
       }
       if (object.visible || object instanceof THREE.Light) return
       hidden.push(object)
@@ -121,6 +131,7 @@ export class View {
     const result = work()
     for (const object of hidden) object.visible = false
     for (const object of culled) object.frustumCulled = true
+    for (const object of casters) object.onBeforeShadow = ignoreShadow
     return result
   }
 

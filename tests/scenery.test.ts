@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { createOutline, createShadowGeometry, mergeGeometries } from '../src/render/geometry.ts'
+import { createOutline, createShadowGeometry, mergeByMaterial, mergeGeometries } from '../src/render/geometry.ts'
 import { Scenery } from '../src/render/scenery.ts'
 
 const REACH = { structure: 60, detail: 20, shadow: 40 }
@@ -70,5 +70,17 @@ describe('createShadowGeometry', () => {
   it('drops the detail a shadow cannot show', () => {
     const sphere = new THREE.SphereGeometry(0.1, 32, 32)
     expect(createShadowGeometry(sphere, 0.05).index!.count).toBeLessThan(sphere.index!.count / 4)
+  })
+})
+
+describe('mergeByMaterial', () => {
+  it('joins the parts of each material into one geometry where they stand', () => {
+    const [glass, label] = [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial()]
+    const part = (material: THREE.Material, x: number) => ({ geometry: new THREE.BoxGeometry(1, 1, 1), matrix: at(x), material })
+    const merged = mergeByMaterial([part(glass, 0), part(label, 5), part(glass, 10)])
+    expect(merged.map(({ material }) => material)).toEqual([glass, label])
+    merged[0]!.geometry.computeBoundingBox()
+    const { min, max } = merged[0]!.geometry.boundingBox!
+    expect([min.x, max.x]).toEqual([-0.5, 10.5])
   })
 })

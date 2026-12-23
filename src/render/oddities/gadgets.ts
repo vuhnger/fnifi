@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { strings } from '../../locales/strings.ts'
-import { WALL_THICKNESS, roomAt, rooms } from '../../../shared/building.ts'
+import { FLOOR_HEIGHT, WALL_THICKNESS, roomAt, rooms } from '../../../shared/building.ts'
 import { type Prop, props } from '../../../shared/furniture.ts'
 import type { OddityView } from '../../../shared/oddities.ts'
 import type { Assets } from '../assets.ts'
@@ -19,6 +19,7 @@ const OUTLET = at(0.18, 1.035, 0.36)
 const DOOR_WIDE = 1.1
 const DOOR_TALL = 2.12
 const LIFT_DEEP = 1.5
+const LIFT_REACH = 60
 const MACHINE = at(-0.72, 0.92, -0.04)
 
 const near = (view: OddityView, model: Prop['model']) =>
@@ -254,6 +255,7 @@ export class Lift implements Act {
     ])
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.65 })
     const leaf = merged([slab(0x7d8081, 0, 0.012, -0.016, half, DOOR_TALL, 0.002), slab(0x2b2c2c, half - 0.004, 0.012, -0.015, half, DOOR_TALL, 0.003)])
+    const signals = merged([new THREE.CircleGeometry(0.055, 3).rotateZ(Math.PI / 2).translate(0, DOOR_TALL + 0.07, 0.034), new THREE.RingGeometry(0.014, 0.022, 20).translate(half + 0.31, 1.14, 0.004)])
     this.cars = rooms.filter((room) => room.kind === 'shaft').map((room) => {
       const { x0, x1, z1 } = room.rects[0]
       const group = new THREE.Group()
@@ -261,9 +263,7 @@ export class Lift implements Act {
       const lamp = new THREE.MeshBasicMaterial({ color: 0x120a04 })
       const inside = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_WIDE, DOOR_TALL).translate(0, DOOR_TALL / 2, -0.02), this.shader)
       const doors = [0, 1].map(() => new THREE.Mesh(leaf, paint))
-      const arrow = new THREE.Mesh(new THREE.CircleGeometry(0.055, 3).rotateZ(Math.PI / 2).translate(0, DOOR_TALL + 0.07, 0.034), lamp)
-      const button = new THREE.Mesh(new THREE.RingGeometry(0.014, 0.022, 20).translate(half + 0.31, 1.14, 0.004), lamp)
-      group.add(new THREE.Mesh(frame, paint), ...doors, inside, arrow, button)
+      group.add(new THREE.Mesh(frame, paint), ...doors, inside, new THREE.Mesh(signals, lamp))
       group.position.set(x, levelOf(room.floor), z)
       this.root.add(group)
       const car = { group, doors, inside, lamp, x, z, floor: room.floor }
@@ -292,7 +292,8 @@ export class Lift implements Act {
     }
   }
 
-  update(dt: number, time: number) {
+  update(dt: number, time: number, eye: THREE.Vector3) {
+    for (const { group } of this.cars) group.visible = Math.abs(group.position.y - eye.y) < FLOOR_HEIGHT * 1.5 && group.position.distanceTo(eye) < LIFT_REACH
     const { view } = this
     if (!view) return
     const car = this.cars.find((entry) => entry.floor === view.floor && Math.hypot(entry.x - view.x, entry.z - view.z) < 0.6)

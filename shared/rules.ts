@@ -67,7 +67,8 @@ export const quotaFor = (night: number, players: number) => Math.round(rulesFor(
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
-export type ItemKind = BottleKind | 'last' | 'battery' | 'note'
+export const itemKinds = [...bottleKinds, 'last', 'battery', 'note'] as const
+export type ItemKind = (typeof itemKinds)[number]
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }
 
 export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }

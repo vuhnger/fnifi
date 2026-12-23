@@ -91,8 +91,8 @@ export type Build = Pick<Quality, 'lamps' | 'shadows' | 'effects'> & { torch: bo
 export const buildOf = ({ lamps, shadows, effects, torch }: Quality): Build => ({ lamps, shadows, effects, torch: torch > 0 })
 export const sameBuild = (a: Build, b: Build) => a.lamps === b.lamps && a.shadows === b.shadows && a.effects === b.effects && a.torch === b.torch
 
-const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors, metalness }: THREE.MeshStandardMaterial) => {
-  const plain = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors })
+const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, forceSinglePass, alphaTest, alphaMap, depthWrite, vertexColors, metalness }: THREE.MeshStandardMaterial) => {
+  const plain = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, forceSinglePass, alphaTest, alphaMap, depthWrite, vertexColors })
   plain.emissive = emissive
   if (metalness > 0.6) plain.color.multiplyScalar(0.7)
   return plain

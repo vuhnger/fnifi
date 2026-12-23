@@ -141,7 +141,7 @@ export class Stage {
       this.occlusion.configuration.distanceFalloff = 0.8
       this.occlusion.configuration.intensity = 2.6
       this.occlusion.configuration.gammaCorrection = false
-      this.occlusion.configuration.transparencyAware = false
+      this.occlusion.autoDetectTransparency = false
       this.occlusion.configuration.halfRes = true
       this.composer.addPass(this.occlusion, 1)
     }

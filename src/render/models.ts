@@ -2,8 +2,7 @@ import * as THREE from 'three'
 import type { PropModel } from '../../shared/furniture.ts'
 import type { Assets, ModelName } from './assets.ts'
 import { Batch } from './batch.ts'
-
-export type Part = { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 }
+import type { Part } from './geometry.ts'
 
 type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow'
 

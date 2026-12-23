@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../shared/building.ts'
-import type { Item, ItemKind } from '../../shared/rules.ts'
+import { type Item, type ItemKind, itemKinds } from '../../shared/rules.ts'
 import { createItem } from './bottles.ts'
 
 export class Prototypes {
@@ -22,6 +22,10 @@ export class Items {
   constructor(prototypes: Prototypes, reach: number) {
     this.prototypes = prototypes
     this.reach = reach
+    const samples = new THREE.Group()
+    samples.visible = false
+    samples.add(...itemKinds.map(prototypes.create))
+    this.root.add(samples)
   }
 
   sync(items: Item[]) {

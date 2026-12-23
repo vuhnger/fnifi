@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export type SurfaceData = { positions: number[]; normals: number[]; uvs: number[]; indices: number[] }
 export type PlacedGeometry = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 }
+export type Part = PlacedGeometry & { material: THREE.Material }
 
 export const UP = new THREE.Vector3(0, 1, 0)
 
@@ -34,6 +35,8 @@ export function mergeGeometries(placed: PlacedGeometry[]) {
   for (const entry of placed) appendGeometry(data, entry)
   return createGeometry(data)
 }
+
+export const mergeByMaterial = (parts: Part[]) => [...Map.groupBy(parts, ({ material }) => material)].map(([material, members]) => ({ material, geometry: mergeGeometries(members) }))
 
 export const createOutline = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().setAttribute('position', geometry.attributes.position).setIndex(geometry.index)
 

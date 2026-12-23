@@ -58,7 +58,7 @@ class WatchingEye {
     cage.castShadow = true
     const sides: [number, number, number][] = [[0, 0, 0], [0, Math.PI / 2, 0], [0, Math.PI, 0], [0, -Math.PI / 2, 0], [Math.PI / 2, 0, 0], [-Math.PI / 2, 0, 0]]
     sides.forEach((turn, index) => {
-      const glass = new THREE.MeshStandardMaterial({ map: art.pane(strings.cube[index]), transparent: true, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide })
+      const glass = new THREE.MeshStandardMaterial({ map: art.pane(strings.cube[index]), transparent: true, depthWrite: false, roughness: 0.08, side: THREE.DoubleSide, forceSinglePass: true })
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(CUBE, CUBE), glass)
       pane.rotation.set(...turn)
       pane.translateZ(half)
@@ -212,7 +212,7 @@ const dragged = (from: Body, to: Body): [number, number][] => {
 
 function decals() {
   const group = new THREE.Group()
-  const stained = (map: THREE.Texture, roughness: number) => new THREE.MeshStandardMaterial({ map, roughness, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })
+  const stained = (map: THREE.Texture, roughness: number) => new THREE.MeshStandardMaterial({ map, roughness, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, forceSinglePass: true })
   const [smear, tread] = [art.smear(), art.tread()]
   smear.wrapS = tread.wrapS = THREE.RepeatWrapping
   const wet = stained(smear, 0.22)

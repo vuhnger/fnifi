@@ -23,7 +23,7 @@ function label(background: string, stripe: string, word: string) {
   return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.55 })
 }
 
-const plastic = (color: number, opacity: number) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.12, transparent: true, opacity, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 0.6, depthWrite: false })
+const plastic = (color: number, opacity: number) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.12, transparent: true, opacity, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 0.6, depthWrite: false, forceSinglePass: true })
 
 let shapes: Partial<Record<ItemKind, Shape>> | null = null
 

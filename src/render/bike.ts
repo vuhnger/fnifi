@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeByMaterial, type Part } from './geometry.ts'
 
 const WHEEL = 0.345
 const REAR = new THREE.Vector3(0, WHEEL, -0.52)
@@ -203,12 +204,17 @@ export function createBike(bottles?: (kind: 'bottle' | 'can') => THREE.Object3D)
   for (const x of [-0.17, 0.17]) for (const z of [-0.22, 0.22]) slats.push(new THREE.BoxGeometry(0.022, 0.24, 0.022).translate(x, 0.12, z))
   add(crate, merge(slats), crateRed)
   if (bottles) {
+    const parts: Part[] = []
     for (let i = 0; i < 12; i++) {
       const bottle = bottles(i % 5 === 3 ? 'can' : 'bottle')
       bottle.position.set(-0.11 + (i % 3) * 0.11, 0.01, -0.165 + Math.floor(i / 3) * 0.11)
       bottle.rotation.set(Math.sin(i * 5) * 0.12, i, Math.cos(i * 3) * 0.12)
-      crate.add(bottle)
+      bottle.updateMatrixWorld()
+      bottle.traverse((mesh) => {
+        if (mesh instanceof THREE.Mesh) parts.push({ geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld })
+      })
     }
+    for (const { geometry, material } of mergeByMaterial(parts)) add(crate, geometry, material).castShadow = false
   }
 
   let crankAngle = 0.6

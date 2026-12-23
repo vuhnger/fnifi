@@ -31,6 +31,7 @@ const TEXTURES = [
 ]
 
 const TEXTURE_QUALITY = { diff: 72, nor: 76, arm: 60 }
+const GLASS_OPACITY = 0.08
 
 const MODELS: Record<string, { triangles: number; texture: number }> = {
   SchoolChair_01: { triangles: 1100, texture: 512 },
@@ -129,6 +130,7 @@ async function buildModel(name: string) {
   )
   const document = await io.readJSON({ json, resources })
   const triangles = countTriangles(document)
+  clearGlass(document)
   await document.transform(
     dedup(),
     flatten(),
@@ -141,6 +143,14 @@ async function buildModel(name: string) {
   )
   await io.write(path.join(OUT, 'models', `${name}.glb`), document)
   console.log(name, triangles, '->', countTriangles(document))
+}
+
+function clearGlass(document: Document) {
+  for (const material of document.getRoot().listMaterials()) {
+    if (!material.getExtension('KHR_materials_transmission')) continue
+    const [red, green, blue] = material.getBaseColorFactor()
+    material.setExtension('KHR_materials_transmission', null).setDoubleSided(false).setBaseColorFactor([red, green, blue, GLASS_OPACITY])
+  }
 }
 
 function countTriangles(document: Document) {
