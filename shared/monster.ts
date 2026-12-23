@@ -279,7 +279,7 @@ export class Monster extends Walker {
 
   private overhead() {
     const near = [this.body, ...this.path.slice(Math.max(0, this.step - 4), this.step + 6)]
-    const crossed = doors.filter((door) => door.floor === this.body.floor && fromOpening(door, this.body) < DOOR_EASE * 2 && near.some((node) => fromOpening(door, node) < 0.3))
+    const crossed = doors.filter((door) => door.floor === this.body.floor && fromOpening(door, this.body) < DOOR_EASE * 2 && near.some((node) => doorAt(node) === door.id || fromOpening(door, node) < 0.3))
     const distance = Math.min(DOOR_EASE * 2, ...crossed.map((door) => fromOpening(door, this.body)))
     return DOOR_HEIGHT + (CEILING_HEIGHT - DOOR_HEIGHT) * Math.max(0, distance / DOOR_EASE - 1)
   }
@@ -293,7 +293,7 @@ export class Monster extends Walker {
   private considerWarp(dt: number) {
     if (this.sim.night < CRAWL_NIGHT) return
     this.warpRest = Math.max(0, this.warpRest - dt)
-    if (this.warpRest > 0 || !['patrol', 'idle', 'search'].includes(this.state)) return
+    if (this.warpRest > 0 || this.slip > 0 || !['patrol', 'idle', 'search'].includes(this.state)) return
     this.warpRest = 1
     if (this.present().some((player) => this.witnesses(player))) return
     const point = this.hideout(14 + this.menace * 25)
@@ -418,7 +418,7 @@ export class Monster extends Walker {
         if (this.stateTime > STUN_SECONDS) this.beginSearch(this.body)
         return
       case 'retreat':
-        if (this.follow(dt, this.rules.walk * 1.6) || this.stateTime > 25) this.enter('patrol')
+        if (this.follow(dt, this.rules.walk * 1.75) || this.stateTime > 25) this.enter('patrol')
     }
   }
 

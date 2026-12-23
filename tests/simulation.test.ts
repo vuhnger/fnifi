@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START } from '../shared/building.ts'
+import { EXIT, MACHINE, NEST, START, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { BAG_SIZE, BREAKER, NIGHTS, NIGHT_SECONDS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -271,7 +271,7 @@ describe('Pantemannen', () => {
     ada.status = 'hidden'
     ada.locker = lockers.length - 1
     ada.body = { ...lockers[ada.locker] }
-    const floors = new Set<number>()
+    const visited = new Set<number>()
     const modes = new Set<boolean>()
     let still = 0
     let longest = 0
@@ -280,12 +280,12 @@ describe('Pantemannen', () => {
       sim.update(0.1)
       events.push(...sim.drain())
       if (sim.monster.state === 'absent') continue
-      floors.add(sim.monster.body.floor)
+      visited.add(sim.monster.body.floor)
       modes.add(sim.monster.riding)
       still = sim.monster.speed < 0.05 ? still + 0.1 : 0
       longest = Math.max(longest, still)
     }
-    expect(floors.size).toBe(2)
+    expect(visited.size).toBe(floors.length)
     expect(modes.size).toBe(2)
     expect(longest).toBeLessThan(12)
   })

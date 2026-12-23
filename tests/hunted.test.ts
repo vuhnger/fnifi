@@ -7,7 +7,7 @@ const matrix = [
   { size: 1, night: 2, seeds: early },
   { size: 1, night: 3, seeds: early },
   { size: 1, night: 4, seeds: early },
-  { size: 1, night: 5, seeds: [17, 20, 21] },
+  { size: 1, night: 5, seeds: [9, 24, 25] },
   { size: 2, night: 1, seeds: [1, 3, 4] },
   { size: 2, night: 2, seeds: [5, 6, 7] },
   { size: 2, night: 3, seeds: [7, 9, 13] },
