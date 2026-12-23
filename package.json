@@ -15,7 +15,8 @@
     "quality": "fallow dead-code --quiet && fallow dupes --quiet && fallow health --complexity --quiet --baseline fallow-baseline.json",
     "check": "pnpm run --parallel \"/^(lint|typecheck|test|quality)$/\"",
     "playtest": "node tools/playtest.ts",
-    "budget": "node tools/census.ts"
+    "budget": "node tools/census.ts",
+    "frames": "node tools/frames.ts"
   },
   "dependencies": {
     "n8ao": "2.1.2",

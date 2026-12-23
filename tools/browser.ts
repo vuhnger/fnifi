@@ -4,7 +4,10 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-export async function openBrowser() {
+const SOFTWARE = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+const HARDWARE = ['--enable-gpu', '--ignore-gpu-blocklist']
+
+export async function openBrowser({ hasGpu = false } = {}) {
   const cache = join(homedir(), '.cache/ms-playwright')
   const executablePath = existsSync(chromium.executablePath())
     ? undefined
@@ -14,7 +17,7 @@ export async function openBrowser() {
       .find(existsSync)
   const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' })
   await server.listen()
-  const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
+  const browser = await chromium.launch({ executablePath, args: [...(hasGpu ? HARDWARE : SOFTWARE), '--autoplay-policy=no-user-gesture-required'] })
   return {
     browser,
     base: server.resolvedUrls!.local[0],
