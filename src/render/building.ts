@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Floor } from '../../shared/building.ts'
-import type { MicrowaveView } from '../../shared/state.ts'
+import type { PondView } from '../../shared/pond.ts'
+import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
@@ -65,7 +66,7 @@ export class Building {
     addMassacre(this.scenery, assets)
     this.doors = new Doors(this.materials, this.scenery)
     this.entrances = new RevolvingDoors(this.materials)
-    this.outside = buildOutside(this.materials)
+    this.outside = buildOutside(this.materials, assets)
     this.landmarks = new Landmarks(this.materials)
     this.roof = new MainRoof(this.materials)
     this.memes = new Memes(assets)
@@ -96,6 +97,10 @@ export class Building {
     this.lamps.isMicrowaveLit = view.stage === 'running'
   }
 
+  showPond(view: PondView | null, players: readonly PlayerView[]) {
+    this.outside.pond.show(view, players.find(({ id }) => id === view?.watching))
+  }
+
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
     this.scenery.show(floor, eye.x, this.reach)
@@ -107,6 +112,6 @@ export class Building {
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
     this.landmarks.update(this.time, eye)
     this.memes.update(this.time, floor)
-    this.outside.update(this.time, eye.x)
+    this.outside.update(dt, this.time, eye.x)
   }
 }

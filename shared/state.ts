@@ -1,6 +1,7 @@
 import type { Floor } from './building.ts'
 import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
+import type { PondView } from './pond.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Question } from './questions.ts'
 import type { PlanetName } from './universe.ts'
@@ -115,6 +116,7 @@ export type Snapshot = {
   objectives: ObjectiveTally
   oddities: OddityView[]
   mourners: MournerView[]
+  pond: PondView | null
   mercy: boolean
   lift: LiftView
   surgeon: SurgeonView | null

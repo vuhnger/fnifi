@@ -41,6 +41,7 @@ export const MOURNERS = { perNight: [2, 2, 3, 4, 5], speed: 2.1, reach: 0.95, to
 export const SURGEON_ARRIVAL = 14
 export const DISARM_BOTTLES = 8
 export const GLIMPSE = { fromNight: 4, at: 210 }
+export const POND = { wait: [40, 100] as [number, number], near: 26, sight: 45, cone: 1.1, seen: 1, unseen: 4, patience: 40 }
 export const REMAINS_AFTER_NIGHT = 2
 
 export const WOUND_SECONDS = 22

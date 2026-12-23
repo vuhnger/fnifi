@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import type { OddityEvent, OddityPlayer } from '../shared/oddity.ts'
+import { distance } from '../shared/math.ts'
+import { Pond, pondSpots } from '../shared/pond.ts'
+import { POND } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import { World } from '../shared/world.ts'
+import { site } from '../src/render/outside/site.ts'
+
+const STEP = 0.05
+const NORTH = Math.PI
+const SOUTH = 0
+const WINDOW = { floor: 0, x: 130, z: 4 } as const
+const guest = (id: string, yaw: number, x: number = WINDOW.x): OddityPlayer => ({ ...WINDOW, x, id, yaw, light: false })
+
+function openPond() {
+  const events: OddityEvent[] = []
+  const pond = new Pond(5, new World(), (event) => events.push(event))
+  const pass = (seconds: number, ...players: OddityPlayer[]) => {
+    for (let time = 0; time < seconds; time += STEP) pond.update(STEP, players)
+    return pond.view()
+  }
+  const awaitRise = () => {
+    for (let time = 0; time < POND.wait[1] && !pond.view(); time += STEP) pass(STEP, guest('ada', SOUTH))
+    return pond.view()
+  }
+  return { events, pass, awaitRise }
+}
+
+const isInWater = (x: number, z: number) =>
+  site.water.reduce((isInside, [ax, az], index) => {
+    const [bx, bz] = site.water[(index + 1) % site.water.length]
+    return az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !isInside : isInside
+  }, false)
+
+describe('the pond outside the canteen', () => {
+  it('has places in the water that come nearer and nearer to the glass', () => {
+    expect(pondSpots.every(({ x, z }) => isInWater(x, z))).toBe(true)
+    const reach = pondSpots.map((spot) => distance(spot, WINDOW))
+    expect(reach).toEqual(reach.toSorted((a, b) => b - a))
+  })
+
+  it('stays empty until somebody is near with their back to it, and then makes a sound', () => {
+    const { events, pass } = openPond()
+    expect(pass(200)).toBeNull()
+    expect(pass(5, { ...guest('ada', SOUTH), x: 20 })).toBeNull()
+    expect(pass(5, guest('ada', NORTH))).toBeNull()
+    expect(pass(1, guest('ada', SOUTH))).toEqual({ spot: 0, watching: null })
+    expect(events).toEqual([{ type: 'oddity', kind: 'pond', cue: 'pond-rise', floor: 0, ...pondSpots[0] }])
+  })
+
+  it('stares at whoever looks out and never moves while it is seen', () => {
+    const { pass, awaitRise } = openPond()
+    awaitRise()
+    pass(1, guest('ada', NORTH))
+    for (let i = 0; i < 20; i++) expect(pass(5, guest('ada', SOUTH), guest('bo', NORTH, 126))).toEqual({ spot: 0, watching: 'bo' })
+  })
+
+  it('is nearer the next time, and gone after the nearest place', () => {
+    const { events, pass, awaitRise } = openPond()
+    let view = awaitRise()
+    for (const spot of pondSpots.keys()) {
+      expect(view).toEqual({ spot, watching: null })
+      expect(pass(2, guest('ada', NORTH))).toEqual({ spot, watching: 'ada' })
+      view = pass(POND.unseen + 0.5, guest('ada', SOUTH))
+    }
+    expect(view).toBeNull()
+    expect(events).toHaveLength(pondSpots.length)
+  })
+
+  it('goes under when nobody ever looks', () => {
+    const { pass, awaitRise } = openPond()
+    expect(awaitRise()).not.toBeNull()
+    expect(pass(POND.patience + 1, guest('ada', SOUTH))).toBeNull()
+  })
+
+  it('is the same for everybody and only there during the night', () => {
+    const sim = new Simulation(5)
+    for (const name of ['ada', 'bo']) sim.addPlayer(name, name)
+    expect(sim.snapshot('ada').pond).toBeNull()
+    sim.startNight(1)
+    sim.monster.arrive = () => undefined
+    Object.assign(sim.players.get('ada')!.body, WINDOW)
+    sim.players.get('ada')!.yaw = SOUTH
+    for (let time = 0; time < POND.wait[1] + 1 && !sim.snapshot().pond; time += STEP) sim.update(STEP)
+    expect(sim.snapshot('ada').pond).toEqual({ spot: 0, watching: null })
+    expect(sim.snapshot('bo').pond).toEqual(sim.snapshot('ada').pond)
+  })
+})

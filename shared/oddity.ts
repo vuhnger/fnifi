@@ -12,9 +12,10 @@ export type OddityCue =
   | 'projector-on' | 'projector-off'
   | 'chairs-scrape' | 'sleeper-breath' | 'sleeper-gone'
   | 'step' | 'step-late'
+  | 'pond-rise'
 
 export type OddityView = Body & { id: number; kind: OddityKind; yaw: number; phase: OddityPhase; progress: number; variant: number; line?: number }
-export type OddityEvent = Body & { type: 'oddity'; kind: OddityKind; cue: OddityCue; line?: number }
+export type OddityEvent = Body & { type: 'oddity'; kind: OddityKind | 'pond'; cue: OddityCue; line?: number }
 export type OddityPlayer = Body & { id: string; yaw: number; light: boolean }
 export type Seat = Point & { yaw: number }
 export type Site = Body & { yaw: number; room: string; variant: number }

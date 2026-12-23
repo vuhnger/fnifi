@@ -55,6 +55,8 @@ const shared = `
   ${noise}
   uniform sampler2D siteMap;
   uniform float disturbed;
+  uniform float time;
+  uniform vec3 swimmer;
   varying vec3 vPlace;
   varying vec2 vWall;
   varying vec4 vFacade;
@@ -75,24 +77,41 @@ const ground = `
   vec4 marks = siteAt(vPlace.xz + (ruts - 0.5) * 0.3);
   float road = smoothstep(0.5, 0.95, marks.g + (ruts - 0.5) * 0.3);
   float trodden = smoothstep(0.08, 0.4, marks.g) * (1.0 - road);
-  float ice = smoothstep(0.35, 0.65, marks.b) * smoothstep(0.3, 0.6, noise3(vec3(vPlace.xz * vec2(0.12, 0.3), 3.0)) + ruts * 0.25);
-  float slick = max(road * smoothstep(0.35, 0.65, ruts), ice);
-  vec3 facing = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0.0, 1.0, 0.0), max(road, ice) * 0.8));
+  float water = smoothstep(0.35, 0.65, marks.b);
+  float shore = smoothstep(0.02, 0.3, marks.b) * (1.0 - water);
+  float slick = max(road * smoothstep(0.35, 0.65, ruts), water);
+  vec3 facing = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0.0, 1.0, 0.0), max(road * 0.8, water)));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.047, 0.052) * (0.6 + ruts), road);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.18) * (0.5 + ruts), trodden * (0.45 + ruts * 0.4));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.065, 0.08), ice);
-  vec3 ray = reflect(normalize(vPlace - cameraPosition), normalize(vec3((ruts - 0.5) * 0.06, 1.0, 0.0)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.044, 0.036) * (0.5 + ruts), shore * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.017, 0.015), water);
+  vec2 off = vPlace.xz - swimmer.xy;
+  float away = length(off) + 0.001;
+  float ring = sin(away * 11.0 - time * 3.2) * exp(-away * 0.8) * swimmer.z;
+  vec2 swell = vec2(noise3(vec3(vPlace.xz * 1.1, time * 0.22)), noise3(vec3(vPlace.zx * 1.7, time * 0.27 + 9.0))) - 0.5;
+  vec2 tilt = mix(vec2((ruts - 0.5) * 0.06, 0.0), swell * 0.05 + off / away * ring * 0.09, water);
+  vec3 toEye = cameraPosition - vPlace;
+  vec3 ray = reflect(-normalize(toEye), normalize(vec3(tilt.x, 1.0, tilt.y)));
   vec2 mirrored = vPlace.xz + ray.xz * min(60.0, ${LAMP_HEIGHT} / max(ray.y, 0.02));
   float glint = pow(siteAt(mirrored).r, 3.0) * pow(1.0 - max(ray.y, 0.0), 3.0);
-  totalEmissiveRadiance += slick * (LAMPLIGHT * glint * 1.6 + vec3(0.045, 0.042, 0.037) * pow(1.0 - max(ray.y, 0.0), 4.0));`
+  float covered = smoothstep(0.24, 0.12, length(off + ray.xz * (0.14 / max(ray.y, 0.02)))) * swimmer.z;
+  totalEmissiveRadiance += slick * (1.0 - covered * 0.9) * (LAMPLIGHT * glint * 1.6 + vec3(0.045, 0.042, 0.037) * pow(1.0 - max(ray.y, 0.0), 4.0));
+  float mist = 0.0;
+  for (float height = 0.2; height < 1.1; height += 0.35) {
+    vec3 spot = vPlace + toEye * height / max(toEye.y, 1.2);
+    mist += siteAt(spot.xz).b * smoothstep(0.45, 0.9, noise3(vec3(spot.xz * 0.28 + vec2(time * 0.05, 0.0), height + time * 0.03))) * (1.2 - height);
+  }
+  totalEmissiveRadiance += vec3(0.03, 0.035, 0.04) * mist;`
 
 const scenery = `
   vec3 facing = inverseTransformDirection(normal, viewMatrix);
   float grain = noise3(vPlace * vec3(0.5, 1.7, 0.5)) * 0.6 + noise3(vPlace * 5.0) * 0.4;
+  bool isWet = vFacade.x < 0.0;
   if (vFacade.w > 1.0) {
     totalEmissiveRadiance += diffuseColor.rgb * vFacade.w;
   } else {
-    diffuseColor.rgb = mix(diffuseColor.rgb * (0.7 + grain * 0.6), SNOW * 0.5, smoothstep(0.45, 0.7, facing.y + (grain - 0.5) * 0.4));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (0.7 + grain * 0.6), SNOW * 0.5, isWet ? 0.0 : smoothstep(0.45, 0.7, facing.y + (grain - 0.5) * 0.4));
+    if (isWet) totalEmissiveRadiance += vec3(0.05, 0.056, 0.062) * pow(1.0 - abs(dot(normalize(cameraPosition - vPlace), facing)), 3.0);
     if (vFacade.x > 0.0) {
       vec2 cell = vWall / vFacade.xy;
       vec2 number = floor(cell);
@@ -119,7 +138,7 @@ const ambient = (sky: number, lamps: number) => `
   totalEmissiveRadiance += diffuseColor.rgb * (vec3(0.8, 0.9, 1.1) * ${sky} * (0.65 + 0.35 * facing.y) + lampsOn(facing) * ${lamps});`
 
 export function createNight({ map, normalMap }: THREE.MeshStandardMaterial) {
-  const uniforms = { siteMap: { value: drawSiteMap() }, disturbed: { value: -1 } }
+  const uniforms = { siteMap: { value: drawSiteMap() }, disturbed: { value: -1 }, time: { value: 0 }, swimmer: { value: new THREE.Vector3() } }
   const patch = (material: THREE.MeshLambertMaterial, name: string, surface: string) => {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms)

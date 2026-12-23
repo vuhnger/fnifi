@@ -2,12 +2,14 @@ import * as THREE from 'three'
 import { bounds } from '../../shared/building.ts'
 import { clamp } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
+import type { Assets } from './assets.ts'
 import { Batch } from './batch.ts'
 import type { Materials } from './materials.ts'
 import { at } from './oddities/shapes.ts'
 import { disturbanceAt, SPELL } from './outside/disturbances.ts'
 import { createHalos } from './outside/halos.ts'
 import { createNight } from './outside/night.ts'
+import { PondScene } from './outside/pond.ts'
 import { createScenery } from './outside/scenery.ts'
 import { createBareTree, createParkedBike, createSpruce, createWatcher } from './outside/shapes.ts'
 import { groundHeight, HILL, type Spot, site, walk } from './outside/site.ts'
@@ -62,17 +64,18 @@ function parkBikes(material: THREE.Material) {
   return { parked, mesh: scatter(createParkedBike(), material, parked.map(({ spot, yaw }) => standing(spot, yaw))) }
 }
 
-export function buildOutside(materials: Materials) {
+export function buildOutside(materials: Materials, assets: Assets) {
   const root = new THREE.Group()
   const night = createNight(materials.snow)
   const scenery = createScenery(night.scenery)
   const trees = plantTrees(night.scenery)
   const bikes = parkBikes(night.scenery)
   const watcher = new THREE.Mesh(createWatcher(), night.scenery)
+  const pond = new PondScene(assets, night)
   const posts = site.lamps.filter((spot) => distanceTo(spot) > 3 && distanceTo(spot) < 34)
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
-  root.add(createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, createHalos(), ...falls.map(({ points }) => points))
+  root.add(createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(), ...falls.map(({ points }) => points))
 
   const frustum = new THREE.Frustum()
   const projection = new THREE.Matrix4()
@@ -108,7 +111,8 @@ export function buildOutside(materials: Materials) {
     shown = wanted
   }
 
-  const update = (time: number, x: number) => {
+  const update = (dt: number, time: number, x: number) => {
+    pond.update(dt, time)
     for (const { uniforms } of falls) {
       uniforms.time.value = time
       uniforms.near.value = x
@@ -125,5 +129,5 @@ export function buildOutside(materials: Materials) {
     for (const { mesh, distances } of trees) mesh.count = distances.filter((distance) => distance < share * TREE_REACH).length
     bikes.mesh.count = Math.round(share * BIKES)
   }
-  return { root, update, tune }
+  return { root, pond, update, tune }
 }

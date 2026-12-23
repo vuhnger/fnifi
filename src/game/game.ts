@@ -331,6 +331,7 @@ export class Game {
     stage.beam = this.beamStrength(moment)
     building.machine.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
+    building.showPond(snapshot.pond, snapshot.players)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
     building.memes.watch(dt, snapshot.players.filter(({ status }) => status === 'active' || status === 'hidden'))

@@ -35,6 +35,7 @@ export const cueShots: Record<OddityCue, Shot[]> = {
   'sleeper-gone': [{ name: 'crinkle', gain: 0.8, rate: 0.7, height: 0.3 }],
   step: [{ name: 'footstep', gain: 0.55, rate: 0.92, height: 0 }],
   'step-late': [{ name: 'footstep', gain: 0.7, rate: 0.86, height: 0 }],
+  'pond-rise': [{ name: 'surfacing', gain: 1, height: 0 }],
 }
 
 export function dronesOf({ kind, phase }: Pick<OddityView, 'kind' | 'phase'>): Drone[] {
