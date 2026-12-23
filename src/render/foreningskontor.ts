@@ -13,9 +13,14 @@ const SHEET = 1024
 const BANNER: Area = { x: 0, y: 0, width: 1024, height: 288 }
 const STAND: Area = { x: 0, y: 292, width: 310, height: 732 }
 const LABEL = { width: 340, height: 220 }
+const SWATCH = { x: 330, y: 800, size: 64 }
 const STEEL = 0x8d9196
 const CABLE = 0x101113
+const CORD = 0xb9b4a6
+const SOCKETS = 0xd5d2c8
 const FLAGS = [0x8c2f2a, 0xc9a13b, 0x2e5c78, 0xd9d3c2, 0x3f6b4c]
+const LAMP_TILT = 0.7
+const SHADES = [STEEL, CABLE, CORD, SOCKETS, ...FLAGS]
 
 const labelArea = (index: number): Area => ({ x: 320 + (index % 2) * 350, y: 300 + Math.floor(index / 2) * 230, ...LABEL })
 const plateOf = (width: number, height: number, area: Area) => plate(width, height, [area.x / SHEET, area.y / SHEET, area.width / SHEET, area.height / SHEET])
@@ -59,7 +64,18 @@ function drawPrints() {
   drawAt(context, BANNER, () => drawBanner(context, banner))
   drawAt(context, STAND, () => drawStand(context, stand))
   cupboards.forEach((lines, index) => drawAt(context, labelArea(index), () => drawLabel(context, lines, index)))
+  SHADES.forEach((shade, index) => fillArea(context, new THREE.Color(shade).getStyle(), { x: SWATCH.x + index * SWATCH.size, y: SWATCH.y, width: SWATCH.size, height: SWATCH.size }))
   return textureOf(canvas)
+}
+
+function dyeFromSheet(geometry: THREE.BufferGeometry) {
+  const { color, uv } = geometry.attributes
+  for (let i = 0; i < uv.count; i++) {
+    const index = SHADES.indexOf(new THREE.Color().fromBufferAttribute(color, i).getHex())
+    uv.setXY(i, (SWATCH.x + (index + 0.5) * SWATCH.size) / SHEET, 1 - (SWATCH.y + SWATCH.size / 2) / SHEET)
+  }
+  geometry.deleteAttribute('color')
+  return geometry
 }
 
 function createBanner() {
@@ -91,10 +107,13 @@ function createBunting(from: THREE.Vector3, to: THREE.Vector3, count: number) {
     const [a, b] = [hang(index / count), hang((index + 1) / count)]
     const [left, right] = [a.clone().lerp(b, 0.14), a.clone().lerp(b, 0.86)]
     const tip = a.clone().lerp(b, 0.5 + ((index * 7) % 5) * 0.04).setY(Math.min(a.y, b.y) - 0.25)
-    const flag = new THREE.BufferGeometry().setFromPoints([left, tip, right])
+    const flag = new THREE.BufferGeometry().setFromPoints([left, tip, right, right, tip, left])
     flag.computeVertexNormals()
-    flag.setAttribute('uv', new THREE.Float32BufferAttribute(6, 2))
-    return [rod(0xb9b4a6, a, b, 0.003, 0.003, 3), painted(flag, FLAGS[(index * 3 + (index >> 2)) % FLAGS.length])]
+    const { normal } = flag.attributes
+    for (let i = 0; i < normal.count; i++) normal.setY(i, LAMP_TILT)
+    flag.normalizeNormals()
+    flag.setAttribute('uv', new THREE.Float32BufferAttribute(12, 2))
+    return [rod(CORD, a, b, 0.003, 0.003, 3), painted(flag, FLAGS[(index * 3 + (index >> 2)) % FLAGS.length])]
   }).flat()
 }
 
@@ -102,7 +121,7 @@ const createCable = (...points: [x: number, z: number][]) =>
   painted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, z]) => at(x, 0.008, z))), points.length * 10, 0.006, 4), CABLE)
 
 const createCables = () => [
-  slab(0xd5d2c8, 141.2, 0, 5.32, 141.62, 0.045, 5.39),
+  slab(SOCKETS, 141.2, 0, 5.32, 141.62, 0.045, 5.39),
   createCable([143.5, 5.2], [142.9, 5.05], [142.3, 5.6], [141.62, 5.35]),
   createCable([141.2, 5.35], [140.8, 5.75], [140.2, 5.6], [139.9, 6.1], [140.3, 6.9]),
   createCable([141.3, 5.32], [141, 4.9], [141.3, 4.3], [140.8, 3.6], [140.5, 3.2]),
@@ -121,9 +140,10 @@ export function buildForeningskontor() {
   const level = levelOf(MEME_WALL.floor)
   const cabinets = props.filter(({ model, room }) => model === 'cabinet' && room === 'foreningskontoret').map((prop) => placement(prop).premultiply(new THREE.Matrix4().makeTranslation(0, -level, 0)))
   group.position.y = level
+  const material = new THREE.MeshStandardMaterial({ map: drawPrints(), roughness: 0.8 })
   group.add(
-    fix(merged([createBanner(), createStandCloth(), ...createLabels(cabinets)]), new THREE.MeshStandardMaterial({ map: drawPrints(), roughness: 0.8 })),
-    fix(merged([...createStandFrame(), ...createCables(), ...createBunting(at(135.72, 3.12, 8.4), at(143.55, 3.12, 0.8), 34)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide })),
+    fix(merged([createBanner(), createStandCloth(), ...createLabels(cabinets)]), material),
+    fix(dyeFromSheet(merged([...createStandFrame(), ...createCables(), ...createBunting(at(135.72, 3.12, 8.4), at(143.55, 3.12, 0.8), 34)])), material),
   )
   return group
 }

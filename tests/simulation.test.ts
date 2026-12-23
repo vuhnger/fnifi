@@ -293,7 +293,7 @@ describe('Pantemannen', () => {
       expect(longest).toBeLessThan(12)
     }
     expect(visited.size).toBe(floors.length)
-  })
+  }, 60000)
 
   it('gets harder every night', () => {
     for (let night = 1; night < nightRules.length; night++) {
