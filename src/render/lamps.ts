@@ -24,6 +24,11 @@ const WARM = 0xdfe9c0
 const COLD = 0x9dbfe6
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
+const drawMood = (roll: number, steadyShare: number, litShare: number): Mood => {
+  if (roll < litShare * steadyShare) return 'steady'
+  return roll < litShare ? 'failing' : 'dead'
+}
+
 function createPanels(spots: LampSpot[]) {
   const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.045, 0.26), new THREE.MeshBasicMaterial(), spots.length)
   const matrix = new THREE.Matrix4()
@@ -102,10 +107,7 @@ export class Lamps {
     const rng = createRng(night * 977)
     const share = LIT_SHARE[night - 1] ?? 0.5
     for (const lamp of this.ceiling) {
-      const chance = lamp.bright ? share : share * 0.42
-      const roll = rng()
-      if (lamp.cold) lamp.mood = roll < COLD_SHARE ? 'failing' : 'dead'
-      else lamp.mood = roll < chance * 0.78 ? 'steady' : roll < chance ? 'failing' : 'dead'
+      lamp.mood = lamp.cold ? drawMood(rng(), 0, COLD_SHARE) : drawMood(rng(), 0.78, lamp.bright ? share : share * 0.42)
     }
   }
 
