@@ -15,6 +15,7 @@ const scored = (gain: number, priority = 3): Trait => ({ bus: 'score', gain, pri
 
 const oneShotTraits: Record<OneShotName, Trait> = {
   footstep: effect(0.34, 0, 1.2), monsterStep: effect(1, 2, 3), clink: effect(0.55), crinkle: effect(0.6), pickup: effect(0.5, 2), smash: effect(0.95, 2, 3.5), roll: effect(0.6, 1, 2), pipeKnock: ambient(0.6, 0, 4),
+  clatter: effect(0.8, 1, 3), chairScrape: effect(0.75, 1, 2.6), drag: effect(0.9, 1, 3), crawl: effect(0.9, 2, 2.4), scuttle: effect(0.6, 1, 2),
   doorCreak: effect(0.8, 1, 2.4), doorSlam: effect(1, 2, 4), doorLocked: effect(0.7, 1, 1.8), lockerOpen: effect(0.6, 2, 1.8), lockerClose: effect(0.75, 2, 2.2), liftDing: effect(0.5, 1, 2.6), liftDoors: effect(0.8, 1, 2.4),
   bell: ambient(0.75, 1, 6), bikeBell: effect(0.8, 2, 3), phone: effect(0.5, 1, 2.6), depositMotor: effect(0.7, 1, 2), depositBeep: effect(0.45, 2, 2), receipt: effect(0.55, 1, 1.6), breaker: effect(0.9, 2, 3), powerDown: effect(0.9, 3, 6), powerUp: effect(0.8, 3, 6), printer: effect(0.75, 1, 2), coffee: effect(0.55, 1, 2),
   whisper: effect(0.6, 2, 1.4), mumble: effect(0.9, 2, 2.6), rage: effect(1, 3, 5), scream: effect(1, 3, 6), cough: effect(0.7, 1, 2.4), applause: effect(0.8, 1, 4),

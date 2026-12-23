@@ -1,13 +1,14 @@
+import { FLOOR_HEIGHT } from '../../shared/building.ts'
 import { createRng, type Rng } from '../../shared/rng.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
-import { chooseDistant, ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
+import { chooseDistant } from './distant.ts'
+import { ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
 import type { OneShotName } from './synth.ts'
 
 export type { SoundscapeState } from './mood.ts'
 
 const MIX_INTERVAL = 0.1
 const FACADE_Z = 18
-const FLOOR_METRES = 4
 const CALM_LIMIT = 0.6
 const AUDIBLE_HEART = 0.03
 
@@ -39,7 +40,7 @@ export class Soundscape {
     this.sinceMix = 0
     for (const layer of layers) this.handle(layer).gain(this.gains[layer], MIX_INTERVAL * 3)
     this.handle('breathing').rate(mood.breathRate)
-    this.handle('wind').move(state.x, state.floor * FLOOR_METRES + 2.5, FACADE_Z)
+    this.handle('wind').move(state.x, state.floor * FLOOR_HEIGHT + 2.5, FACADE_Z)
   }
 
   dispose() {
@@ -67,9 +68,9 @@ export class Soundscape {
     if (state.chased || state.tension > CALM_LIMIT) return
     this.wait -= dt
     if (this.wait > 0) return
-    const { name, ...options } = chooseDistant(this.rng, state, this.previous)
-    this.engine.play(name, options)
-    this.previous = name
+    const distant = chooseDistant(this.rng, state, this.previous)
+    if (distant) this.engine.play(distant.name, distant)
+    this.previous = distant?.name ?? null
     const pause = nextPause(this.rng, state.night)
     this.wait = pause.seconds
     this.hushed = pause.hush

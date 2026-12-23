@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { createRng } from '../shared/rng.ts'
+import { FLOOR_HEIGHT } from '../shared/building.ts'
 import { type SoundscapeState, Soundscape } from '../src/audio/ambience.ts'
-import { admission, attenuation, muffle, nextVariant, outranks, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
+import { admission, attenuation, muffle, nextVariant, outranks, RENDER_RATE, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
 import type { LoopHandle, SoundOptions } from '../src/audio/engine.ts'
-import { chooseDistant, ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../src/audio/mood.ts'
+import { chooseDistant } from '../src/audio/distant.ts'
+import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../src/audio/mood.ts'
 import { type LoopName, loopNames, type OneShotName, oneShotNames, render, variantCount } from '../src/audio/synth.ts'
 
 const RATE = 8000
 const calm: SoundscapeState = { night: 1, powered: true, tension: 0, chased: false, floor: 0, x: 0, z: 0, room: 'corridor', stamina: 1, hidden: false }
+
+const middle = { floor: 0, x: 98, z: 8 }
 
 const peakOf = (samples: Float32Array) => samples.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0)
 const rmsOf = (samples: Float32Array) => Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length)
@@ -41,6 +45,11 @@ describe('recipes', () => {
 
   test('variants of the same sound differ', () => {
     for (const name of oneShotNames.filter((candidate) => variantCount(candidate) > 1)) expect(render({ name, variant: 0, rate: RATE })).not.toEqual(render({ name, variant: 1, rate: RATE }))
+  })
+
+  test('all rendered sounds fit in the memory of a weak laptop', () => {
+    const seconds = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE), 0)
+    expect(seconds * RENDER_RATE * 4).toBeLessThan(48e6)
   })
 
   test('the reverb response decays and differs between the ears', () => {
@@ -155,14 +164,23 @@ describe('distant sounds', () => {
     const quadrants = new Set<string>()
     let previous: OneShotName | null = null
     for (let i = 0; i < 400; i++) {
-      const sound = chooseDistant(rng, { ...calm, powered: false }, previous)
+      const sound: ReturnType<typeof chooseDistant> = chooseDistant(rng, { ...calm, ...middle, powered: false }, previous)
+      if (!sound) throw new Error('nothing to hear in the middle of the building')
+      expect(sound.occluded).toBeGreaterThan(0)
       expect(sound.name).not.toBe(previous)
-      expect(Math.hypot(sound.x, sound.z)).toBeGreaterThan(8.9)
+      expect(Math.hypot(sound.x - middle.x, sound.z - middle.z)).toBeGreaterThan(8.9)
       expect(['whisper', 'mumble', 'monsterStep', 'doorSlam', 'liftDing']).not.toContain(sound.name)
-      quadrants.add(`${sound.x > 0} ${sound.z > 0}`)
+      quadrants.add(`${sound.x > middle.x} ${sound.z > middle.z}`)
       previous = sound.name
     }
     expect(quadrants.size).toBe(4)
+  })
+
+  test('a sound from the other floor is duller than one through a single wall', () => {
+    const sounds = Array.from({ length: 300 }, (_, seed) => chooseDistant(createRng(seed), { ...calm, ...middle }, null)!)
+    const upstairs = sounds.filter(({ y }) => y >= FLOOR_HEIGHT)
+    expect(upstairs.length).toBeGreaterThan(20)
+    expect(Math.min(...upstairs.map(({ occluded }) => occluded))).toBeGreaterThan(Math.min(...sounds.map(({ occluded }) => occluded)))
   })
 })
 

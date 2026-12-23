@@ -1,5 +1,4 @@
 import { between, type Rng } from '../../shared/rng.ts'
-import type { OneShotName } from './synth.ts'
 import { clamp } from '../../shared/math.ts'
 
 export type SoundscapeState = { night: number; powered: boolean; tension: number; chased: boolean; floor: number; x: number; z: number; room: string; stamina: number; hidden: boolean }
@@ -59,38 +58,4 @@ export function nextPause(rng: Rng, night: number): Pause {
   if (rng() < HUSH_CHANCE) return { seconds: between(rng, 45, 80), hush: true }
   const mean = mixed(28, 9, (night - 1) / 4)
   return { seconds: Math.min(70, MIN_GAP_SECONDS - mean * Math.log(1 - rng() * 0.98)), hush: false }
-}
-
-type Candidate = { name: OneShotName; weight: number; from: number; gain: number; powered?: boolean }
-export type Distant = { name: OneShotName; x: number; y: number; z: number; gain: number; rate: number; occluded: number }
-
-const candidates: readonly Candidate[] = [
-  { name: 'pipeKnock', weight: 5, from: 1, gain: 0.9 },
-  { name: 'doorCreak', weight: 4, from: 1, gain: 0.9 },
-  { name: 'clink', weight: 3, from: 1, gain: 0.9 },
-  { name: 'bell', weight: 1.5, from: 1, gain: 0.8 },
-  { name: 'roll', weight: 2, from: 2, gain: 1 },
-  { name: 'liftDing', weight: 1, from: 2, gain: 0.7, powered: true },
-  { name: 'doorSlam', weight: 1.6, from: 3, gain: 0.8 },
-  { name: 'monsterStep', weight: 1.4, from: 3, gain: 0.6 },
-  { name: 'mumble', weight: 1.2, from: 4, gain: 0.6 },
-  { name: 'whisper', weight: 1.4, from: 4, gain: 1 },
-]
-
-export function chooseDistant(rng: Rng, state: Pick<SoundscapeState, 'night' | 'powered' | 'floor' | 'x' | 'z'>, previous: OneShotName | null): Distant {
-  const allowed = candidates.filter(({ name, from, powered }) => from <= state.night && name !== previous && (!powered || state.powered))
-  let ticket = rng() * allowed.reduce((sum, { weight }) => sum + weight, 0)
-  const { name, gain } = allowed.find(({ weight }) => (ticket -= weight) < 0) ?? allowed[0]
-  const angle = rng() * Math.PI * 2
-  const distance = between(rng, 9, 22)
-  const elsewhere = rng() < 0.4
-  return {
-    name,
-    x: state.x + Math.sin(angle) * distance,
-    y: (elsewhere ? 1 - state.floor : state.floor) * 4 + between(rng, 0.2, 2.6),
-    z: state.z + Math.cos(angle) * distance,
-    gain: gain * between(rng, 0.7, 1),
-    rate: between(rng, 0.88, 1.04),
-    occluded: elsewhere ? 0.85 : between(rng, 0.35, 0.7),
-  }
 }

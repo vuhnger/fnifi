@@ -1,16 +1,6 @@
-import { between, createRng, type Rng } from '../../shared/rng.ts'
+import { between, createRng } from '../../shared/rng.ts'
 import { echo, filter, finish, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander, whiteNoise } from './dsp.ts'
-
-const corridor = [[0.017, 0.2], [0.031, 0.15], [0.053, 0.11], [0.087, 0.07]] as const
-
-function glassModes(rng: Rng, base: number, ring: number): Mode[] {
-  return [1, 2.32, 3.1, 4.25, 5.4, 6.63].flatMap((ratio, index): Mode[] => {
-    const frequency = base * ratio * between(rng, 0.985, 1.015)
-    const decay = ring / (1 + index * 0.7)
-    const gain = [1, 0.75, 0.3, 0.45, 0.2, 0.2][index]
-    return [[frequency, decay, gain], [frequency * 1.0035, decay * 0.8, gain * 0.6]]
-  })
-}
+import { corridor, glassModes } from './materials.ts'
 
 export const footstep: Recipe = (rate, seed) => {
   const rng = createRng(seed)

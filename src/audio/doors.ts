@@ -1,32 +1,11 @@
 import { between, createRng, type Rng } from '../../shared/rng.ts'
-import { echo, filter, finish, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander, whiteNoise } from './dsp.ts'
-
-const hall = [[0.023, 0.22], [0.047, 0.18], [0.079, 0.14], [0.131, 0.1], [0.193, 0.07]] as const
-
-function friction(rate: number, rng: Rng, seconds: number, slow: number, fast: number, resonances: readonly Mode[]) {
-  const pulses = tape(rate, seconds)
-  const speed = wander(rng, seconds, 5)
-  const grip = wander(rng, seconds, 13)
-  let phase = 0
-  for (let i = 0; i < pulses.length; i++) {
-    const t = i / rate
-    phase += (slow + (fast - slow) * (speed(t) * 0.5 + 0.5) ** 2) / rate
-    if (phase < 1) continue
-    phase -= 1 + (rng() - 0.5) * 0.24
-    pulses[i] = Math.max(0, 0.35 + grip(t)) * between(rng, 0.55, 1)
-  }
-  const out = tape(rate, seconds)
-  for (const [frequency, q, gain] of resonances) mix(out, filter(pulses.slice(), rate, 'band', (t) => frequency * (1 + speed(t) * 0.05), { q }), gain)
-  return out
-}
+import { echo, filter, finish, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, whiteNoise } from './dsp.ts'
+import { friction, hall, sheetMetal } from './materials.ts'
 
 function tail(out: Float32Array, rate: number, rng: Rng, time: number, seconds: number, gain: number, cutoff: number) {
   const air = shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0, 0.03) * Math.exp((-6 * t) / seconds))
   return mix(out, filter(filter(air, rate, 'low', cutoff), rate, 'high', 70), gain, Math.round(time * rate))
 }
-
-const sheetMetal = (rng: Rng, base: number): Mode[] =>
-  [1, 1.47, 2.09, 2.56, 3.39, 4.08, 5.23, 6.71, 8.4, 11.3].map((ratio, index) => [base * ratio * between(rng, 0.97, 1.03), 0.3 / (1 + index * 0.35), 1 / (1 + index * 0.22)])
 
 export const doorCreak: Recipe = (rate, seed) => {
   const rng = createRng(seed)
