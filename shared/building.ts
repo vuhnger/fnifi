@@ -51,22 +51,27 @@ export function roomAt(floor: Floor, x: number, z: number): Room | null {
 
 type Side = Room | 'outside' | 'solid'
 
+function outerWall(room: Room): WallKind {
+  if (room.floor < 0 || room.kind === 'shaft') return 'plaster'
+  return GLASS_FACADES.has(room.id) ? 'glass' : 'window'
+}
+
+function stairWall(stair: Stair, floor: Floor, alongX: boolean, x: number, z: number): WallKind | null {
+  const mouth = floor === stair.floor ? stair.low : stair.high
+  const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
+  if (crosses) return null
+  return stair.isEnclosed ? 'plaster' : 'rail'
+}
+
 function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): WallKind | null {
   if (typeof a === 'string' || typeof b === 'string') {
     const inner = typeof a === 'string' ? b : a
     if (typeof inner === 'string') return null
-    if (a === 'solid' || b === 'solid') return 'plaster'
-    if (inner.floor < 0) return 'plaster'
-    return GLASS_FACADES.has(inner.id) ? 'glass' : inner.kind === 'shaft' ? 'plaster' : 'window'
+    return a === 'solid' || b === 'solid' ? 'plaster' : outerWall(inner)
   }
   const has = (id: string) => a.id === id || b.id === id
   if (OPEN_PLAN.some(([first, second]) => has(first) && has(second))) return null
-  if (a.kind === 'stairs' || b.kind === 'stairs') {
-    const stair = stairs.find((entry) => has(entry.id))!
-    const mouth = a.floor === stair.floor ? stair.low : stair.high
-    const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
-    return crosses ? null : stair.isEnclosed ? 'plaster' : 'rail'
-  }
+  if (a.kind === 'stairs' || b.kind === 'stairs') return stairWall(stairs.find((entry) => has(entry.id))!, a.floor, alongX, x, z)
   if (has('void')) return LEDGES.some(has) ? 'rail' : has('java') ? 'partition' : 'plaster'
   if (has('reception') && has('corridor0')) return 'counter'
   if (HALLS.some(has) && (GLASS_FRONTS.has(a.id) || GLASS_FRONTS.has(b.id))) return 'partition'

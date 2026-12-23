@@ -104,6 +104,14 @@ function addBar(batch: PubBatch) {
   for (let y = SHUTTER_BOTTOM; y < SHUTTER_BOTTOM + 0.5; y += 0.11) batch.tube('mullion', [x1 - 0.09, y + 0.05, z0], [x1 - 0.09, y + 0.05, z1], 0.046, 8)
 }
 
+function addGlasses(batch: PubBatch, row: number, bay: number, x: number, y: number, z: number) {
+  for (let i = 0; i < 8; i++) {
+    if ((i * 7 + bay * 5 + row * 3) % 11 === 0) continue
+    const tall = (bay + row) % 3 === 0 ? 0.24 : 0.15
+    batch.tube('tumbler', [x, y, z + 0.09 + i * 0.155], [x, y + tall, z + 0.09 + i * 0.155], 0.036, 6, tall > 0.2 ? 0.016 : 0.042)
+  }
+}
+
 function addShelves(batch: PubBatch) {
   const { x0, z0, x1, z1 } = SHELVES
   batch.block('frame', x0, 0, z0, x1, 0.92, z1)
@@ -113,11 +121,7 @@ function addShelves(batch: PubBatch) {
     for (let bay = 0; bay < 4; bay++) {
       const z = z0 + 0.08 + bay * 1.36
       batch.quad(bay % 2 ? 'blue' : 'violet', CHUNK, [x0 + 0.02, y + 0.03, z + 1.26], [x0 + 0.02, y + 0.03, z], [x0 + 0.02, y + 0.3, z], [x0 + 0.02, y + 0.3, z + 1.26], [0, 1, 1, 0])
-      for (let i = 0; i < 8; i++) {
-        if ((i * 7 + bay * 5 + row * 3) % 11 === 0) continue
-        const tall = (bay + row) % 3 === 0 ? 0.24 : 0.15
-        batch.tube('tumbler', [x0 + 0.2, y + 0.025, z + 0.09 + i * 0.155], [x0 + 0.2, y + 0.025 + tall, z + 0.09 + i * 0.155], 0.036, 6, tall > 0.2 ? 0.016 : 0.042)
-      }
+      addGlasses(batch, row, bay, x0 + 0.2, y + 0.025, z)
     }
   }
   for (let bay = 0; bay <= 4; bay++) batch.block('frame', x0, 0.95, z0 + bay * 1.36, x1 - 0.14, 2.24, z0 + bay * 1.36 + 0.06)
@@ -214,13 +218,16 @@ function addCan(batch: PubBatch, x: number, z: number, lean: number) {
   batch.tube('mullion', [x, 2.5, z + lean * 0.12], [x, 2.495, z + lean * 0.126], 0.08, 8)
 }
 
-function addCeiling(batch: PubBatch) {
+function addLighting(batch: PubBatch) {
   for (const z of TRUSSES) addTruss(batch, z)
   for (const [i, x] of [108, 109.1, 112.8, 114.4, 115.6].entries()) addMovingHead(batch, x, TRUSSES[0], 0.5 + i * 0.35)
   for (const x of [109.2, 114.2]) addMovingHead(batch, x, TRUSSES[1], 0.9)
   for (const [i, x] of [108.55, 110, 110.5, 111.9, 113.6, 116.6].entries()) addCan(batch, x, TRUSSES[0], i % 2 ? 0.8 : -0.6)
   for (const [i, x] of [108.4, 110.2, 113, 115.4, 115.8].entries()) addCan(batch, x, TRUSSES[1], i % 2 ? -0.7 : 0.7)
   for (const [i, x] of [109, 112.2, 112.6, 116].entries()) addCan(batch, x, TRUSSES[2], i % 2 ? -0.9 : -0.5)
+}
+
+function addCeiling(batch: PubBatch) {
   batch.tube('frame', [117.4, 2.86, NORTH + 0.1], [117.4, 2.86, -2.5], 0.22, 10)
   batch.block('frame', 106.75, 2.9, -10.3, 107.25, CEILING_HEIGHT, -2.6)
   for (const y of [2.95, 3.06]) batch.tube('steel', [107.6, y, NORTH + 0.1], [EAST, y, NORTH + 0.1], 0.022)
@@ -275,7 +282,7 @@ const additive = (color: number, map: THREE.Texture | null = null) =>
 
 function buildRoom(materials: Materials) {
   const batch = new PubBatch()
-  for (const add of [addWalls, addBar, addShelves, addDjCorner, addStage, addScreen, addStageDoor, addPrints, addCeiling, addFloor, addEntrance]) add(batch)
+  for (const add of [addWalls, addBar, addShelves, addDjCorner, addStage, addScreen, addStageDoor, addPrints, addLighting, addCeiling, addFloor, addEntrance]) add(batch)
   const glow = beamFade()
   const { map, normalMap } = materials.concrete
   return batch.meshes({

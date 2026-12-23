@@ -86,6 +86,28 @@ function rod(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
   return geometry
 }
 
+type AddBox = (model: PropModel, paint: Paint, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => void
+
+function addBasementParts(box: AddBox) {
+  box('pubTable', 'ebony', -0.35, 0.7, -0.35, 0.35, 0.74, 0.35)
+  box('pubTable', 'dark', -0.03, 0.02, -0.03, 0.03, 0.7, 0.03)
+  box('pubTable', 'dark', -0.24, 0, -0.24, 0.24, 0.02, 0.24)
+  for (const x of [-0.99, 0.95]) for (const z of [-0.26, 0.22]) box('rack', 'steel', x, 0, z, x + 0.04, 2.1, z + 0.04)
+  for (const [i, y] of [0.12, 0.72, 1.32, 1.92].entries()) {
+    box('rack', 'steel', -1, y, -0.27, 1, y + 0.03, 0.27)
+    if (i === 3) continue
+    box('rack', 'plaid', -0.9 + i * 0.2, y + 0.03, -0.2, -0.4 + i * 0.2, y + 0.36, 0.2)
+    box('rack', 'dark', 0.2 - i * 0.05, y + 0.03, -0.16, 0.85 - i * 0.1, y + 0.3 + i * 0.05, 0.18)
+  }
+  box('airUnit', 'dark', -1.3, 0, -0.5, 1.3, 0.12, 0.5)
+  box('airUnit', 'white', -1.3, 0.12, -0.55, 1.3, 1.7, 0.55)
+  box('airUnit', 'steel', -0.8, 1.7, -0.35, 0.8, 3.2, 0.35)
+  for (const x of [-1.25, -0.4, 0.45]) {
+    box('airUnit', 'enamel', x, 0.2, 0.55, x + 0.8, 1.62, 0.565)
+    box('airUnit', 'dark', x + 0.7, 0.8, 0.565, x + 0.74, 1, 0.6)
+  }
+}
+
 export function createParts(assets: Assets): Record<PropModel, Part[]> {
   const { map, normalMap, armMap } = assets.surfaces.oak_veneer_01
   const carpet = assets.surfaces.dirty_carpet
@@ -107,7 +129,7 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
     glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xe9f0dc, emissiveIntensity: 0.55 }),
   }
   const batch = new Batch<Paint>((paint) => (paint === 'oak' ? 1.6 : paint === 'enamel' ? 1 : 0.8))
-  const box = (model: PropModel, paint: Paint, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => batch.box(paint, model, x0, y0, z0, x1, y1, z1)
+  const box: AddBox = (model, paint, x0, y0, z0, x1, y1, z1) => batch.box(paint, model, x0, y0, z0, x1, y1, z1)
 
   box('seminarTable', 'laminate', -0.8, 0.712, -0.35, 0.8, 0.735, 0.35)
   box('seminarTable', 'oak', -0.802, 0.71, -0.352, 0.802, 0.734, -0.349)
@@ -222,25 +244,10 @@ export function createParts(assets: Assets): Record<PropModel, Part[]> {
   for (const x of [-1.3, 1.26]) box('receptionDesk', 'oak', x, 0, -0.4, x + 0.04, 1.0, 0.32)
 
   for (const top of [0.02, 0.86]) box('bin', 'steel', -0.225, top, -0.225, 0.225, top + 0.04, 0.225)
-  box('pubTable', 'ebony', -0.35, 0.7, -0.35, 0.35, 0.74, 0.35)
-  box('pubTable', 'dark', -0.03, 0.02, -0.03, 0.03, 0.7, 0.03)
-  box('pubTable', 'dark', -0.24, 0, -0.24, 0.24, 0.02, 0.24)
-  for (const x of [-0.99, 0.95]) for (const z of [-0.26, 0.22]) box('rack', 'steel', x, 0, z, x + 0.04, 2.1, z + 0.04)
-  for (const [i, y] of [0.12, 0.72, 1.32, 1.92].entries()) {
-    box('rack', 'steel', -1, y, -0.27, 1, y + 0.03, 0.27)
-    if (i === 3) continue
-    box('rack', 'plaid', -0.9 + i * 0.2, y + 0.03, -0.2, -0.4 + i * 0.2, y + 0.36, 0.2)
-    box('rack', 'dark', 0.2 - i * 0.05, y + 0.03, -0.16, 0.85 - i * 0.1, y + 0.3 + i * 0.05, 0.18)
-  }
-  box('airUnit', 'dark', -1.3, 0, -0.5, 1.3, 0.12, 0.5)
-  box('airUnit', 'white', -1.3, 0.12, -0.55, 1.3, 1.7, 0.55)
-  box('airUnit', 'steel', -0.8, 1.7, -0.35, 0.8, 3.2, 0.35)
-  for (const x of [-1.25, -0.4, 0.45]) {
-    box('airUnit', 'enamel', x, 0.2, 0.55, x + 0.8, 1.62, 0.565)
-    box('airUnit', 'dark', x + 0.7, 0.8, 0.565, x + 0.74, 1, 0.6)
-  }
   box('bin', 'counter', -0.21, 0.06, -0.21, 0.21, 0.86, 0.21)
   box('bin', 'dead', -0.12, 0.66, 0.205, 0.12, 0.8, 0.215)
+
+  addBasementParts(box)
 
   box('toiletBowl', 'white', -0.19, 0, -0.1, 0.19, 0.4, 0.33)
   box('toiletBowl', 'enamel', -0.2, 0.4, -0.12, 0.2, 0.44, 0.34)

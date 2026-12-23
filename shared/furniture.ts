@@ -509,15 +509,21 @@ function pub(room: Room) {
   for (const { x, z, y } of pubSpots) spot(room, x, z, y)
 }
 
+function storageBay(room: Room, x: number, z: number, rng: Rng) {
+  if (rng() < 0.85) place(room, 'rack', x, z)
+  else for (let i = 0; i < 3; i++) place(room, 'box', x - 0.5 + i * 0.5, z, i)
+  if (rng() < 0.35) spot(room, x + between(rng, -0.8, 0.8), z + 1)
+}
+
+function kegRow(room: Room, x: number, z: number, rng: Rng) {
+  for (let i = 0; i < 4; i++) if (rng() < 0.8) place(room, 'keg', x - 0.8 + i * 0.45, z)
+}
+
 function storage(room: Room, rng: Rng) {
   for (const area of room.rects) {
     for (let x = area.x0 + 1.9; x < area.x1 - 1; x += 2.1) {
-      for (let z = area.z0 + 0.4; z < area.z1 - 2; z += 2.1) {
-        if (rng() < 0.85) place(room, 'rack', x, z)
-        else for (let i = 0; i < 3; i++) place(room, 'box', x - 0.5 + i * 0.5, z, i)
-        if (rng() < 0.35) spot(room, x + between(rng, -0.8, 0.8), z + 1)
-      }
-      if (room.id === 'beerStore') for (let i = 0; i < 4; i++) if (rng() < 0.8) place(room, 'keg', x - 0.8 + i * 0.45, area.z1 - 0.35)
+      for (let z = area.z0 + 0.4; z < area.z1 - 2; z += 2.1) storageBay(room, x, z, rng)
+      if (room.id === 'beerStore') kegRow(room, x, area.z1 - 0.35, rng)
     }
     locker(room, area.x0 + 0.42, area.z1 - 0.7, Math.PI / 2)
     place(room, 'trashbag', area.x1 - 0.5, area.z1 - 0.5, rng() * 6)
