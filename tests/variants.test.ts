@@ -4,7 +4,7 @@ import { shapes, variantFor, variants } from '../src/render/variants.ts'
 describe('variants', () => {
   it('shows only the first two shapes on the first night', () => {
     const seen = new Set(Array.from({ length: 12 }, (_, visit) => variantFor(1, visit)))
-    expect([...seen].sort()).toEqual(['gaunt', 'smile'])
+    expect([...seen].sort()).toEqual(['grin', 'stare'])
   })
 
   it('reveals every shape by the last night', () => {
@@ -18,7 +18,7 @@ describe('variants', () => {
     }
   })
 
-  it('keeps every shape within human bounds of the skeleton', () => {
-    for (const shape of Object.values(shapes)) expect(Object.values(shape).every(Number.isFinite)).toBe(true)
+  it('gives every shape finite proportions', () => {
+    for (const shape of Object.values(shapes)) expect(Object.values(shape).filter((value) => typeof value === 'number').every(Number.isFinite)).toBe(true)
   })
 })

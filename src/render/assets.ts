@@ -43,6 +43,13 @@ function toClips(raw: RawClips): Clips {
   return Object.fromEntries(clips) as Clips
 }
 
+export async function loadCast() {
+  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const scenes = await Promise.all(characterNames.map(async (name) => [name, (await gltf.loadAsync(`/assets/characters/${name}.glb`)).scene] as const))
+  const raw = (await new THREE.FileLoader().setResponseType('json').loadAsync('/assets/characters/clips.json')) as unknown as RawClips
+  return { characters: Object.fromEntries(scenes) as Record<CharacterName, THREE.Group>, clips: toClips(raw) }
+}
+
 export async function loadAssets(progress: (share: number) => void = () => undefined): Promise<Assets> {
   const manager = new THREE.LoadingManager()
   manager.onProgress = (_url, loaded, total) => progress(loaded / total)

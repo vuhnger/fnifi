@@ -6,6 +6,8 @@ import { bendLimb } from './limb.ts'
 
 export const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
 
+export type Cast = Pick<Assets, 'characters' | 'clips'>
+
 const target = new THREE.Vector3()
 const pole = new THREE.Vector3()
 const facing = new THREE.Quaternion()
@@ -20,11 +22,12 @@ export class Character {
   private readonly actions = new Map<ClipName, THREE.AnimationAction>()
   private readonly bones = new Map<string, THREE.Object3D>()
   private readonly jawRest = new THREE.Quaternion()
-  private readonly assets: Assets
+  private readonly assets: Cast
   private current: ClipName | null = null
   mouth = 0
+  protected pace = 1
 
-  constructor(assets: Assets, name: CharacterName) {
+  constructor(assets: Cast, name: CharacterName) {
     this.assets = assets
     this.root = clone(assets.characters[name]) as THREE.Group
     const owned = new Map<THREE.Material, THREE.MeshStandardMaterial>()
@@ -46,7 +49,7 @@ export class Character {
   }
 
   bone(name: string) {
-    return this.bones.get(`Bip01_${name}`) ?? this.root
+    return this.bones.get(name ? `Bip01_${name}` : 'Bip01') ?? this.root
   }
 
   play(name: ClipName, fade = 0.25) {
@@ -70,7 +73,7 @@ export class Character {
   update(dt: number, speed = 0) {
     if (this.current) {
       const natural = naturalSpeed[this.current]
-      this.action(this.current).timeScale = natural ? THREE.MathUtils.clamp(speed / natural, 0.35, 2.2) : 1
+      this.action(this.current).timeScale = natural ? THREE.MathUtils.clamp(speed / natural, 0.35, 2.2) * this.pace : 1
     }
     this.mixer.update(dt)
     if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.mouth * 0.75))

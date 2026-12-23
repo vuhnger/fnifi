@@ -1,30 +1,116 @@
+import type { Expression } from './face.ts'
+
 export interface Shape {
-  jaw: number
-  stare: number
-  grin: number
-  blank: number
-  melt: number
+  face: Expression
+  iris: number
+  pupil: number
   neck: number
   arm: number
+  leg: number
   finger: number
   head: number
-  width: number
-  height: number
+  size: number
   stoop: number
   cock: number
-  twist: number
+  reversed: boolean
   nerves: number
+  stutter: number
 }
 
-const base: Shape = { jaw: 1, stare: 0, grin: 0, blank: 0, melt: 0, neck: 1.28, arm: 1.22, finger: 1.6, head: 1, width: 1.04, height: 1.1, stoop: 0, cock: 0, twist: 0, nerves: 1 }
+const wide = { EyeBlinkTop: [0, 0.0075, 0], EyeBlinkBottom: [0, -0.0055, 0] } as const
+
+const base: Shape = {
+  face: { eyes: 1.08, jaw: 0, parts: { ...wide, MouthCorner: [0.007, 0.0045, 0], InnerEyebrow: [0, 0.004, 0], Cheek: [-0.004, 0, -0.004] } },
+  iris: 0.0052,
+  pupil: 0.0016,
+  neck: 1.06,
+  arm: 1.06,
+  leg: 1,
+  finger: 1.15,
+  head: 1,
+  size: 1.05,
+  stoop: 0,
+  cock: 0,
+  reversed: false,
+  nerves: 0.5,
+  stutter: 0,
+}
 
 export const shapes = {
-  gaunt: base,
-  smile: { ...base, jaw: 0.25, stare: 1, grin: 1, neck: 1.1, arm: 1.08, finger: 1.3, head: 1.08, cock: 0.24, nerves: 0.45 },
-  blank: { ...base, jaw: 0.6, blank: 1, neck: 1.7, arm: 1.34, finger: 2.1, width: 0.96, height: 1.13, nerves: 1.5 },
-  long: { ...base, jaw: 1.7, neck: 3.1, arm: 1.6, finger: 2.4, head: 0.86, width: 0.9, height: 1.16, stoop: 0.42, nerves: 0.7 },
-  melted: { ...base, jaw: 1.2, stare: 0.6, melt: 1, neck: 1.2, head: 1.14, stoop: 0.18, cock: -0.42, nerves: 1.9 },
-  backwards: { ...base, jaw: 0.8, stare: 1, neck: 1.45, arm: 1.3, stoop: 0.1, twist: 2.85, nerves: 0.8 },
+  stare: base,
+  grin: {
+    ...base,
+    face: {
+      eyes: 1.14,
+      jaw: 0.1,
+      parts: {
+        EyeBlinkTop: [0, 0.01, 0],
+        EyeBlinkBottom: [0, -0.007, 0],
+        InnerEyebrow: [0, 0.015, 0],
+        MMiddleEyebrow: [0, 0.01, 0],
+        OuterEyebrow: [0, -0.004, 0],
+        MouthCorner: [0.024, 0.018, -0.006],
+        Upperlip: [0.012, 0.01, 0],
+        MUpperLip: [0, 0.007, 0],
+        MouthBottom: [0.012, -0.002, 0],
+        MBottomLip: [0, -0.005, 0],
+        Cheek: [0.006, 0.01, 0.004],
+      },
+    },
+    neck: 1.12,
+    arm: 1.12,
+    finger: 1.3,
+    cock: 0.3,
+    nerves: 0.7,
+  },
+  gape: {
+    ...base,
+    face: {
+      eyes: 1.12,
+      jaw: 0.62,
+      parts: {
+        EyeBlinkTop: [0, 0.007, 0],
+        EyeBlinkBottom: [0, -0.008, 0],
+        InnerEyebrow: [0, 0.016, 0],
+        OuterEyebrow: [0, -0.008, 0],
+        MJaw: [0, -0.055, 0.004],
+        MouthCorner: [-0.012, -0.018, 0],
+        Cheek: [-0.012, -0.008, -0.008],
+      },
+    },
+    iris: 0.0095,
+    pupil: 0.0085,
+    neck: 1.3,
+    arm: 1.25,
+    finger: 1.5,
+    nerves: 1.4,
+    stutter: 0.09,
+  },
+  long: { ...base, iris: 0.0042, pupil: 0.0012, neck: 2, arm: 1.55, leg: 1.32, finger: 1.9, head: 0.9, size: 1.12, stoop: 0.34, cock: -0.5, nerves: 0.8, stutter: 0.07 },
+  blind: {
+    ...base,
+    face: {
+      eyes: 1.12,
+      jaw: 0.24,
+      parts: {
+        EyeBlinkTop: [0, 0.009, 0],
+        EyeBlinkBottom: [0, -0.006, 0],
+        InnerEyebrow: [0, 0.012, 0],
+        MouthCorner: [-0.004, -0.008, 0],
+        Upperlip: [0, 0.004, 0],
+        Cheek: [-0.006, -0.004, -0.005],
+      },
+    },
+    iris: 0.001,
+    pupil: 0.0008,
+    neck: 1.35,
+    arm: 1.3,
+    finger: 1.7,
+    size: 1.1,
+    nerves: 1.6,
+    stutter: 0.11,
+  },
+  backwards: { ...base, face: { eyes: 1.16, jaw: 0.02, parts: { ...wide, MouthCorner: [0.018, 0.013, 0] } }, neck: 1.2, arm: 1.2, finger: 1.4, reversed: true, nerves: 0.9 },
 } satisfies Record<string, Shape>
 
 export type Variant = keyof typeof shapes
@@ -32,7 +118,7 @@ export type Variant = keyof typeof shapes
 export const variants = Object.keys(shapes) as Variant[]
 
 export function variantFor(night: number, visit: number): Variant {
-  if (night <= 1) return visit % 3 === 2 ? 'smile' : 'gaunt'
+  if (night <= 1) return visit % 3 === 2 ? 'grin' : 'stare'
   const known = variants.slice(0, Math.min(variants.length, night + 1))
   return known[(visit * (known.length - 1) + night) % known.length]
 }

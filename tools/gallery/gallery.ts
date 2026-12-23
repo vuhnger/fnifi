@@ -76,7 +76,7 @@ if (view === 'monster') {
     ;(figure as Pantemannen).become(variant)
     if (near) figure.root.position.y = index < 3 ? 0.62 : 0
     if (near && index >= 3) figure.root.position.z = 0.5
-    figure.mouth = near && variant === 'gaunt' ? 0.8 : 0
+    figure.mouth = near && variant === 'stare' ? 0.8 : 0
   })
   if (near) look(0, 2.05, 2.9, 0, 2.0, 0)
   else look(0, 1.5, 5.8, 0, 1.05, 0)
