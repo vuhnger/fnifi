@@ -7,7 +7,7 @@ import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../s
 import type { Target } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
 import { messageFor } from '../src/ui/messages.ts'
-import { canUse, describeTarget } from '../src/ui/prompts.ts'
+import { canUse, describeTarget, listFirstKeys } from '../src/ui/prompts.ts'
 import { describeTask } from '../src/ui/task.ts'
 
 const { toasts, prompts } = strings
@@ -109,5 +109,13 @@ describe('the task card', () => {
 
   it('announces the stage that begins', () => {
     expect(hear({ type: 'stage', foe: 'pantemannen', stage: 1 })?.text).toBe(strings.finale.pantemannen[1].started)
+  })
+})
+
+describe('the keys on the first card', () => {
+  it('names the calls only when there is somebody to hear them', () => {
+    const list = (playerCount: number) => listFirstKeys(playerCount).map(([key]) => key)
+    expect(list(1)).not.toContain('Z X V B')
+    expect(list(2)).toEqual([...list(1), 'Z X V B'])
   })
 })

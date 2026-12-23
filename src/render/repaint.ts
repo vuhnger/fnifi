@@ -62,7 +62,7 @@ const sortBody = ({ skin, trousers, kept, shirt, neck, isStriped }: Cut): Sort =
 const sortStrands: Sort = () => ['hair', 1]
 
 function readPixels(image: CanvasImageSource & { width: number; height: number }) {
-  const { context } = canvasOf(image.width, image.height)
+  const { context } = canvasOf(image.width, image.height, { willReadFrequently: true })
   context.drawImage(image, 0, 0)
   return context.getImageData(0, 0, image.width, image.height)
 }

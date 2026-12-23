@@ -94,8 +94,8 @@
       ["E / left click", "Use, or hold to work"],
       ["F", "Flashlight"],
       ["Q / right click", "Throw a bottle"],
-      ["R", "Read the code over the radio"],
       ["Z X V B", "Call out: come here, he is here, help, quiet"],
+      ["R", "Read the code over the radio"],
       ["Esc", "Pause"]
     ],
     "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."

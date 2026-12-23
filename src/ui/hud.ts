@@ -8,7 +8,7 @@ import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
 import { messageFor } from './messages.ts'
-import { canUse, describeTarget } from './prompts.ts'
+import { canUse, describeTarget, listFirstKeys } from './prompts.ts'
 import { describeTask } from './task.ts'
 import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
@@ -26,7 +26,6 @@ const shapes: Record<ItemKind, string> = {
 
 const { hud, prompts } = strings
 const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
-const KEYS_SHOWN = 7
 const DAWN = 6
 const LOW_BATTERY = 0.15
 
@@ -119,8 +118,8 @@ export class Hud {
     this.paper.classList.remove('on')
   }
 
-  night({ night, quota }: Snapshot) {
-    const keys = strings.controls.keys.slice(0, KEYS_SHOWN)
+  night({ night, quota, players }: Snapshot) {
+    const keys = listFirstKeys(players.length)
     this.card.replaceChildren(
       h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))

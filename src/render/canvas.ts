@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 
-export function canvasOf(width: number, height: number) {
+export function canvasOf(width: number, height: number, settings?: CanvasRenderingContext2DSettings) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  return { canvas, context: canvas.getContext('2d')! }
+  return { canvas, context: canvas.getContext('2d', settings)! }
 }
 
 export function textureOf(canvas: HTMLCanvasElement) {
