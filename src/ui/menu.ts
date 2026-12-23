@@ -189,8 +189,8 @@ export class Menu {
   }
 
   private lost(snapshot: Snapshot, seat: Seat) {
-    this.print('lost', h('h1', {}, snapshot.loss === 'dawn' ? result.dawn : result.caught),
-      h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : pick(strings.caught)),
+    this.print('lost', h('h1', {}, result[snapshot.loss ?? 'caught']),
+      h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : snapshot.loss === 'fainted' ? result.faintedLine : pick(strings.caught)),
       h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: Math.max(NIGHTS, snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }

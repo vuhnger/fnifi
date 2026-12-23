@@ -6,6 +6,8 @@ import { type SoundscapeState, Soundscape } from '../src/audio/ambience.ts'
 import { admission, attenuation, muffle, nextVariant, outranks, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
 import type { LoopHandle, SoundOptions } from '../src/audio/engine.ts'
 import { Bubbling } from '../src/audio/bubbling.ts'
+import { Flies } from '../src/audio/flies.ts'
+import { DOORSTEP } from '../shared/stench.ts'
 import { chooseDistant } from '../src/audio/distant.ts'
 import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../src/audio/mood.ts'
 import type { LoopName, OneShotName } from '../src/audio/synth.ts'
@@ -189,4 +191,21 @@ test('the hot tub is heard nearby and falls silent far away or on another floor'
     return playing
   }
   expect([heardAt(9, hotTub.x + 4), heardAt(9, hotTub.x + 5), heardAt(9, hotTub.x + 40), heardAt(8, hotTub.x), heardAt(5, hotTub.x)]).toEqual([1, 1, 0, 1, 0])
+})
+
+test('the flies in Bliss are heard from the corridor, grow with the stench and stay on their own floor', () => {
+  const gains: number[] = []
+  let playing = 0
+  const flies = new Flies({
+    loop: () => {
+      playing++
+      return { move() {}, rate() {}, occlude() {}, gain: (level) => void gains.push(level), stop: () => void playing-- }
+    },
+  })
+  const heardAt = (spot: Parameters<Flies['update']>[0], stench: number) => {
+    flies.update(spot, stench)
+    return playing
+  }
+  expect([heardAt(DOORSTEP, 0), heardAt(DOORSTEP, 0.9), heardAt({ ...DOORSTEP, floor: 1 }, 0), heardAt({ ...DOORSTEP, x: 120 }, 0)]).toEqual([1, 1, 0, 0])
+  expect(gains[1]).toBeGreaterThan(gains[0])
 })

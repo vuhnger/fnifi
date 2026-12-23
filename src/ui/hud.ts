@@ -144,6 +144,8 @@ export class Hud {
     const { snapshot, self, relay, attacked, spectating } = state
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
+    this.root.classList.toggle('reeking', self.stench > 0)
+    this.root.style.setProperty('--stench', self.stench.toFixed(2))
     this.root.classList.toggle('down', self.status === 'downed')
     this.root.classList.toggle('wounded', self.wounded)
     this.root.classList.toggle('drugged', self.drugged)

@@ -61,6 +61,8 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   quota: () => [['receipt', at(MACHINE)], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
+  cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
+  fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],
   site: (event) => siteCues[event.state](event),

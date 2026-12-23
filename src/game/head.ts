@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
-import { approach, clamp, wrapAngle } from '../../shared/math.ts'
+import { approach, clamp, TAU, wrapAngle } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Walker } from './walker.ts'
@@ -10,6 +10,7 @@ type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; 
 
 const LOCKER = { lean: 0.3, height: 1.58, yaw: 0.7, pitch: 0.4 }
 const FLOORED = { height: 0.35, lean: 0.5 }
+const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const JUMP_CUT_DISTANCE = 6
 
 const position = new THREE.Vector3()
@@ -35,11 +36,14 @@ function ownPose(walker: Walker, { status, locker }: PlayerView, isCalm: boolean
 
 export class Head {
   private roll = 0
+  private time = 0
 
   follow(dt: number, camera: THREE.Camera, walker: Walker, self: PlayerView, watched: PlayerView, isCalm: boolean) {
     const isOwn = watched === self
     const pose = isOwn ? ownPose(walker, self, isCalm) : { ...watched, height: EYE_STANDING, lean: 0 }
-    this.roll += (pose.lean - this.roll) * approach(dt, 9)
+    this.time += dt
+    const stagger = isOwn && !isCalm ? Math.sin(this.time * TAU * DIZZY.swaysPerSecond) * DIZZY.lean * self.stench ** 2 : 0
+    this.roll += (pose.lean + stagger - this.roll) * approach(dt, 9)
     position.set(pose.x, heightAt(watched.floor, pose.x, pose.z) + pose.height, pose.z)
     const heading = pose.yaw + Math.PI
     if (isOwn) camera.position.copy(position)

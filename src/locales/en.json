@@ -60,6 +60,8 @@
     "next": "Start night {night}",
     "giveUp": "Give up",
     "caught": "Caught",
+    "fainted": "Passed out",
+    "faintedLine": "They found you outside room 3427. Nobody would go close enough to carry you.",
     "dawn": "Too few bottles",
     "dawnLine": "It turned six. You did not have enough, and the doors stayed shut.",
     "night": "Night",
@@ -267,6 +269,10 @@
     "fatal": "{name} is gone.",
     "downed": "{name} is down.",
     "mercy": "He let you go. He only does that once.",
+    "reeks": "The stench is getting to you. Get out before you pass out.",
+    "fainted": "The stench knocked you out.",
+    "faintedOther": "{name} passed out from the stench outside Bliss.",
+    "aired": "You came round in the corridor. You will not wake up a second time.",
     "radio": "{name} on the radio: {digits}",
     "left": "{name} left the building."
   },
@@ -493,6 +499,7 @@
       ["Friends of the Semicolon", "spare ones in the bottom drawer"]
     ]
   },
+  "reek": ["DO NOT GO IN", "It reeks. Not even he will set foot in there.", "We lasted half a minute."],
   "memes": {
     "first": {
       "raft": ["group project", "two days before the deadline"],

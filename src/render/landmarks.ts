@@ -7,6 +7,7 @@ import { strings } from '../locales/strings.ts'
 import * as art from './art.ts'
 import { Batch } from './batch.ts'
 import type { Body } from '../../shared/world.ts'
+import { Miasma } from './bliss.ts'
 import { HotTub } from './hotTub.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { Pub } from './pub.ts'
@@ -184,6 +185,7 @@ export class Landmarks {
   private readonly panels = new THREE.MeshStandardMaterial({ roughness: 0.2, emissive: 0xffffff })
   private readonly pub: Pub
   private readonly hotTub: HotTub
+  private readonly miasma = new Miasma()
   private powered = true
 
   constructor(materials: Materials) {
@@ -198,6 +200,7 @@ export class Landmarks {
     this.root.add(
       this.pub.root,
       this.hotTub.root,
+      this.miasma.root,
       portals(materials),
       decals(),
       panel(PANELS.mural, this.mural),
@@ -218,12 +221,14 @@ export class Landmarks {
     this.powered = on
     this.pub.setPower(on)
     this.hotTub.setPower(on)
+    this.miasma.setPower(on)
   }
 
   update(time: number, eye: THREE.Vector3) {
     this.eye?.update(time, eye)
     this.pub.update(time, eye)
     this.hotTub.update(time, eye)
+    this.miasma.update(time, eye)
     const stutter = Math.sin(time * 0.7) + Math.sin(time * 1.9) > 1.55 && Math.sin(time * 41) > 0 ? 0.12 : 1
     this.panels.emissive.setScalar(this.powered ? PANEL_GLOW * stutter : 0)
   }

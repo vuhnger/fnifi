@@ -15,6 +15,7 @@ import { Memes } from './memes.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
+import { buildBliss } from './bliss.ts'
 import { buildNotices } from './notices.ts'
 import { buildOutside } from './outside.ts'
 import { addProps } from './props.ts'
@@ -68,6 +69,7 @@ export class Building {
     this.memes = new Memes(assets)
     this.scenery.absorb(buildNotices())
     this.scenery.absorb(buildForeningskontor())
+    this.scenery.absorb(buildBliss())
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()

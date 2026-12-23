@@ -1,8 +1,9 @@
-import type { GameEvent, Snapshot } from '../../shared/state.ts'
+import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
 import { Bubbling } from '../audio/bubbling.ts'
 import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
+import { Flies } from '../audio/flies.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
 import { MicrowaveSounds } from '../audio/microwave.ts'
@@ -20,6 +21,7 @@ export class Sounds {
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
   private readonly bubbling: Bubbling
+  private readonly flies: Flies
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private freewheel: LoopHandle | null = null
@@ -33,6 +35,7 @@ export class Sounds {
     this.engine = new AudioEngine(volume)
     this.haunts = new Haunts(this.engine)
     this.bubbling = new Bubbling(this.engine)
+    this.flies = new Flies(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
   }
@@ -50,6 +53,7 @@ export class Sounds {
     this.haunts.end()
     this.shots.clear()
     this.bubbling.end()
+    this.flies.end()
     this.surgeon?.end()
     this.microwave.end()
     this.freewheel?.stop(0.1)
@@ -71,13 +75,14 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState, occluded: number) {
+  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'>, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)
     this.illusions?.update(dt, state, monster, occluded)
     this.bubbling.update(state)
+    this.flies.update(state, state.stench)
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)

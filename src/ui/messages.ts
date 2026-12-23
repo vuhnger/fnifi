@@ -1,5 +1,6 @@
 import { pick } from '../../shared/rng.ts'
 import { NIGHTS } from '../../shared/rules.ts'
+import { isInBliss } from '../../shared/stench.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
@@ -11,6 +12,10 @@ type Message = { text: string; seconds: number; isCaption?: true }
 const { toasts, captions, robot, objectives, finale, room, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
+
+const FRESHLY_FAINTED = 0.8
+
+const hasFainted = (id: string, { players }: Audience['snapshot']) => (players.find((player) => player.id === id)?.stench ?? 0) > FRESHLY_FAINTED
 
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
@@ -27,7 +32,12 @@ const messages: EventHandlers<Audience, Message | null> = {
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
-  revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: toasts.mercy, seconds: 6 } : null),
+  cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
+  fainted: ({ player, fatal }, audience) => {
+    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(player, audience) }), seconds: 5 }
+    return fatal ? null : { text: toasts.fainted, seconds: 5 }
+  },
+  revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(player, audience), digits: [...digits].join(' ') }), seconds: 7 }),
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => (player === null || player === self ? { text: universe.gate[state], seconds: 7 } : null),

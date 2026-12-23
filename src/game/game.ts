@@ -350,7 +350,7 @@ export class Game {
     sounds.engine.listener(x, y, z, walker.yaw, walker.pitch)
     sounds.update(dt, snapshot, {
       night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased: isChasing, floor, x, z,
-      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden',
+      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench,
     }, occlusion)
     sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }

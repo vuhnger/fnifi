@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START } from '../shared/building.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
+import { DOORSTEP } from '../shared/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../shared/state.ts'
 import type { Target } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
@@ -33,6 +34,24 @@ describe('messages', () => {
   it('says something else when the last quota is reached', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
     expect(hear({ type: 'quota' }, 'a', { night: NIGHTS })?.text).toBe(toasts.quotaLast)
+  })
+
+  it('warns a player who coughs in Bliss, and nobody else or anywhere else', () => {
+    const cough = { type: 'cough', player: 'a', floor: 2, x: 72, z: 3 } as const
+    expect(hear(cough)?.text).toBe(toasts.reeks)
+    expect(hear(cough, 'b')).toBeNull()
+    expect(hear({ ...cough, x: DOORSTEP.x, z: DOORSTEP.z })).toBeNull()
+  })
+
+  it('tells the team who passed out, and blames the stench instead of him when you come round', () => {
+    expect(hear({ type: 'fainted', player: 'a', fatal: false })?.text).toBe(toasts.fainted)
+    expect(hear({ type: 'fainted', player: 'a', fatal: false }, 'b')?.text).toContain('Ada')
+    const sim = new Simulation(1)
+    sim.addPlayer('a', 'Ada')
+    sim.startNight(1)
+    const [self] = sim.snapshot('a').players
+    const wake = (stench: number) => hear({ type: 'revived', player: 'a' } as GameEvent, 'a', { mercy: true, players: [{ ...self, stench }] })?.text
+    expect([wake(0), wake(0.9)]).toEqual([toasts.mercy, toasts.aired])
   })
 
   it('has nothing to say about a door', () => expect(hear({ type: 'door', door: 0, slam: false, open: true } as GameEvent)).toBeNull())

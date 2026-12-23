@@ -27,6 +27,12 @@ describe('the sounds of an event', () => {
     expect(namesFor({ type: 'door', door, open: false, slam: false }, ears)).toEqual(['liftDoors'])
   })
 
+  it('coughs in your own throat, and from where a teammate stands', () => {
+    const cough = { type: 'cough', player: 'a', floor: 2, x: 70, z: 3 } as const
+    expect(cuesFor(cough, ears)).toEqual([['cough', { gain: 0.8 }]])
+    expect(cuesFor(cough, { ...ears, self: 'b' })[0][1]).toMatchObject({ x: 70, z: 3 })
+  })
+
   it('rings the bicycle bell from where he is', () => {
     expect(cuesFor({ type: 'arrival' }, ears)).toEqual([['bikeBell', { ...ears.monster, gain: 0.9 }]])
   })
