@@ -9,6 +9,7 @@ import { createOutline } from './geometry.ts'
 import { Lamps } from './lamps.ts'
 import { Landmarks } from './landmarks.ts'
 import { LiftPanels } from './lift.ts'
+import { MainRoof } from './mainRoof.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
@@ -29,6 +30,7 @@ export class Building {
   readonly materials: Materials
   readonly doors: Doors
   readonly entrances: RevolvingDoors
+  private readonly roof: MainRoof
   readonly lamps: Lamps
   readonly landmarks: Landmarks
   readonly machine = new MachineFace()
@@ -59,11 +61,12 @@ export class Building {
     this.entrances = new RevolvingDoors(this.materials)
     this.outside = buildOutside(this.materials)
     this.landmarks = new Landmarks(this.materials)
+    this.roof = new MainRoof(this.materials)
     this.scenery.absorb(buildNotices())
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }
@@ -87,6 +90,7 @@ export class Building {
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
     this.scenery.show(floor, eye.x, this.reach)
+    this.roof.show(floor)
     this.doors.update(dt)
     if (this.doors.moving) this.lamps.refreshNear(eye.x, eye.z, 16)
     this.lift.move(floor, eye.x)

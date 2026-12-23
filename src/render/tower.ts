@@ -5,7 +5,7 @@ import { isInTower } from '../../shared/tower.ts'
 import { Batch } from './batch.ts'
 import type { Materials } from './materials.ts'
 
-type Paint = 'facade' | 'pane' | 'lamp'
+export type ShellPaint = 'facade' | 'pane' | 'lamp'
 type Side = { alongX: boolean; at: number; from: number; to: number; out: number }
 
 const MODULE = 1.3
@@ -30,8 +30,14 @@ const entranceOf = (side: Side, floor: number) => {
   return door && (side.alongX ? door.x : door.z)
 }
 
-export function createTowerShell({ facade }: Materials) {
-  const batch = new Batch<Paint>(() => 1.2)
+export const createShellPaints = ({ facade }: Materials) => ({
+  facade,
+  pane: new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.15, metalness: 0.4 }),
+  lamp: new THREE.MeshStandardMaterial({ color: 0x0a0d10, emissive: 0xc98f4e, emissiveIntensity: 0.35 }),
+})
+
+export function createTowerShell(materials: Materials) {
+  const batch = new Batch<ShellPaint>(() => 1.2)
   const rng = createRng(1968)
   const panel = (side: Side, from: number, to: number, y0: number, y1: number) => {
     const [near, far] = [side.at + side.out * GAP, side.at + side.out * (GAP + DEPTH)].sort((a, b) => a - b)
@@ -62,11 +68,6 @@ export function createTowerShell({ facade }: Materials) {
   for (let floor = 0; floor < top; floor++) for (const side of sides) storey(side, floor)
   batch.box('facade', '', x0, top * FLOOR_HEIGHT - 0.1, z0, x1, top * FLOOR_HEIGHT, z1)
   const root = new THREE.Group()
-  const paints = {
-    facade,
-    pane: new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.15, metalness: 0.4 }),
-    lamp: new THREE.MeshStandardMaterial({ color: 0x0a0d10, emissive: 0xc98f4e, emissiveIntensity: 0.35 }),
-  }
-  root.add(...batch.meshes(paints).map(({ mesh }) => mesh))
+  root.add(...batch.meshes(createShellPaints(materials)).map(({ mesh }) => mesh))
   return root
 }
