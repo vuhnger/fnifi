@@ -5,6 +5,7 @@ import { CHUNK } from './batch.ts'
 import { Doors } from './doors.ts'
 import { BreakerBox, MachineFace } from './fixtures.ts'
 import { Lamps } from './lamps.ts'
+import { Landmarks } from './landmarks.ts'
 import { type Materials, createMaterials } from './materials.ts'
 import { createParts } from './models.ts'
 import { buildOutside } from './outside.ts'
@@ -22,6 +23,7 @@ export class Building {
   readonly materials: Materials
   readonly doors: Doors
   readonly lamps: Lamps
+  readonly landmarks: Landmarks
   readonly machine = new MachineFace()
   readonly breaker = new BreakerBox()
   private readonly chunks: { object: THREE.Object3D; floor: number; middle: number; reach: number }[] = []
@@ -47,7 +49,8 @@ export class Building {
     this.doors = new Doors(this.materials)
     this.lamps = new Lamps(quality.lamps, quality.shadows, signs.exits)
     this.outside = buildOutside(this.materials, parts.tree)
-    this.root.add(signs.group, this.doors.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
+    this.landmarks = new Landmarks(this.materials)
+    this.root.add(signs.group, this.landmarks.root, this.doors.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root)
   }
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
@@ -57,6 +60,7 @@ export class Building {
     this.doors.update(dt)
     if (this.doors.moving) this.lamps.refreshNear(eye.x, eye.z, 16)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
+    this.landmarks.update(this.time, eye)
     this.outside.update(this.time, eye.x)
   }
 }

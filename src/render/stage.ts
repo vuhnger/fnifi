@@ -3,6 +3,7 @@ import { BlendFunction, BloomEffect, ChromaticAberrationEffect, EffectComposer, 
 import * as THREE from 'three'
 import type { Assets } from './assets.ts'
 import type { Quality } from './building.ts'
+import { GradeEffect } from './grade.ts'
 
 export type QualityName = 'low' | 'medium' | 'high'
 export const qualities: Record<QualityName, Quality & { ratio: number; occlusion: boolean; torch: number }> = {
@@ -72,9 +73,10 @@ export class Stage {
   private readonly bounce = new THREE.PointLight(0xe8d9bd, 0, 7, 1.4)
   readonly quality: (typeof qualities)[QualityName]
   private readonly composer: EffectComposer
-  private readonly vignette = new VignetteEffect({ darkness: 0.62, offset: 0.24 })
+  private readonly vignette = new VignetteEffect({ darkness: 0.78, offset: 0.2 })
   private readonly noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false })
   private readonly fringe = new ChromaticAberrationEffect({ offset: new THREE.Vector2(), radialModulation: true, modulationOffset: 0.3 })
+  private readonly grade = new GradeEffect()
   private readonly dust = dust()
   private readonly aim = new THREE.Quaternion()
   private readonly direction = new THREE.Vector3()
@@ -91,7 +93,7 @@ export class Stage {
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
     this.scene.environmentIntensity = 0.1
-    this.scene.fog = new THREE.FogExp2(0x04060a, 0.021)
+    this.scene.fog = new THREE.FogExp2(0x050805, 0.034)
 
     this.torch = new THREE.SpotLight(0xffeed2, 0, 30, 0.52, 0.55, 1.6)
     this.torch.map = cookie()
@@ -114,10 +116,10 @@ export class Stage {
       occlusion.setQualityMode(name === 'high' ? 'Medium' : 'Low')
       this.composer.addPass(occlusion)
     }
-    this.noise.blendMode.opacity.value = 0.16
+    this.noise.blendMode.opacity.value = 0.3
     const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.75, luminanceThreshold: 0.75, luminanceSmoothing: 0.25, radius: 0.72 })
     this.composer.addPass(new EffectPass(this.camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
-    this.composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.vignette, this.noise))
+    this.composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.grade, this.vignette, this.noise))
     this.composer.addPass(new EffectPass(this.camera, this.fringe))
     this.renderer.toneMappingExposure = 1.15
     this.resize()
@@ -145,9 +147,10 @@ export class Stage {
     this.dust.uniforms.time.value = this.time
     this.dust.uniforms.eye.value.copy(this.camera.position)
     this.dust.uniforms.beam.value = this.beam
-    this.vignette.darkness = 0.62 + this.dread * 0.3
-    this.noise.blendMode.opacity.value = 0.16 + this.dread * 0.2
-    this.fringe.offset.setScalar(0.0002 + this.dread * 0.003)
+    this.vignette.darkness = 0.78 + this.dread * 0.25
+    this.noise.blendMode.opacity.value = 0.3 + this.dread * 0.25
+    this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035)
+    this.grade.dread = this.dread
     this.composer.render(dt)
   }
 

@@ -5,13 +5,13 @@ import { placement } from './props.ts'
 
 export type ExitSign = { floor: 0 | 1; x: number; y: number; z: number }
 
-const canvasOf = (width: number, height: number) => {
+export const canvasOf = (width: number, height: number) => {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   return { canvas, context: canvas.getContext('2d')! }
 }
-const textureOf = (canvas: HTMLCanvasElement) => {
+export const textureOf = (canvas: HTMLCanvasElement) => {
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
