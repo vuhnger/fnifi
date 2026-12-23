@@ -8,6 +8,7 @@ import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './shapes.ts'
+import { isInBliss } from './stench.ts'
 import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
 
 const STUN_SECONDS = 3
@@ -174,6 +175,7 @@ export class Monster extends Walker {
     this.menace = 1
     this.climbRest = Math.max(this.climbRest, SATED_SECONDS)
     this.warpRest = Math.max(this.warpRest, SATED_SECONDS)
+    if (!this.captive && this.state !== 'absent' && this.state !== 'attack') this.retreat()
   }
 
   stun() {
@@ -428,7 +430,7 @@ export class Monster extends Walker {
   }
 
   sees(player: Player): boolean {
-    if (player.status !== 'active') return false
+    if (player.status !== 'active' || isInBliss(player.body)) return false
     const distance = gap(this.body, player.body)
     const lit = player.light && player.battery > 0
     const range = this.rules.sight * (lit ? 1.25 : player.crouched ? 0.45 : 0.75) * (this.state === 'chase' ? 1.5 : 1)
@@ -667,7 +669,7 @@ export class Monster extends Walker {
   private touch() {
     if (this.harmless || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'absent') return
     for (const player of this.sim.players.values()) {
-      if (player.status !== 'active' || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot)) continue
+      if (player.status !== 'active' || isInBliss(player.body) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot)) continue
       if (this.state !== 'chase' && !this.sees(player)) continue
       if (this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)) return this.grab(player)
     }

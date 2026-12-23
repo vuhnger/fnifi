@@ -5,6 +5,7 @@ import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
 import { type Rng, pick, shuffled } from './rng.ts'
 import { BREAKER, REACH } from './rules.ts'
 import type { SiteKind } from './state.ts'
+import { BLISS } from './stench.ts'
 import type { Body } from './world.ts'
 
 export type Mount = Body & { yaw: number; room: string }
@@ -71,7 +72,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
   return Array.from({ length: Math.min(MOUNTS_PER_ROOM, found.length) }, (_, index) => found[Math.floor((index + 0.5) * spread)])
 })
 
-const roomsOn = memoize((night: number) => rooms.filter((room) => mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
+const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
 export const roomsFor = (kind: SiteKind, night: number) => roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)))
 

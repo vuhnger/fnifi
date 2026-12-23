@@ -5,9 +5,10 @@ import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walk
 import { type Rng, between, pick } from './rng.ts'
 import { EYE_STANDING } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
+import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
 import { type Body, canRide } from './world.ts'
 
-const FOOT = { radius: 0.27, turn: 9 }
+export const FOOT = { radius: 0.27, turn: 9 }
 const BIKE = { radius: 0.3, turn: 2.8 }
 export const MOUNT_SECONDS = 0.7
 export const WATCH_RANGE = 45
@@ -15,7 +16,7 @@ const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
-export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift')
+export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift' && room !== BLISS)
 
 export abstract class Walker {
   body: Body = { ...EXIT }
@@ -92,8 +93,8 @@ export abstract class Walker {
   }
 
   protected travel(goal: Body) {
-    this.goal = { ...goal }
-    this.path = findPath(this.body, goal, this.passage(3)) ?? []
+    this.goal = isInBliss(goal) ? DOORSTEP : { ...goal }
+    this.path = findPath(this.body, this.goal, this.passage(3)) ?? []
     this.step = 0
     this.considerRiding()
     return this.path.length > 0
@@ -101,7 +102,7 @@ export abstract class Walker {
 
   protected passage(closed: number): PathCost {
     const { world: { doorLocked, doorOpen, shutters }, lift, powered } = this.sim
-    return { doorPenalty: (door) => (doorLocked[door] ? Infinity : doorOpen[door] ? 0 : closed), shutters, lift: powered ? lift.view().floor : undefined }
+    return { doorPenalty: (door) => (doorLocked[door] || door === BLISS_DOOR.id ? Infinity : doorOpen[door] ? 0 : closed), shutters, lift: powered ? lift.view().floor : undefined }
   }
 
   reroute() {
@@ -145,12 +146,17 @@ export abstract class Walker {
     const pace = speed * this.drag * this.sim.universe.pace * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
     const stride = Math.min(pace * dt, distance(next, this.body) + 0.05)
-    const moved = this.sim.world.move(this.body, Math.sin(angle) * stride, Math.cos(angle) * stride, radius)
+    const moved = this.moved(angle, stride, radius)
     const progress = distance(moved, this.body)
     this.body = moved
     this.speed = progress / dt
     this.unstick(dt, progress < stride * 0.25, next)
     return false
+  }
+
+  protected moved(angle: number, stride: number, radius: number): Body {
+    const body = this.sim.world.move(this.body, Math.sin(angle) * stride, Math.cos(angle) * stride, radius)
+    return isInBliss(body) ? this.body : body
   }
 
   private callLift(floor: Floor) {

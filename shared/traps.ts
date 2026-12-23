@@ -4,6 +4,7 @@ import { cellCenter, isWalkable, nearestCell } from './nav.ts'
 import { type Rng, between, pick, shuffled } from './rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, REACH, TRAP, WOUND_SECONDS } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
+import { isInBliss } from './stench.ts'
 import { type TrapKind, type TrapView, trapKinds } from './state.ts'
 import { WATCH_RANGE, gap } from './walker.ts'
 import type { Body } from './world.ts'
@@ -77,7 +78,7 @@ export class Traps {
     const players = this.sim.standing()
     const isHidden = ({ body }: Footfall) =>
       players.every((player) => gap(player.body, body) > TRAP.distance && (gap(player.body, body) > WATCH_RANGE || !this.sim.world.clear(body.floor, player.body, body, EYE_STANDING)))
-    const isFree = ({ body }: Footfall) => isWalkable(body) && !isInLift(body) && SPARED.every((spot) => gap(spot, body) > TRAP.sparedRadius) && this.list.every((trap) => gap(trap, body) > TRAP.spacing)
+    const isFree = ({ body }: Footfall) => isWalkable(body) && !isInLift(body) && !isInBliss(body) && SPARED.every((spot) => gap(spot, body) > TRAP.sparedRadius) && this.list.every((trap) => gap(trap, body) > TRAP.spacing)
     const usable = [...this.routes.values()].filter((spot) => isFree(spot) && isHidden(spot)).sort((a, b) => b.visits - a.visits)
     return usable.length > 0 ? pick(this.rng, usable.slice(0, 5)) : null
   }

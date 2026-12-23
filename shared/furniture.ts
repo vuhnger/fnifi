@@ -3,6 +3,7 @@ import { type PropModel, backed, depth, locker, middle, overlaps, place, props, 
 import { SCREEN, STAGE_DOOR, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
 import { isInTower } from './tower.ts'
+import { furnishBliss } from './bliss.ts'
 import { furnishForeningskontor } from './foreningskontor.ts'
 import { furnishTower } from './towerFurniture.ts'
 
@@ -408,7 +409,7 @@ function nest(room: Room) {
   spot(room, area.x0 + 5.2, area.z0 + 3.8)
 }
 
-const offices: Record<string, typeof office> = { reception, foreningskontoret: furnishForeningskontor }
+const offices: Record<string, typeof office> = { reception, foreningskontoret: furnishForeningskontor, bliss: furnishBliss }
 
 function furnish(room: Room) {
   let hash = 7

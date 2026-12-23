@@ -7,7 +7,7 @@ import type { Body, Shutter } from './world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir' | 'morning'
-export type LossReason = 'caught' | 'dawn'
+export type LossReason = 'caught' | 'fainted' | 'dawn'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
 export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'
@@ -37,6 +37,7 @@ export type PlayerView = Body & {
   held: boolean
   wounded: boolean
   drugged: boolean
+  stench: number
   hold: { kind: HoldKind; progress: number } | null
   host: boolean
 }
@@ -145,6 +146,8 @@ export type GameEvent =
   | { type: 'escaped' }
   | { type: 'locker'; player: string; locker: number; entered: boolean }
   | { type: 'caught'; player: string; fatal: boolean }
+  | { type: 'fainted'; player: string; fatal: boolean }
+  | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string }
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }

@@ -27,6 +27,7 @@ export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
 export const MERCY_SECONDS = 7
+export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
 export const RELAY_NOISE = 14
 export const FAILURE_NOISE = 30
 export const RING_SECONDS = 6

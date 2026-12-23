@@ -5,7 +5,8 @@ import { between, pick } from './rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, SURGEON, WOUND_SECONDS, weaponRules, weaponCount } from './rules.ts'
 import type { Player } from './simulation.ts'
 import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, surgeonWeapons } from './state.ts'
-import { Walker, gap } from './walker.ts'
+import { isInBliss } from './stench.ts'
+import { FOOT, Walker, gap } from './walker.ts'
 import type { Body } from './world.ts'
 
 type Act = Extract<GameEvent, { type: 'surgeon' }>['act']
@@ -252,7 +253,7 @@ export class Surgeon extends Walker {
 
   private canCharge(quarry: Player) {
     const distance = gap(this.body, quarry.body)
-    return this.chargeIn <= 0 && distance > SURGEON.chargeFrom[0] && distance < SURGEON.chargeFrom[1] && this.canSee(quarry) && walkableLine(this.body.floor, this.body, quarry.body)
+    return this.chargeIn <= 0 && !isInBliss(quarry.body) && distance > SURGEON.chargeFrom[0] && distance < SURGEON.chargeFrom[1] && this.canSee(quarry) && walkableLine(this.body.floor, this.body, quarry.body)
   }
 
   private face(player: Player, dt: number, rate: number) {
@@ -280,7 +281,7 @@ export class Surgeon extends Walker {
 
   private press(distance: number) {
     const { x, z } = this.body
-    this.body = this.sim.world.move(this.body, Math.sin(this.yaw) * distance, Math.cos(this.yaw) * distance, 0.27)
+    this.body = this.moved(this.yaw, distance, FOOT.radius)
     return Math.hypot(this.body.x - x, this.body.z - z)
   }
 
@@ -293,7 +294,7 @@ export class Surgeon extends Walker {
   private reaches(player: Player) {
     const { reach } = weaponRules[this.weapon]
     if (player.status === 'hidden') return this.knownHider === player.id && gap(this.body, this.doorstepOf(player)) < reach
-    return player.status === 'active' && gap(this.body, player.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return player.status === 'active' && !isInBliss(player.body) && gap(this.body, player.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
   }
 
   private attack(dt: number) {

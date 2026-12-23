@@ -46,28 +46,13 @@ import {
   pantValue,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
-export type Player = {
-  id: string
-  name: string
-  color: number
-  host: boolean
+export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged' | 'hold'> & {
   body: Body
-  yaw: number
-  pitch: number
-  speed: number
-  crouched: boolean
-  height: number
-  light: boolean
-  battery: number
-  bag: ItemKind[]
-  status: PlayerStatus
-  locker: number | null
-  bleed: number
-  held: boolean
   wounded: number
   drugged: number
   recovering: boolean
@@ -93,6 +78,7 @@ export class Simulation {
   readonly director: Director
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
+  private readonly stench = new Stench(this)
   readonly lift = new Lift(this)
   readonly universe: Universe
   items: Item[] = []
@@ -197,6 +183,7 @@ export class Simulation {
       held: false,
       wounded: 0,
       drugged: 0,
+      stench: 0,
       recovering: false,
       hold: null,
       allowance: MOVE_BURST,
@@ -245,7 +232,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.surgeon, this.traps]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps]) threat.reset()
   }
 
   proceed(id: string) {
@@ -542,7 +529,7 @@ export class Simulation {
     this.surgeon.hear(source, radius)
   }
 
-  capture(player: Player) {
+  capture(player: Player, cause: Exclude<LossReason, 'dawn'> = 'caught') {
     this.releaseLocker(player)
     player.hold = null
     const alone = this.players.size === 1
@@ -551,7 +538,7 @@ export class Simulation {
     player.status = 'downed'
     player.bleed = spared ? MERCY_SECONDS : this.night === SURGEON_NIGHT ? CUT_BLEED_SECONDS : BLEED_SECONDS
     player.recovering = spared
-    this.emit({ type: 'caught', player: player.id, fatal })
+    this.emit({ type: cause, player: player.id, fatal })
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
@@ -559,15 +546,15 @@ export class Simulation {
       this.monster.sate()
     } else for (const kind of player.bag) this.drop(kind, player.body)
     player.bag = []
-    this.settle()
+    this.settle(cause)
   }
 
-  private settle() {
+  private settle(reason: LossReason = 'caught') {
     if (this.phase !== 'playing' || this.unharmed().length > 0) return
     if ([...this.players.values()].some((player) => player.recovering)) return
     const escaped = [...this.players.values()].some((player) => player.status === 'left')
     if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
-    this.conclude(escaped ? 'won' : 'lost', 'caught')
+    this.conclude(escaped ? 'won' : 'lost', reason)
   }
 
   private conclude(phase: 'won' | 'lost', reason: LossReason) {
@@ -636,6 +623,7 @@ export class Simulation {
     this.passMilestones(before)
     this.fly(dt)
     this.microwave.update(dt)
+    this.stench.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
     this.surgeon.update(dt)
@@ -755,7 +743,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, hold, host } = player
+      const { id, name, color, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host } = player
       return {
         id,
         name,
@@ -773,6 +761,7 @@ export class Simulation {
         locker,
         bleed,
         ...this.ailments(player),
+        stench,
         hold: hold && { kind: hold.kind, progress: hold.progress },
         host,
       }
