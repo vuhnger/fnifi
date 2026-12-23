@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, WALL_THICKNESS, doors, roomById, stairAt, walls } from '../../shared/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINE, NEST, START, WALL_THICKNESS, doors } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 import { findPath } from '../../shared/nav.ts'
 import { between, createRng } from '../../shared/rng.ts'
@@ -11,12 +11,12 @@ import { FINISHES, type Materials } from './materials.ts'
 import { Pub } from './pub.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 import { createGeometry, mergeGeometries } from './geometry.ts'
+import { createScrawls } from './scrawls.ts'
 import { PANELS } from './wallSpots.ts'
 
 const CUBE = 1.6
 const EYE_RADIUS = 0.36
 const PORTAL_DEPTH = 0.16
-const MARKS_PER_SCRAWL = 9
 const PANEL_GLOW = 0.22
 
 const still = (object: THREE.Object3D) => {
@@ -119,63 +119,6 @@ function portals(materials: Materials) {
   return group
 }
 
-function onPlaster() {
-  const rng = createRng(2310)
-  const positions: number[] = []
-  const normals: number[] = []
-  const uvs: number[] = []
-  const cell = 1 / art.MARKS
-  let placed = 0
-  for (const wall of walls) {
-    if (wall.kind !== 'plaster' && wall.kind !== 'partition') continue
-    const alongX = Math.abs(wall.z1 - wall.z2) < 0.01
-    if (!alongX && Math.abs(wall.x1 - wall.x2) > 0.01) continue
-    const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1)
-    if (length < 1.8) continue
-    wall.rooms.forEach((id) => {
-      if (!id) return
-      const room = roomById(wall.floor, id)
-      if (room.kind === 'auditorium' || room.kind === 'shaft' || room.kind === 'void') return
-      const middle = { x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2 }
-      const inside = (side: number) => room.rects.some((area) => {
-        const x = middle.x + (alongX ? 0 : side * 0.5)
-        const z = middle.z + (alongX ? side * 0.5 : 0)
-        return x > area.x0 && x < area.x1 && z > area.z0 && z < area.z1
-      })
-      const side = inside(1) ? 1 : inside(-1) ? -1 : 0
-      if (!side) return
-      const amount = room.kind === 'nest' ? length * 0.9 : length * (room.floor === 1 && middle.x < 0 ? 0.3 : 0.11)
-      for (let index = 0; index < Math.floor(amount + rng()); index++) {
-        const size = between(rng, 0.55, room.kind === 'nest' ? 1.5 : 1.15)
-        const at = between(rng, size / 2, length - size / 2) / length
-        const x = wall.x1 + (wall.x2 - wall.x1) * at
-        const z = wall.z1 + (wall.z2 - wall.z1) * at
-        if (doors.some((door) => door.floor === wall.floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + size / 2 + 0.1) || stairAt(wall.floor, x, z)) continue
-        const middleY = wall.floor * FLOOR_HEIGHT + Math.min(CEILING_HEIGHT - size / 2 - 0.05, between(rng, 1.0, 2.1))
-        const offset = WALL_THICKNESS / 2 + 0.006 + index * 0.0008
-        const [nx, nz] = alongX ? [0, side] : [side, 0]
-        const [rx, rz] = [nz, -nx]
-        const drawing = Math.floor(rng() * art.DRAWINGS)
-        const isWritten = placed % MARKS_PER_SCRAWL === 0 && placed / MARKS_PER_SCRAWL < strings.scrawls.length
-        const mark = isWritten ? art.DRAWINGS + placed / MARKS_PER_SCRAWL : drawing
-        placed++
-        const [u, v] = [(mark % art.MARKS) * cell, 1 - (Math.floor(mark / art.MARKS) + 1) * cell]
-        const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]
-        for (const [a, b] of corners) {
-          positions.push(x + nx * offset + rx * a * size * 0.5, middleY + b * size * 0.5, z + nz * offset + rz * a * size * 0.5)
-          normals.push(nx, 0, nz)
-          uvs.push(u + ((a + 1) / 2) * cell, v + ((b + 1) / 2) * cell)
-        }
-      }
-    })
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  return geometry
-}
-
 function trail(floor: number, points: [number, number][], width: number, repeat: number) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, floor * FLOOR_HEIGHT + 0.008, z)))
   const length = curve.getLength()
@@ -222,7 +165,7 @@ function decals() {
     mesh.receiveShadow = true
     group.add(still(mesh))
   }
-  add(onPlaster(), stained(art.marks(), 0.4))
+  add(createScrawls(), stained(art.marks(), 0.4))
   for (let track = 0; track < 3; track++) {
     add(trail(0, wander(track + 1, 17, 116, 15.4 + track * 0.35, 0.5), 0.045, 0.24), dry)
     add(trail(1, wander(track + 9, 17, 115, 15.4 + track * 0.4, 0.45), 0.045, 0.24), dry)
