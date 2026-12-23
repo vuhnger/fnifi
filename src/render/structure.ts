@@ -3,6 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floo
 import { Batch, chunkOf } from './batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
+import { addSpiral } from './spiral.ts'
 import { DOOR_HEIGHT } from '../../shared/plan.ts'
 
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
@@ -29,6 +30,7 @@ const looks: Record<Room['kind'], Look> = {
   nest: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
   pub: { floor: 'concrete', wall: 'concrete', ceiling: 'blackCeiling' },
   technical: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
+  archive: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
   storage: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
 }
 
@@ -272,6 +274,7 @@ export function buildStructure(materials: Materials) {
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
     } else {
       const stair = stairs.find(({ id, floor }) => floor === wall.floor && wall.rooms.includes(id))
+      if (stair?.isSpiral) continue
       if (!stair) {
         balustrade(wall)
         continue
@@ -316,7 +319,9 @@ export function buildStructure(materials: Materials) {
     }
   }
 
-  for (const { floor, axis, low, high, rect } of stairs) {
+  for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) addSpiral(batch, stair)
+
+  for (const { floor, axis, low, high, rect } of stairs.filter(({ isSpiral }) => !isSpiral)) {
     const steps = 24
     const run = (high - low) / steps
     const rise = FLOOR_HEIGHT / steps

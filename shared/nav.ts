@@ -1,4 +1,4 @@
-import { type Floor, type Rect, START, bounds, doors, floors, isSolid, roomAt, rooms, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
 import { memoize } from './math.ts'
 import type { Body, Shutter } from './world.ts'
@@ -21,6 +21,8 @@ const cellX = (index: number) => bounds.x0 + ((index % width) + 0.5) * SIZE
 const cellZ = (index: number) => bounds.z0 + (Math.floor((index % layer) / width) + 0.5) * SIZE
 const cellFloor = (index: number): Floor => floors[0] + Math.floor(index / layer)
 
+export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x: cellX(index), z: cellZ(index) })
+
 function cellAt(floor: Floor, x: number, z: number) {
   const i = Math.min(width - 1, Math.max(0, Math.floor((x - bounds.x0) / SIZE)))
   const j = Math.min(height - 1, Math.max(0, Math.floor((z - bounds.z0) / SIZE)))
@@ -39,10 +41,18 @@ function connect(from: number, to: number) {
   links.set(from, [...(links.get(from) ?? []), { to, cost: STAIR_COST }])
 }
 
+function linkOf(stair: Stair, floor: Floor) {
+  const { x, z } = stair.isSpiral ? spiralPoint(stair, floor === stair.floor ? 0.41 : 0.59, 0.95) : stairMouth(stair, floor)
+  return cellAt(floor, x, z)
+}
+
+const isTread = (floor: Floor, x: number, z: number) => stairAt(floor, x, z)?.isSpiral === true && floorAt(floor, x, z) === floor
+
 function build() {
   for (let index = 0; index < cells; index++) {
-    const room = roomAt(cellFloor(index), cellX(index), cellZ(index))
-    walkable[index] = room && !isSolid(room) ? 1 : 0
+    const { floor, x, z } = cellCenter(index)
+    const room = roomAt(floor, x, z)
+    walkable[index] = room && (!isSolid(room) || isTread(floor, x, z)) ? 1 : 0
   }
   const stamp = (floor: Floor, x0: number, z0: number, x1: number, z1: number, distance: (x: number, z: number) => number) => {
     const reach = 0.9
@@ -75,10 +85,7 @@ function build() {
     }
   }
   for (const stair of stairs) {
-    const [low, high] = [stair.floor, stair.floor + 1].map((floor) => {
-      const { x, z } = stairMouth(stair, floor)
-      return cellAt(floor, x, z)
-    })
+    const [low, high] = [stair.floor, stair.floor + 1].map((floor) => linkOf(stair, floor))
     connect(low, high)
     connect(high, low)
   }
@@ -323,7 +330,7 @@ export const doorAt = (body: Body) => doorOfCell[cellAt(body.floor, body.x, body
 
 function trace(goal: number) {
   const path: Body[] = []
-  for (let index = goal; index >= 0; index = parent[index]) path.push({ floor: cellFloor(index), x: cellX(index), z: cellZ(index) })
+  for (let index = goal; index >= 0; index = parent[index]) path.push(cellCenter(index))
   return path.reverse()
 }
 
@@ -339,7 +346,6 @@ export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: 
 }
 
 export const isWalkable = (body: Body) => walkable[cellAt(body.floor, body.x, body.z)] === 1
-export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x: cellX(index), z: cellZ(index) })
 
 export function distanceToWalkable(body: Body) {
   const index = nearestCell(body.floor, body.x, body.z)

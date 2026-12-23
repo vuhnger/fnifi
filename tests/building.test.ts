@@ -59,6 +59,23 @@ describe('building', () => {
     expect([1, 2, 5].map((night) => isOpenOn(night, escape))).toEqual([false, true, true])
   })
 
+  it('opens the archive on the third night with a way out at each end', () => {
+    const archive = { floor: -1, x: 56, z: 11.4 }
+    expect(roomAt(archive.floor, archive.x, archive.z)?.id).toBe('archive')
+    expect([1, 2, 3, 5].map((night) => isOpenOn(night, archive))).toEqual([false, false, true, true])
+    const exits = doors.filter(({ rooms: sides }) => sides.includes('archive'))
+    expect(exits).toHaveLength(2)
+    for (const { id } of exits) expect(findPath(archive, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
+  })
+
+  it('lets nobody see far across the archive and offers places to hide', () => {
+    const world = new World()
+    const inside = props.filter(({ room, model }) => room === 'archive' && model === 'stack')
+    expect(inside.length).toBeGreaterThan(70)
+    expect(world.clear(-1, { x: 46, z: 8.5 }, { x: 60, z: 9.5 }, 1.6)).toBe(false)
+    expect(lockers.filter(({ floor, x, z }) => roomAt(floor, x, z)?.id === 'archive').length).toBeGreaterThan(4)
+  })
+
   it('names rooms by position', () => {
     expect(roomAt(START.floor, START.x, START.z)?.id).toBe('entrance')
     expect(roomAt(0, 70, -6)?.id).toBe('simula')
@@ -69,7 +86,7 @@ describe('building', () => {
 describe('world', () => {
   it('walks up each staircase to the next floor and down again', () => {
     const world = new World()
-    for (const stair of stairs) {
+    for (const stair of stairs.filter(({ isSpiral }) => !isSpiral)) {
       const direction = Math.sign(stair.high - stair.low) * 0.1
       const [dx, dz] = stair.axis === 'x' ? [direction, 0] : [0, direction]
       const steps = Math.ceil((Math.abs(stair.high - stair.low) + 2) / 0.1)
@@ -80,6 +97,28 @@ describe('world', () => {
       for (let i = 0; i < steps + 10; i++) body = world.move(body, -dx, -dz, 0.3)
       expect(body.floor).toBe(stair.floor)
       expect(heightAt(body.floor, body.x, body.z)).toBe(stair.floor * FLOOR_HEIGHT)
+    }
+  })
+
+  it('follows the found path round the spiral staircase in both directions', () => {
+    const world = new World()
+    const stair = stairs.find(({ isSpiral }) => isSpiral)!
+    const [below, above] = [stair.floor, stair.floor + 1].map((floor): Body => ({ floor, ...stairMouth(stair, floor, 1) }))
+    for (const [from, to] of [[below, above], [above, below]]) {
+      let body = from
+      let height = heightAt(from.floor, from.x, from.z)
+      for (const step of findPath(from, to)!) {
+        for (let i = 0; i < 12; i++) {
+          const [dx, dz] = [step.x - body.x, step.z - body.z]
+          const share = Math.min(1, 0.1 / (Math.hypot(dx, dz) || 1))
+          body = world.move(body, dx * share, dz * share, 0.3)
+          const next = heightAt(body.floor, body.x, body.z)
+          expect(Math.abs(next - height)).toBeLessThan(0.3)
+          height = next
+        }
+      }
+      expect(body.floor).toBe(to.floor)
+      expect(height).toBe(to.floor * FLOOR_HEIGHT)
     }
   })
 

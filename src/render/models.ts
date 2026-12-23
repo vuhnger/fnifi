@@ -87,6 +87,18 @@ function rod(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
 
 type AddBox = (model: PropModel, paint: Paint, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => void
 
+const SPINES: Paint[] = ['plaid', 'ebony', 'dark', 'plaid', 'enamel', 'ebony', 'white']
+
+function bookRow(box: AddBox, y: number, side: number, shelf: number) {
+  for (let i = 0, x = -0.56; i < 10; i++) {
+    const seed = (i * 7 + shelf * 5 + (side + 1) * 3) % 11
+    const wide = 0.06 + seed * 0.007
+    const [near, far] = [side * 0.02, side * (0.25 - (seed % 3) * 0.02)]
+    if (seed !== 4) box('stack', SPINES[seed % SPINES.length], x, y, Math.min(near, far), Math.min(0.56, x + wide), y + 0.22 + (seed % 4) * 0.03, Math.max(near, far))
+    x += wide + (seed % 2) * 0.01
+  }
+}
+
 function addBasementParts(box: AddBox) {
   box('pubTable', 'ebony', -0.35, 0.7, -0.35, 0.35, 0.74, 0.35)
   box('pubTable', 'dark', -0.03, 0.02, -0.03, 0.03, 0.7, 0.03)
@@ -97,6 +109,11 @@ function addBasementParts(box: AddBox) {
     if (i === 3) continue
     box('rack', 'plaid', -0.9 + i * 0.2, y + 0.03, -0.2, -0.4 + i * 0.2, y + 0.36, 0.2)
     box('rack', 'dark', 0.2 - i * 0.05, y + 0.03, -0.16, 0.85 - i * 0.1, y + 0.3 + i * 0.05, 0.18)
+  }
+  for (const x of [-0.6, 0.57]) box('stack', 'dark', x, 0, -0.29, x + 0.03, 2.35, 0.29)
+  for (const [i, y] of [0.08, 0.46, 0.84, 1.22, 1.6, 1.98].entries()) {
+    box('stack', 'dark', -0.57, y, -0.28, 0.57, y + 0.02, 0.28)
+    for (const side of [-1, 1]) bookRow(box, y + 0.02, side, i)
   }
   box('airUnit', 'dark', -1.3, 0, -0.5, 1.3, 0.12, 0.5)
   box('airUnit', 'white', -1.3, 0.12, -0.55, 1.3, 1.7, 0.55)

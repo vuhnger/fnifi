@@ -22,7 +22,7 @@ const gap = (a: Body, b: Body) => (a.floor === b.floor ? 0 : 40) + Math.hypot(a.
 
 function footing(body: Body): Body {
   const stair = stairAt(body.floor, body.x, body.z)
-  if (!stair) return body
+  if (!stair || stair.isSpiral) return body
   return { floor: body.floor, ...stairMouth(stair, body.floor, 0.6) }
 }
 

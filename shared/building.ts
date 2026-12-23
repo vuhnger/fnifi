@@ -6,6 +6,7 @@ export { type Floor, type Rect, type Room, type RoomKind, type Stair, SIMULA_POL
 export const FLOOR_HEIGHT = 4
 export const CEILING_HEIGHT = 3.2
 export const WALL_THICKNESS = 0.18
+const SPIRAL_CORE = 0.3
 
 export type WallKind = 'plaster' | 'partition' | 'window' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
@@ -57,6 +58,7 @@ function outerWall(room: Room): WallKind {
 }
 
 function stairWall(stair: Stair, floor: Floor, alongX: boolean, x: number, z: number): WallKind | null {
+  if (stair.isSpiral) return floor === stair.floor ? 'plaster' : 'rail'
   const mouth = floor === stair.floor ? stair.low : stair.high
   const crosses = stair.axis === 'x' ? !alongX && Math.abs(mouth - x) < 0.01 : alongX && Math.abs(mouth - z) < 0.01
   if (crosses) return null
@@ -146,6 +148,13 @@ for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
   else if (kind !== 'open') doors.push({ ...opening, id: doors.length, double: kind === 'double', opensNight: opensNight ?? 1, rooms: wall.rooms })
 }
 
+for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) {
+  const { x, z } = spiralCenter(stair)
+  const rail = { kind: 'rail' as const, rooms: [stair.id, stair.id] as [string, string] }
+  walls.push({ ...rail, floor: stair.floor, x1: x - SPIRAL_CORE, z1: z, x2: stair.rect.x1, z2: z })
+  walls.push({ ...rail, floor: stair.floor + 1, x1: x, z1: z - SPIRAL_CORE, x2: x, z2: stair.rect.z1 })
+}
+
 export const EXIT = { floor: 0, x: 98.35, z: 2.05 }
 export const START = { floor: 0, x: 98.35, z: 6.6 }
 export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
@@ -165,12 +174,30 @@ export function stairAt(floor: Floor, x: number, z: number): Stair | null {
   return stairs.find((stair) => servesFloor(stair, floor) && x >= stair.rect.x0 && x <= stair.rect.x1 && z >= stair.rect.z0 && z <= stair.rect.z1) ?? null
 }
 
-function stairProgress(stair: Stair, x: number, z: number) {
+const SPIRAL_SWEEP = Math.PI * 1.5
+export function spiralCenter({ rect }: Stair) {
+  return { x: (rect.x0 + rect.x1) / 2, z: (rect.z0 + rect.z1) / 2 }
+}
+
+export function spiralPoint(stair: Stair, progress: number, radius: number) {
+  const { x, z } = spiralCenter(stair)
+  return { x: x - Math.sin(progress * SPIRAL_SWEEP) * radius, z: z + Math.cos(progress * SPIRAL_SWEEP) * radius }
+}
+
+function spiralProgress(stair: Stair, floor: Floor, x: number, z: number) {
+  const center = spiralCenter(stair)
+  const turned = (Math.atan2(center.x - x, z - center.z) + Math.PI * 2) % (Math.PI * 2)
+  return turned > SPIRAL_SWEEP ? floor - stair.floor : turned / SPIRAL_SWEEP
+}
+
+function stairProgress(stair: Stair, floor: Floor, x: number, z: number) {
+  if (stair.isSpiral) return spiralProgress(stair, floor, x, z)
   const along = stair.axis === 'x' ? x : z
   return Math.min(1, Math.max(0, (along - stair.low) / (stair.high - stair.low)))
 }
 
 export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
+  if (stair.isSpiral) return { x: (spiralCenter(stair).x + stair.rect.x1) / 2, z: stair.rect.z1 + distance }
   const uphill = Math.sign(stair.high - stair.low)
   const along = floor === stair.floor ? stair.low - uphill * distance : stair.high + uphill * distance
   const { rect } = stair
@@ -179,10 +206,10 @@ export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
 
 export function heightAt(floor: Floor, x: number, z: number) {
   const stair = stairAt(floor, x, z)
-  return (stair ? stair.floor + stairProgress(stair, x, z) : floor) * FLOOR_HEIGHT + (floor < 0 ? stageHeightAt(x, z) : 0)
+  return (stair ? stair.floor + stairProgress(stair, floor, x, z) : floor) * FLOOR_HEIGHT + (floor < 0 ? stageHeightAt(x, z) : 0)
 }
 
 export function floorAt(floor: Floor, x: number, z: number): Floor {
   const stair = stairAt(floor, x, z)
-  return stair ? stair.floor + Number(stairProgress(stair, x, z) > 0.5) : floor
+  return stair ? stair.floor + Number(stairProgress(stair, floor, x, z) > 0.5) : floor
 }

@@ -21,8 +21,9 @@ export type RoomKind =
   | 'pub'
   | 'technical'
   | 'storage'
+  | 'archive'
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
-export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean }
+export type Stair = { id: string; floor: Floor; rect: Rect; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean; isSpiral: boolean }
 export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'open' | 'revolving'; width?: number; opensNight?: number }
 
 type Box = [x0: number, z0: number, x1: number, z1: number]
@@ -81,7 +82,8 @@ export const rooms: Room[] = [
   room(0, 'r1234', 'Kopirom', 'print', [[65, 10.85, 68.25, 13.35]], '1234'),
   room(0, 'lift2', 'Heis', 'shaft', [[68.25, 10.85, 71.05, 13.35]]),
   room(0, 'lobby2', 'Heishall', 'corridor', [[71.05, 7.6, 73.55, 13.35]]),
-  room(0, 'coreStair2', 'Rømningstrapp', 'shaft', [[73.55, 7.6, 76.65, 14.4]]),
+  room(0, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
+  room(0, 'spiral', 'Vindeltrapp', 'stairs', [[41.4, 0, 44.8, 3.4]]),
   room(0, 'passage', 'Bakgang', 'corridor', [
     [76.65, 7.6, 78, 14.4],
     [68.9, 6, 90.25, 7.6],
@@ -281,15 +283,21 @@ export const rooms: Room[] = [
   room(-1, 'plant', 'Teknisk rom', 'technical', [[117, 3.9, 124.6, 10]]),
   room(-1, 'basementStore', 'Fjernlager', 'storage', [[103.6, 3.9, 107.85, 9]]),
   room(-1, 'lockups', 'Bodkjeller', 'storage', [[92, 3.9, 103.6, 11]]),
+  room(-1, 'spiral', 'Vindeltrapp', 'stairs', [[41.4, 0, 44.8, 3.4]]),
+  room(-1, 'spiralLanding', 'Trapperom', 'corridor', [[41.4, 3.4, 44.8, 5.6]]),
+  room(-1, 'archive', 'Arkiv', 'archive', [[39, 5.6, 73.55, 17.2]]),
+  room(-1, 'archiveLanding', 'Trapperom', 'corridor', [[73.55, 5.6, 76.65, 7.6]]),
+  room(-1, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
 ]
 
-const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number, isEnclosed = false): Stair => ({
+const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number, isEnclosed = false, isSpiral = false): Stair => ({
   id,
   floor,
   axis,
   low,
   high,
   isEnclosed,
+  isSpiral,
   rect: rooms.find((entry) => entry.id === id)!.rects[0],
 })
 
@@ -300,6 +308,8 @@ export const stairs: Stair[] = [
   flight(0, 'stairC', 'z', 14.4, 7.6),
   flight(-1, 'stairU', 'z', 7.6, 14.4, true),
   flight(-1, 'stairV', 'x', 119.3, 112.5, true),
+  flight(-1, 'spiral', 'z', 3.4, 0, false, true),
+  flight(-1, 'coreStair2', 'z', 7.6, 14.4, true),
 ]
 
 export const SIMULA_POLYGON = [
@@ -400,6 +410,10 @@ export const doorPlans: DoorPlan[] = [
   alongX(-1, 105.4, 3.9),
   alongX(-1, 94, 3.9),
   alongX(-1, 101.6, 3.9),
+  alongX(0, 43.95, 3.4, 'open', { width: 1.3 }),
+  alongX(-1, 43.95, 3.4, 'open', { width: 1.3 }),
+  alongX(-1, 43.1, 5.6, 'single', { opensNight: 3 }),
+  alongZ(-1, 73.55, 6.6, 'single', { opensNight: 3 }),
 ]
 
 export const DOOR_HEIGHT = 2.12

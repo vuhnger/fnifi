@@ -52,6 +52,7 @@ export type PropModel =
   | 'fixture'
   | 'keg'
   | 'rack'
+  | 'stack'
   | 'tank'
   | 'airUnit'
   | 'toiletBowl'
@@ -122,6 +123,7 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   fixture: [0, 0, 0, true],
   keg: [0.42, 0.42, 0.6, true],
   rack: [2, 0.55, 2.1, true],
+  stack: [1.2, 0.6, 2.35, true],
   tank: [1.1, 1.1, 2.3, true],
   airUnit: [2.6, 1.1, 2.1, true],
   eyeCube: [2.1, 2.1, 2.8, true],
@@ -129,6 +131,10 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   stall: [0.95, 1.35, 2.05, true],
   washbasin: [0.6, 0.48, 0.9, true],
 }
+
+const STACK_UNITS = 3
+const STACK_STEP = 1.23
+const STACK_PITCH = 1.7
 
 export const props: Prop[] = []
 export const lockers: Locker[] = []
@@ -531,6 +537,37 @@ function storage(room: Room, rng: Rng) {
   }
 }
 
+function stackRow(room: Room, x: number, z0: number, rng: Rng) {
+  const gap = rng() < 0.45 ? Math.floor(rng() * STACK_UNITS) : -1
+  for (let unit = 0; unit < STACK_UNITS; unit++) {
+    const z = z0 + (unit + 0.5) * STACK_STEP
+    if (unit !== gap) place(room, 'stack', x, z, Math.PI / 2)
+    else if (rng() < 0.5) locker(room, x, z, Math.PI / 2)
+  }
+  if (rng() < 0.3) spot(room, x + STACK_PITCH / 2, z0 + between(rng, 0.4, STACK_UNITS * STACK_STEP - 0.4))
+}
+
+function readingNook(room: Room, x: number, z: number, rng: Rng) {
+  place(room, 'roundTable', x, z)
+  place(room, 'diningChair', x + 0.9, z + 0.3, rng() * 6)
+  place(room, 'books', x - 0.2, z - 0.1, rng() * 3, 0.76)
+  spot(room, x + 0.3, z + 0.15, 0.76)
+}
+
+function archive(room: Room, area: Rect, rng: Rng) {
+  const bank = STACK_UNITS * STACK_STEP
+  for (const [side, z0] of [area.z0 + 1.45, area.z1 - 1.35 - bank].entries()) {
+    for (let x = area.x0 + 2.2, row = side * 3; x < area.x1 - 1.6; x += STACK_PITCH, row++) {
+      if (row % 7 === 5) readingNook(room, x, z0 + bank / 2, rng)
+      else stackRow(room, x, z0, rng)
+    }
+  }
+  for (const z of [area.z0 + 3.4, area.z1 - 2.4]) {
+    locker(room, area.x0 + 0.42, z, Math.PI / 2)
+    locker(room, area.x1 - 0.42, z, -Math.PI / 2)
+  }
+}
+
 function technical(room: Room, area: Rect) {
   const model = room.id === 'plant' ? 'tank' : 'airUnit'
   const step = model === 'tank' ? 1.4 : 3
@@ -579,6 +616,7 @@ function furnish(room: Room) {
     pub: () => pub(room),
     storage: () => storage(room, rng),
     technical: () => technical(room, area),
+    archive: () => archive(room, area, rng),
     nest: () => nest(room),
     toilet: () => toilet(room, area, rng),
   }

@@ -17,7 +17,7 @@ const smooth = (from: number, to: number, value: number) => {
 
 const mixed = (from: number, to: number, amount: number) => from + (to - from) * clamp(amount, 0, 1)
 
-const enclosed = new Set(['library', 'auditorium', 'kitchen', 'office', 'wardrobe', 'stairs', 'shaft', 'nest', 'print', 'toilet'])
+const enclosed = new Set(['library', 'archive', 'auditorium', 'kitchen', 'office', 'wardrobe', 'stairs', 'shaft', 'nest', 'print', 'toilet'])
 const buzzing: Record<string, number> = { corridor: 0.8, stairs: 1, kitchen: 0.9, wardrobe: 1, print: 0.8, toilet: 1, terminal: 0.6, canteen: 0.4, void: 0.15, nest: 0, shaft: 0 }
 
 export const windExposure = (z: number, room: string) => (0.12 + 0.88 * smooth(-4, 15, z)) * (enclosed.has(room) ? 0.3 : 1)

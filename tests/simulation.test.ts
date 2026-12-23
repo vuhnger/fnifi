@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, floors } from '../shared/building.ts'
+import { EXIT, MACHINE, NEST, START, doors, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { BAG_SIZE, BREAKER, NIGHTS, NIGHT_SECONDS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -66,8 +66,9 @@ describe('a night', () => {
   })
 
   it('opens the west wing on the second night', () => {
-    expect(solo(1).sim.world.doorLocked.some(Boolean)).toBe(true)
-    expect(solo(2).sim.world.doorLocked.some(Boolean)).toBe(false)
+    const west = doors.find(({ floor, x }) => floor === 1 && x < 0)!
+    expect(solo(1).sim.world.doorLocked[west.id]).toBe(true)
+    expect(solo(2).sim.world.doorLocked[west.id]).toBe(false)
   })
 
   it('never hides quota bottles behind the locked door', () => {

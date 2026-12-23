@@ -17,14 +17,14 @@ const MOUNTS_PER_ROOM = 3
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
-  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage'],
+  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage', 'archive'],
   clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub'],
   terminal: ['terminal', 'office', 'library'],
   keypad: ['seminar', 'kitchen', 'canteen', 'print', 'storage'],
   release: ['lounge', 'office', 'print', 'wardrobe', 'terminal', 'technical'],
   safe: ['group', 'seminar', 'kitchen', 'pub', 'storage'],
-  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical'],
-  phone: ['group', 'lounge', 'office', 'wardrobe', 'pub'],
+  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical', 'archive'],
+  phone: ['group', 'lounge', 'office', 'wardrobe', 'pub', 'archive'],
 }
 
 const ahead = (mount: Body & { yaw: number }, distance: number): Body => ({

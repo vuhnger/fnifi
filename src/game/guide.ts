@@ -50,7 +50,7 @@ const separation = (a: Body, b: Body) => flatGap(a, b) + Math.abs(a.floor - b.fl
 
 function entryTo(from: Body): Body {
   const stair = stairAt(from.floor, from.x, from.z)
-  return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
+  return stair && !stair.isSpiral ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
 }
 
 function follow(from: Body, entry: Body, path: readonly Body[]) {

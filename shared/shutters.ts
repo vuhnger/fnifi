@@ -18,6 +18,7 @@ const STAIR_CLEARANCE = 2
 const END = 1.5
 
 const between = [stairs[0].rect.x1 + STAIR_CLEARANCE, stairs[1].rect.x0 - STAIR_CLEARANCE] as const
+const UNDERPASS = [roomById(-1, 'spiral').rects[0].x0, roomById(-1, 'archiveLanding').rects[0].x1] as const
 const positions = Array.from({ length: Math.floor((between[1] - between[0]) / SPACING) }, (_, index) => gridLine(between[0] + index * SPACING))
 const known = new Map<string, FloorCut | null>()
 
@@ -29,7 +30,7 @@ function spanAt(floor: Floor, id: string, x: number) {
 
 function severAt(floor: Floor, id: string, x: number): FloorCut | null {
   const span = spanAt(floor, id, x)
-  if (!span) return null
+  if (!span || (floor === 0 && x > UNDERPASS[0] && x < UNDERPASS[1])) return null
   const shutter: Shutter = { floor, x1: x, x2: x, ...span }
   const inSpan = (z: number, margin: number) => z > span.z1 - margin && z < span.z2 + margin
   if (doors.some((door) => door.floor === floor && inSpan(door.z, 0.5) && Math.abs(door.x - x) < door.width / 2 + 0.8)) return null
