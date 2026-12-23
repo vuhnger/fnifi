@@ -4,8 +4,8 @@ import { findPath, walkableLine } from '../shared/nav.ts'
 import { inRoom } from '../shared/objective.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, isBottle } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
-import { standAt } from '../shared/sites.ts'
-import { type GameEvent, type ObjectiveView, finaleStages } from '../shared/state.ts'
+import { siteRooms, standAt } from '../shared/sites.ts'
+import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 
 const STEP = 0.1
@@ -13,6 +13,8 @@ const WALK = 3.2
 const RUN = 4.6
 const FEAR = 9
 const DANGER = 20
+
+export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
 type Walk = { key: string; barriers: string; path: Body[]; index: number; stalled: number; last: Body }

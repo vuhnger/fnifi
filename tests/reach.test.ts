@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { EXIT, MACHINE, NEST, doors, isSolid, rooms } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
+import { findPath, isOpenOn, regionFrom } from '../shared/nav.ts'
+import { BREAKER, itemSpots } from '../shared/rules.ts'
+import { mountsIn, roomsFor, standAt } from '../shared/sites.ts'
+import type { Body } from '../shared/world.ts'
+import { siteKinds, teamOf } from './team.ts'
+
+const nights = [1, 2, 3, 4, 5]
+const floorsOf = (places: Body[]) => [...new Set(places.map(({ floor }) => floor))].sort((a, b) => a - b)
+
+describe.each(nights)('night %i', (night) => {
+  const { sim } = teamOf(4, night, night)
+  const doorPenalty = (door: number) => (sim.world.doorLocked[door] ? Infinity : 0)
+  const isReached = regionFrom(EXIT, { doorPenalty })
+  const open = rooms.filter((room) => !isSolid(room)).flatMap(({ kind, floor, rects: [area] }) => [{ kind, floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }]).filter((place) => isOpenOn(night, place))
+  const sites = siteKinds.flatMap((kind) => roomsFor(kind, night).flatMap((room) => mountsIn(room).map(standAt)))
+  const hiding = lockers.filter((locker) => isOpenOn(night, locker))
+  const bottles = itemSpots.filter((spot) => isOpenOn(night, spot))
+
+  it('locks exactly the doors that open later', () => {
+    expect(doors.filter(({ id }) => sim.world.doorLocked[id]).map(({ id }) => id)).toEqual(doors.filter(({ opensNight }) => opensNight > night).map(({ id }) => id))
+  })
+
+  it('joins every player, bottle, note, hiding place, site and spawn to the way out', () => {
+    sim.monster.arrive()
+    const places = [...sim.standing().map(({ body }) => body), ...sim.items, ...sites, ...hiding, ...bottles, ...open, MACHINE, BREAKER, sim.monster.body]
+    if (isOpenOn(night, NEST)) places.push(NEST)
+    expect(places.filter((place) => !isReached(place))).toEqual([])
+  })
+
+  it('leaves a way back out of every open room', () => {
+    for (const place of open) expect(findPath(place, EXIT, { doorPenalty }), JSON.stringify(place)).not.toBeNull()
+  })
+
+  it('has bottles, a hiding place and somewhere for an objective on every floor with an open room', () => {
+    const floors = floorsOf(open.filter(({ kind }) => kind !== 'corridor'))
+    expect(floorsOf(bottles)).toEqual(floors)
+    expect(floorsOf(hiding)).toEqual(floors.filter((floor) => night > 1 || floor >= 0))
+    expect(floorsOf(sites)).toEqual(floors)
+  })
+
+  it('takes both the stairs and the lift to every open floor of the tower', () => {
+    const cabs = open.filter(({ kind }) => kind === 'lift')
+    const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
+    expect(cabs.length).toBe([0, 0, 4, 7, 10][night - 1])
+    expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
+  })
+})

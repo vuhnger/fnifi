@@ -18,14 +18,14 @@ const CELLS_PER_STEP = 2000
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
-  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage', 'archive'],
-  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub'],
-  terminal: ['terminal', 'office', 'library'],
-  keypad: ['seminar', 'kitchen', 'canteen', 'print', 'storage'],
-  release: ['lounge', 'office', 'print', 'wardrobe', 'terminal', 'technical'],
+  switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage', 'archive', 'server'],
+  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub', 'dining', 'exam', 'master'],
+  terminal: ['terminal', 'office', 'library', 'server', 'lab', 'master'],
+  keypad: ['seminar', 'kitchen', 'canteen', 'print', 'storage', 'dining', 'lab'],
+  release: ['lounge', 'office', 'print', 'wardrobe', 'terminal', 'technical', 'server', 'lab'],
   safe: ['group', 'seminar', 'kitchen', 'pub', 'storage'],
-  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical', 'archive'],
-  phone: ['group', 'lounge', 'office', 'wardrobe', 'pub', 'archive'],
+  crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical', 'archive', 'server', 'exam'],
+  phone: ['group', 'lounge', 'office', 'wardrobe', 'pub', 'archive', 'dining', 'exam', 'master'],
 }
 
 const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({

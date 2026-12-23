@@ -9,18 +9,17 @@ import { createRng } from '../shared/rng.ts'
 import { BLEED_SECONDS, PLAYER_RADIUS } from '../shared/rules.ts'
 import type { Simulation } from '../shared/simulation.ts'
 import { chooseCut } from '../shared/shutters.ts'
-import { canUse, mountsIn, roomsFor, siteRooms, standAt, walkBetween, walkFrom } from '../shared/sites.ts'
-import { type GameEvent, type PlannedKind, type SiteKind, type SiteView, objectiveKinds } from '../shared/state.ts'
+import { canUse, mountsIn, roomsFor, standAt, walkBetween, walkFrom } from '../shared/sites.ts'
+import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
 import { findTarget } from '../src/game/targets.ts'
 import { strings } from '../src/locales/strings.ts'
 import { objectiveBrief, siteText } from '../src/ui/objectives.ts'
-import { type Team, teamOf } from './team.ts'
+import { type Team, siteKinds, teamOf } from './team.ts'
 
 const nights = [1, 2, 3, 4, 5]
 const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3 }
 const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !== 'rounds')
-const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 
