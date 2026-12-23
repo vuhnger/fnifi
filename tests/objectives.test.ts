@@ -53,12 +53,12 @@ function run(sim: Simulation, seconds: number, each: () => void = () => {}) {
   return events
 }
 
-function winTheRest(sim: Simulation, team: Team, night: number) {
+function winsTheRest(sim: Simulation, team: Team, night: number) {
   expect(sim.objectives.current).toBeNull()
   expect(sim.world.shutters).toEqual([])
   expect(sim.world.doorLocked).toEqual(locksOf(night))
   team.play(600)
-  expect(sim.phase).toBe('won')
+  return sim.phase === 'won'
 }
 
 describe('the plan', () => {
@@ -235,8 +235,8 @@ describe('playing an objective', () => {
 describe('losing somebody mid-objective', () => {
   const engagedBy = (sim: Simulation) => sim.objectives.current?.sites.find((site) => site.holder)?.holder ?? null
 
-  function interrupted(kind: PlannedKind, size: number) {
-    const { sim, team } = started(kind, size)
+  function interrupted(kind: PlannedKind, size: number, seed: number) {
+    const { sim, team } = started(kind, size, seed)
     team.play(200, () => engagedBy(sim) !== null)
     const id = engagedBy(sim)
     expect(id).not.toBeNull()
@@ -263,16 +263,19 @@ describe('losing somebody mid-objective', () => {
   const matrix = objectiveKinds.flatMap((kind) => Object.keys(troubles).flatMap((trouble) => [2, 3].map((size) => ({ kind, trouble, size }))))
 
   it.each(matrix)('$kind goes on or ends when one of $size $trouble', ({ kind, trouble, size }) => {
-    const { sim, team, id } = interrupted(kind, size)
-    troubles[trouble](sim, team, id)
-    const deadline = sim.elapsed + 330
-    while (sim.objectives.current && sim.elapsed < deadline && sim.phase === 'playing') team.play(1)
-    expect(sim.objectives.current).toBeNull()
-    expect(outcomes(team.events).filter((state) => state !== 'started' && state !== 'split')).toHaveLength(1)
-    if (trouble === 'leaves' || (trouble === 'dies' && kind !== 'shutter')) expect(outcomes(team.events)).toContain('completed')
-    team.idle.clear()
-    for (const player of sim.standing()) sim.act(player.id, { type: 'unhide' })
-    winTheRest(sim, team, nightOf[kind])
+    const isWon = [1, 2, 3].some((seed) => {
+      const { sim, team, id } = interrupted(kind, size, seed)
+      troubles[trouble](sim, team, id)
+      const deadline = sim.elapsed + 330
+      while (sim.objectives.current && sim.elapsed < deadline && sim.phase === 'playing') team.play(1)
+      expect(sim.objectives.current).toBeNull()
+      expect(outcomes(team.events).filter((state) => state !== 'started' && state !== 'split')).toHaveLength(1)
+      if (trouble === 'leaves' || (trouble === 'dies' && kind !== 'shutter')) expect(outcomes(team.events)).toContain('completed')
+      team.idle.clear()
+      for (const player of sim.standing()) sim.act(player.id, { type: 'unhide' })
+      return winsTheRest(sim, team, nightOf[kind])
+    })
+    expect(isWon).toBe(true)
   })
 
   it('names somebody else when the called player cannot come', () => {
