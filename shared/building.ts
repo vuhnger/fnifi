@@ -162,8 +162,10 @@ for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) {
   walls.push({ ...rail, floor: stair.floor + 1, x1: x, z1: z - SPIRAL_CORE, x2: x, z2: stair.rect.z1 })
 }
 
-export const EXIT = { floor: 0, x: 98.35, z: 2.05 }
-export const START = { floor: 0, x: 98.35, z: 6.6 }
+export const EXIT = { floor: 0, x: 98.35, z: 19.4 }
+export const INWARD_YAW = Math.PI
+export const insideExit = (depth: number) => ({ ...EXIT, z: EXIT.z - depth })
+export const START = insideExit(6)
 export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 

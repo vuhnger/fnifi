@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../server/app.ts'
-import { EXIT, MACHINE, START, doors } from '../shared/building.ts'
+import { EXIT, MACHINE, START, doors, insideExit } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -174,7 +174,7 @@ describe('targets', () => {
 
   it('knows whether the way out is open', () => {
     expect(findTarget(facing(START, EXIT, 1.4), around({ exitOpen: true }))?.kind).toBeUndefined()
-    expect(findTarget(facing({ floor: 0, x: EXIT.x, z: EXIT.z + 1.8 }, EXIT, 1.4), around({ exitOpen: true }))).toMatchObject({ kind: 'exit', open: true })
+    expect(findTarget(facing(insideExit(1.8), EXIT, 1.4), around({ exitOpen: true }))).toMatchObject({ kind: 'exit', open: true })
   })
 })
 

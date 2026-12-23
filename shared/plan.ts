@@ -332,7 +332,7 @@ export const doorPlans: DoorPlan[] = [
   alongZ(1, 76.65, 5.9),
   alongX(1, 78.1, 12.6, 'open', { width: 2.2 }),
   alongX(1, 89.5, 12.6),
-  alongX(0, 98.35, 1.95, 'revolving', { width: 2 }),
+  alongX(0, 98.35, 19.5, 'revolving', { width: 2 }),
   alongX(1, 119.9, 1.95, 'revolving', { width: 2 }),
   alongX(1, 96.45, 19.5, 'open', { width: 1.5 }),
   alongX(1, 105.7, 14.4),

@@ -1,4 +1,4 @@
-import { type Door, type Floor, EXIT, MACHINE, NEST, START, doors } from './building.ts'
+import { type Door, type Floor, EXIT, INWARD_YAW, MACHINE, NEST, START, doors } from './building.ts'
 import { Director } from './director.ts'
 import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
@@ -149,7 +149,7 @@ export class Simulation {
   private fresh(color: number) {
     return {
       body: { floor: START.floor, x: START.x + (color - 1.5) * 0.9, z: START.z },
-      yaw: 0,
+      yaw: INWARD_YAW,
       pitch: 0,
       speed: 0,
       crouched: false,

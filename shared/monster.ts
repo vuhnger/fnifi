@@ -1,4 +1,4 @@
-import { type Opening, CEILING_HEIGHT, EXIT, doors, roomAt, stairAt } from './building.ts'
+import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, roomAt, stairAt } from './building.ts'
 import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
@@ -48,7 +48,7 @@ export function clingable(body: Body) {
 
 export class Monster extends Walker {
   state: MonsterState = 'absent'
-  bike: BikeView = { ...EXIT, yaw: 0 }
+  bike: BikeView = { ...EXIT, yaw: INWARD_YAW }
   target: string | null = null
   menace = 0
   cling = -1
@@ -94,10 +94,10 @@ export class Monster extends Walker {
   }
 
   arrive() {
-    this.body = { floor: EXIT.floor, x: EXIT.x, z: EXIT.z + 1 }
-    this.yaw = 0
+    this.body = insideExit(1)
+    this.yaw = INWARD_YAW
     this.riding = true
-    this.bike = { ...this.body, yaw: 0 }
+    this.bike = { ...this.body, yaw: this.yaw }
     this.enter('patrol')
     this.stand()
     this.climbRest = 12
@@ -114,7 +114,7 @@ export class Monster extends Walker {
     this.warpRest = 0
     this.slipRest = 0
     this.body = { ...EXIT }
-    this.bike = { ...EXIT, yaw: 0 }
+    this.bike = { ...EXIT, yaw: INWARD_YAW }
     this.riding = false
     this.speed = 0
     this.drag = 1
@@ -187,7 +187,7 @@ export class Monster extends Walker {
   }
 
   summon() {
-    if (this.state === 'absent') this.place(this.hideout(45) ?? { ...EXIT, z: EXIT.z + 1 }, false)
+    if (this.state === 'absent') this.place(this.hideout(45) ?? insideExit(1), false)
     this.retreat()
   }
 
@@ -506,7 +506,7 @@ export class Monster extends Walker {
 
   private chooseDestination(): Body {
     const candidates = Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations))).filter((point) => this.isOpen(point))
-    if (candidates.length === 0) return { ...EXIT, z: EXIT.z + 3 }
+    if (candidates.length === 0) return insideExit(3)
     const ideal = 6 + this.menace * 50
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
     return candidates.map((point) => ({ point, score: score(point) })).sort((a, b) => a.score - b.score)[0].point

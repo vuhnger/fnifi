@@ -99,7 +99,7 @@ describe('a lone player', () => {
 describe('players', () => {
   it('cannot move faster than running speed', () => {
     const { sim, ada } = solo()
-    const corrected = sim.applyInput('a', { floor: 0, x: START.x - 20, z: START.z + 8, yaw: 0, pitch: 0, crouched: false, height: 0, light: true })
+    const corrected = sim.applyInput('a', { floor: 0, x: START.x - 20, z: START.z + 2, yaw: 0, pitch: 0, crouched: false, height: 0, light: true })
     expect(corrected).not.toBeNull()
     expect(Math.hypot(ada.body.x - START.x, ada.body.z - START.z)).toBeLessThan(3)
   })

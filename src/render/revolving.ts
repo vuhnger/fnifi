@@ -81,6 +81,7 @@ export class RevolvingDoors {
     drum.add(lit)
     for (const wall of walls.filter(({ kind }) => kind === 'entrance')) {
       const base = new THREE.Group()
+      if (wall.rooms[1] === '') base.rotation.y = Math.PI
       base.position.set((wall.x1 + wall.x2) / 2, wall.floor * FLOOR_HEIGHT, (wall.z1 + wall.z2) / 2)
       const body = drum.clone()
       const turning = wings.clone()
