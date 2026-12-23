@@ -566,7 +566,7 @@ describe('the words', () => {
   })
 
   it('tell the named player and the others different things', () => {
-    const view = { kind: 'call', stage: 'active', named: 'a', latching: false } as const
+    const view = { kind: 'call', stage: 'active', named: 'a', latching: false, code: null, sites: [] } as const
     const players = [{ id: 'a', name: 'Ada$&' }, { id: 'b', name: 'Bo' }]
     expect(objectiveBrief(view, players, 'a')).toBe(objectiveText.call.alone)
     expect(objectiveBrief(view, players, 'b')).toContain('Ada$&')

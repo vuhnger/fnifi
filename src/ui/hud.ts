@@ -1,3 +1,4 @@
+import { robotLines } from '../../shared/oddities.ts'
 import { NIGHTS, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Settings } from '../game/settings.ts'
@@ -6,7 +7,7 @@ import { h, svg, text } from './dom.ts'
 import { objectiveBrief, objectiveText, siteText, waitingText } from './objectives.ts'
 import { captions, kindName, nightLine, notes } from './strings.ts'
 
-export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; digits: string; stamina: number; attacked: boolean; spectating: string | null }
+export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null }
 
 const shapes: Record<ItemKind, string> = {
   bottle: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7z',
@@ -41,6 +42,7 @@ const inert = (target: Target) =>
 export class Hud {
   readonly root: HTMLElement
   onDigit: (digit: string) => void = () => undefined
+  onRelay: () => void = () => undefined
   private readonly settings: Settings
   private readonly bag = h('div', { class: 'bag', role: 'img' })
   private readonly slots: HTMLElement[]
@@ -65,6 +67,7 @@ export class Hud {
   private readonly card = h('div', { class: 'night' })
   private readonly paper = h('article', { class: 'note' })
   private readonly pad: HTMLElement
+  private readonly radio: HTMLElement
   private readonly view = h('p', { class: 'spectating' })
   private readonly timers = new Map<HTMLElement, number>()
   private bagKey = ''
@@ -80,9 +83,10 @@ export class Hud {
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime)
     this.pad = h('div', { class: 'pad' }, ...'123456789 0'.split('').map((digit) => (digit === ' ' ? h('span') : h('button', { type: 'button', click: () => this.onDigit(digit) }, digit))))
+    this.radio = h('button', { type: 'button', class: 'radio', tabindex: '-1', click: () => this.onRelay() }, touch ? null : h('kbd', {}, 'R'), h('span', {}, 'Si koden på radioen'))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota), this.task, this.crew),
-      this.dot, this.prompt, this.progress, this.pad, this.caption, this.toast, this.view,
+      this.dot, this.prompt, this.progress, this.radio, this.pad, this.caption, this.toast, this.view,
       h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': 'Batteri' }, this.battery), this.lungsBox),
       this.card, this.paper)
     this.show(false)
@@ -122,11 +126,14 @@ export class Hud {
     else if (event.type === 'power') this.say(this.toast, event.on ? 'Strømmen er tilbake.' : 'Strømmen gikk. Sikringsskapet er ved garderoben.', 5)
     else if (event.type === 'escaped' && snapshot.players.length > 1) this.say(this.toast, 'Han mistet sporet.', 3)
     else if (event.type === 'caught' && event.player !== self) this.say(this.toast, event.fatal ? `${name(event.player)} er borte.` : `${name(event.player)} ligger nede.`, 5)
+    else if (event.type === 'revived' && event.player === self && snapshot.mercy) this.say(this.toast, 'Han lot deg gå. Det gjør han bare én gang.', 6)
+    else if (event.type === 'radio') this.say(this.toast, `${name(event.player)} på radioen: ${[...event.digits].join(' ')}`, 7)
+    else if (event.type === 'oddity' && event.cue === 'robot-speak' && event.line !== undefined && this.settings.captions) this.say(this.caption, `«${robotLines[event.line]}»`, 3.4)
     else if (event.type === 'left') this.say(this.toast, `${name(event.player)} forlot bygget.`, 4)
     else if (event.type === 'objective' && event.state !== 'started') this.say(this.toast, objectiveText[event.kind][event.state], 6)
   }
 
-  update(dt: number, { snapshot, self, target, digits, stamina, attacked, spectating }: HudState) {
+  update(dt: number, { snapshot, self, target, digits, relay, stamina, attacked, spectating }: HudState) {
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
     this.root.classList.toggle('down', self.status === 'downed')
@@ -149,6 +156,8 @@ export class Hud {
     this.progress.classList.toggle('on', self.hold !== null)
     if (self.hold) this.bar.style.transform = `scaleX(${Math.min(1, self.hold.progress).toFixed(3)})`
 
+    this.radio.classList.toggle('on', relay)
+
     const { objective } = snapshot
     this.task.classList.toggle('on', objective !== null)
     if (objective) {
@@ -157,7 +166,7 @@ export class Hud {
       text(this.taskTime, `${Math.ceil(objective.left)} s`)
     }
     this.gather(snapshot, self.id)
-    text(this.view, self.status === 'downed' ? `Du ligger nede. ${Math.ceil(self.bleed)} s` : spectating && spectating !== self.name ? `Du ser gjennom ${spectating}` : self.status === 'dead' ? 'Du er borte' : '')
+    text(this.view, self.status === 'downed' ? `${snapshot.mercy ? 'Du reiser deg om' : 'Du ligger nede.'} ${Math.ceil(self.bleed)} s` : spectating && spectating !== self.name ? `Du ser gjennom ${spectating}` : self.status === 'dead' ? 'Du er borte' : '')
     for (const [element, left] of this.timers) {
       if (left > dt) this.timers.set(element, left - dt)
       else this.flash(element, 0)

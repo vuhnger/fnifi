@@ -1,4 +1,4 @@
-import type { ObjectiveKind, ObjectiveView, SiteKind } from '../../shared/state.ts'
+import type { ObjectiveKind, ObjectiveView, SiteKind, SiteView } from '../../shared/state.ts'
 
 type Outcome = 'completed' | 'failed' | 'lapsed'
 type Lines = { title: string; together: string; alone: string; split: string } & Record<Outcome, string>
@@ -79,9 +79,11 @@ export const waitingText: Partial<Record<SiteKind, string>> = {
 
 export const shutterDown = 'Sveiv på begge sider samtidig.'
 
-export function objectiveBrief({ kind, stage, named, latching }: Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching'>, players: readonly { id: string; name: string }[], self: string): string {
+export function objectiveBrief({ kind, stage, named, latching, code, sites }: Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code'> & { sites: readonly Pick<SiteView, 'kind' | 'holder'>[] }, players: readonly { id: string; name: string }[], self: string): string {
   const { alone, together } = objectiveText[kind]
   if (kind === 'call') return named === self ? alone : together.replaceAll('{navn}', () => players.find((player) => player.id === named)?.name ?? 'en av dere')
   if (latching || players.length === 1) return alone
+  const reading = sites.some(({ kind, holder }) => kind === 'terminal' && holder === self)
+  if (code !== null && !reading) return `Koden er ${[...code].join(' ')}`
   return stage === 'split' ? shutterDown : together
 }

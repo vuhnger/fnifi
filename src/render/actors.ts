@@ -98,6 +98,8 @@ class Friend {
   }
 }
 
+export const treads = ({ riding, cling }: Pick<Snapshot['monster'], 'riding' | 'cling'>) => !riding && cling <= 0
+
 export class Actors {
   readonly root = new THREE.Group()
   readonly monster: Pantemannen
@@ -175,9 +177,9 @@ export class Actors {
     lamp.intensity = power
     bike.shine(power ? 1 : 0)
     if (gone) return
-    const surface = 'cling' in view ? (view.cling as number) : -1
+    const surface = view.cling
     this.clinging += ((surface >= 0 ? 1 : 0) - this.clinging) * Math.min(1, dt * 7)
-    this.height += ((surface > 0 ? 3.2 : 0) - this.height) * Math.min(1, dt * 9)
+    this.height += (Math.max(0, surface) - this.height) * Math.min(1, dt * 9)
     monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height)
     place(monster.root, pose)
     monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
@@ -195,7 +197,7 @@ export class Actors {
       bike.lamp.getWorldPosition(lamp.position)
       lamp.target.position.set(lamp.position.x + Math.sin(pose.yaw) * 6, lamp.position.y - 0.6, lamp.position.z + Math.cos(pose.yaw) * 6)
     }
-    if (!view.riding && this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.4 : 0.72)) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
+    if (treads(view) && this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.4 : 0.72)) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
   }
 
   private clip(state: Snapshot['monster']['state'], riding: boolean, speed: number): ClipName {

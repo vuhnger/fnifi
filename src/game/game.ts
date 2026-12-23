@@ -12,6 +12,7 @@ import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
 import { Controls } from './controls.ts'
+import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
 import type { Settings } from './settings.ts'
 import type { Sounds } from './sounds.ts'
@@ -52,6 +53,7 @@ export class Game {
   private holding = false
   private sendIn = 0
   private flickerIn = 0
+  private aired: string | null = null
   private attack = 0
   private tension = 0
   private time = 0
@@ -69,6 +71,7 @@ export class Game {
     this.controls = new Controls(host)
     this.view = this.build(settings.quality)
     hud.onDigit = (digit) => (this.controls.digits += digit)
+    hud.onRelay = () => this.controls.send('relay')
     this.idle()
   }
 
@@ -162,6 +165,7 @@ export class Game {
     this.view.items.sync([])
     this.view.sites.sync(null, [], 0)
     this.view.actors.clear()
+    this.view.oddities.sync([], true)
     stage.beam = 0
     stage.dread = 0.12
   }
@@ -183,6 +187,7 @@ export class Game {
     if (snapshot.phase === 'playing') {
       this.view.scares.clear()
       this.attack = 0
+      this.aired = null
       this.light = true
       this.status = 'active'
       this.paused = false
@@ -228,6 +233,8 @@ export class Game {
     this.hud.hear(event, self, snapshot)
     if (event.type === 'door') building.doors.swing(event.door, event.open, event.slam)
     else if (event.type === 'power') this.power(event.on)
+    else if (event.type === 'warp' && !this.settings.calm) building.lamps.disturb(event.floor, event.x, event.z, 1.4)
+    else if (event.type === 'radio') this.aired = event.digits
     else if (event.type === 'throw') scares.throw(event)
     else if (event.type === 'smash') scares.smash(event.floor, event.x, event.z)
     else if (event.type === 'deposit') scares.feed(event.kind, watch.copy(stage.camera.position).setY(stage.camera.position.y - 0.4))
@@ -264,7 +271,7 @@ export class Game {
     const target = active && !this.paused ? findTarget({ floor: walker.body.floor, x: walker.body.x, z: walker.body.z, eye: eye.y, yaw: walker.yaw, pitch: walker.pitch }, {
       world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered, exitOpen: snapshot.exitOpen, objective: snapshot.objective,
     }) : null
-    if (snapshot.phase === 'playing') this.obey(session, self, target)
+    if (snapshot.phase === 'playing') this.obey(session, snapshot, self, target)
     this.sendIn -= dt
     if (this.sendIn <= 0) {
       this.sendIn = 1 / INPUT_RATE
@@ -296,6 +303,8 @@ export class Game {
     view.sites.sync(snapshot.objective, session.world.shutters, this.time)
     view.actors.update(dt, snapshot, session.id, eye, session.delay, seen)
     view.scares.update(dt)
+    view.oddities.sync(snapshot.oddities, snapshot.powered)
+    view.oddities.update(dt, this.time, eye)
     stage.render(dt)
 
     this.sounds.engine.listener(eye.x, eye.y, eye.z, walker.yaw, walker.pitch)
@@ -303,7 +312,8 @@ export class Game {
       night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased, floor, x: eye.x, z: eye.z,
       room: roomAt(floor, eye.x, eye.z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden',
     }, !present || open ? 0 : monster.floor === floor ? 0.65 : 0.85)
-    this.hud.update(dt, { snapshot, self, target, digits: controls.digits, stamina: walker.stamina, attacked: this.attack > 0, spectating: self.status === 'dead' ? this.spectated(snapshot, self).name : null })
+    this.sounds.haunts.sync(snapshot.oddities, (spot) => (spot.floor !== floor ? 0.85 : this.world.clear(floor, { x: eye.x, z: eye.z }, spot, EYE_STANDING) ? 0 : 0.55))
+    this.hud.update(dt, { snapshot, self, target, digits: controls.digits, relay: relaySite(snapshot, self.id, this.aired) !== null, stamina: walker.stamina, attacked: this.attack > 0, spectating: self.status === 'dead' ? this.spectated(snapshot, self).name : null })
   }
 
   private haunt(dt: number, { night, monster, powered }: Snapshot, distance: number, floor: number) {
@@ -359,7 +369,7 @@ export class Game {
     camera.rotation.set(pitch, yaw + Math.PI, this.roll, 'YXZ')
   }
 
-  private obey(session: Session, self: PlayerView, target: Target | null) {
+  private obey(session: Session, snapshot: Snapshot, self: PlayerView, target: Target | null) {
     const { controls, walker } = this
     if (target?.kind !== 'keypad') controls.digits = ''
     else if (controls.digits.length >= CODE_DIGITS) {
@@ -371,6 +381,10 @@ export class Game {
       if (this.paused || this.attack > 0) continue
       if (command === 'light') this.light = !this.light
       if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw: walker.yaw, pitch: walker.pitch })
+      if (command === 'relay') {
+        const site = relaySite(snapshot, self.id, this.aired)
+        if (site !== null) session.act({ type: 'relay', site })
+      }
       if (command !== 'use') continue
       if (this.hud.dismiss()) controls.using = false
       else if (self.status === 'hidden') session.act({ type: 'unhide' })

@@ -95,6 +95,8 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .prompt { top: calc(50% + 2.2rem); white-space: nowrap; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
 .progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
+.radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; color: var(--lit); font: inherit; border: 0; white-space: nowrap; }
+.radio.on { display: flex; }
 .caption { bottom: 6.2rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
 .toast { top: 24%; opacity: 0; width: min(88vw, 30rem); transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
 .spectating { bottom: 3rem; }
@@ -122,6 +124,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 
 @media (pointer: coarse) {
   .crew { padding-right: 3.5rem; }
+  .radio.on { pointer-events: auto; z-index: 1; }
   .pad.on { position: absolute; left: 50%; top: calc(50% + 4.6rem); translate: -50% 0; display: grid; grid-template-columns: repeat(3, 3rem); gap: 0.3rem; pointer-events: auto; z-index: 1; }
   .pad button { height: 2.75rem; background: var(--paper); color: var(--ink); font-weight: 700; }
 }

@@ -27,6 +27,7 @@ const keys: [string, string][] = [
   ['E / venstreklikk', 'Bruk, hold inne'],
   ['F', 'Lykt'],
   ['Q / høyreklikk', 'Kast en flaske'],
+  ['R', 'Si koden på radioen'],
   ['Esc', 'Pause'],
 ]
 
@@ -152,7 +153,7 @@ export class Menu {
     const host = players.find((player) => player.host)
     this.print('lobby',
       h('h1', { class: 'code', 'aria-label': 'Romkode' }, seat.code ?? ''),
-      h('p', {}, 'Del koden, og finn en samtale å snakke i. Noen oppgaver må sies høyt.'),
+      h('p', {}, 'Del koden, og snakk sammen om dere kan. Bruker dere radioen i bygget, hører han det.'),
       h('ol', {}, ...players.map(({ id, name }) => h('li', { class: id === seat.id ? 'self' : '' }, name))),
       host?.id === seat.id ? row('Lås dere inn', this.actions.proceed) : h('p', { role: 'status' }, `Venter på ${host?.name ?? 'verten'}`),
       row('Forlat rommet', this.actions.quit))

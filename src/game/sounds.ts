@@ -4,6 +4,7 @@ import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
 import type { Footfall } from '../render/actors.ts'
+import { Haunts } from './haunts.ts'
 
 type Voice = Extract<GameEvent, { type: 'voice' }>['line']
 type Spot = { floor: number; x: number; z: number }
@@ -13,6 +14,7 @@ const at = ({ floor, x, z }: Spot, height = 1.2) => ({ x, y: floor * FLOOR_HEIGH
 
 export class Sounds {
   readonly engine: AudioEngine
+  readonly haunts: Haunts
   private scape: Soundscape | null = null
   private freewheel: LoopHandle | null = null
   private chain: LoopHandle | null = null
@@ -22,6 +24,7 @@ export class Sounds {
 
   constructor(volume: number) {
     this.engine = new AudioEngine(volume)
+    this.haunts = new Haunts(this.engine)
   }
 
   begin(seed: number) {
@@ -31,6 +34,7 @@ export class Sounds {
 
   end() {
     this.scape?.dispose()
+    this.haunts.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
     this.scape = this.freewheel = this.chain = null
@@ -118,6 +122,14 @@ export class Sounds {
         return engine.play('doorSlam', { ...at(event), rate: 0.7 })
       case 'objective':
         return engine.play(event.state === 'completed' ? 'receipt' : event.state === 'failed' ? 'stingerScrape' : 'pipeKnock', { gain: 0.5 })
+      case 'warp':
+        engine.play('pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 })
+        return engine.play('powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 })
+      case 'radio':
+        engine.play('depositBeep', { gain: 0.5, rate: 0.5 })
+        return engine.play('mumble', { gain: 0.5, rate: 1.3 })
+      case 'oddity':
+        return this.haunts.hear(event)
       case 'scare':
         return event.player === self && this.scare(event)
     }
@@ -148,6 +160,7 @@ export class Sounds {
   private readonly pending: { wait: number; spot: SoundOptions }[] = []
 
   tick(dt: number) {
+    this.haunts.tick(dt)
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const step = this.pending[i]
       step.wait -= dt
