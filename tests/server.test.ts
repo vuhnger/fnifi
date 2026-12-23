@@ -146,6 +146,20 @@ describe('server', () => {
     expect((await fetch(`${base}/missing.js`)).status).toBe(404)
     expect((await fetch(base, { method: 'POST' })).status).toBe(405)
   })
+
+  it('compresses text for browsers that accept it and answers a known version without a body', async () => {
+    const { port } = await launch()
+    const url = `http://127.0.0.1:${port}/assets/characters/clips.json`
+    const plain = await fetch(url, { headers: { 'accept-encoding': 'identity' } })
+    const small = await fetch(url, { headers: { 'accept-encoding': 'br' } })
+    expect(plain.headers.get('content-encoding')).toBeNull()
+    expect(small.headers.get('content-encoding')).toBe('br')
+    expect(Number(small.headers.get('content-length'))).toBeLessThan(Number(plain.headers.get('content-length')) / 2)
+    expect(await small.text()).toBe(await plain.text())
+    const known = await fetch(url, { headers: { 'accept-encoding': 'br', 'if-none-match': small.headers.get('etag')! } })
+    expect(known.status).toBe(304)
+    expect(await known.text()).toBe('')
+  })
 })
 
 describe('protocol', () => {

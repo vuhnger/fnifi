@@ -1,8 +1,10 @@
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
+import { promisify } from 'node:util'
+import { brotliCompress, constants } from 'node:zlib'
 import { TRACKING_ORIGIN } from '../shared/protocol.ts'
 
 const TYPES: Record<string, string> = {
@@ -20,12 +22,27 @@ const TYPES: Record<string, string> = {
   '.md': 'text/plain; charset=utf-8',
 }
 
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.hdr', '.txt', '.md'])
+const BROTLI_OPTIONS = { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }
+
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
     `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data: ${TRACKING_ORIGIN}; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'`,
+}
+
+const compress = promisify(brotliCompress)
+const compressed = new Map<string, { tag: string; body: Promise<Buffer> }>()
+
+function readCompressed(file: string, tag: string) {
+  const known = compressed.get(file)
+  if (known?.tag === tag) return known.body
+  const body = readFile(file).then((content) => compress(content, BROTLI_OPTIONS))
+  body.catch(() => compressed.delete(file))
+  compressed.set(file, { tag, body })
+  return body
 }
 
 export async function serveStatic(root: string, request: IncomingMessage, response: ServerResponse) {
@@ -48,12 +65,21 @@ export async function serveStatic(root: string, request: IncomingMessage, respon
   const info = await stat(file).catch(() => null)
   if (!info?.isFile() || !type) return refuse(404)
   const immutable = path.startsWith('/build/')
-  response.writeHead(200, {
+  const canCompress = COMPRESSIBLE.has(extname(file)) && /\bbr\b/.test(String(request.headers['accept-encoding']))
+  const tag = `"${info.size.toString(36)}-${Math.floor(info.mtimeMs).toString(36)}${canCompress ? '-br' : ''}"`
+  const headers = {
     ...HEADERS,
-    'Content-Type': type,
-    'Content-Length': info.size,
+    ETag: tag,
+    Vary: 'Accept-Encoding',
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : path.startsWith('/assets/') ? 'public, max-age=3600' : 'no-cache',
-  })
+  }
+  if (request.headers['if-none-match'] === tag) {
+    response.writeHead(304, headers)
+    return response.end()
+  }
+  const body = canCompress ? await readCompressed(file, tag) : null
+  response.writeHead(200, { ...headers, 'Content-Type': type, 'Content-Length': body?.length ?? info.size, ...(body && { 'Content-Encoding': 'br' }) })
   if (request.method === 'HEAD') return response.end()
+  if (body) return response.end(body)
   await pipeline(createReadStream(file), response).catch(() => response.destroy())
 }
