@@ -54,7 +54,57 @@ function build(): Partial<Record<ItemKind, Shape>> {
   }
 }
 
+function batteries() {
+  const group = new THREE.Group()
+  const wrap = label('#c98a1b', '#15120c', 'VOLT')
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.9 })
+  for (const x of [-0.019, 0.019]) {
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.056, 20), wrap)
+    shell.position.set(x, 0.029, 0)
+    shell.castShadow = true
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.005, 12), metal)
+    pole.position.set(x, 0.0595, 0)
+    group.add(shell, pole)
+  }
+  return group
+}
+
+let paper: THREE.Material | null = null
+
+function sheet() {
+  if (!paper) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 362
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#d8cfb4'
+    context.fillRect(0, 0, 256, 362)
+    context.strokeStyle = '#2b2a35'
+    context.lineWidth = 2
+    for (let row = 0; row < 14; row++) {
+      context.beginPath()
+      const length = row % 5 === 4 ? 110 : 205
+      for (let x = 24; x < 24 + length; x += 4) context.lineTo(x, 38 + row * 21 + Math.sin(x * 0.9 + row * 7) * 4 * Math.sin(x * 0.13 + row))
+      context.stroke()
+    }
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    paper = new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.012 })
+  }
+  const geometry = new THREE.PlaneGeometry(0.21, 0.297, 6, 8).rotateX(-Math.PI / 2)
+  const position = geometry.attributes.position
+  for (let i = 0; i < position.count; i++) position.setY(i, 0.004 + (position.getX(i) * position.getX(i) + position.getZ(i) * position.getZ(i) * 0.5) * 0.7)
+  geometry.computeVertexNormals()
+  const page = new THREE.Mesh(geometry, paper)
+  page.castShadow = true
+  const group = new THREE.Group()
+  group.add(page)
+  return group
+}
+
 export function createItem(kind: ItemKind): THREE.Group {
+  if (kind === 'battery') return batteries()
+  if (kind === 'note') return sheet()
   shapes ??= build()
   const group = new THREE.Group()
   const shape = shapes[kind]

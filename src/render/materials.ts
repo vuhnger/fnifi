@@ -88,7 +88,7 @@ export function createMaterials(assets: Assets): Materials {
     skirting: plain(0x2b2a28, 0.7),
     step: plain(0x1a1a1a, 0.9),
     kitchenTile: weather(new THREE.MeshStandardMaterial({ map: kitchen, bumpMap: kitchen, bumpScale: 0.6, roughness: 0.25 }), 0.7),
-    glass: new THREE.MeshStandardMaterial({ color: 0x9fb4b2, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 3 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x9fb4b2, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 3 }),
     frosted: new THREE.MeshStandardMaterial({ color: 0xcfd8d8, roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
     snow: surface('snow_02', 0xaab8cc, 0),
   }

@@ -69,6 +69,7 @@ export class Stage {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.PerspectiveCamera(74, 1, 0.05, 220)
   readonly torch: THREE.SpotLight
+  private readonly bounce = new THREE.PointLight(0xe8d9bd, 0, 7, 1.4)
   readonly quality: (typeof qualities)[QualityName]
   private readonly composer: EffectComposer
   private readonly vignette = new VignetteEffect({ darkness: 0.62, offset: 0.24 })
@@ -89,7 +90,7 @@ export class Stage {
     this.renderer.toneMapping = THREE.NoToneMapping
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
-    this.scene.environmentIntensity = 0.05
+    this.scene.environmentIntensity = 0.1
     this.scene.fog = new THREE.FogExp2(0x04060a, 0.021)
 
     this.torch = new THREE.SpotLight(0xffeed2, 0, 30, 0.52, 0.55, 1.6)
@@ -99,7 +100,7 @@ export class Stage {
     this.torch.shadow.camera.near = 0.15
     this.torch.shadow.bias = -0.0006
     this.torch.shadow.normalBias = 0.02
-    this.scene.add(this.torch, this.torch.target, this.camera, this.dust.points)
+    this.scene.add(this.torch, this.torch.target, this.bounce, this.camera, this.dust.points)
 
     this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType })
     this.composer.addPass(new RenderPass(this.scene, this.camera))
@@ -137,8 +138,10 @@ export class Stage {
     this.aim.slerp(this.camera.quaternion, 1 - Math.exp(-dt * 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.torch.intensity = this.beam * 58
+    this.torch.intensity = this.beam * 88
     this.torch.castShadow = this.beam > 0
+    this.bounce.intensity = this.beam * 0.55
+    this.bounce.position.copy(this.camera.position).addScaledVector(this.direction, 0.9)
     this.dust.uniforms.time.value = this.time
     this.dust.uniforms.eye.value.copy(this.camera.position)
     this.dust.uniforms.beam.value = this.beam

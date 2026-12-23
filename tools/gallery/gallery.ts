@@ -78,14 +78,30 @@ if (view === 'monster') {
     rider.ride(bike)
   })
   look(0, 1.5, 4.6, 0, 0.85, 0)
+} else if (view === 'cast') {
+  const bike = createBike(createItem)
+  bike.shine(1)
+  scene.add(bike.root)
+  const rider = stand('pantemannen', 'sit', -2.7, 0)
+  bike.root.position.x = -2.7
+  bike.root.rotation.y = rider.root.rotation.y = 0.9
+  animate.push((dt) => {
+    bike.roll(dt * 4, true)
+    rider.ride(bike)
+  })
+  stand('pantemannen', 'shamble', -0.9, 0.8, 0.3)
+  stand('pantemannen', 'hunt', 0.7, 3.6, -0.3)
+  stand('student1', 'run', 2.1, 5, -0.4)
+  stand('student2', 'walk', 3.3, 1.2, -0.4)
+  look(0.2, 1.5, 7.6, 0.2, 0.9, 0)
 } else if (view === 'students') {
   const names: CharacterName[] = ['student1', 'student2', 'student3', 'student4']
   names.forEach((name, index) => stand(name, index % 2 ? 'walk' : 'idle', index * 1.1 - 1.65, 1))
   look(0, 1.5, 6.2, 0, 0.95, 0)
 } else if (view === 'items') {
-  ;(['bottle', 'large', 'can', 'last'] as const).forEach((kind, index) => {
+  ;(['bottle', 'large', 'can', 'last', 'battery', 'note'] as const).forEach((kind, index) => {
     const item = createItem(kind)
-    item.position.x = index * 0.13 - 0.2
+    item.position.x = index * 0.13 - 0.36
     scene.add(item)
   })
   look(0, 0.25, 0.95, 0, 0.12, 0)
@@ -111,6 +127,10 @@ const step = (dt: number) => {
 for (let time = 0; time < Number(query.get('time') ?? 0.9); time += 0.05) for (const update of animate) update(0.05)
 step(0)
 document.body.dataset.ready = 'true'
+addEventListener('hashchange', () => {
+  step(1 / 15)
+  document.body.dataset.ready = 'true'
+})
 if (!query.has('still')) {
   let last = performance.now()
   renderer.setAnimationLoop((now) => {
