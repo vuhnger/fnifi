@@ -32,8 +32,7 @@ export class RestlessDetails {
   readonly root = new THREE.Group()
   private readonly details: Detail[]
 
-  constructor() {
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
+  constructor(material: THREE.Material) {
     this.details = [
       { floor: LAID_TABLE.floor, start: (_: number, players: number) => layTable(players), ...createGrowing(createSettings(), material) },
       { floor: BOOK_STACK.floor, start: stackBooks, ...createGrowing(createBookStack(), material) },

@@ -1,19 +1,31 @@
 import * as THREE from 'three'
-import type { Floor } from '../../shared/building.ts'
 import type { Watcher } from '../../shared/glimpse.ts'
+import { Clocks } from './areas/clocks.ts'
 import { RestlessDetails } from './areas/restlessDetails.ts'
 import { Screens } from './areas/screens.ts'
+import { SecondTorch } from './areas/secondTorch.ts'
 import type { Assets } from './assets.ts'
 import type { Stage } from './stage.ts'
 
+type Moment = { watched: Watcher; watchers: readonly Watcher[]; eye: THREE.Vector3; beam: number; isCalm: boolean }
+
 export class Areas {
   readonly root = new THREE.Group()
-  private readonly details = new RestlessDetails()
+  private readonly details: RestlessDetails
+  private readonly clocks: Clocks
   private readonly screens: Screens
+  private readonly torch = new SecondTorch()
 
   constructor(assets: Assets) {
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
+    this.details = new RestlessDetails(material)
+    this.clocks = new Clocks(material)
     this.screens = new Screens(assets)
-    this.root.add(this.details.root, this.screens.root)
+    this.root.add(this.details.root, this.clocks.root, this.screens.root, this.torch.root)
+  }
+
+  get isHushed() {
+    return this.clocks.isStopped || this.screens.cue.isShowing
   }
 
   setNight(night: number, players: number) {
@@ -21,9 +33,11 @@ export class Areas {
     this.screens.cue.setNight()
   }
 
-  update(dt: number, floor: Floor, eye: THREE.Vector3, isCalm: boolean, watchers: readonly Watcher[]) {
-    this.details.update(dt, floor, watchers)
-    this.screens.update(dt, floor, eye, isCalm)
+  update(dt: number, { watched, watchers, eye, beam, isCalm }: Moment) {
+    this.details.update(dt, watched.floor, watchers)
+    this.clocks.update(dt, watched)
+    this.torch.update(dt, watched, beam > 0)
+    this.screens.update(dt, watched.floor, eye, isCalm)
   }
 
   shoot(stage: Stage) {

@@ -83,7 +83,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'>, occluded: number) {
+  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
@@ -91,7 +91,7 @@ export class Sounds {
     this.illusions?.update(dt, state, monster, occluded)
     this.bubbling.update(state)
     this.flies.update(state, state.stench)
-    this.areas.update(state)
+    this.areas.update(state, state.isHushed)
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)

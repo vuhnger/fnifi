@@ -7,6 +7,7 @@ import type { LoopName } from './synth.ts'
 type Bed = { loop: LoopName; gain: number; needsPower: boolean }
 
 const FADE_SECONDS = 1.6
+const HUSH_SECONDS = 0.05
 
 const beds: Record<Area, Bed> = {
   canteen: { loop: 'fridges', gain: 0.8, needsPower: true },
@@ -22,20 +23,28 @@ export class AreaSounds {
   private readonly engine: Pick<AudioEngine, 'loop'>
   private bed: Bed | null = null
   private loop: LoopHandle | null = null
+  private isHushed = false
 
   constructor(engine: Pick<AudioEngine, 'loop'>) {
     this.engine = engine
   }
 
-  update({ floor, x, z, powered }: Pick<SoundscapeState, 'floor' | 'x' | 'z' | 'powered'>) {
+  update({ floor, x, z, powered }: Pick<SoundscapeState, 'floor' | 'x' | 'z' | 'powered'>, isHushed: boolean) {
     const area = areaAt(floor as Floor, x, z)
     const wanted = area && (powered || !beds[area].needsPower) ? beds[area] : null
-    if (wanted === this.bed) return
+    if (wanted === this.bed) return this.hush(isHushed)
     this.end()
     this.bed = wanted
     if (!wanted) return
     this.loop = this.engine.loop(wanted.loop, { gain: 0 })
     this.loop.gain(wanted.gain, FADE_SECONDS)
+    this.isHushed = false
+  }
+
+  private hush(isHushed: boolean) {
+    if (!this.bed || isHushed === this.isHushed) return
+    this.isHushed = isHushed
+    this.loop?.gain(isHushed ? 0 : this.bed.gain, HUSH_SECONDS)
   }
 
   end() {

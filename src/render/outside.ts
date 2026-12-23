@@ -12,7 +12,7 @@ import { createNight } from './outside/night.ts'
 import { PondScene } from './outside/pond.ts'
 import { createScenery } from './outside/scenery.ts'
 import { createBareTree, createParkedBike, createSpruce, createWatcher } from './outside/shapes.ts'
-import { groundHeight, HILL, type Spot, site, walk } from './outside/site.ts'
+import { groundHeight, HILL, LAMP_HEIGHT, type Spot, site, walk } from './outside/site.ts'
 import { createSnowfall } from './outside/snowfall.ts'
 import { cutOut } from './rects.ts'
 import { holesAbove } from './structure.ts'
@@ -75,7 +75,8 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const posts = site.lamps.filter((spot) => distanceTo(spot) > 3 && distanceTo(spot) < 34)
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
-  root.add(createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(), ...falls.map(({ points }) => points))
+  const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))
+  root.add(createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
 
   const frustum = new THREE.Frustum()
   const projection = new THREE.Matrix4()

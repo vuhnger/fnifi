@@ -8,8 +8,8 @@ const SIGHT_CONE = 1.15
 const LOOK_SECONDS = 1
 const AWAY_SECONDS = 3
 
-export const isLookingAt = (watcher: Watcher, floor: number, point: Point, sight = SIGHT) =>
-  watcher.floor === floor && distance(watcher, point) < sight && Math.abs(wrapAngle(bearing(watcher, point) - watcher.yaw)) < SIGHT_CONE
+export const isLookingAt = (watcher: Watcher, floor: number, point: Point, sight = SIGHT, cone = SIGHT_CONE) =>
+  watcher.floor === floor && distance(watcher, point) < sight && Math.abs(wrapAngle(bearing(watcher, point) - watcher.yaw)) < cone
 
 export class Glimpse {
   private seen = 0

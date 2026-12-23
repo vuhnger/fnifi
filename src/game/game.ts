@@ -342,7 +342,7 @@ export class Game {
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
     building.update(dt, watched.floor, eye)
-    building.areas.update(dt, watched.floor, eye, snapshot.powered && !isChasing, watchers)
+    building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
     stage.setDaylight(isInSpace(watched))
     items.update(eye)
@@ -362,7 +362,7 @@ export class Game {
     sounds.engine.listener(x, y, z, walker.yaw, walker.pitch)
     sounds.update(dt, snapshot, {
       night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased: isChasing, floor, x, z,
-      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench,
+      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench, isHushed: this.view.building.areas.isHushed,
     }, occlusion)
     sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }
