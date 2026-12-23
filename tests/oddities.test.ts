@@ -55,6 +55,15 @@ class Wanderer {
   }
 }
 
+const distanceTo = (view: { floor: number; x: number; z: number }, players: readonly Body[]) =>
+  Math.min(...players.filter(({ floor }) => floor === view.floor).map(({ x, z }) => Math.hypot(x - view.x, z - view.z)))
+
+function openDoors(world: World, players: readonly Body[]) {
+  for (const door of doors) world.doorOpen[door.id] = distanceTo(door, players) < 2
+}
+
+const isChasing = (monster: OddityContext['monster']) => monster?.state === 'chase' || monster?.state === 'attack'
+
 function live(night: number, seed: number, options: { players?: number; monster?: (time: number, player: Body) => OddityContext['monster']; powered?: (time: number) => boolean } = {}): Night {
   const world = new World()
   const oddities = new Oddities(seed, night, world)
@@ -67,20 +76,18 @@ function live(night: number, seed: number, options: { players?: number; monster?
     const time = tick * STEP
     for (const wanderer of wanderers) wanderer.walk(STEP)
     const players = wanderers.map(({ body }) => body)
-    if (tick % 10 === 0) for (const door of doors) world.doorOpen[door.id] = players.some((player) => player.floor === door.floor && Math.hypot(player.x - door.x, player.z - door.z) < 2)
+    if (tick % 10 === 0) openDoors(world, players)
     const monster = options.monster?.(time, players[0]) ?? null
-    if (monster?.state === 'chase' || monster?.state === 'attack') lastChase = time
+    if (isChasing(monster)) lastChase = time
     const before = performance.now()
     oddities.update(STEP, { elapsed: time, powered: options.powered?.(time) ?? true, players, monster })
     const took = performance.now() - before
     spent += took
     result.slowest = Math.max(result.slowest, took)
     const views = oddities.view()
-    for (const view of views) {
-      if (known.has(view.id)) continue
+    for (const view of views.filter(({ id }) => !known.has(id))) {
       known.add(view.id)
-      const distance = Math.min(...players.filter((player) => player.floor === view.floor).map((player) => Math.hypot(player.x - view.x, player.z - view.z)))
-      result.starts.push({ time, kind: view.kind, view, distance, sinceChase: time - lastChase })
+      result.starts.push({ time, kind: view.kind, view, distance: distanceTo(view, players), sinceChase: time - lastChase })
     }
     result.events.push(...oddities.drain().map((event) => ({ ...event, time })))
     if (tick % 3 === 0) result.frames.push({ time, views, players: players.map((player) => ({ ...player })) })
@@ -171,18 +178,24 @@ describe('oddities over a night', () => {
     expect(all.filter(({ distance }) => distance <= 30.1 && distance >= 9.9).length / all.length).toBeGreaterThan(0.8)
   }, 60000)
 
-  it('stays inside rooms and on the floor', () => {
-    for (const { starts, frames, events } of everyNight()) {
-      for (const { view } of starts) {
-        const room = roomAt(view.floor, view.x, view.z)
-        expect(room, `${view.kind} ${view.x},${view.z}`).toBeTruthy()
-        if (view.kind === 'robot' || view.kind === 'lecture') expect(isWalkable(cellCenter(nearestCell(view.floor, view.x, view.z)))).toBe(true)
-      }
-      for (const { views } of frames) for (const view of views) if (view.kind === 'robot') expect(isWalkable(view), `robot ${view.x},${view.z}`).toBe(true)
-      for (const event of events) {
-        if (event.kind !== 'steps') expect(roomAt(event.floor, event.x, event.z), event.cue).toBeTruthy()
-        else expect(frames.some(({ time, players: [player] }) => time <= event.time + 0.1 && time > event.time - 45 && player.floor === event.floor && Math.hypot(player.x - event.x, player.z - event.z) < 0.4)).toBe(true)
-      }
+  it('starts every oddity inside a room', () => {
+    for (const { view } of everyNight().flatMap(({ starts }) => starts)) {
+      expect(roomAt(view.floor, view.x, view.z), `${view.kind} ${view.x},${view.z}`).toBeTruthy()
+      if (view.kind === 'robot' || view.kind === 'lecture') expect(isWalkable(cellCenter(nearestCell(view.floor, view.x, view.z)))).toBe(true)
+    }
+  }, 60000)
+
+  it('keeps the robot on the floor', () => {
+    const robots = everyNight().flatMap(({ frames }) => frames.flatMap(({ views }) => views.filter(({ kind }) => kind === 'robot')))
+    expect(robots.length).toBeGreaterThan(0)
+    for (const robot of robots) expect(isWalkable(robot), `robot ${robot.x},${robot.z}`).toBe(true)
+  }, 60000)
+
+  it('sounds from inside a room, and plays steps where the player walked', () => {
+    const wasAt = ({ frames }: Night, event: Night['events'][number]) =>
+      frames.some(({ time, players: [player] }) => time <= event.time + 0.1 && time > event.time - 45 && player.floor === event.floor && Math.hypot(player.x - event.x, player.z - event.z) < 0.4)
+    for (const night of everyNight()) {
+      for (const event of night.events) expect(event.kind === 'steps' ? wasAt(night, event) : roomAt(event.floor, event.x, event.z), event.cue).toBeTruthy()
     }
   }, 60000)
 

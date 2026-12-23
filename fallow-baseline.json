@@ -66,16 +66,6 @@
         "count": 1
       }
     },
-    "src/audio/dsp.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/audio/voice.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "src/game/sounds.ts": {
       "complexity_high": {
         "count": 1
@@ -132,11 +122,6 @@
     "src/render/structure.ts": {
       "complexity_critical": {
         "count": 1
-      }
-    },
-    "tests/oddities.test.ts": {
-      "complexity_moderate": {
-        "count": 2
       }
     },
     "tools/build-assets.ts": {

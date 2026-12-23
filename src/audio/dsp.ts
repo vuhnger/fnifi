@@ -12,7 +12,6 @@ const SETTLE_SECONDS = 0.35
 
 export const tape = (rate: number, seconds: number) => new Float32Array(Math.round(rate * seconds))
 
-
 export const ramp = (time: number, start: number, end: number) => clamp((time - start) / (end - start), 0, 1)
 
 export const swell = (time: number, start: number, peak: number, end: number) => Math.min(ramp(time, start, peak), 1 - ramp(time, peak, end))
@@ -25,33 +24,57 @@ export function whiteNoise(rate: number, seconds: number, rng: Rng) {
   return out
 }
 
+export class StateFilter {
+  low = 0
+  band = 0
+  private readonly rate: number
+  private damping = 1
+  private first = 0
+  private second = 0
+  private a1 = 0
+  private a2 = 0
+  private a3 = 0
+
+  constructor(rate: number) {
+    this.rate = rate
+  }
+
+  tune(frequency: number, damping: number) {
+    const g = Math.tan((Math.PI * frequency) / this.rate)
+    this.damping = damping
+    this.a1 = 1 / (1 + g * (g + damping))
+    this.a2 = g * this.a1
+    this.a3 = g * this.a2
+  }
+
+  step(input: number) {
+    const v3 = input - this.second
+    const v1 = this.a1 * this.first + this.a2 * v3
+    this.low = this.second + this.a2 * this.first + this.a3 * v3
+    this.band = this.damping * v1
+    this.first = 2 * v1 - this.first
+    this.second = 2 * this.low - this.second
+  }
+}
+
+const bandOutputs: Record<Band, (state: StateFilter, input: number) => number> = {
+  low: (state) => state.low,
+  band: (state) => state.band,
+  high: (state, input) => input - state.band - state.low,
+}
+
 export function filter(samples: Float32Array, rate: number, band: Band, cutoff: number | Curve, { q = 0.707, loop = false }: FilterOptions = {}) {
   const length = samples.length
   const warmup = loop ? Math.min(length, Math.round(rate * SETTLE_SECONDS)) : 0
-  const damping = 1 / q
-  let first = 0
-  let second = 0
-  let a1 = 0
-  let a2 = 0
-  let a3 = 0
-  const tune = (frequency: number) => {
-    const g = Math.tan((Math.PI * clamp(frequency, 5, rate * 0.45)) / rate)
-    a1 = 1 / (1 + g * (g + damping))
-    a2 = g * a1
-    a3 = g * a2
-  }
-  if (typeof cutoff === 'number') tune(cutoff)
+  const state = new StateFilter(rate)
+  const output = bandOutputs[band]
+  const cutoffAt = typeof cutoff === 'number' ? () => cutoff : cutoff
   for (let i = -warmup; i < length; i++) {
     const index = i < 0 ? i + length : i
-    if (typeof cutoff !== 'number' && (index % CONTROL_STEP === 0 || i === -warmup)) tune(cutoff(index / rate))
+    if (index % CONTROL_STEP === 0 || i === -warmup) state.tune(clamp(cutoffAt(index / rate), 5, rate * 0.45), 1 / q)
     const input = samples[index]
-    const v3 = input - second
-    const v1 = a1 * first + a2 * v3
-    const v2 = second + a2 * first + a3 * v3
-    first = 2 * v1 - first
-    second = 2 * v2 - second
-    if (i < 0) continue
-    samples[index] = band === 'low' ? v2 : band === 'band' ? damping * v1 : input - damping * v1 - v2
+    state.step(input)
+    if (i >= 0) samples[index] = output(state, input)
   }
   return samples
 }

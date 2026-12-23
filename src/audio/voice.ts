@@ -1,5 +1,5 @@
 import { between, pick, type Rng } from '../../shared/rng.ts'
-import { type Curve, tape } from './dsp.ts'
+import { type Curve, StateFilter, tape } from './dsp.ts'
 import { clamp, TAU } from '../../shared/math.ts'
 
 export type Phone = { seconds: number; formants: readonly [number, number, number]; voice: number; breath: number; hiss: number; tone: number }
@@ -75,75 +75,84 @@ function track(phones: readonly Phone[], frames: number, size: number, slur: num
   return values
 }
 
-const glottis = (phase: number) => (phase < 0.42 ? 0.5 - 0.5 * Math.cos((Math.PI * phase) / 0.42) : phase < 0.6 ? Math.cos((Math.PI * (phase - 0.42)) / 0.36) : 0)
+const flowAt = (phase: number) => (phase < 0.42 ? 0.5 - 0.5 * Math.cos((Math.PI * phase) / 0.42) : phase < 0.6 ? Math.cos((Math.PI * (phase - 0.42)) / 0.36) : 0)
 
-const widths = [90, 120, 170, 260, 900]
-const levels = [1, 0.62, 0.4, 0.22, 1]
+class Glottis {
+  flow = 0
+  pulse = 0
+  private phase = 0
+  private wobble = 1
+  private force = 1
+  private isOdd = false
+  private readonly rng: Rng
+  private readonly rough: number
+
+  constructor(rng: Rng, rough: number) {
+    this.rng = rng
+    this.rough = rough
+  }
+
+  step(cycles: number) {
+    this.phase += cycles * this.wobble
+    if (this.phase >= 1) this.startCycle()
+    const flow = flowAt(this.phase) * this.force
+    this.pulse = ((flow - this.flow) / Math.max(cycles, 0.001)) * 0.16
+    this.flow = flow
+  }
+
+  private startCycle() {
+    this.phase -= 1
+    this.isOdd = !this.isOdd
+    this.wobble = 1 + (this.rng() - 0.5) * (0.018 + this.rough * 0.16)
+    this.force = (1 - this.rng() * (0.08 + this.rough * 0.5)) * (this.isOdd ? 1 - this.rough * 0.45 : 1)
+  }
+}
+
+const HISS = { width: 900, level: 1, sign: 1 }
+const formantBands = [
+  { width: 90, level: 1, sign: 1 },
+  { width: 120, level: 0.62, sign: -1 },
+  { width: 170, level: 0.4, sign: 1 },
+  { width: 260, level: 0.22, sign: -1 },
+]
+
+function createResonator(rate: number, { width, level, sign }: typeof HISS) {
+  const state = new StateFilter(rate)
+  return {
+    tune(frequency: number) {
+      const center = clamp(frequency, 60, rate * 0.44)
+      state.tune(center, width / center)
+    },
+    resonate(input: number) {
+      state.step(sign * input)
+      return state.band * level
+    },
+  }
+}
 
 export function speak(rate: number, rng: Rng, phones: readonly Phone[], throat: Throat) {
   const out = tape(rate, phones.reduce((sum, { seconds }) => sum + seconds, 0) + 0.06)
   const frameLength = Math.max(1, Math.round(FRAME_SECONDS * rate))
   const frames = track(phones, Math.ceil(out.length / frameLength) + 1, throat.size, throat.slur)
-  const count = widths.length
-  const first = new Float64Array(count)
-  const second = new Float64Array(count)
-  const a1 = new Float64Array(count)
-  const a2 = new Float64Array(count)
-  const a3 = new Float64Array(count)
-  const damping = new Float64Array(count)
-  const tune = (index: number, frequency: number) => {
-    const center = clamp(frequency, 60, rate * 0.44)
-    const g = Math.tan((Math.PI * center) / rate)
-    damping[index] = widths[index] / center
-    a1[index] = 1 / (1 + g * (g + damping[index]))
-    a2[index] = g * a1[index]
-    a3[index] = g * a2[index]
-  }
-  let phase = 0
-  let flow = 0
-  let step = 0
-  let wobble = 1
-  let force = 1
-  let odd = false
-  let voice = 0
-  let breath = 0
-  let hiss = 0
-  for (let i = 0; i < out.length; i++) {
-    if (i % frameLength === 0) {
-      const frame = i / frameLength
-      tune(0, frames.f1[frame])
-      tune(1, frames.f2[frame])
-      tune(2, frames.f3[frame])
-      tune(3, 3500 * throat.size)
-      tune(4, frames.tone[frame])
-      voice = frames.voice[frame] * throat.voicing
-      breath = frames.breath[frame] * throat.air + frames.voice[frame] * throat.air * 0.35
-      hiss = frames.hiss[frame]
-      step = throat.pitch(i / rate) / rate
+  const formants = formantBands.map((band) => createResonator(rate, band))
+  const hiss = createResonator(rate, HISS)
+  const glottis = new Glottis(rng, throat.rough)
+  for (let start = 0, frame = 0; start < out.length; start += frameLength, frame++) {
+    const centers = [frames.f1[frame], frames.f2[frame], frames.f3[frame], 3500 * throat.size]
+    formants.forEach((formant, index) => formant.tune(centers[index]))
+    hiss.tune(frames.tone[frame])
+    const voice = frames.voice[frame] * throat.voicing
+    const breath = frames.breath[frame] * throat.air + frames.voice[frame] * throat.air * 0.35
+    const cycles = throat.pitch(start / rate) / rate
+    const end = Math.min(start + frameLength, out.length)
+    for (let i = start; i < end; i++) {
+      glottis.step(cycles)
+      const air = rng() * 2 - 1
+      const source = glottis.pulse * voice + air * breath * (0.45 + glottis.flow * 0.55)
+      let sum = 0
+      for (const formant of formants) sum += formant.resonate(source)
+      out[i] = sum + hiss.resonate(air * frames.hiss[frame])
     }
-    phase += step * wobble
-    if (phase >= 1) {
-      phase -= 1
-      odd = !odd
-      wobble = 1 + (rng() - 0.5) * (0.018 + throat.rough * 0.16)
-      force = (1 - rng() * (0.08 + throat.rough * 0.5)) * (odd ? 1 - throat.rough * 0.45 : 1)
-    }
-    const next = glottis(phase) * force
-    const pulse = ((next - flow) / Math.max(step, 0.001)) * 0.16
-    flow = next
-    const air = rng() * 2 - 1
-    const source = pulse * voice + air * breath * (0.45 + next * 0.55)
-    let sum = 0
-    for (let n = 0; n < count; n++) {
-      const input = n === count - 1 ? air * hiss : n % 2 === 0 ? source : -source
-      const v3 = input - second[n]
-      const v1 = a1[n] * first[n] + a2[n] * v3
-      const v2 = second[n] + a2[n] * first[n] + a3[n] * v3
-      first[n] = 2 * v1 - first[n]
-      second[n] = 2 * v2 - second[n]
-      sum += damping[n] * v1 * levels[n]
-    }
-    out[i] = sum
   }
   return out
 }
