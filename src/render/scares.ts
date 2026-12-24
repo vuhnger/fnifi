@@ -32,7 +32,7 @@ export class Scares {
   private readonly surgeon: Surgeon
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
-  private readonly darkness = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
+  private readonly darkness = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0, -0.1), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
   private readonly others: Pantemannen[]
   private readonly screens: THREE.Mesh[]
   private readonly shards: THREE.InstancedMesh
@@ -290,6 +290,7 @@ export class Scares {
       this.faceLight.intensity *= level
       this.darkness.visible = level === 0 && !isCalm
       this.darkness.position.copy(camera.position)
+      this.darkness.quaternion.copy(camera.quaternion)
     }, this.finish)
   }
 
