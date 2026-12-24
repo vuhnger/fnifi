@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { roomAt } from '../../shared/building.ts'
+import type { SnapEvent } from '../../shared/camera.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, distance, wrapAngle } from '../../shared/math.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
@@ -27,6 +28,7 @@ import { Head, watchedPlayer } from './head.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
 import type { Settings } from './settings.ts'
+import { takeSnapshot } from './snapshot.ts'
 import type { Sounds } from './sounds.ts'
 import { type Target, findTarget, isHold } from './targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tools.ts'
@@ -70,6 +72,7 @@ export class Game {
   private sendIn = 0
   private flickerIn = 0
   private aired: string | null = null
+  private snap: SnapEvent | null = null
   private guide: Guide | null = null
   private guideIn = 0
   private arrow = 0
@@ -98,6 +101,7 @@ export class Game {
     },
     shout: ({ player, call }) => this.view.actors.shout(player, call),
     touch: (event) => this.view.touches.play(event),
+    snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
     caught: ({ player }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
       if (self && player === this.session?.id) this.startAttack(night, self)
@@ -390,6 +394,7 @@ export class Game {
     const { dt, session, snapshot, watched } = moment
     const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, space } = this.view
     const eye = stage.camera.position
+    this.develop(snapshot.night)
     stage.dread = this.tension
     stage.beat = this.settings.calm ? 0 : Math.max(this.sounds.throb, this.hallucination.vertigo)
     stage.beam = this.beamStrength(moment)
@@ -420,6 +425,12 @@ export class Game {
     mourners.sync(this.hallucination.statuesAmong(snapshot.mourners, eye), eye)
     echoes.update(dt, snapshot, { eye, direction: stage.camera.getWorldDirection(facing), isClear: (spot) => this.world.clear(spot.floor, watched, spot, EYE_STANDING) })
     this.view.render(dt)
+  }
+
+  private develop(night: number) {
+    const { snap } = this
+    this.snap = null
+    if (snap) this.hud.print.show(takeSnapshot(this.view, this.world, night, snap), snap, this.settings.calm)
   }
 
   private listen({ dt, snapshot, self, watched: { floor } }: Moment, { isChasing, occlusion }: Threat) {

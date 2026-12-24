@@ -131,6 +131,17 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .night dl { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0.3rem 1.2rem; text-align: left; margin-top: 1rem; }
 .night dt { font-weight: 700; text-align: right; }
 .night dd { margin: 0; }
+.flash { position: fixed; inset: 0; background: #f4f6ee; opacity: 0; pointer-events: none; }
+.flash.on { animation: flash 0.45s ease-out; }
+@keyframes flash { from { opacity: 0.92; } }
+.print { position: absolute; right: var(--edge); bottom: 13.5rem; width: min(13rem, 38vw); margin: 0; padding: 0.7rem 0.7rem 0.5rem; background: #dedbcf; color: #22201c; text-shadow: none; rotate: 3deg; translate: 130% 0; visibility: hidden; transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.5s; }
+.print.on { translate: 0 0; visibility: visible; }
+.print canvas { display: block; width: 100%; background: #1c1b17; filter: sepia(0.35) contrast(1.15) saturate(0.8) brightness(1.25); }
+.print.on canvas { animation: develop 3.2s ease-out; }
+@keyframes develop { from { filter: sepia(0.8) contrast(0.25) saturate(0.2) brightness(0.35); } }
+.print figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; min-height: 2.4rem; padding-top: 0.35rem; }
+.print span { font: 400 1.7rem/1 'Reenie Beanie', cursive; }
+.print small { flex: none; font-size: 0.7rem; }
 .note { position: absolute; left: 50%; top: 50%; width: min(24rem, 88vw); padding: 2rem 1.75rem 2.5rem; background: var(--paper); color: var(--ink); text-shadow: none; translate: -50% 120vh; rotate: 1.5deg; transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .note.on { translate: -50% -50%; }
 .note h1 { font-size: 1rem; margin-bottom: 1rem; }

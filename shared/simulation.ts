@@ -8,6 +8,7 @@ import { startFight } from './fight.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
+import { Cameras } from './camera.ts'
 import { Laptops } from './laptops.ts'
 import { Microwave } from './microwave.ts'
 import { Lookalike } from './lookalike.ts'
@@ -114,6 +115,7 @@ export class Simulation {
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
   private readonly touches = new Touches(this)
+  private readonly cameras = new Cameras(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -298,6 +300,7 @@ export class Simulation {
     this.pond = new Pond(this.seed + this.night, this.world, (event) => this.emit(event))
     this.penguins = new Penguins(this.seed + this.night, this.world, (event) => this.emit(event))
     this.touches.reset((this.seed ^ (this.night * 0x2545f491)) >>> 0)
+    this.cameras.reset((this.seed ^ (this.night * 0x1b873593)) >>> 0)
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -523,6 +526,8 @@ export class Simulation {
         return this.throwBottle(player, action.yaw)
       case 'place':
         return this.placeLaptop(player, action.yaw)
+      case 'snap':
+        return this.cameras.snap(player, action.yaw)
       case 'touch':
         return this.touches.touch(player, action.id)
     }
@@ -815,6 +820,7 @@ export class Simulation {
     this.updateMourners(dt, players)
     this.lookalike.update(dt, players)
     this.touches.update(dt)
+    this.cameras.update(dt)
   }
 
   private odditiesNear(viewer?: string) {

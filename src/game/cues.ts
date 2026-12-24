@@ -72,6 +72,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
   laptop: (event) => laptopCues[event.state](event),
   drink: ({ player }, { self }) => (player === self ? [['crinkle', { gain: 0.7 }], ['pickup', { gain: 0.6 }, 0.3]] : []),
+  snap: (event, { self }) => [['lockerClose', { ...(event.player === self ? {} : at(event)), gain: 0.35, rate: 2.6 }], ['depositMotor', { ...(event.player === self ? {} : at(event)), gain: 0.5, rate: 1.7 }, 0.25]],
   quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],

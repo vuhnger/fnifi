@@ -16,6 +16,7 @@ import { listFirstKeys } from './keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { describeTask, describeWay } from './task.ts'
+import { Print } from './print.ts'
 import { Toolbar } from './toolbar.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
@@ -67,6 +68,7 @@ export class Hud {
   readonly root: HTMLElement
   private readonly settings: Settings
   private readonly toolbar = new Toolbar()
+  readonly print = new Print()
   private readonly quota = h('p', { class: 'quota' })
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
@@ -113,7 +115,7 @@ export class Hud {
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-      this.plan.root,
+      this.plan.root, this.print.root,
       this.question.root, this.card, this.paper)
     this.show(false)
   }

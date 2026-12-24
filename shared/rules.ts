@@ -60,6 +60,7 @@ export const LOOKALIKE = {
 } as const
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
 export const TOUCH = { findsPerNight: 2, findsFrom: 14, washes: 0.3, powderReach: 3.2, restlessSeconds: [45, 110], restlessFrom: 3.5, restlessTo: 13, rings: 4, ringSeconds: 4.2, unansweredNoise: 16 } as const
+export const CAMERA = { film: 4, seconds: 3, noise: 14, range: 60, halfView: 0.52 } as const
 export const RELAY_NOISE = 14
 export const FAILURE_NOISE = 30
 export const RING_SECONDS = 6
@@ -206,7 +207,7 @@ export const quotaFor = (night: number, players: number) => (night === SURGEON_N
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
-export const gadgetKinds = ['drink', 'laptop'] as const
+export const gadgetKinds = ['drink', 'laptop', 'camera'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
 export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]

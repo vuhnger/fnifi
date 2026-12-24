@@ -136,7 +136,8 @@
     "tools": {
       "bottle": "Throw it at him",
       "drink": "Gets you up when you are down",
-      "laptop": "Put it down and he comes to it"
+      "laptop": "Put it down and he comes to it",
+      "camera": "Take a picture"
     },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
@@ -256,7 +257,8 @@
       "socks": "Take the damp socks",
       "note": "Read the note",
       "drink": "Take the energy drink",
-      "laptop": "Take the MacBook"
+      "laptop": "Take the MacBook",
+      "camera": "Take the camera"
     },
     "microwave": {
       "load": "Heat the socks",
@@ -352,6 +354,7 @@
     "fullGadget": "You already carry one.",
     "drink": "Still cold. It gets you back on your feet, once, without anyone's help.",
     "laptop": "A master's student never went home. Their last recording is still open. Play it and he comes looking for them.",
+    "camera": "Four pictures left. If he is where you point it, the print shows him through every wall, with the distance on it.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
     "socksReturned": "He has his socks back. He is leaving.",
@@ -807,6 +810,41 @@
   },
   "scrawls": [["1989"], ["I am", "not done"], ["two", "kroner"], ["he counts", "you too"], ["no bikes", "indoors"], ["it knows", "the stairs"], ["do not", "hum"], ["five", "nights"], ["look", "up"]],
   "cube": [["I see", "you"], ["who is", "counting?"], ["ON", "OFF"], ["nobody", "goes home"], ["0110", "1001"], ["open", "until six"]],
+  "snapshots": {
+    "him": "{metres} m",
+    "left": "{count} left",
+    "spent": "Empty",
+    "empty": [
+      "What it looked like before.",
+      "Nobody. For now.",
+      "Straight walls. When was this?"
+    ],
+    "guest": [
+      "Who is that?",
+      "It was not there a second ago.",
+      "It turned to the lens."
+    ],
+    "crowd": [
+      "You thought you were alone.",
+      "They all looked up.",
+      "Count them again."
+    ],
+    "near": [
+      "TOO CLOSE",
+      "Do not lower the camera.",
+      "He held his breath with you."
+    ],
+    "turned": [
+      "You pointed it the other way.",
+      "This is behind you.",
+      "Who took this one?"
+    ],
+    "double": [
+      "Two seconds in one.",
+      "It moved. You did not.",
+      "The film remembers someone else."
+    ]
+  },
   "plateScrawls": [
     "he is in here",
     "not empty",
