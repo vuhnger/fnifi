@@ -37,7 +37,7 @@ export function gradeMachine({ renderer, cores, memory }: Machine): QualityName 
   if (isSoftware(renderer)) return 'potato'
   if (/(hd|uhd) graphics|gma|mali-[4gt]|adreno.*[3-5]\d\d|powervr/i.test(renderer) || cores <= 2 || memory <= 2) return /uhd/i.test(renderer) && cores > 4 ? 'low' : 'potato'
   if (/iris|vega|radeon.*graphics|intel/i.test(renderer) || cores <= 4 || memory <= 4) return 'low'
-  if (/rtx|rx [5-9]\d{3}|apple m\d+ (pro|max|ultra)/i.test(renderer)) return 'high'
+  if (/rtx|rx [5-9]\d{3}/i.test(renderer)) return 'high'
   return 'medium'
 }
 
@@ -62,8 +62,7 @@ export const chooseQuality = (choice: QualityChoice): QualityName =>
     memory: (navigator as { deviceMemory?: number }).deviceMemory ?? 8,
   })
 
-const PICKED_TARGET = 1 / 60
-const TARGET = 1 / 120
+const TARGET = 1 / 60
 const SLOW = 1.25
 const FAST = 1.07
 const SLOWEST_CAP = 1 / 30
@@ -94,9 +93,9 @@ export class Pacer {
   private settling = SETTLING_SECONDS
   private readonly isPicked: boolean
 
-  constructor(frameCap = PICKED_TARGET, isPicked = false) {
+  constructor(frameCap = TARGET, isPicked = false) {
     this.isPicked = isPicked
-    this.target = THREE.MathUtils.clamp(frameCap, isPicked ? PICKED_TARGET : TARGET, SLOWEST_CAP)
+    this.target = THREE.MathUtils.clamp(frameCap, TARGET, SLOWEST_CAP)
     this.average = this.target
   }
 
@@ -108,10 +107,9 @@ export class Pacer {
     if (this.slow > 1.5) {
       this.slow = 0
       this.patience = Math.min(60, this.patience * 2)
-      const isStruggling = this.average > PICKED_TARGET * SLOW
-      const floor = this.isPicked || !isStruggling ? SHARP_FLOOR : FLOOR
+      const floor = this.isPicked ? SHARP_FLOOR : FLOOR
       if (this.scale <= floor) {
-        this.exhausted = isStruggling
+        this.exhausted = true
         return false
       }
       this.scale = Math.max(floor, this.scale * THREE.MathUtils.clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))

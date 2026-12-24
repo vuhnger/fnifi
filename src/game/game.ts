@@ -17,6 +17,7 @@ import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
+import { type Cadence, isFrameDue } from './cadence.ts'
 import { type Command, Controls } from './controls.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
@@ -103,12 +104,24 @@ export class Game {
     this.last = performance.now()
     const loop = (now: number) => {
       requestAnimationFrame(loop)
+      const { cadence } = this
+      if (!isFrameDue(cadence, now - this.last)) return
       const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
-      this.view.pace(elapsed)
+      if (cadence === 'playing') this.view.pace(elapsed)
       this.frame(Math.min(elapsed, MAX_STEP))
     }
     requestAnimationFrame(loop)
+  }
+
+  private get isFrozen() {
+    return this.paused && this.session?.code === null
+  }
+
+  private get cadence(): Cadence {
+    const isWatched = this.phase === 'playing' ? !this.paused : this.curtain > 0
+    if (isWatched || this.view.isRetuning) return 'playing'
+    return this.isFrozen ? 'frozen' : 'menu'
   }
 
   async begin(session: Session) {
@@ -138,6 +151,7 @@ export class Game {
     if (!this.session || this.phase !== 'playing' || this.paused === on) return
     this.paused = on
     this.controls.enable(!on)
+    this.hud.show(!on)
     this.onCurtain(on ? 'paused' : 'playing', this.session.snapshot)
   }
 
@@ -153,8 +167,7 @@ export class Game {
       this.quit()
       return this.onCurtain('disconnected', null)
     }
-    const frozen = this.paused && session.code === null
-    if (!frozen) session.update(dt)
+    if (!this.isFrozen) session.update(dt)
     const { snapshot } = session
     const self = snapshot.players.find((player) => player.id === session.id)
     if (snapshot.phase !== this.phase || (snapshot.phase === 'playing' && snapshot.night !== this.night)) this.enter(snapshot, self)
@@ -167,7 +180,7 @@ export class Game {
     const correction = session.correction()
     if (correction) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
-    if (frozen) return view.render(0)
+    if (this.isFrozen) return view.render(0)
     if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !session.isReconnecting })
     this.sounds.tick(dt)
   }
@@ -254,7 +267,7 @@ export class Game {
     this.flicker(moment, threat)
     this.draw(moment, threat)
     this.listen(moment, threat)
-    this.updateHud(moment, target)
+    if (!this.paused) this.updateHud(moment, target)
   }
 
   private applyStatus(self: PlayerView) {

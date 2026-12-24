@@ -62,6 +62,7 @@ export class Menu {
     this.root.hidden = true
     this.root.dataset.screen = this.seatKey = ''
     this.faces.clear()
+    this.passOn = null
   }
 
   loading(share: number) {

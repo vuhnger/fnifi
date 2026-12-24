@@ -179,6 +179,10 @@ export class View {
     })
   }
 
+  get isRetuning() {
+    return this.rehearsal !== null
+  }
+
   pace(seconds: number) {
     this.framesPerSecond += (Math.min(1 / Math.max(seconds, 0.001), 999) - this.framesPerSecond) * 0.05
     if (this.rehearsal) return

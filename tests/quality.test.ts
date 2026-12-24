@@ -86,10 +86,10 @@ describe('pixels', () => {
     for (const quality of Object.values(qualities)) expect(3840 * 2160 * pixelRatioFor(quality, 3840, 2160, 2) ** 2).toBeCloseTo(quality.megapixels * 1e6)
   })
 
-  it('stays sharp when a fast screen is out of reach but the game is smooth', () => {
+  it('stays sharp on a fast screen as long as the game is smooth', () => {
     const pacer = new Pacer(1 / 144)
-    for (let i = 0; i < 6000; i++) pacer.frame(1 / 70)
-    expect(pacer.scale).toBe(0.75)
+    for (let i = 0; i < 6000; i++) pacer.frame(1 / 55)
+    expect(pacer.scale).toBe(1)
     expect(pacer.exhausted).toBe(false)
   })
 })
@@ -109,7 +109,7 @@ describe('gradeMachine', () => {
     ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)', 'low'],
     ['ANGLE (NVIDIA, NVIDIA GeForce GTX 1060)', 'medium'],
     ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070)', 'high'],
-    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 'high'],
+    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 'medium'],
     ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'medium'],
   ])('%s runs on %s', (renderer, expected) => expect(gradeMachine({ ...machine, renderer })).toBe(expected))
 
