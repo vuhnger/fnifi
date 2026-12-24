@@ -211,6 +211,7 @@ export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
 export const gadgetKinds = ['drink', 'laptop', 'camera', 'uvLamp'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
+export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp']]
 export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }

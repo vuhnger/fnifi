@@ -55,7 +55,7 @@ import {
   THEFT,
   SURGEON_NIGHT,
   bottleKinds,
-  gadgetKinds,
+  gadgetShelves,
   hasRoom,
   isBottle,
   isTowerSpot,
@@ -389,8 +389,10 @@ export class Simulation {
   private scatterGadgets(spots: Spot[]) {
     const inTower = spots.filter(isTowerSpot)
     const elsewhere = spots.filter((spot) => !isTowerSpot(spot))
-    for (const kind of gadgetKinds) {
-      for (const spot of [...elsewhere.splice(0, 1), ...inTower.splice(0, 1 + Math.ceil(this.players.size / 2))]) this.lay(kind, spot)
+    for (const kinds of gadgetShelves) {
+      const kindAt = (index: number) => kinds[index % kinds.length]!
+      for (const spot of elsewhere.splice(0, 1)) this.lay(kindAt(this.night), spot)
+      for (const [index, spot] of inTower.splice(0, 1 + Math.ceil(this.players.size / 2)).entries()) this.lay(kindAt(index), spot)
     }
   }
 
