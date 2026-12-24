@@ -33,12 +33,12 @@ describe('the texts', () => {
   })
 
   it('never repeat on two things in the building', () => {
-    const { notes, clipboards, posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, memes, societies, touches } = strings
+    const { notes, clipboards, posters, whiteboards, scrawls, plateScrawls, cube, lecture, printer, projector, robot, memes, societies, touches } = strings
     const stories = notes.map(({ text }) => text)
     const turned: Record<string, string[]> = memes.turned
     const sheets = Object.entries(memes.first).map(([id, lines]) => [...new Set([...lines, ...(turned[id] ?? [])])])
     const plates = new Map(labelled.map(({ inner, name }) => [inner, name]))
-    const texts = [...textsIn({ stories, clipboards, posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, sheets, societies, touches }), ...plates.values()].map((text) => text.toLowerCase())
+    const texts = [...textsIn({ stories, clipboards, posters, whiteboards, scrawls, plateScrawls, cube, lecture, printer, projector, robot, sheets, societies, touches }), ...plates.values()].map((text) => text.toLowerCase())
     expect(texts.filter((text, index) => texts.indexOf(text) !== index)).toEqual([])
   })
 

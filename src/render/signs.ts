@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { TAU } from '../../shared/math.ts'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../shared/building.ts'
 import { STAGE_DOOR } from '../../shared/pub.ts'
 import { strings } from '../locales/strings.ts'
-import { canvasOf, textureOf } from './canvas.ts'
+import { canvasOf, drawingOf, textureOf } from './canvas.ts'
+import { createExitPicture } from './signs/exitPicture.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
 
@@ -32,70 +32,47 @@ export const labelled = doors.flatMap((door) => {
   return [{ door, inner, name: (strings.plates as Record<string, string>)[inner.id] ?? inner.name }]
 })
 
+type Cell = { x: number; y: number; number: string; name: string }
+
+function printPlate(context: CanvasRenderingContext2D, { x, y, number, name }: Cell) {
+  context.fillStyle = '#d9d7cd'
+  context.fillRect(x, y, 256, 128)
+  context.fillStyle = '#1b1d1f'
+  context.fillRect(x, y, 256, 40)
+  context.fillStyle = '#e9e6da'
+  context.font = '600 26px "Helvetica Neue", Arial, sans-serif'
+  context.fillText(number, x + 14, y + 30)
+  context.fillStyle = '#1b1d1f'
+  context.font = `600 ${name.length > 13 ? 23 : 32}px "Helvetica Neue", Arial, sans-serif`
+  context.fillText(name, x + 14, y + 80, 228)
+}
+
 function doorPlates() {
   const columns = 4
   const rows = Math.ceil(new Set(labelled.map(({ inner }) => `${inner.floor}${inner.id}`)).size / columns)
-  const { canvas, context } = canvasOf(1024, rows * 128)
-  const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.4 })
+  const { context, texture } = drawingOf(1024, rows * 128)
+  const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4 })
   const group = new THREE.Group()
-  const cells = new Map<string, number>()
+  const cells = new Map<string, Cell>()
   for (const { door, inner, name } of labelled) {
     const key = `${inner.floor}${inner.id}`
-    let cell = cells.get(key)
-    if (cell === undefined) {
-      cells.set(key, (cell = cells.size))
-      const x = (cell % columns) * 256
-      const y = Math.floor(cell / columns) * 128
-      context.fillStyle = '#d9d7cd'
-      context.fillRect(x, y, 256, 128)
-      context.fillStyle = '#1b1d1f'
-      context.fillRect(x, y, 256, 40)
-      context.fillStyle = '#e9e6da'
-      context.font = '600 26px "Helvetica Neue", Arial, sans-serif'
-      context.fillText(inner.number ?? '', x + 14, y + 30)
-      context.fillStyle = '#1b1d1f'
-      context.font = `600 ${name.length > 13 ? 23 : 32}px "Helvetica Neue", Arial, sans-serif`
-      context.fillText(name, x + 14, y + 92, 228)
-    }
+    const cell = cells.get(key) ?? { x: (cells.size % columns) * 256, y: Math.floor(cells.size / columns) * 128, number: inner.number ?? '', name }
+    cells.set(key, cell)
     const area = inner.rects.map((rect) => ({ x: (rect.x0 + rect.x1) / 2, z: (rect.z0 + rect.z1) / 2 }))[0]
     const side = door.alongX ? Math.sign(door.z - area.z) || 1 : Math.sign(door.x - area.x) || 1
     const offset = door.width / 2 + 0.26
     const gap = WALL_THICKNESS / 2 + 0.012
-    const mesh = new THREE.Mesh(plate(0.3, 0.15, [(cell % columns) / columns, Math.floor(cell / columns) / rows, 1 / columns, 1 / rows]), material)
+    const mesh = new THREE.Mesh(plate(0.3, 0.15, [cell.x / 1024, cell.y / 128 / rows, 1 / columns, 1 / rows]), material)
     if (door.alongX) facing(mesh, door.floor, door.x + offset, 1.6, door.z + side * gap, 0, side)
     else facing(mesh, door.floor, door.x + side * gap, 1.6, door.z + offset, side, 0)
     group.add(mesh)
   }
-  return group
+  const sheet = [...cells.values()]
+  const print = () => sheet.forEach((cell) => printPlate(context, cell))
+  print()
+  return { group, plates: { context, texture, cells: sheet, print } }
 }
-
-function exitTexture() {
-  const { canvas, context } = canvasOf(256, 128)
-  context.fillStyle = '#0a7a3c'
-  context.fillRect(0, 0, 256, 128)
-  context.fillStyle = context.strokeStyle = '#eafff0'
-  context.lineWidth = 12
-  context.lineCap = context.lineJoin = 'round'
-  context.beginPath()
-  context.arc(112, 28, 10, 0, TAU)
-  context.fill()
-  const limb = (...points: number[]) => {
-    context.beginPath()
-    context.moveTo(points[0], points[1])
-    for (let i = 2; i < points.length; i += 2) context.lineTo(points[i], points[i + 1])
-    context.stroke()
-  }
-  limb(104, 46, 92, 74)
-  limb(92, 74, 112, 88, 104, 112)
-  limb(92, 74, 78, 96, 54, 96)
-  limb(104, 48, 124, 62, 140, 54)
-  limb(102, 48, 80, 50, 70, 66)
-  context.lineWidth = 7
-  context.strokeRect(168, 18, 46, 94)
-  limb(18, 64, 44, 64)
-  limb(30, 52, 18, 64, 30, 76)
-  return textureOf(canvas)
-}
+export type Plates = ReturnType<typeof doorPlates>['plates']
 
 function exitSigns() {
   const spots: (ExitSign & { alongX: boolean })[] = [
@@ -114,7 +91,8 @@ function exitSigns() {
     { floor: 2, x: 99.6, y: 2.72, z: 16.6, alongX: false },
     { floor: 2, x: 122.4, y: 2.72, z: 16.6, alongX: false },
   ]
-  const material = new THREE.MeshBasicMaterial({ map: exitTexture() })
+  const picture = createExitPicture()
+  const material = new THREE.MeshBasicMaterial({ map: picture.texture })
   material.color.setScalar(1.5)
   const casing = new THREE.MeshStandardMaterial({ color: 0x1c1f20, roughness: 0.6 })
   const boxGeometry = new THREE.BoxGeometry(0.44, 0.23, 0.05)
@@ -133,7 +111,7 @@ function exitSigns() {
     facing(sign, floor, x, y, z, alongX ? 0 : 1, alongX ? 1 : 0)
     group.add(sign)
   }
-  return { group, spots }
+  return { group, spots, setNight: picture.setNight }
 }
 
 function nearestPlaster(floor: Floor, from: { x: number; z: number }) {
@@ -173,6 +151,7 @@ function floorNumbers() {
 export function buildSigns() {
   const group = new THREE.Group()
   const exits = exitSigns()
-  group.add(doorPlates(), exits.group, floorNumbers())
-  return { group, exits: exits.spots }
+  const { group: doorSigns, plates } = doorPlates()
+  group.add(doorSigns, exits.group, floorNumbers())
+  return { group, exits: exits.spots, plates, setExits: exits.setNight }
 }

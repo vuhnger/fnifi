@@ -9,6 +9,7 @@ import { disturbanceAt, SPELL } from './outside/disturbances.ts'
 import { createGround } from './outside/ground.ts'
 import { createHalos } from './outside/halos.ts'
 import { createNight } from './outside/night.ts'
+import { Onlookers } from './outside/onlookers.ts'
 import { PondScene } from './outside/pond.ts'
 import { createScenery } from './outside/scenery.ts'
 import { createBareTree, createParkedBike, createSpruce, createWatcher } from './outside/shapes.ts'
@@ -59,11 +60,12 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const bikes = parkBikes(night.scenery)
   const watcher = new THREE.Mesh(createWatcher(), night.scenery)
   const pond = new PondScene(assets, night)
+  const onlookers = new Onlookers(assets, night.scenery)
   const posts = site.lamps.filter((spot) => distanceTo(spot) > 3 && distanceTo(spot) < 34)
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
   const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))
-  root.add(...createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
+  root.add(...createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, onlookers.mesh, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
 
   const frustum = new THREE.Frustum()
   const projection = new THREE.Matrix4()
@@ -99,11 +101,12 @@ export function buildOutside(materials: Materials, assets: Assets) {
     shown = wanted
   }
 
-  const update = (dt: number, time: number, x: number) => {
+  const update = (dt: number, time: number, eye: THREE.Vector3) => {
     pond.update(dt, time)
+    onlookers.update(dt, eye, ({ x, z }) => isInView([x, z]))
     for (const { uniforms } of falls) {
       uniforms.time.value = time
-      uniforms.near.value = x
+      uniforms.near.value = eye.x
     }
     if (Math.floor(time / SPELL) !== spell) {
       spell = Math.floor(time / SPELL)
@@ -116,6 +119,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
     const share = (view / FULL_VIEW) ** 2
     for (const { mesh, distances } of trees) mesh.count = distances.filter((distance) => distance < share * TREE_REACH).length
     bikes.mesh.count = Math.round(share * BIKES)
+    onlookers.limit(share)
   }
-  return { root, pond, update, tune }
+  return { root, pond, onlookers, update, tune }
 }

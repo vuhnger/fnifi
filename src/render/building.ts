@@ -31,6 +31,7 @@ import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
+import { scrawlOnPlates } from './signs/scrawls.ts'
 import { SiftingDust } from './siftingDust.ts'
 import type { Stage } from './stage.ts'
 import { addStrays } from './strays.ts'
@@ -56,6 +57,7 @@ export class Building {
   readonly lift = new LiftPanels()
   private readonly scenery: Scenery
   private readonly dust = new SiftingDust()
+  private readonly signs = buildSigns()
   private readonly finish = new Finish(this.root)
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
   private readonly outside: ReturnType<typeof buildOutside>
@@ -67,7 +69,7 @@ export class Building {
   constructor(assets: Assets, quality: Quality, torch: THREE.SpotLight) {
     this.materials = createMaterials(assets)
     const parts = createParts(assets)
-    const signs = buildSigns()
+    const { signs } = this
     this.lamps = new Lamps(signs.exits)
     this.scenery = new Scenery([torch, ...this.lamps.slots.map(({ light }) => light)])
     for (const { mesh, key, chunk } of buildStructure(this.materials)) {
@@ -108,6 +110,9 @@ export class Building {
     this.lamps.setNight(night)
     this.landmarks.setNight(night)
     this.memes.setNight(night)
+    this.outside.onlookers.setNight(night)
+    this.signs.setExits(night)
+    scrawlOnPlates(this.signs.plates, night)
   }
 
   openPassages(open: readonly boolean[]) {
@@ -157,6 +162,6 @@ export class Building {
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
     this.landmarks.update(this.lamps.time, eye)
     this.memes.update(this.time, floor)
-    this.outside.update(dt, this.time, eye.x)
+    this.outside.update(dt, this.time, eye)
   }
 }
