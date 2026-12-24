@@ -6,7 +6,12 @@ export type BusName = 'effects' | 'ambience' | 'score'
 export type Trait = { bus: BusName; gain: number; priority: number; near: number }
 export type Claim = { priority: number; loudness: number }
 
-export const RENDER_RATE = 24000
+const RENDER_RATE = 24000
+const DULL_RENDER_RATE = 12000
+const dull: ReadonlySet<SoundName | 'impulse'> = new Set<SoundName>(['bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac'])
+
+export const renderRateOf = (name: SoundName | 'impulse') => (dull.has(name) ? DULL_RENDER_RATE : RENDER_RATE)
+
 export const SILENCE = 0.0015
 export const voiceLimit: Record<Quality, number> = { low: 12, high: 32 }
 
@@ -27,7 +32,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   tapRun: effect(0.6, 1, 2), flush: effect(0.8, 1, 2.6), rummage: effect(0.6, 1, 1.8), knock: effect(0.9, 2, 2.6), bookDrop: effect(0.8, 1, 2.6),
   sniff: effect(0.75, 2, 2), chuckle: effect(0.8, 2, 2.6),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
-  stingerCluster: scored(0.95), stingerDrop: scored(0.9), stingerScrape: scored(0.85), heartbeat: scored(1.7, 4),
+  stingerCluster: scored(0.95), stingerDrop: effect(0.9, 3), stingerScrape: scored(0.85), heartbeat: scored(1.7, 4),
 }
 
 const loopTraits: Record<LoopName, Trait> = {

@@ -15,6 +15,7 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.wav': 'audio/wav',
   '.glb': 'model/gltf-binary',
   '.hdr': 'application/octet-stream',
   '.woff2': 'font/woff2',

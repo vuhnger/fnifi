@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { RENDER_RATE } from '../src/audio/blend.ts'
-import { loopNames, oneShotNames, render, variantCount } from '../src/audio/synth.ts'
+import { renderRateOf } from '../src/audio/blend.ts'
+import { filter } from '../src/audio/dsp.ts'
+import { loopNames, oneShotNames, render, screamNames, variantCount } from '../src/audio/synth.ts'
+import '../tools/recordings.ts'
 
 const RATE = 8000
 
@@ -38,9 +40,17 @@ describe('recipes', () => {
     for (const name of oneShotNames.filter((candidate) => variantCount(candidate) > 1)) expect(render({ name, variant: 0, rate: RATE })).not.toEqual(render({ name, variant: 1, rate: RATE }))
   })
 
+  test.each([...screamNames, 'rage' as const])('%s tears at the rate that alarms people', (name) => {
+    const rate = renderRateOf(name)
+    const samples = render({ name, variant: 0, rate }).map(Math.abs)
+    const slow = filter(samples.slice(), rate, 'low', 25)
+    const tearing = filter(filter(samples.slice(), rate, 'high', 30), rate, 'low', 150)
+    expect(rmsOf(tearing) / rmsOf(slow)).toBeGreaterThan(0.25)
+  })
+
   test('all rendered sounds fit in the memory of a weak laptop', () => {
-    const seconds = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE), 0)
-    expect(seconds * RENDER_RATE * 4).toBeLessThan(48e6)
+    const samples = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE) * renderRateOf(name), 0)
+    expect(samples * 4).toBeLessThan(48e6)
   })
 
   test('the reverb response decays and differs between the ears', () => {

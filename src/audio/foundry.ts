@@ -1,3 +1,4 @@
+import { loadRecordings } from './recordings.ts'
 import { type Job, render } from './synth.ts'
 
 export type Finished = { job: Job; samples: Float32Array<ArrayBuffer> }
@@ -36,6 +37,7 @@ export class Foundry {
 
   dispose() {
     this.waiting.length = 0
+    this.current = null
     this.worker?.terminate()
     this.worker = null
     clearTimeout(this.timer)
@@ -55,11 +57,16 @@ export class Foundry {
     this.advance()
   }
 
+  private async renderHere(job: Job) {
+    await loadRecordings()
+    if (this.current === job) this.accept({ job, samples: render(job) as Float32Array<ArrayBuffer> })
+  }
+
   private advance() {
     if (this.current || this.waiting.length === 0) return
     const job = this.waiting.shift()!
     this.current = job
     if (this.worker) this.worker.postMessage(job)
-    else this.timer = window.setTimeout(() => this.accept({ job, samples: render(job) as Float32Array<ArrayBuffer> }), IDLE_GAP_MS)
+    else this.timer = window.setTimeout(() => void this.renderHere(job), IDLE_GAP_MS)
   }
 }

@@ -24,7 +24,7 @@ Ordinary JavaScript conventions. Functions are verbs that say what they return o
 | --- | --- | --- |
 | `shared/` | All game rules, the building, navigation, monsters and the simulation. No DOM, no Three.js, no I/O. | nothing |
 | `server/` | Rooms, limits, static files and the socket. Runs `shared/` authoritatively for co-op. | `shared` |
-| `src/audio/` | Synthesised sound. | `shared` |
+| `src/audio/` | Synthesised sound, and his screams torn out of `public/assets/voices.wav`. | `shared` |
 | `src/render/` | Turns snapshots into pictures. | `shared` |
 | `src/game/` | The client loop: input, session, prediction, and passing state to audio and render. | `shared`, `audio`, `render` |
 | `src/ui/` | Menus and HUD. | `shared`, `game`, `render` |

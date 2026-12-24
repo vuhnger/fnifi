@@ -19,17 +19,19 @@ import { bell, blood, chase, dread, heartbeat, impulse, stingerCluster, stingerD
 import { flies } from './flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
 import { weeping } from './sobs.ts'
-import { applause, breathing, cough, lecture, mumble, rage, whisper } from './throats.ts'
-import { bellow, chokedScream, fallingScream, inhaledScream, manyScreams, scream, shriek } from './screams.ts'
+import { applause, breathing, cough, lecture, mumble, whisper } from './throats.ts'
+import { bellow, chokedScream, fallingScream, inhaledScream, manyScreams, rage, scream, shriek } from './screams.ts'
+
+const screams = { scream, shriek, bellow, inhaledScream, chokedScream, manyScreams, fallingScream } satisfies Record<string, Recipe>
 
 const oneShots = {
+  ...screams,
   shoutCome, shoutDanger, shoutHelp, shoutQuiet,
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
   bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk,
-  whisper, mumble, rage, scream, cough, applause,
-  shriek, bellow, inhaledScream, chokedScream, manyScreams, fallingScream,
+  whisper, mumble, rage, cough, applause,
   wetClicks, inhaledSpeech, bleat, wrongHum,
   skitter, jointCrack, longStep, knuckles, haul, rattle,
   tapRun, flush, rummage, knock, bookDrop,
@@ -44,12 +46,14 @@ export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops
 export type SoundName = OneShotName | LoopName
 
+export const screamNames = Object.keys(screams) as (keyof typeof screams)[]
 export const oneShotNames = Object.keys(oneShots) as OneShotName[]
 export const loopNames = Object.keys(loops) as LoopName[]
 
 const variants: Partial<Record<SoundName, number>> = {
   shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2,
-  footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 3, pipeKnock: 2, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
+  footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 3, pipeKnock: 2, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, cough: 3,
+  scream: 4, shriek: 2, bellow: 2, inhaledScream: 2, chokedScream: 2, manyScreams: 2, fallingScream: 2,
   surfacing: 2, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, haul: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2, bookDrop: 2,
 }
 

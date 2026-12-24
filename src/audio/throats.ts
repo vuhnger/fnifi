@@ -27,21 +27,6 @@ export const mumble: Recipe = (rate, seed) => {
   return finish(echo(saturate(out, 0.7), rate, room), rate, 0.85)
 }
 
-export const rage: Recipe = (rate, seed) => {
-  const rng = createRng(seed)
-  const phones: Phone[] = [vowel('oe', 0.07, 0.5), vowel('ae', between(rng, 0.3, 0.42)), vowel('a', between(rng, 0.5, 0.7)), vowel('o', 0.26, 0.8), pause(0.09), vowel('u', 0.05), vowel('a', between(rng, 0.42, 0.62)), vowel('oe', 0.2, 0.55), pause(0.1)]
-  const seconds = phones.reduce((sum, phone) => sum + phone.seconds, 0)
-  const strain = wander(rng, seconds + 1, 9)
-  const pitch = (t: number) => (105 + 95 * swell(t, 0, seconds * 0.35, seconds * 1.15)) * (1 + strain(t) * 0.07)
-  const high = speak(rate, rng, phones, { pitch, voicing: 1, air: 1, rough: 0.75, size: 0.88, slur: 0.05 })
-  const low = speak(rate, rng, phones, { pitch: (t) => pitch(t) * 0.503, voicing: 1, air: 0.4, rough: 0.6, size: 0.7, slur: 0.06 })
-  const out = tape(rate, high.length / rate + 0.45)
-  mix(out, high)
-  mix(out, low, 0.75)
-  mix(out, filter(out.slice(), rate, 'band', 2500, { q: 0.9 }), 1.8)
-  return finish(echo(saturate(out, 3.2), rate, room), rate, 0.97)
-}
-
 export const breathing: Recipe = (rate, seed) => {
   const rng = createRng(seed)
   const out = tape(rate, 6.6)

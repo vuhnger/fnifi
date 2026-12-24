@@ -1,7 +1,7 @@
 import { clamp } from '../../shared/math.ts'
-import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, RENDER_RATE, SILENCE, traits, voiceLimit } from './blend.ts'
+import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, renderRateOf, SILENCE, traits, voiceLimit } from './blend.ts'
 import { type Finished, Foundry } from './foundry.ts'
-import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, type SoundName, variantCount } from './synth.ts'
+import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, screamNames, type SoundName, variantCount } from './synth.ts'
 import { type Spot, Voice } from './voicing.ts'
 
 export type { Quality } from './blend.ts'
@@ -24,6 +24,8 @@ type Playing = { voice: Voice; claim: Claim; owner: LoopState | null }
 const REBALANCE_SECONDS = 0.25
 const CLEAR_HZ = 20000
 const DEAFENED_HZ = 600
+const SCREAM_HUSH_SECONDS = 1.6
+const silencing: ReadonlySet<SoundName> = new Set(screamNames)
 const first: SoundName[] = ['footstep', 'hvac', 'dread', 'heartbeat', 'pickup', 'clink', 'crinkle', 'lampBuzz', 'wind', 'breathing', 'doorCreak', 'doorLocked', 'monsterStep', 'freewheel', 'chain', 'chase', 'stingerCluster', 'scream']
 
 export class AudioEngine {
@@ -74,7 +76,7 @@ export class AudioEngine {
     this.preparation ??= new Promise((resolve) => {
       this.finishPreparation = resolve
       const names = new Set<SoundName>([...first, ...oneShotNames, ...loopNames])
-      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: RENDER_RATE })))
+      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: renderRateOf(name) })))
       const responses = [0, 1].map((variant): Job => ({ name: 'impulse', variant, rate: this.context.sampleRate }))
       this.outstanding = jobs.length + responses.length
       this.foundry.order([...responses, ...jobs])
@@ -89,6 +91,7 @@ export class AudioEngine {
   hush(seconds: number) {
     const { currentTime } = this.context
     for (const { gain } of [this.buses.ambience, this.buses.score]) {
+      gain.cancelScheduledValues(currentTime)
       gain.setTargetAtTime(0, currentTime, 0.05)
       gain.setTargetAtTime(1, currentTime + seconds, 0.02)
     }
@@ -121,6 +124,7 @@ export class AudioEngine {
     }
     const variant = nextVariant(ready.length, this.lastVariant.get(name) ?? -1, Math.random())
     this.lastVariant.set(name, variant)
+    if (silencing.has(name)) this.hush(SCREAM_HUSH_SECONDS)
     this.start({ ...sound, rate: sound.rate * (0.97 + Math.random() * 0.06) }, ready[variant], null)
   }
 

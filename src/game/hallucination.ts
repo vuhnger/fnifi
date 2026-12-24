@@ -8,7 +8,7 @@ import type { Body, World } from '../../shared/world.ts'
 import { Calls } from '../audio/calls.ts'
 import { spotAbove } from '../audio/places.ts'
 import { ShotQueue } from '../audio/queue.ts'
-import type { OneShotName } from '../audio/synth.ts'
+import { screamNames } from '../audio/synth.ts'
 import type { View } from '../render/view.ts'
 import type { Dazed } from './dazed.ts'
 import { Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
@@ -26,7 +26,6 @@ const VANISH_FLICKER = 0.7
 const SCREAM_FLICKER = 0.4
 const SCREAM = { gain: 1.2, height: 1.6 }
 const VERTIGO_SECONDS = 1.6
-const screams: readonly OneShotName[] = ['scream', 'shriek', 'manyScreams', 'chokedScream', 'fallingScream', 'bellow']
 
 const isUpright = ({ taken, status }: PlayerView) => !taken && (status === 'active' || status === 'hidden')
 
@@ -53,7 +52,7 @@ export class Hallucination {
     noise: ({ noise, from, to }) => this.make(noise, from, to),
     scream: ({ at, height }) => {
       this.vertigo = 1
-      this.sounds.engine.play(pick(Math.random, screams), { ...spotAbove(at, Math.max(height, SCREAM.height)), gain: SCREAM.gain })
+      this.sounds.engine.play(pick(Math.random, screamNames), { ...spotAbove(at, Math.max(height, SCREAM.height)), gain: SCREAM.gain })
       this.disturb(at.floor, at.x, at.z, SCREAM_FLICKER)
     },
     vanish: ({ at }) => this.disturb(at.floor, at.x, at.z, VANISH_FLICKER),
