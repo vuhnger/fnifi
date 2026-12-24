@@ -8,6 +8,7 @@ import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
+import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from './keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
@@ -82,6 +83,7 @@ export class Hud {
   private readonly prompt: HTMLElement
   private readonly dot = h('div', { class: 'dot' })
   private readonly bar = h('i')
+  private readonly meter = new HoldMeter()
   private readonly progress: HTMLElement
   private readonly caption = h('p', { class: 'caption', 'aria-live': 'polite' })
   private readonly toast = h('p', { class: 'toast', role: 'status' })
@@ -171,7 +173,7 @@ export class Hud {
     text(this.view, describeCondition(state, nameKey(bindings.help)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
-    this.updateBars(state)
+    this.updateBars(state, dt)
     this.updateBag(self.bag)
     this.updatePrompt(state)
     this.updateTask(state)
@@ -182,13 +184,13 @@ export class Hud {
     }
   }
 
-  private updateBars({ self, stamina }: HudState) {
+  private updateBars({ self, stamina }: HudState, dt: number) {
     scaleTo(this.battery, self.battery)
     this.battery.parentElement!.classList.toggle('empty', self.battery < LOW_BATTERY)
     scaleTo(this.lungs, stamina)
     this.lungsBox.classList.toggle('on', stamina < 0.98)
     this.progress.classList.toggle('on', self.hold !== null)
-    if (self.hold) scaleTo(this.bar, Math.min(1, self.hold.progress))
+    scaleTo(this.bar, this.meter.update(self.hold, dt))
   }
 
   private updatePrompt({ self, target, digits }: HudState) {

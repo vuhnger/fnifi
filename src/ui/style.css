@@ -96,7 +96,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .hud svg { fill: none; stroke: var(--lit); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
 .bag .last svg { stroke: #ff8a7d; }
 .cell { width: 3.4rem; height: 0.85rem; border: 2px solid var(--lit); padding: 2px; }
-.cell i, .lungs i, .progress i { display: block; height: 100%; background: var(--lit); transform-origin: left; }
+.cell i, .lungs i, .progress i { display: block; height: 100%; background: var(--lit); transform-origin: left; will-change: transform; }
 .cell.empty { border-color: #ff8a7d; }
 .cell.empty i { background: #ff8a7d; }
 .lungs { width: 11rem; height: 3px; opacity: 0; transition: opacity 0.3s; }

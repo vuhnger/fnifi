@@ -58,15 +58,16 @@ import {
   pantValue,
   canWakeAgain,
   quotaFor, LENIENT_RADIUS, MAX_STEP, JUMP, liftBetween } from './rules.ts'
-import { type Action, type Correction, type Ending, type GameEvent, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
+import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World, isBeside } from './world.ts'
 
-export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged'> & {
+export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged'> & {
   body: Body
+  hold: Hold | null
   resume: PlayerStatus | null
   wounded: number
   drugged: number
@@ -833,11 +834,16 @@ export class Simulation {
     else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, 3.5 + clink * 0.4)
   }
 
-  private progress(player: Player, hold: NonNullable<Player['hold']>, dt: number) {
+  private paceOf(player: Player, { kind, subject }: Hold) {
+    if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
+    if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
+    if (kind === 'machine' && !this.powered) return 0
+    return 1 / { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[kind]
+  }
+
+  private progress(player: Player, hold: Hold, dt: number) {
     if (hold.kind === 'objective') return
-    const seconds = hold.kind === 'trap' ? this.traps.secondsFor(player, Number(hold.subject)) : { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[hold.kind]
-    if (hold.kind === 'machine' && !this.powered) return
-    hold.progress += dt / seconds
+    hold.progress += dt * this.paceOf(player, hold)
     if (hold.progress < 1) return
     hold.progress = 0
     if (hold.kind === 'machine') {
@@ -880,7 +886,7 @@ export class Simulation {
         bleed,
         ...this.ailments(player),
         stench,
-        hold: hold && { ...hold },
+        hold: hold && { ...hold, pace: this.paceOf(player, hold) },
         host,
       }
     })

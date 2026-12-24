@@ -170,6 +170,11 @@ export abstract class Objective {
     player.hold = { kind: 'objective', progress: site.charge, subject: String(id) }
   }
 
+  paceOf(id: number) {
+    const site = this.sites.find((entry) => entry.id === id)
+    return site && this.charges(site) ? 1 / site.seconds : 0
+  }
+
   update(dt: number) {
     const standing = this.sim.standing().length
     if (standing < this.fewest) {

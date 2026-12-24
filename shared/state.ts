@@ -17,7 +17,7 @@ export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
-export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'
+export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -46,7 +46,7 @@ export type PlayerView = Body & {
   wounded: boolean
   drugged: boolean
   stench: number
-  hold: { kind: HoldKind; progress: number; subject: string | null } | null
+  hold: (Hold & { pace: number }) | null
   host: boolean
 }
 
