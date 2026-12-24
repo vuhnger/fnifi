@@ -1,19 +1,18 @@
 import { clamp } from '../../shared/math.ts'
 import type { LoopName, OneShotName, SoundName } from './synth.ts'
 
-export type Quality = 'low' | 'high'
 export type BusName = 'effects' | 'ambience' | 'score'
 export type Trait = { bus: BusName; gain: number; priority: number; near: number }
 export type Claim = { priority: number; loudness: number }
 
 const RENDER_RATE = 24000
 const DULL_RENDER_RATE = 12000
-const dull: ReadonlySet<SoundName | 'impulse'> = new Set<SoundName>(['bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac'])
+const dull: ReadonlySet<SoundName> = new Set(['bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac'])
 
-export const renderRateOf = (name: SoundName | 'impulse') => (dull.has(name) ? DULL_RENDER_RATE : RENDER_RATE)
+export const renderRateOf = (name: SoundName) => (dull.has(name) ? DULL_RENDER_RATE : RENDER_RATE)
 
 export const SILENCE = 0.0015
-export const voiceLimit: Record<Quality, number> = { low: 12, high: 32 }
+export const VOICE_LIMIT = 12
 
 const effect = (gain: number, priority = 1, near = 1.6): Trait => ({ bus: 'effects', gain, priority, near })
 const ambient = (gain: number, priority = 1, near = 3): Trait => ({ bus: 'ambience', gain, priority, near })
@@ -51,8 +50,6 @@ export function muffle(occluded: number) {
   const share = clamp(occluded, 0, 1)
   return { cutoff: 11000 * (380 / 11000) ** share, gain: 1 - 0.45 * share }
 }
-
-export const roomShare = (distance: number, near: number) => 0.1 + 0.5 * (1 - attenuation(distance, near))
 
 export const outranks = (a: Claim, b: Claim) => a.priority + a.loudness * 1.6 > b.priority + b.loudness * 1.6
 

@@ -4,7 +4,7 @@ import { FLOOR_HEIGHT } from '../shared/building.ts'
 import { hotTub } from '../shared/furniture.ts'
 import { type SoundscapeState, Soundscape, throbAt } from '../src/audio/ambience.ts'
 import { SECOND_THUMP } from '../src/audio/score.ts'
-import { admission, attenuation, muffle, nextVariant, outranks, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
+import { admission, attenuation, muffle, nextVariant, outranks, SILENCE, traits, VOICE_LIMIT, weakest } from '../src/audio/blend.ts'
 import type { LoopHandle, SoundOptions } from '../src/audio/engine.ts'
 import { Bubbling } from '../src/audio/bubbling.ts'
 import { Flies } from '../src/audio/flies.ts'
@@ -24,11 +24,10 @@ describe('mixing', () => {
     expect(attenuation(20, 2)).toBeGreaterThan(0)
   })
 
-  test('walls darken and lower a sound, distance adds room', () => {
+  test('walls darken and lower a sound', () => {
     expect(muffle(0)).toEqual({ cutoff: 11000, gain: 1 })
     expect(muffle(1).cutoff).toBeCloseTo(380)
     expect(muffle(0.5).gain).toBeGreaterThan(muffle(1).gain)
-    expect(roomShare(20, 2)).toBeGreaterThan(roomShare(1, 2))
   })
 
   test('inaudible sounds are never admitted', () => {
@@ -36,10 +35,10 @@ describe('mixing', () => {
   })
 
   test('a full mixer gives up its least important voice only for something that matters more', () => {
-    const full = Array.from({ length: voiceLimit.low }, (_, index) => ({ priority: 1, loudness: 0.2 + index * 0.01 }))
-    expect(admission(full.slice(1), { priority: 0, loudness: 0.1 }, voiceLimit.low)).toEqual({ admit: true, evict: -1 })
-    expect(admission(full, { priority: 0, loudness: 0.1 }, voiceLimit.low).admit).toBe(false)
-    expect(admission(full, { priority: 3, loudness: 0.1 }, voiceLimit.low)).toEqual({ admit: true, evict: 0 })
+    const full = Array.from({ length: VOICE_LIMIT }, (_, index) => ({ priority: 1, loudness: 0.2 + index * 0.01 }))
+    expect(admission(full.slice(1), { priority: 0, loudness: 0.1 }, VOICE_LIMIT)).toEqual({ admit: true, evict: -1 })
+    expect(admission(full, { priority: 0, loudness: 0.1 }, VOICE_LIMIT).admit).toBe(false)
+    expect(admission(full, { priority: 3, loudness: 0.1 }, VOICE_LIMIT)).toEqual({ admit: true, evict: 0 })
     expect(weakest([{ priority: 2, loudness: 1 }, { priority: 0, loudness: 0.3 }, { priority: 0, loudness: 0.9 }])).toBe(1)
   })
 

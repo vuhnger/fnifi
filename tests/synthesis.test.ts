@@ -52,11 +52,4 @@ describe('recipes', () => {
     const samples = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE) * renderRateOf(name), 0)
     expect(samples * 4).toBeLessThan(48e6)
   })
-
-  test('the reverb response decays and differs between the ears', () => {
-    const left = render({ name: 'impulse', variant: 0, rate: RATE })
-    const third = Math.floor(left.length / 3)
-    expect(rmsOf(left.slice(0, third))).toBeGreaterThan(rmsOf(left.slice(-third)) * 5)
-    expect(left).not.toEqual(render({ name: 'impulse', variant: 1, rate: RATE }))
-  })
 })

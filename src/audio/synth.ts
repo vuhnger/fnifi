@@ -16,7 +16,7 @@ import { haul, rattle } from './dragger.ts'
 import { chuckle, sniff } from './mouth.ts'
 import { knuckles, longStep } from './giant.ts'
 import { jointCrack, skitter } from './skitter.ts'
-import { bell, blood, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
+import { bell, blood, chase, dread, heartbeat, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { flies } from './flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
 import { weeping } from './sobs.ts'
@@ -60,9 +60,9 @@ const variants: Partial<Record<SoundName, number>> = {
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1
 
-export type Job = { name: SoundName | 'impulse'; variant: number; rate: number }
+export type Job = { name: SoundName; variant: number; rate: number }
 
-const recipes: Record<Job['name'], Recipe> = { ...oneShots, ...loops, impulse }
+const recipes: Record<SoundName, Recipe> = { ...oneShots, ...loops }
 
 const seedOf = (name: string, variant: number) => [...name].reduce((hash, letter) => Math.imul(hash ^ letter.charCodeAt(0), 16777619), 2166136261 + variant * 7919)
 

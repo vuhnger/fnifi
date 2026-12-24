@@ -1,10 +1,8 @@
-import { type BusName, muffle, type Quality, roomShare, type Trait } from './blend.ts'
+import { muffle } from './blend.ts'
 
 export type Spot = { x: number; y: number; z: number }
 
-export type Desk = { context: AudioContext; buses: Record<BusName, GainNode>; reverb: AudioNode | null; quality: Quality }
-
-export type VoiceSettings = { buffer: AudioBuffer; trait: Trait; spot: Spot | null; distance: number; gain: number; rate: number; occluded: number; loop: boolean }
+export type VoiceSettings = { buffer: AudioBuffer; near: number; spot: Spot | null; gain: number; rate: number; occluded: number; loop: boolean }
 
 const FADE_SECONDS = 0.05
 
@@ -14,23 +12,17 @@ export class Voice {
   private readonly level: GainNode
   private readonly wall: BiquadFilterNode
   private readonly panner: PannerNode | null
-  private readonly send: GainNode | null
-  private readonly near: number
 
-  constructor(desk: Desk, settings: VoiceSettings, onEnd: () => void) {
-    const { context, buses, reverb, quality } = desk
-    const { buffer, trait, spot, distance, gain, rate, occluded, loop } = settings
+  constructor(context: AudioContext, bus: AudioNode, settings: VoiceSettings, onEnd: () => void) {
+    const { buffer, near, spot, gain, rate, occluded, loop } = settings
     this.context = context
-    this.near = trait.near
     this.source = new AudioBufferSourceNode(context, { buffer, loop, playbackRate: rate })
     this.wall = new BiquadFilterNode(context, { type: 'lowpass', frequency: muffle(occluded).cutoff, Q: 0.5 })
     this.level = new GainNode(context, { gain: loop ? 0 : gain * muffle(occluded).gain })
-    this.panner = spot && new PannerNode(context, { panningModel: quality === 'high' ? 'HRTF' : 'equalpower', distanceModel: 'inverse', refDistance: trait.near, rolloffFactor: 1.35, positionX: spot.x, positionY: spot.y, positionZ: spot.z })
+    this.panner = spot && new PannerNode(context, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: near, rolloffFactor: 1.35, positionX: spot.x, positionY: spot.y, positionZ: spot.z })
     this.source.connect(this.wall).connect(this.level)
-    if (this.panner) this.level.connect(this.panner).connect(buses[trait.bus])
-    else this.level.connect(buses[trait.bus])
-    this.send = reverb && trait.bus !== 'score' ? new GainNode(context, { gain: roomShare(distance, trait.near) * 0.5 }) : null
-    if (this.send && reverb) this.level.connect(this.send).connect(reverb)
+    if (this.panner) this.level.connect(this.panner).connect(bus)
+    else this.level.connect(bus)
     this.source.addEventListener('ended', () => {
       this.disconnect()
       onEnd()
@@ -44,12 +36,11 @@ export class Voice {
     this.level.gain.setTargetAtTime(gain, now, Math.max(0.01, seconds / 3))
   }
 
-  place(spot: Spot, distance: number) {
+  place(spot: Spot) {
     if (!this.panner) return
     this.panner.positionX.value = spot.x
     this.panner.positionY.value = spot.y
     this.panner.positionZ.value = spot.z
-    if (this.send) this.send.gain.value = roomShare(distance, this.near) * 0.5
   }
 
   speed(rate: number) {
@@ -66,6 +57,6 @@ export class Voice {
   }
 
   private disconnect() {
-    for (const node of [this.source, this.wall, this.level, this.panner, this.send]) node?.disconnect()
+    for (const node of [this.source, this.wall, this.level, this.panner]) node?.disconnect()
   }
 }

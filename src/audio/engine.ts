@@ -1,10 +1,9 @@
 import { clamp } from '../../shared/math.ts'
-import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, renderRateOf, SILENCE, traits, voiceLimit } from './blend.ts'
+import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, renderRateOf, SILENCE, traits, VOICE_LIMIT } from './blend.ts'
 import { type Finished, Foundry } from './foundry.ts'
 import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, screamNames, type SoundName, variantCount } from './synth.ts'
 import { type Spot, Voice } from './voicing.ts'
 
-export type { Quality } from './blend.ts'
 export type { LoopName, OneShotName } from './synth.ts'
 
 export type SoundOptions = { x?: number; y?: number; z?: number; gain?: number; rate?: number; occluded?: number }
@@ -40,9 +39,6 @@ export class AudioEngine {
   private readonly loops = new Set<LoopState>()
   private readonly ear: Spot = { x: 0, y: 1.6, z: 0 }
   private playing: Playing[] = []
-  private response: Float32Array<ArrayBuffer>[] = []
-  private reverb: ConvolverNode | null = null
-  private quality: Quality = 'low'
   private preparation: Promise<void> | null = null
   private finishPreparation = () => {}
   private outstanding = 0
@@ -77,9 +73,8 @@ export class AudioEngine {
       this.finishPreparation = resolve
       const names = new Set<SoundName>([...first, ...oneShotNames, ...loopNames])
       const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: renderRateOf(name) })))
-      const responses = [0, 1].map((variant): Job => ({ name: 'impulse', variant, rate: this.context.sampleRate }))
-      this.outstanding = jobs.length + responses.length
-      this.foundry.order([...responses, ...jobs])
+      this.outstanding = jobs.length
+      this.foundry.order(jobs)
     })
     return this.preparation
   }
@@ -105,16 +100,6 @@ export class AudioEngine {
     frequency.setTargetAtTime(CLEAR_HZ, currentTime + 0.16, 0.14)
   }
 
-  setQuality(quality: Quality) {
-    if (quality === this.quality) return
-    this.quality = quality
-    this.refreshReverb()
-    for (const { voice } of this.playing.filter(({ owner }) => owner)) voice.end()
-    this.playing = this.playing.filter(({ owner }) => !owner)
-    for (const loop of this.loops) loop.voice = null
-    this.rebalance()
-  }
-
   play(name: OneShotName, options: SoundOptions = {}) {
     const sound = this.describe(name, options)
     const ready = this.buffers.get(name)
@@ -137,7 +122,7 @@ export class AudioEngine {
       move: (x, y, z) => {
         state.spot ??= { x, y, z }
         Object.assign(state.spot, { x, y, z })
-        state.voice?.place(state.spot, this.distanceTo(state.spot))
+        state.voice?.place(state.spot)
       },
       gain: (value, seconds = 0.2) => {
         if (value === state.gain || (value > SILENCE && Math.abs(value - state.gain) < 0.004)) return
@@ -213,13 +198,12 @@ export class AudioEngine {
   private start(sound: Sound, buffer: AudioBuffer, owner: LoopState | null) {
     if (this.context.state !== 'running') return
     const claim = this.claimOf(sound)
-    const { admit, evict } = admission(this.playing.map((entry) => entry.claim), claim, voiceLimit[this.quality])
+    const { admit, evict } = admission(this.playing.map((entry) => entry.claim), claim, VOICE_LIMIT)
     if (!admit) return
     if (evict >= 0) this.evict(this.playing[evict])
     const { spot, rate, occluded } = sound
     const trait = traits[sound.name]
-    const desk = { context: this.context, buses: this.buses, reverb: this.reverb, quality: this.quality }
-    const voice = new Voice(desk, { buffer, trait, spot, distance: spot ? this.distanceTo(spot) : 0, gain: sound.gain * trait.gain, rate, occluded, loop: owner !== null }, () => {
+    const voice = new Voice(this.context, this.buses[trait.bus], { buffer, near: trait.near, spot, gain: sound.gain * trait.gain, rate, occluded, loop: owner !== null }, () => {
       this.playing = this.playing.filter((entry) => entry.voice !== voice)
     })
     this.playing.push({ voice, claim, owner })
@@ -257,28 +241,10 @@ export class AudioEngine {
   }
 
   private store({ job, samples }: Finished) {
-    if (job.name === 'impulse') {
-      this.response.push(samples)
-      this.refreshReverb()
-    } else {
-      const buffer = new AudioBuffer({ length: samples.length, sampleRate: job.rate, numberOfChannels: 1 })
-      buffer.copyToChannel(samples, 0)
-      this.buffers.set(job.name, [...(this.buffers.get(job.name) ?? []), buffer])
-    }
+    const buffer = new AudioBuffer({ length: samples.length, sampleRate: job.rate, numberOfChannels: 1 })
+    buffer.copyToChannel(samples, 0)
+    this.buffers.set(job.name, [...(this.buffers.get(job.name) ?? []), buffer])
     this.outstanding--
     if (this.outstanding === 0) this.finishPreparation()
-  }
-
-  private refreshReverb() {
-    if (this.quality === 'low') {
-      this.reverb?.disconnect()
-      this.reverb = null
-      return
-    }
-    if (this.reverb || this.response.length < 2) return
-    const buffer = new AudioBuffer({ length: this.response[0].length, sampleRate: this.context.sampleRate, numberOfChannels: 2 })
-    this.response.forEach((channel, index) => buffer.copyToChannel(channel, index))
-    this.reverb = new ConvolverNode(this.context, { buffer })
-    this.reverb.connect(this.mixed)
   }
 }

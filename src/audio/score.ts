@@ -177,15 +177,3 @@ export const chase: Recipe = (rate, seed) => {
   mix(level(out, 1), level(shriek, 1), 0.75)
   return finishLoop(saturate(out, 1.8), rate, 0.9)
 }
-
-export const impulse: Recipe = (rate, seed) => {
-  const rng = createRng(seed)
-  const seconds = 1.9
-  const out = shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0.004, 0.02) * Math.exp(-t * 4.4) * 0.35)
-  filter(out, rate, 'low', (t) => 700 + 5200 * Math.exp(-t * 4))
-  for (let bounce = 0; bounce < 16; bounce++) {
-    const index = Math.round((0.006 + rng() ** 1.5 * 0.085) * rate)
-    out[index] += between(rng, 0.25, 0.75) * (rng() < 0.5 ? -1 : 1) * Math.exp((-index / rate) * 12)
-  }
-  return finish(out, rate, 0.8)
-}
