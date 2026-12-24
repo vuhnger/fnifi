@@ -2,6 +2,7 @@ import { type Floor, roomAt, stairAt } from './building.ts'
 import { type Spot, spots } from './furniture.ts'
 import { clamp } from './math.ts'
 import { distanceToWalkable } from './nav.ts'
+import { isInTower } from './tower.ts'
 
 export const BAG_SIZE = 6
 export const SPARE_BOTTLES = 3
@@ -200,16 +201,22 @@ export const quotaFor = (night: number, players: number) => (night === SURGEON_N
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
-export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks'] as const
+export const gadgetKinds = ['drink', 'laptop'] as const
+export type GadgetKind = (typeof gadgetKinds)[number]
+export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }
 
 export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
 
+export const isGadget = (kind: ItemKind): kind is GadgetKind => (gadgetKinds as readonly string[]).includes(kind)
+export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (isGadget(kind) ? !bag.includes(kind) : bag.filter((carried) => !isGadget(carried)).length < BAG_SIZE)
+
 export const nextReturn = (bag: readonly ItemKind[]) => (bag.includes('last') ? 'last' : bag.find(isBottle))
 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
+export const isTowerSpot = ({ floor, x, z }: Spot) => isInTower(roomAt(floor, x, z)!)
 
 export const clockHours = (elapsed: number) => (elapsed / NIGHT_SECONDS) * DAWN_HOUR
 export const latenessAt = (elapsed: number) => clamp((elapsed - NIGHT_SECONDS) / LATE.worstAfter, 0, 1)

@@ -15,6 +15,7 @@ export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir' | 'morning'
 export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
+export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'; progress: number; subject: string | null }
@@ -42,6 +43,7 @@ export type PlayerView = Body & {
   status: PlayerStatus
   locker: number | null
   bleed: number
+  recovering: boolean
   held: boolean
   wounded: boolean
   drugged: boolean
@@ -95,6 +97,8 @@ export type FinaleView = { foe: Foe; stage: number; stages: number; progress: nu
 export type MicrowaveStage = 'empty' | 'running' | 'done'
 export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boolean }
 
+export type LaptopView = Body & { id: number; yaw: number; left: number }
+
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
 
 export type LiftView = { floor: Floor; stops: Floor[] }
@@ -125,12 +129,12 @@ export type Snapshot = {
   lookalike: LookalikeView | null
   pond: PondView | null
   penguins: PenguinsView | null
-  mercy: boolean
   lift: LiftView
   surgeon: SurgeonView | null
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
+  laptops: LaptopView[]
   universe: UniverseView
 }
 
@@ -144,7 +148,7 @@ export type GameEvent =
   | { type: 'door'; door: number; open: boolean; slam: boolean }
   | { type: 'locked'; player: string }
   | { type: 'pickup'; player: string; kind: ItemKind; note: number }
-  | { type: 'full'; player: string }
+  | { type: 'full'; player: string; kind: ItemKind }
   | { type: 'deposit'; player: string; kind: ItemKind; machine: number; deposited: number }
   | { type: 'quota' }
   | { type: 'dawn' }
@@ -164,7 +168,7 @@ export type GameEvent =
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'lookalike'; floor: Floor; x: number; z: number }
   | { type: 'mimic'; player: string; call: Shout; floor: Floor; x: number; z: number }
-  | { type: 'revived'; player: string }
+  | { type: 'revived'; player: string; spared: boolean }
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }
   | { type: 'left'; player: string }
@@ -174,6 +178,8 @@ export type GameEvent =
   | { type: 'over'; phase: Phase }
   | { type: 'warp'; floor: Floor; x: number; z: number }
   | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
+  | { type: 'laptop'; state: 'placed' | 'calling' | 'smashed' | 'dead'; floor: Floor; x: number; z: number }
+  | { type: 'drink'; player: string }
   | { type: 'radio'; digits: string; player: string }
   | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
@@ -201,6 +207,8 @@ export type Action =
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
   | { type: 'throw'; yaw: number; pitch: number }
+  | { type: 'drink' }
+  | { type: 'place'; yaw: number }
 
 export type Correction = { body: Body; asked: Body }
 

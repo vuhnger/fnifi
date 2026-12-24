@@ -1,4 +1,5 @@
 import { MACHINES, MICROWAVE, doors } from '../../shared/building.ts'
+import { pick } from '../../shared/rng.ts'
 import { BREAKER } from '../../shared/rules.ts'
 import type { Shout } from '../../shared/shouts.ts'
 import type { GameEvent, ScareKind } from '../../shared/state.ts'
@@ -25,6 +26,13 @@ const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
   locker: (spot) => [['lockerOpen', { ...at(spot), gain: 1.2, rate: 0.8 }]],
   flicker: (spot) => [['pipeKnock', { ...at(spot, 2.8), gain: 0.5 }]],
   steps: (spot) => Array.from({ length: 7 }, (_, i) => ['monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * 0.62]),
+}
+
+const laptopCues: Record<Extract<GameEvent, { type: 'laptop' }>['state'], (spot: Listener) => Cue[]> = {
+  placed: (spot) => [['depositBeep', { ...at(spot, 0.3), gain: 0.5 }]],
+  calling: (spot) => [[pick(Math.random, ['mumble', 'shoutHelp', 'inhaledSpeech'] as const), { ...at(spot, 0.3), rate: 0.9 }]],
+  smashed: (spot) => [['smash', at(spot, 0.2)]],
+  dead: (spot) => [['powerDown', { ...at(spot, 0.3), gain: 0.3 }]],
 }
 
 const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Listener) => Cue[]> = {
@@ -61,6 +69,8 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
   deposit: ({ machine }) => [['depositMotor', { ...at(MACHINES[machine]), gain: 0.8 }], ['depositBeep', { ...at(MACHINES[machine]), gain: 0.5 }]],
   microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
+  laptop: (event) => laptopCues[event.state](event),
+  drink: ({ player }, { self }) => (player === self ? [['crinkle', { gain: 0.7 }], ['pickup', { gain: 0.6 }, 0.3]] : []),
   quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],

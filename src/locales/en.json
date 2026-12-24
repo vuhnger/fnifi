@@ -94,7 +94,7 @@
       "crouch": "Crouch",
       "jump": "Jump, loudly",
       "use": "Use, or hold to work",
-      "throw": "Throw a bottle",
+      "throw": "Use what you hold",
       "light": "Flashlight",
       "relay": "Read the code over the radio",
       "come": "Call: come here",
@@ -132,7 +132,12 @@
     "goal": "Return {quota} bottles, then leave by the main entrance. After six he hunts you.",
     "goalLast": "Return {quota} bottles, then find the last one. After six he hunts you.",
     "battery": "Battery",
-    "bag": "Bag, {count} of {size}",
+    "bag": "{count}/{size}",
+    "tools": {
+      "bottle": "Throw it at him",
+      "drink": "Gets you up when you are down",
+      "laptop": "Put it down and he comes to it"
+    },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
     "seconds": "{seconds} s",
@@ -140,6 +145,7 @@
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
     "downed": "You are down. {seconds} s left. {key} calls for help",
+    "downedDrink": "You are down. {seconds} s left. {key} drinks your energy drink",
     "helped": "{name} is helping you up",
     "gone": "You are gone",
     "out": "You got out. Wait for the others",
@@ -248,7 +254,9 @@
       "last": "Take the last bottle",
       "battery": "Take the battery",
       "socks": "Take the damp socks",
-      "note": "Read the note"
+      "note": "Read the note",
+      "drink": "Take the energy drink",
+      "laptop": "Take the MacBook"
     },
     "microwave": {
       "load": "Heat the socks",
@@ -285,6 +293,9 @@
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",
     "full": "Your bag is full. Return the bottles in the nearest machine.",
+    "fullGadget": "You already carry one.",
+    "drink": "Still cold. It gets you back on your feet, once, without anyone's help.",
+    "laptop": "A master's student never went home. Their last recording is still open. Play it and he comes looking for them.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
     "socksReturned": "He has his socks back. He is leaving.",

@@ -25,8 +25,9 @@ function hear(event: GameEvent, self = 'a', change: Partial<Snapshot> = {}) {
 
 describe('messages', () => {
   it('tells only the player whose bag is full', () => {
-    expect(hear({ type: 'full', player: 'a' })?.text).toBe(toasts.full)
-    expect(hear({ type: 'full', player: 'b' })).toBeNull()
+    expect(hear({ type: 'full', player: 'a', kind: 'bottle' })?.text).toBe(toasts.full)
+    expect(hear({ type: 'full', player: 'a', kind: 'laptop' })?.text).toBe(toasts.fullGadget)
+    expect(hear({ type: 'full', player: 'b', kind: 'bottle' })).toBeNull()
   })
 
   it('names the teammate who was caught and stays silent about yourself', () => {
@@ -53,7 +54,7 @@ describe('messages', () => {
     sim.addPlayer('a', 'Ada')
     sim.startNight(1)
     const [self] = sim.snapshot('a').players
-    const wake = (stench: number) => hear({ type: 'revived', player: 'a' } as GameEvent, 'a', { mercy: true, players: [{ ...self, stench }] })?.text
+    const wake = (stench: number) => hear({ type: 'revived', player: 'a', spared: true }, 'a', { players: [{ ...self, stench }] })?.text
     expect([wake(0), wake(0.9)]).toEqual([toasts.mercy, toasts.aired])
   })
 
@@ -92,7 +93,7 @@ describe('prompts', () => {
 })
 
 describe('the line about yourself', () => {
-  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1, players: [] }, self: { id: 'a', status, bleed: 0 }, spectating, isReconnecting: false }, 'V')
+  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { night: 1, players: [] }, self: { id: 'a', status, bleed: 0, recovering: false, bag: [] }, spectating, isReconnecting: false }, 'V', 'G')
 
   it('tells a player who got out that they did, and never that they wake up again', () => {
     expect(describeSelf('left', 'Ada')).toBe(fill(hud.outWith, { name: 'Ada' }))
@@ -109,7 +110,7 @@ describe('the line about yourself', () => {
     sim.capture(cleo)
     const describe = (id: string) => {
       const snapshot = sim.snapshot(id)
-      return describeCondition({ snapshot, self: snapshot.players.find((player) => player.id === id)!, spectating: null, isReconnecting: false }, 'V')
+      return describeCondition({ snapshot, self: snapshot.players.find((player) => player.id === id)!, spectating: null, isReconnecting: false }, 'V', 'G')
     }
     const alone = describe('a')
     bo.body = { ...ada.body }
@@ -117,6 +118,8 @@ describe('the line about yourself', () => {
     expect(alone).toBe(fill(hud.downed, { seconds: Math.ceil(ada.bleed), key: 'V' }))
     expect(describe('a')).toBe(fill(hud.helped, { name: 'Bo' }))
     expect(describe('c')).toBe(fill(hud.downed, { seconds: Math.ceil(cleo.bleed), key: 'V' }))
+    cleo.bag = ['drink']
+    expect(describe('c')).toBe(fill(hud.downedDrink, { seconds: Math.ceil(cleo.bleed), key: 'G' }))
   })
 
   it('keeps counting bottles after the entrance opens, and names the entrance when there is nothing to count', () => {

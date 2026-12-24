@@ -93,11 +93,20 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .crew .downed { color: #ff8a7d; font-weight: 700; }
 .crew .dead { opacity: 0.6; }
 .hud .low { position: absolute; left: var(--edge); bottom: max(1.1rem, env(safe-area-inset-bottom)); display: grid; gap: 0.5rem; justify-items: start; }
-.bag { display: flex; gap: 0.15rem; }
-.bag span { width: 1.7rem; height: 1.9rem; border-bottom: 2px solid #d9d6c666; }
-.bag svg { width: 100%; height: 100%; }
+.toolbar { position: absolute; left: 50%; bottom: max(1.1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; gap: 0.5rem; justify-items: center; }
+.toolbar[hidden], .toolbar li[hidden] { display: none; }
+.toolbar p { display: flex; gap: 0.6rem; white-space: nowrap; visibility: hidden; }
+.toolbar p.on { visibility: visible; }
+.toolbar ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.3rem; }
+.toolbar li { position: relative; width: 3rem; height: 3rem; padding: 0.55rem; background: #0b0c0acc; border: 2px solid #d9d6c640; font-size: 0.75rem; line-height: 1; }
+.toolbar li b { position: absolute; left: 0.25rem; top: 0.2rem; font-weight: 400; }
+.toolbar li span { position: absolute; right: 0.25rem; bottom: 0.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.toolbar svg { display: block; width: 100%; height: 100%; }
+.toolbar li:has(span:not(:empty)) svg { height: 72%; }
+.toolbar .empty svg { opacity: 0.3; }
+.toolbar .held { border-color: var(--lit); }
 .hud svg { fill: none; stroke: var(--lit); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
-.bag .last svg { stroke: #ff8a7d; }
+.toolbar .last svg { stroke: #ff8a7d; }
 .cell { width: 3.4rem; height: 0.85rem; border: 2px solid var(--lit); padding: 2px; }
 .cell i, .lungs i, .progress i { display: block; height: 100%; background: var(--lit); transform-origin: left; will-change: transform; }
 .cell.empty { border-color: #ff8a7d; }
@@ -111,9 +120,9 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
 .radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }
 .radio.on { display: flex; }
-.caption { bottom: 6.2rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
+.caption { bottom: 8.6rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
 .toast { margin-top: 0.8rem; text-align: center; opacity: 0; transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
-.spectating { bottom: 3rem; width: min(90vw, 34rem); text-wrap: balance; }
+.spectating { bottom: 6.1rem; width: min(90vw, 34rem); text-wrap: balance; }
 .on:is(.task, .lungs, .prompt, .progress, .caption, .toast, .night) { opacity: 1; }
 .night { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 1rem; background: #050604; opacity: 0; transition: opacity 1.6s ease-in; padding: 1.5rem; }
 .night.on { transition: none; }

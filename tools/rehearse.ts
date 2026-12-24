@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { CODE_ALPHABET, CODE_LENGTH, TRACKING_ORIGIN } from '../shared/protocol.ts'
-import { BAG_SIZE, EYE_STANDING, type Item, MAX_PLAYERS, isBottle } from '../shared/rules.ts'
+import { hasRoom, EYE_STANDING, type Item, MAX_PLAYERS, isBottle } from '../shared/rules.ts'
 import type { PlayerView } from '../shared/state.ts'
 import { RADIANS_PER_PIXEL } from '../src/game/controls.ts'
 import { turnTowards } from '../src/game/guide.ts'
@@ -105,7 +105,7 @@ const distanceTo = (self: PlayerView, { floor, x, z }: PlayerView | Item) => (fl
 const nearestTo = <T extends PlayerView | Item>(self: PlayerView, things: T[]) => things.toSorted((a, b) => distanceTo(self, a) - distanceTo(self, b)).at(0)
 
 function findBottle(self: PlayerView) {
-  if (self.bag.length >= BAG_SIZE) return
+  if (!hasRoom(self.bag, 'bottle')) return
   const loose = log.world?.items.filter((item) => isBottle(item.kind) && (attempts.get(item.id) ?? 0) < PATIENCE_BEATS) ?? []
   const bottle = nearestTo(self, loose)
   return bottle && distanceTo(self, bottle) < PICKUP_REACH ? bottle : undefined

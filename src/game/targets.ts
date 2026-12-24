@@ -1,7 +1,7 @@
 import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
-import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
+import { BREAKER, type Item, hasRoom, REACH, nextReturn } from '../../shared/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../shared/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../shared/state.ts'
 import { distance } from '../../shared/math.ts'
@@ -44,7 +44,7 @@ function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: Player
 }
 
 function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: boolean): MicrowaveReady {
-  if (stage === 'done') return bag.length < BAG_SIZE ? 'take' : 'full'
+  if (stage === 'done') return hasRoom(bag, 'socks') ? 'take' : 'full'
   if (!powered) return 'dark'
   if (stage === 'running') return 'running'
   return bag.includes('socks') ? 'load' : 'empty'

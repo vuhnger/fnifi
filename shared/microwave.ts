@@ -1,5 +1,5 @@
 import { MICROWAVE } from './building.ts'
-import { BAG_SIZE, MICROWAVE_SECONDS, REACH } from './rules.ts'
+import { MICROWAVE_SECONDS, REACH, hasRoom } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import type { MicrowaveStage, MicrowaveView } from './state.ts'
 import { gap } from './walker.ts'
@@ -31,7 +31,7 @@ export class Microwave {
   accepts(player: Player) {
     if (this.sim.finale || gap(player.body, MICROWAVE) > REACH) return false
     if (player.bag.includes('socks')) return this.stage === 'empty' && this.sim.powered
-    return this.stage === 'done' && player.bag.length < BAG_SIZE
+    return this.stage === 'done' && hasRoom(player.bag, 'socks')
   }
 
   use(player: Player) {

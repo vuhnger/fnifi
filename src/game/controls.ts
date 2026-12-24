@@ -2,9 +2,10 @@ import { type KeyAction, findAction, readKey } from './bindings.ts'
 import type { Settings } from './settings.ts'
 import type { Intent } from './walker.ts'
 
-export type Command = KeyAction | 'pause'
+export type Command = KeyAction | 'pause' | 'next' | 'previous'
 
 export const RADIANS_PER_PIXEL = 0.0021
+const WHEEL_STEP = 80
 
 export class Controls {
   digits = ''
@@ -16,6 +17,7 @@ export class Controls {
   private readonly abort = new AbortController()
   private queue: Command[] = []
   private turn = { x: 0, y: 0 }
+  private wheel = 0
   private enabled = false
 
   constructor(surface: HTMLElement, settings: Settings) {
@@ -47,6 +49,7 @@ export class Controls {
       this.turn.x += event.movementX * RADIANS_PER_PIXEL
       this.turn.y += event.movementY * RADIANS_PER_PIXEL
     }, { signal })
+    surface.addEventListener('wheel', (event) => this.locked && this.scroll(event), { signal, passive: true })
     document.addEventListener('pointerlockchange', () => {
       if (this.enabled && !this.locked) this.queue.push('pause')
     }, { signal })
@@ -82,6 +85,13 @@ export class Controls {
   use() {
     this.using = true
     this.queue.push('use')
+  }
+
+  private scroll({ deltaY, deltaMode }: WheelEvent) {
+    this.wheel += deltaMode === WheelEvent.DOM_DELTA_PIXEL ? deltaY : Math.sign(deltaY) * WHEEL_STEP
+    if (Math.abs(this.wheel) < WHEEL_STEP) return
+    this.queue.push(this.wheel > 0 ? 'next' : 'previous')
+    this.wheel = 0
   }
 
   commands() {

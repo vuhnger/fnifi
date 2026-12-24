@@ -1,5 +1,5 @@
 import { pick } from '../../shared/rng.ts'
-import { NIGHTS } from '../../shared/rules.ts'
+import { NIGHTS, isGadget } from '../../shared/rules.ts'
 import { isInEarshot } from '../../shared/shouts.ts'
 import { isInBliss } from '../../shared/stench.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
@@ -7,7 +7,7 @@ import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { describeAnswer } from './universe.ts'
 
-type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'mercy' | 'finale'> }
+type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
 const { toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
@@ -27,8 +27,8 @@ const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player }, { self }) => (player === self && (kind === 'last' || kind === 'socks') ? { text: toasts[kind], seconds: 7 } : null),
-  full: ({ player }, { self }) => (player === self ? { text: toasts.full, seconds: 3 } : null),
+  pickup: ({ kind, player }, { self }) => (player === self && (kind === 'last' || kind === 'socks' || isGadget(kind)) ? { text: toasts[kind], seconds: 7 } : null),
+  full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
@@ -47,7 +47,7 @@ const messages: EventHandlers<Audience, Message | null> = {
     if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(player, audience) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }
   },
-  revived: ({ player }, { self, snapshot }) => (player === self && snapshot.mercy ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
+  revived: ({ player, spared }, { self, snapshot }) => (player === self && spared ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
   mourner: ({ player }, { self }) => (player === self ? { text: toasts.mourner, seconds: 6 } : null),
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(player, audience), digits: [...digits].join(' ') }), seconds: 7 }),
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),

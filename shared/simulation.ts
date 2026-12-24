@@ -1,11 +1,12 @@
 import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, START, doors, heightAt } from './building.ts'
 import { Director } from './director.ts'
-import { lockers } from './furniture.ts'
+import { type Spot, lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
 import { startFight } from './fight.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
+import { Laptops } from './laptops.ts'
 import { Microwave } from './microwave.ts'
 import { Lookalike } from './lookalike.ts'
 import { Mimic } from './mimic.ts'
@@ -22,7 +23,6 @@ import { Penguins } from './penguins.ts'
 import { Pond } from './pond.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
-  BAG_SIZE,
   BATTERY_SECONDS,
   BLEED_SECONDS,
   CUT_BLEED_SECONDS,
@@ -50,7 +50,10 @@ import {
   SPEED,
   SURGEON_NIGHT,
   bottleKinds,
+  gadgetKinds,
+  hasRoom,
   isBottle,
+  isTowerSpot,
   nextReturn,
   itemSpots,
   paceOf,
@@ -58,7 +61,7 @@ import {
   pantValue,
   canWakeAgain,
   quotaFor, LENIENT_RADIUS, MAX_STEP, JUMP, liftBetween } from './rules.ts'
-import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
+import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
@@ -96,6 +99,7 @@ export class Simulation {
   readonly director: Director
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
+  private readonly laptops = new Laptops(this)
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
   private readonly mimic: Mimic
@@ -292,7 +296,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
   }
 
   proceed(id: string) {
@@ -332,6 +336,7 @@ export class Simulation {
     for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
     if (this.night < SURGEON_NIGHT) this.lay('socks', spread[index++])
+    this.scatterGadgets(spread.slice(index))
   }
 
   private freeSpots() {
@@ -350,6 +355,14 @@ export class Simulation {
 
   private lay(kind: ItemKind, { floor, x, y, z }: Pick<Item, 'floor' | 'x' | 'y' | 'z'>, note = 0) {
     this.items.push({ id: this.nextItem++, kind, floor, x, y, z, note })
+  }
+
+  private scatterGadgets(spots: Spot[]) {
+    const inTower = spots.filter(isTowerSpot)
+    const elsewhere = spots.filter((spot) => !isTowerSpot(spot))
+    for (const kind of gadgetKinds) {
+      for (const spot of [...elsewhere.splice(0, 1), ...inTower.splice(0, 1 + Math.ceil(this.players.size / 2))]) this.lay(kind, spot)
+    }
   }
 
   private scatterBag(player: Player) {
@@ -461,6 +474,7 @@ export class Simulation {
     }
     if (action.type === 'unhide') return this.leaveLocker(player)
     if (action.type === 'shout') return this.shouting.shout(player, action.call)
+    if (action.type === 'drink') return this.drink(player)
     if (player.status !== 'active') return
     switch (action.type) {
       case 'item':
@@ -492,6 +506,8 @@ export class Simulation {
         return this.finish('home')
       case 'throw':
         return this.throwBottle(player, action.yaw)
+      case 'place':
+        return this.placeLaptop(player, action.yaw)
     }
   }
 
@@ -509,7 +525,7 @@ export class Simulation {
     if (!item || !near(player.body, item)) return
     if (item.kind === 'battery') player.battery = Math.min(1, player.battery + 0.5)
     else if (item.kind === 'note') this.notes.push(item.note)
-    else if (player.bag.length >= BAG_SIZE) return this.emit({ type: 'full', player: player.id })
+    else if (!hasRoom(player.bag, item.kind)) return this.emit({ type: 'full', player: player.id, kind: item.kind })
     else player.bag.push(item.kind)
     this.removeItem(id)
     this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note })
@@ -584,6 +600,19 @@ export class Simulation {
     this.emit({ type: 'throw', player: player.id, floor, x, y: 1.4, z, toX: end.x, toZ: end.z, seconds: distance / THROW_SPEED })
   }
 
+  private placeLaptop(player: Player, yaw: number) {
+    if (!player.bag.includes('laptop')) return
+    player.bag = player.bag.filter((kind) => kind !== 'laptop')
+    this.laptops.place({ floor: player.body.floor, ...this.world.reach(player.body.floor, player.body, yaw, 0.8) }, yaw + Math.PI)
+  }
+
+  private drink(player: Player) {
+    if (!canDrink(player)) return
+    player.bag = player.bag.filter((kind) => kind !== 'drink')
+    this.emit({ type: 'drink', player: player.id })
+    this.recover(player)
+  }
+
   private fly(dt: number) {
     for (const flight of this.flights) {
       const travelled = Math.min(flight.left, THROW_SPEED * dt)
@@ -621,7 +650,9 @@ export class Simulation {
     player.hold = null
     const alone = this.taking === 1
     const spared = alone && !this.mercy
-    const fatal = alone && !spared
+    const saved = player.bag.filter((kind) => kind === 'drink')
+    const fatal = alone && !spared && saved.length === 0
+    player.bag = player.bag.filter((kind) => kind !== 'drink')
     player.status = 'downed'
     player.bleed = spared ? MERCY_SECONDS : this.night === SURGEON_NIGHT ? CUT_BLEED_SECONDS : BLEED_SECONDS
     player.recovering = spared
@@ -632,14 +663,14 @@ export class Simulation {
       this.scatterBag(player)
       this.monster.sate()
     } else for (const kind of player.bag) this.drop(kind, player.body)
-    player.bag = []
+    player.bag = saved
     this.settle(cause)
   }
 
   private settle(reason: LossReason = 'caught') {
     if (this.phase !== 'playing' || this.unharmed().length > 0) return
     const players = [...this.players.values()]
-    if (players.some((player) => player.recovering || isExpectedBack(player))) return
+    if (players.some((player) => player.recovering || canDrink(player) || isExpectedBack(player))) return
     const escaped = players.some(hasEscaped)
     if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
     this.conclude(escaped ? 'won' : 'lost', reason)
@@ -711,6 +742,7 @@ export class Simulation {
     this.passMilestones(before)
     this.fly(dt)
     this.microwave.update(dt)
+    this.laptops.update(dt)
     this.stench.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
@@ -796,13 +828,19 @@ export class Simulation {
       const helped = [...this.players.values()].some((other) => other.hold?.kind === 'revive' && other.hold.subject === player.id)
       if (!helped) player.bleed -= dt
       if (player.bleed <= 0 && player.recovering) this.recover(player)
-      else if (player.bleed <= 0) Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS })
+      else if (player.bleed <= 0) this.bleedOut(player)
     } else if (player.status === 'dead' && canWakeAgain(this.night)) {
       player.bleed -= dt
       if (player.bleed <= 0) this.respawn(player)
     }
     this.walkNoise(player, dt)
     if (player.hold) this.progress(player, player.hold, dt)
+  }
+
+  private bleedOut(player: Player) {
+    for (const kind of player.bag) this.drop(kind, player.body)
+    Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS, bag: [] })
+    this.settle()
   }
 
   private ailments({ held, wounded, drugged }: Player) {
@@ -815,13 +853,13 @@ export class Simulation {
   }
 
   private recover(player: Player) {
+    this.emit({ type: 'revived', player: player.id, spared: player.recovering })
     player.sheltered = SHELTER_SECONDS
     player.wounded = player.drugged = 0
     player.status = 'active'
     player.recovering = false
     player.bleed = 0
     player.battery = Math.max(player.battery, 0.25)
-    this.emit({ type: 'revived', player: player.id })
   }
 
   private walkNoise(player: Player, dt: number) {
@@ -866,7 +904,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, stench, hold, host, torchBackAt } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, recovering, stench, hold, host, torchBackAt } = player
       return {
         id,
         name,
@@ -884,6 +922,7 @@ export class Simulation {
         status,
         locker,
         bleed,
+        recovering,
         ...this.ailments(player),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) },
@@ -912,12 +951,12 @@ export class Simulation {
       lookalike: this.phase === 'playing' ? this.lookalike.view() : null,
       pond: this.phase === 'playing' ? (this.pond?.view() ?? null) : null,
       penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
-      mercy: this.mercy,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),
+      laptops: this.laptops.view(),
       universe: this.universe.view(viewer),
     }
   }

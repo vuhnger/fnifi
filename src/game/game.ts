@@ -4,7 +4,7 @@ import { lockers } from '../../shared/furniture.ts'
 import { approach, wrapAngle } from '../../shared/math.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
-import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
+import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnharmed } from '../../shared/state.ts'
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
@@ -27,6 +27,7 @@ import type { Session } from './session.ts'
 import type { Settings } from './settings.ts'
 import type { Sounds } from './sounds.ts'
 import { type Target, findTarget, isHold } from './targets.ts'
+import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tools.ts'
 import { type Threat, easeTension, occlusionOf, senseThreat } from './threat.ts'
 import { Walker } from './walker.ts'
 
@@ -59,6 +60,7 @@ export class Game {
   private phase: Snapshot['phase'] | null = null
   private status: PlayerView['status'] = 'active'
   private light = true
+  private tool: Tool = 'bottle'
   private paused = false
   private holding = false
   private sendIn = 0
@@ -210,6 +212,7 @@ export class Game {
     this.attack = 0
     this.aired = null
     this.light = true
+    this.tool = 'bottle'
     this.status = 'active'
     this.paused = false
     if (self) {
@@ -352,7 +355,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, traps, space } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, traps, laptops, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
@@ -373,6 +376,7 @@ export class Game {
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
     traps.update(dt, snapshot.traps, eye)
+    laptops.sync(snapshot.laptops, this.time, eye)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
@@ -399,6 +403,7 @@ export class Game {
       yaw: walker.yaw,
       turn: walker.yaw + this.arrow,
       digits: this.controls.digits,
+      tool: this.tool,
       relay: relaySite(snapshot, self.id, this.aired) !== null,
       stamina: walker.stamina,
       attacked: this.attack > 0,
@@ -409,7 +414,8 @@ export class Game {
 
   private obey(moment: Moment, target: Target | null) {
     const { controls } = this
-    this.enterCode(moment.session, target)
+    this.enterCode(moment, target)
+    this.tool = heldTool(this.tool, moment.self.bag)
     for (const command of controls.commands()) {
       if (command === 'pause') return this.pause(true)
       if (!this.paused && this.attack <= 0) this.perform(command, moment, target)
@@ -420,12 +426,17 @@ export class Game {
     }
   }
 
-  private enterCode(session: Session, target: Target | null) {
+  private enterCode({ session, self }: Moment, target: Target | null) {
     const { controls } = this
     if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
     if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
     if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
+    if (target?.kind !== 'keypad' && target?.kind !== 'station') this.selectTool(tools[Number(controls.digits.at(-1)) - 1], self.bag)
     controls.digits = ''
+  }
+
+  private selectTool(tool: Tool | undefined, bag: PlayerView['bag']) {
+    if (tool && isCarried(tool, bag)) this.tool = tool
   }
 
   private answer(session: Session, { planet: { question }, action }: Extract<Target, { kind: 'station' }>, digit: number) {
@@ -439,7 +450,9 @@ export class Game {
     if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
     if (isShout(command)) session.act({ type: 'shout', call: command })
     if (command === 'light') this.light = !this.light
-    if (command === 'throw' && self.bag.some(isBottle)) session.act({ type: 'throw', yaw, pitch })
+    if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
+    const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null
+    if (use) session.act(use)
     if (command === 'relay') {
       const site = relaySite(snapshot, self.id, this.aired)
       if (site !== null) session.act({ type: 'relay', site })

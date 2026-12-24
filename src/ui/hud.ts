@@ -1,12 +1,13 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
-import { BAG_SIZE, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours, type ItemKind } from '../../shared/rules.ts'
-import type { GameEvent, PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
+import { NIGHTS, DAWN_HOUR, canWakeAgain, clockHours } from '../../shared/rules.ts'
+import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Body } from '../../shared/world.ts'
 import type { Guide } from '../game/guide.ts'
 import { nameKey } from '../game/bindings.ts'
 import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
+import type { Tool } from '../game/tools.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
 import { FloorPlan } from './floorPlan.ts'
@@ -15,20 +16,11 @@ import { listFirstKeys } from './keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { describeTask, describeWay } from './task.ts'
+import { Toolbar } from './toolbar.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
-export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
-type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'mercy' | 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed'> }
-
-const shapes: Record<ItemKind, string> = {
-  bottle: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7z',
-  can: 'M8 5l1-2h6l1 2v15l-1 2H9l-1-2zM8 5h8M8 20h8',
-  large: 'M10 1h4v4c0 2 4 3 4 7v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9c0-4 4-5 4-7zM6 13h12M6 17h12',
-  last: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7zM7 14h10',
-  battery: 'M9 4h6v2h2v16H7V6h2z',
-  socks: 'M8 2h6v10l5 5a2.5 2.5 0 0 1-3.5 3.5L8 14zM8 5h6M4 5v9l6 6',
-  note: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6',
-}
+export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed' | 'recovering' | 'bag'> }
 
 const { hud, prompts } = strings
 const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
@@ -40,16 +32,18 @@ function formatClock({ night, elapsed }: Snapshot) {
   return `${String(Math.floor(hours)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
-function describeDowned({ snapshot: { mercy, players }, self: { id, bleed } }: Pick<Condition, 'snapshot' | 'self'>, helpKey: string) {
+function describeDowned({ snapshot: { players }, self }: Pick<Condition, 'snapshot' | 'self'>, helpKey: string, drinkKey: string) {
+  const { id, bleed, recovering } = self
   const helper = players.find(({ hold }) => hold?.kind === 'revive' && hold.subject === id)
   if (helper) return fill(hud.helped, { name: helper.name })
-  return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed), key: helpKey })
+  if (canDrink(self)) return fill(hud.downedDrink, { seconds: Math.ceil(bleed), key: drinkKey })
+  return fill(recovering ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed), key: helpKey })
 }
 
-export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition, helpKey: string) {
+export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition, helpKey: string, drinkKey: string) {
   const { status, bleed } = self
   if (isReconnecting) return hud.reconnecting
-  if (status === 'downed') return describeDowned({ snapshot, self }, helpKey)
+  if (status === 'downed') return describeDowned({ snapshot, self }, helpKey, drinkKey)
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
   if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
@@ -71,8 +65,7 @@ const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `sca
 export class Hud {
   readonly root: HTMLElement
   private readonly settings: Settings
-  private readonly bag = h('div', { class: 'bag', role: 'img' })
-  private readonly slots: HTMLElement[]
+  private readonly toolbar = new Toolbar()
   private readonly quota = h('p', { class: 'quota' })
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
@@ -104,14 +97,11 @@ export class Hud {
   private readonly radioKey = h('kbd')
   private readonly view = h('p', { class: 'spectating' })
   private readonly timers = new Map<HTMLElement, number>()
-  private bagKey = ''
   private crewKey = ''
   private reading = false
 
   constructor(settings: Settings) {
     this.settings = settings
-    this.slots = Array.from({ length: BAG_SIZE }, () => h('span'))
-    this.bag.append(...this.slots)
     this.prompt = h('div', { class: 'prompt' }, this.key, this.label)
     this.progress = h('div', { class: 'progress' }, this.bar)
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
@@ -120,8 +110,8 @@ export class Hud {
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
-      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view,
-      h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
+      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
+      h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root,
       this.question.root, this.card, this.paper)
     this.show(false)
@@ -175,11 +165,12 @@ export class Hud {
     this.plan.update(dt, { ...state, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
-    text(this.view, describeCondition(state, nameKey(bindings.help)))
+    text(this.view, describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state, dt)
-    this.updateBag(self.bag)
+    this.toolbar.update(self.bag, state.tool, nameKey(bindings.throw))
+    this.toolbar.root.hidden = state.spectating !== null
     this.updatePrompt(state)
     this.updateTask(state)
     this.updateCrew(snapshot, self.id)
@@ -219,17 +210,6 @@ export class Hud {
     text(this.wayText, describeWay(guide, self.floor, snapshot.objective))
     this.way.classList.toggle('goal', guide.kind === 'objective')
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`
-  }
-
-  private updateBag(bag: ItemKind[]) {
-    const key = bag.join()
-    if (key === this.bagKey) return
-    this.bagKey = key
-    this.bag.setAttribute('aria-label', fill(hud.bag, { count: bag.length, size: BAG_SIZE }))
-    this.slots.forEach((slot, index) => {
-      slot.replaceChildren(...(bag[index] ? [svg('0 0 24 24', shapes[bag[index]])] : []))
-      slot.classList.toggle('last', bag[index] === 'last')
-    })
   }
 
   private updateCrew({ players }: Snapshot, self: string) {

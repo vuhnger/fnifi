@@ -1,7 +1,7 @@
 import { EXIT, MACHINES, MICROWAVE, NEST, roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { entryTo, findPath, walkableLine } from '../../shared/nav.ts'
-import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
+import { hasRoom, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../shared/universe.ts'
 import type { Body, World } from '../../shared/world.ts'
@@ -53,7 +53,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [stage === 'light', 'stage', [monster]],
     [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
-    [isIdle && bottles > 0 && (self.bag.length >= BAG_SIZE || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
+    [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
     [isIdle && bottles > 0, 'deposit', MACHINES],
   ]
