@@ -65,6 +65,7 @@ jobs:
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name code 2> /dev/null && break
             sleep 5
           done
+          [ -s code.txt ] || { echo 'the host never made a room'; exit 1; }
           node tools/rehearse.ts "$ADDRESS" "$NAME" pictures "$(cat code.txt)"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

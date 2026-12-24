@@ -12,7 +12,7 @@ export async function openGame(browser: Browser, address: string, prepare?: (pag
   const page = await context.newPage()
   await page.addInitScript(() => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato' })))
   await prepare?.(page)
-  await page.goto(address)
+  await page.goto(address, { waitUntil: 'commit' })
   await waitUntilReady(page)
   return page
 }
