@@ -33,9 +33,15 @@ export class Universe {
   }
 
   reset() {
-    this.entries = planetNames.map((name) => ({ name, solved: 0, id: this.nextQuestion++, question: createQuestion(this.rng, name) }))
+    const explored = planetNames.filter((name) => this.has(name))
+    this.entries = planetNames.map((name) => ({ name, solved: explored.includes(name) ? QUESTIONS_PER_PLANET : 0, id: this.nextQuestion++, question: createQuestion(this.rng, name) }))
     this.rest = 0
-    this.isAnnounced = false
+    this.isAnnounced = explored.length === planetNames.length
+    for (const name of explored) this.loot(name)
+  }
+
+  forget() {
+    this.entries = []
   }
 
   has(name: PlanetName) {

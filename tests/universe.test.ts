@@ -324,14 +324,40 @@ describe('the answers', () => {
     expect(spend()).toBeCloseTo(usual / 2)
   })
 
-  it('slow him down on Saturn, until the next night', () => {
+  it('slow him down on Saturn', () => {
     const { sim, player } = crew(1)
     enter(sim, player)
     expect(sim.universe.pace).toBe(1)
     explore(sim, player, 'saturn')
     expect(sim.universe.pace).toBeLessThan(1)
+  })
+
+  it('help through every later night and retry, until a new run', () => {
+    const { sim, player } = crew(1)
+    const helps = () => ({ deposited: sim.deposited, isSlower: sim.universe.pace < 1, isSaving: sim.universe.drain < 1, solved: sim.snapshot().universe.planets.map(({ solved }) => solved) })
+    const all = { deposited: PANT_LOOT, isSlower: true, isSaving: true, solved: planetNames.map(() => QUESTIONS_PER_PLANET) }
+    enter(sim, player)
+    for (const name of planetNames) explore(sim, player, name)
+    expect(helps()).toEqual(all)
+    sim.phase = 'won'
+    sim.proceed(player.id)
+    expect([sim.night, helps()]).toEqual([2, all])
+    sim.phase = 'lost'
+    sim.proceed(player.id)
+    expect([sim.night, helps()]).toEqual([2, all])
+    sim.startNight(SURGEON_NIGHT)
+    expect(helps()).toEqual({ ...all, deposited: 0 })
+    sim.toLobby()
+    sim.proceed(player.id)
+    expect([sim.night, helps()]).toEqual([1, { deposited: 0, isSlower: false, isSaving: false, solved: [0, 0, 0, 0] }])
+  })
+
+  it('start over on a planet that was left half solved', () => {
+    const { sim, player } = crew(1)
+    enter(sim, player)
+    answer(sim, player, 'saturn')
     sim.startNight(2)
-    expect(sim.universe.pace).toBe(1)
+    expect(sim.snapshot().universe.planets.map(({ solved }) => solved)).toEqual([0, 0, 0, 0])
   })
 })
 

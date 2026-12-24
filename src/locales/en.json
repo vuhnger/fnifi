@@ -179,10 +179,10 @@
   },
   "universe": {
     "planets": {
-      "mars": { "name": "Mars", "topic": "Numbers", "loot": "Three bottles are already counted." },
-      "europa": { "name": "Europa", "topic": "Logic gates", "loot": "Every flashlight is full, and lasts twice as long tonight." },
-      "saturn": { "name": "Saturn", "topic": "Inside the machine", "loot": "His clock runs slower. So does he, all night." },
-      "earth": { "name": "Earth", "topic": "Networks", "loot": "You can trace him. Look below the clock." }
+      "mars": { "name": "Mars", "topic": "Numbers", "loot": "Three bottles are already counted, every night from now on." },
+      "europa": { "name": "Europa", "topic": "Logic gates", "loot": "Every flashlight is full, and lasts twice as long from now on." },
+      "saturn": { "name": "Saturn", "topic": "Inside the machine", "loot": "His clock runs slower from now on. So does he." },
+      "earth": { "name": "Earth", "topic": "Networks", "loot": "You can trace him from now on. Look below the clock." }
     },
     "questions": {
       "decimal": "What is this binary number in decimal?",

@@ -316,6 +316,7 @@ export class Simulation {
 
   toLobby() {
     this.phase = 'lobby'
+    this.universe.forget()
     this.gather()
     this.clearThreats()
   }
