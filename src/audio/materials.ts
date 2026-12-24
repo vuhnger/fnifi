@@ -2,6 +2,7 @@ import { between, type Rng } from '../../shared/rng.ts'
 import { filter, mix, type Mode, tape, wander } from './dsp.ts'
 
 export const corridor = [[0.017, 0.2], [0.031, 0.15], [0.053, 0.11], [0.087, 0.07]] as const
+export const room = [[0.021, 0.18], [0.043, 0.14], [0.077, 0.1]] as const
 export const hall = [[0.023, 0.22], [0.047, 0.18], [0.079, 0.14], [0.131, 0.1], [0.193, 0.07]] as const
 
 export function glassModes(rng: Rng, base: number, ring: number): Mode[] {

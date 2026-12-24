@@ -1,8 +1,7 @@
 import { between, createRng } from '../../shared/rng.ts'
 import { cyclic, drift, echo, filter, finish, finishLoop, mix, puff, ramp, type Recipe, saturate, shape, swell, tape, wander, whiteNoise } from './dsp.ts'
-import { babble, pause, type Phone, speak, vibrato, vowel } from './voice.ts'
-
-const room = [[0.021, 0.18], [0.043, 0.14], [0.077, 0.1]] as const
+import { room } from './materials.ts'
+import { babble, pause, type Phone, speak, vowel } from './voice.ts'
 
 export const whisper: Recipe = (rate, seed) => {
   const rng = createRng(seed)
@@ -41,25 +40,6 @@ export const rage: Recipe = (rate, seed) => {
   mix(out, low, 0.75)
   mix(out, filter(out.slice(), rate, 'band', 2500, { q: 0.9 }), 1.8)
   return finish(echo(saturate(out, 3.2), rate, room), rate, 0.97)
-}
-
-export const scream: Recipe = (rate, seed) => {
-  const rng = createRng(seed)
-  const seconds = between(rng, 1.5, 2)
-  const crack = between(rng, 0.5, 0.75) * seconds
-  const top = between(rng, 760, 980)
-  const strain = wander(rng, seconds + 1, 17)
-  const pitch = (t: number) => (top * (0.5 + 0.5 * ramp(t, 0, 0.11)) - 260 * ramp(t, crack, seconds) - (t > crack && t < crack + 0.07 ? top * 0.28 : 0)) * (1 + strain(t) * 0.05) * vibrato(t, 7.3, 0.02)
-  const phones = [vowel('ae', 0.12, 0.8), vowel('a', seconds - 0.42), vowel('oe', 0.3, 0.6), pause(0.06)]
-  const voice = speak(rate, rng, phones, { pitch, voicing: 1, air: 1.3, rough: 0.42, size: 1.24, slur: 0.04 })
-  const under = speak(rate, rng, phones, { pitch: (t) => pitch(t) * 0.749, voicing: 1, air: 0.5, rough: 0.8, size: 1.05, slur: 0.04 })
-  const rasp = wander(rng, seconds + 1, 140)
-  const out = tape(rate, voice.length / rate + 0.5)
-  mix(out, voice)
-  mix(out, under, 0.5)
-  shape(out, rate, (t) => 0.74 + rasp(t) * 0.42)
-  mix(out, filter(out.slice(), rate, 'band', 3100, { q: 1 }), 2)
-  return finish(echo(saturate(out, 3.6), rate, room), rate, 0.98)
 }
 
 export const breathing: Recipe = (rate, seed) => {
