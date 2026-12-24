@@ -1,8 +1,11 @@
 import * as THREE from 'three'
+import type { Rect } from '../../shared/shapes.ts'
 import { TAU } from '../../shared/math.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
-import { BAR, BAR_HEIGHT, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, TABLE_HEIGHT, pubChairs, pubPosts, pubTables } from '../../shared/pub.ts'
+import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS, STEPS_BACK, STEPS_BACK_HEIGHT, STEPS_RAIL, STEP_COUNT, STEP_DEPTH, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubTables } from '../../shared/pub.ts'
 import { Batch } from './batch.ts'
+import type { Cast } from './character.ts'
+import { Dj } from './dj.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import { Flock } from './penguins.ts'
 import { art, beamFade, beamPool, pubSheet } from './pubArt.ts'
@@ -24,6 +27,7 @@ const SCREEN_TOP = 2.48
 const SHUTTER_BOTTOM = 2.32
 const VISIBLE_RANGE = 34
 const HEAD = { x: 111.6, y: 2.56, z: -7.5, tilt: 0.7 }
+const HATCH = { z0: -12.93, z1: -11.38, y0: DESK_HEIGHT + 0.02, y1: 2.3 }
 const LETTER_HEIGHT = 0.24
 const LETTER_STROKE = 0.03
 const arc = (x: number, y: number, radius: number, from: number, to: number) =>
@@ -45,6 +49,7 @@ export const pubGlows = [
   { floor: -1, x: 105.3, y: 1.75, z: -6.3, color: 0x8a3cff, strength: 5 },
   { floor: -1, x: 105.3, y: 1.75, z: -9, color: 0x5b4aff, strength: 4 },
   { floor: -1, x: SCREEN.x, y: 1.7, z: -11.9, color: 0xbcc6d4, strength: 3 },
+  { floor: -1, x: 117.7, y: 1.9, z: (HATCH.z0 + HATCH.z1) / 2, color: 0x8a3cff, strength: 3 },
 ]
 
 class PubBatch extends Batch<Paint> {
@@ -138,14 +143,41 @@ function addShelves(batch: PubBatch) {
   batch.block('frame', x0 + 0.1, 2.3, -8.3, x0 + 0.18, 2.86, -7.3)
 }
 
-function addDjCorner(batch: PubBatch) {
-  const { x0, z0, x1, z1 } = DJ_DESK
+function addDesk(batch: PubBatch, { x0, z0, x1, z1 }: Rect) {
   batch.block('frame', x0 + 0.04, 0, z0 + 0.04, x1 - 0.04, DESK_HEIGHT - 0.05, z1 - 0.04)
   batch.block('oak', x0, DESK_HEIGHT - 0.05, z0, x1, DESK_HEIGHT, z1)
-  for (const x of [x0 + 0.05, x1 - 0.35]) {
-    batch.block('step', x, DESK_HEIGHT, z0 + 0.12, x + 0.3, DESK_HEIGHT + 0.06, z1 - 0.12)
-    batch.tube('steel', [x + 0.15, DESK_HEIGHT + 0.06, z0 + 0.3], [x + 0.15, DESK_HEIGHT + 0.075, z0 + 0.3], 0.1, 12)
+  const x = (x0 + x1) / 2
+  const z = (z0 + z1) / 2
+  const isWide = x1 - x0 > z1 - z0
+  for (const end of [-1, 1]) {
+    const deckX = isWide ? x + end * DECK_SPREAD : x
+    const deckZ = isWide ? z : z + end * DECK_SPREAD
+    batch.block('step', deckX - 0.15, DESK_HEIGHT, deckZ - 0.15, deckX + 0.15, DESK_HEIGHT + 0.06, deckZ + 0.15)
+    batch.tube('steel', [deckX, DESK_HEIGHT + 0.06, deckZ], [deckX, DESK_HEIGHT + 0.075, deckZ], 0.1, 12)
   }
+}
+
+function addBooth(batch: PubBatch) {
+  const { x0, z0, x1, z1 } = BOOTH
+  const back = x0 + 0.1
+  const { z0: left, z1: right, y0: sill, y1: head } = HATCH
+  batch.block('cast', x0, 0, z1 - 0.1, x1, CEILING_HEIGHT, z1)
+  batch.block('cast', x0, 0, z0, back, CEILING_HEIGHT, left)
+  batch.block('cast', x0, 0, right, back, CEILING_HEIGHT, z1 - 0.1)
+  batch.block('cast', x0, 0, left, back, sill, right)
+  batch.block('cast', x0, head, left, back, CEILING_HEIGHT, right)
+  batch.block('blackCeiling', x1 - 0.02, 0, z0, x1, CEILING_HEIGHT, z1 - 0.1)
+  for (const z of [z0, z1 - 0.12]) batch.block('blackCeiling', back, 0, z, x1, CEILING_HEIGHT, z + 0.02)
+  batch.block('blackCeiling', back, 2.5, z0, x1, 2.52, z1 - 0.1)
+  for (const z of [left - 0.03, right]) batch.block('steel', x0 - 0.03, sill - 0.03, z, back + 0.02, head + 0.03, z + 0.03)
+  for (const y of [sill - 0.03, head]) batch.block('steel', x0 - 0.03, y, left, back + 0.02, y + 0.03, right)
+  for (const z of [left + 0.02, right - 0.04]) batch.block('violet', back + 0.03, sill + 0.05, z, back + 0.05, head - 0.05, z + 0.02)
+  batch.block('blue', x1 - 0.05, 2.44, left + 0.1, x1 - 0.03, 2.46, right - 0.1)
+  addDesk(batch, BOOTH_DESK)
+}
+
+function addDjCorner(batch: PubBatch) {
+  addDesk(batch, DJ_DESK)
   const box = FLIGHT_CASE
   batch.block('frame', box.x0 + 0.01, 0.06, box.z0 + 0.01, box.x1 - 0.01, 0.79, box.z1 - 0.01)
   for (const y of [0.06, 0.5, 0.78]) batch.block('steel', box.x0, y, box.z0, box.x1, y + 0.02, box.z1)
@@ -201,12 +233,12 @@ function addPrints(batch: PubBatch) {
     [105.2, 1.5, PIER.z1, 0.297, art.papers[0]], [105.9, 1.35, PIER.z1, 0.42, art.posters[2]],
   ]
   for (const [x, y, z, height, fit] of sheets) batch.sheet('print', x, y, x + height * 0.7, y + height, z + 0.005, fit)
-  for (const [x, y, wide] of [[112.72, 2.2, 0.2], [113.0, 2.32, 0.09], [116.6, 1.9, 0.14], [117.2, 1.1, 0.07], [108.2, 2.3, 0.16]]) batch.block('frame', x, y, NORTH, x + wide, y + 0.05, NORTH + 0.003)
+  for (const [x, y, wide] of [[112.72, 2.2, 0.2], [113.0, 2.32, 0.09], [108.2, 2.3, 0.16]]) batch.block('frame', x, y, NORTH, x + wide, y + 0.05, NORTH + 0.003)
 }
 
 function addTruss(batch: PubBatch, z: number) {
   const from = 106.9
-  const to = 118
+  const to = z > STEPS.z0 ? STEPS.x0 : 118
   const chords: [number, number][] = [[TRUSS_HEIGHT, z - 0.13], [TRUSS_HEIGHT, z + 0.13], [TRUSS_HEIGHT + 0.22, z]]
   for (const [y, along] of chords) batch.tube('frame', [from, y, along], [to, y, along], 0.024)
   for (let x = from, i = 0; x < to - 0.5; x += 0.55, i++) {
@@ -234,11 +266,11 @@ function addLighting(batch: PubBatch) {
   for (const x of [109.2, 114.2]) addMovingHead(batch, x, TRUSSES[1], 0.9)
   for (const [i, x] of [108.55, 110, 110.5, 111.9, 113.6, 116.6].entries()) addCan(batch, x, TRUSSES[0], i % 2 ? 0.8 : -0.6)
   for (const [i, x] of [108.4, 110.2, 113, 115.4, 115.8].entries()) addCan(batch, x, TRUSSES[1], i % 2 ? -0.7 : 0.7)
-  for (const [i, x] of [109, 112.2, 112.6, 116].entries()) addCan(batch, x, TRUSSES[2], i % 2 ? -0.9 : -0.5)
+  for (const [i, x] of [109, 110.4, 111, 112.2].entries()) addCan(batch, x, TRUSSES[2], i % 2 ? -0.9 : -0.5)
 }
 
 function addCeiling(batch: PubBatch) {
-  batch.tube('frame', [117.4, 2.86, NORTH + 0.1], [117.4, 2.86, -2.5], 0.22, 10)
+  batch.tube('frame', [117.4, 2.86, BOOTH.z1], [117.4, 2.86, STEPS.z0 - 0.1], 0.22, 10)
   batch.block('frame', 106.75, 2.9, -10.3, 107.25, CEILING_HEIGHT, -2.6)
   for (const y of [2.95, 3.06]) batch.tube('steel', [107.6, y, NORTH + 0.1], [EAST, y, NORTH + 0.1], 0.022)
   batch.block('steel', 107.6, 2.78, NORTH + 0.02, EAST, 2.8, NORTH + 0.2)
@@ -269,8 +301,24 @@ function addFloor(batch: PubBatch) {
     for (const side of [-0.2, 0.2]) batch.tube('cloth', [x + side, 0.84, z + 0.28], [x + side * 1.2, 0.34, z + 0.31], 0.05, 6, 0.04)
   }
   const rail = (HANDRAIL.x0 + HANDRAIL.x1) / 2
-  for (const y of [0.5, 0.95]) batch.tube('frame', [rail, y, HANDRAIL.z0], [rail, y, HANDRAIL.z1], 0.022)
-  for (let z = HANDRAIL.z0; z <= HANDRAIL.z1 + 0.01; z += (HANDRAIL.z1 - HANDRAIL.z0) / 4) batch.tube('frame', [rail, 0, z], [rail, 0.95, z], 0.02)
+  for (const y of [0.5, RAIL_HEIGHT]) batch.tube('frame', [rail, y, HANDRAIL.z0], [rail, y, HANDRAIL.z1], 0.022)
+  for (let z = HANDRAIL.z0; z <= HANDRAIL.z1 + 0.01; z += (HANDRAIL.z1 - HANDRAIL.z0) / 4) batch.tube('frame', [rail, 0, z], [rail, RAIL_HEIGHT, z], 0.02)
+}
+
+function addSteps(batch: PubBatch) {
+  for (let step = 0; step < STEP_COUNT; step++) {
+    const front = STEPS.z0 + step * STEP_DEPTH
+    const top = (step + 1) * STEP_RISE
+    batch.block('darkOak', STEPS.x0, top - STEP_RISE, front, STEPS.x1, top - 0.04, STEPS.z1)
+    batch.block('oak', STEPS.x0 - 0.02, top - 0.04, front - 0.03, STEPS.x1, top, STEPS.z1)
+    for (const x of [113.1 + step * 0.9, 115.4 + step * 0.5, 117.1 - step * 0.7]) batch.block('cloth', x, top, front + 0.45, x + 0.42, top + 0.06, front + 0.87)
+  }
+  batch.block('oak', STEPS_BACK.x0, STEP_COUNT * STEP_RISE, STEPS_BACK.z0, STEPS_BACK.x1, STEPS_BACK_HEIGHT, STEPS.z1)
+  const rail = (STEPS_RAIL.x0 + STEPS_RAIL.x1) / 2
+  const slope = STEP_RISE / STEP_DEPTH
+  const topAt = (z: number) => 2 * STEP_RISE + (z - STEPS_RAIL.z0) * slope
+  for (const height of [0.45, RAIL_HEIGHT]) batch.tube('frame', [rail, topAt(STEPS_RAIL.z0) + height, STEPS_RAIL.z0], [rail, topAt(STEPS_RAIL.z1) + height, STEPS_RAIL.z1], 0.022)
+  for (const z of [STEPS_RAIL.z0, (STEPS_RAIL.z0 + STEPS_RAIL.z1) / 2, STEPS_RAIL.z1 - 0.03]) batch.tube('frame', [rail, 0, z], [rail, topAt(z) + RAIL_HEIGHT, z], 0.02)
 }
 
 function addEntrance(batch: PubBatch) {
@@ -296,7 +344,7 @@ const additive = (color: number, map: THREE.Texture | null = null) =>
 
 function buildRoom(materials: Materials) {
   const batch = new PubBatch()
-  for (const add of [addWalls, addBar, addShelves, addDjCorner, addStage, addScreen, addStageDoor, addPrints, addLighting, addCeiling, addFloor, addEntrance]) add(batch)
+  for (const add of [addWalls, addBar, addShelves, addDjCorner, addBooth, addStage, addScreen, addStageDoor, addPrints, addLighting, addCeiling, addFloor, addSteps, addEntrance]) add(batch)
   const glow = beamFade()
   const { map, normalMap } = materials.concrete
   return batch.meshes({
@@ -333,9 +381,11 @@ export class Pub {
   readonly root = new THREE.Group()
   readonly penguins = new Flock()
   private readonly head = new THREE.Group()
+  private readonly dj: Dj
   private readonly lit: THREE.Object3D[]
 
-  constructor(materials: Materials) {
+  constructor(materials: Materials, cast: Cast) {
+    this.dj = new Dj(cast)
     this.root.position.y = -FLOOR_HEIGHT
     const room = buildRoom(materials)
     for (const { mesh } of room) mesh.receiveShadow = true
@@ -343,16 +393,18 @@ export class Pub {
     this.lit = [...beam, ...room.filter(({ key }) => key === 'violet' || key === 'blue' || key === 'projection').map(({ mesh }) => mesh)]
     this.head.position.set(HEAD.x, HEAD.y, HEAD.z)
     this.head.add(...createHead(materials.frame), ...beam)
-    this.root.add(this.head, this.penguins.root, ...room.map(({ mesh }) => mesh))
+    this.root.add(this.head, this.penguins.root, this.dj.root, ...room.map(({ mesh }) => mesh))
   }
 
   setPower(on: boolean) {
     for (const object of this.lit) object.visible = on
+    this.dj.setPower(on)
   }
 
   update(time: number, eye: THREE.Vector3) {
     this.root.visible = eye.y < 0 && Math.abs(eye.x - SCREEN.x) < VISIBLE_RANGE
     this.head.rotation.y = time * 0.22 + Math.sin(time * 0.37) * 0.5
     this.penguins.update(time)
+    if (this.root.visible) this.dj.update(time, eye)
   }
 }

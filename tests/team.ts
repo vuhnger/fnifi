@@ -7,6 +7,7 @@ import { type Player, Simulation } from '../shared/simulation.ts'
 import { siteRooms, standAt } from '../shared/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../shared/state.ts'
 import type { Body } from '../shared/world.ts'
+import { jumpOnto } from './bot.ts'
 
 const STEP = 0.1
 const WALK = 3.2
@@ -119,7 +120,7 @@ export class Team {
     const yaw = Math.atan2(monster.body.x - player.body.x, monster.body.z - player.body.z)
     const step = distance < 6 ? WALK * STEP : 0
     const next = world.move(player.body, -Math.sin(yaw) * step, -Math.cos(yaw) * step, PLAYER_RADIUS)
-    this.sim.applyInput(player.id, { ...next, yaw, pitch: 0, crouched: false, height: 0, light: true })
+    this.sim.applyInput(player.id, { ...next, yaw, pitch: 0, crouched: false, height: jumpOnto(player.body, next), light: true })
   }
 
   private leaveCage(player: Player, objective: ObjectiveView): Goal | null {
@@ -296,7 +297,7 @@ export class Team {
     const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0 }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : 0, light: false })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: false })
   }
 }
 

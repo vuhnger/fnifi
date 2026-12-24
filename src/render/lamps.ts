@@ -79,7 +79,7 @@ export class Lamps {
   private readonly indirect = new THREE.HemisphereLight(0xc9cdb8, 0x6b6455, 0)
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
   private powered = true
-  private time = 0
+  time = 0
   private count = 0
   private spill = 0
   fill = 0

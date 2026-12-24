@@ -57,7 +57,7 @@ import {
   rulesFor,
   pantValue,
   canWakeAgain,
-  quotaFor, MAX_STEP, JUMP } from './rules.ts'
+  quotaFor, MAX_STEP, JUMP, liftBetween } from './rules.ts'
 import { type Action, type Correction, type Ending, type GameEvent, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
@@ -435,6 +435,7 @@ export class Simulation {
     player.light = input.light
     const canMove = this.phase === 'playing' && player.status === 'active' && !player.held
     if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
+    const lift = liftBetween(player.height, input.height)
     player.height = canMove ? input.height : 0
     const correct = () => ({ body: { ...player.body }, asked: { floor: input.floor, x: input.x, z: input.z } })
     if (!canMove) return near(player.body, input, 0.3) ? null : correct()
@@ -443,7 +444,7 @@ export class Simulation {
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-4 && input.floor === player.body.floor) return null
     if (distance > player.allowance) return correct()
-    player.body = this.world.move(player.body, dx, dz, PLAYER_RADIUS - 0.03)
+    player.body = this.world.move(player.body, dx, dz, PLAYER_RADIUS - 0.03, lift)
     player.allowance -= distance
     player.stride += distance
     if (player.hold && distance > 0.05) player.hold = null

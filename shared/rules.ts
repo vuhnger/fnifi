@@ -18,6 +18,9 @@ export const EYE_CROUCHED = 0.92
 export const SPEED = { walk: 2.7, sprint: 5, crouch: 1.3 }
 export const MOVE_BURST = SPEED.sprint * 1.25
 export const JUMP = { speed: 3.1, gravity: 9.81, stamina: 0.08, noise: 7 }
+export const JUMP_HEIGHT = JUMP.speed ** 2 / (2 * JUMP.gravity)
+export const LEDGE = 0.35
+export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
 export const STAMINA_SECONDS = 5.5
 export const BATTERY_SECONDS = 230
 export const DEPOSIT_SECONDS = 0.65

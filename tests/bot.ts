@@ -1,10 +1,12 @@
-import { MACHINE, doors } from '../shared/building.ts'
+import { MACHINE, doors, heightAt } from '../shared/building.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
-import { PLAYER_RADIUS } from '../shared/rules.ts'
+import { JUMP_HEIGHT, LEDGE, PLAYER_RADIUS } from '../shared/rules.ts'
 import type { Simulation } from '../shared/simulation.ts'
 import type { Body } from '../shared/world.ts'
 
 const STEP = 1 / 20
+
+export const jumpOnto = (from: Body, to: Body) => (heightAt(to.floor, to.x, to.z) - heightAt(from.floor, from.x, from.z) > LEDGE ? JUMP_HEIGHT : 0)
 
 export function tick(sim: Simulation, seconds: number, each?: () => void) {
   for (let time = 0; time < seconds; time += STEP) {
@@ -20,7 +22,7 @@ function stepTowards(sim: Simulation, id: string, target: { x: number; z: number
   const distance = Math.hypot(dx, dz)
   const step = Math.min(distance, speed * STEP)
   const next = distance > 0 ? sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS) : player.body
-  sim.applyInput(id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: 0, light: false })
+  sim.applyInput(id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: jumpOnto(player.body, next), light: false })
 }
 
 export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, limit = 200): boolean {

@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { floors } from './building.ts'
 import type { Change } from './delta.ts'
 import { type LookPart, lookChoices, lookParts } from './look.ts'
-import { JUMP } from './rules.ts'
+import { STEP_COUNT, STEP_RISE } from './pub.ts'
+import { JUMP_HEIGHT } from './rules.ts'
 import { shouts } from './shouts.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from './universe.ts'
@@ -57,7 +58,7 @@ const input = z.strictObject({
   yaw: angle,
   pitch: angle,
   crouched: z.boolean(),
-  height: z.number().min(0).max(JUMP.speed ** 2 / (2 * JUMP.gravity) + 0.01),
+  height: z.number().min(0).max(JUMP_HEIGHT + STEP_COUNT * STEP_RISE + 0.01),
   light: z.boolean(),
 })
 

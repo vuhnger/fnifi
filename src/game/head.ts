@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { heightAt } from '../../shared/building.ts'
+import { headroomAt, heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, clamp, TAU, wrapAngle } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
@@ -12,6 +12,7 @@ const LOCKER = { lean: 0.3, height: 1.58, yaw: 0.7, pitch: 0.4 }
 const FLOORED = { height: 0.35, lean: 0.5 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const JUMP_CUT_DISTANCE = 6
+const HEAD_SIZE = 0.14
 const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['dead', 'left', 'waiting'])
 const LYING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['downed', 'dead'])
 
@@ -46,7 +47,7 @@ export class Head {
     this.time += dt
     const stagger = isOwn && !isCalm ? Math.sin(this.time * TAU * DIZZY.swaysPerSecond) * DIZZY.lean * self.stench ** 2 : 0
     this.roll += (pose.lean + stagger - this.roll) * approach(dt, 9)
-    position.set(pose.x, heightAt(watched.floor, pose.x, pose.z) + pose.height, pose.z)
+    position.set(pose.x, heightAt(watched.floor, pose.x, pose.z) + Math.min(pose.height, headroomAt(watched.floor, pose.x, pose.z) - HEAD_SIZE), pose.z)
     const heading = pose.yaw + Math.PI
     if (isOwn) camera.position.copy(position)
     else camera.position.lerp(position, camera.position.distanceTo(position) > JUMP_CUT_DISTANCE ? 1 : approach(dt, 12))

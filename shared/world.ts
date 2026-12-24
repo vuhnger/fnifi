@@ -1,6 +1,7 @@
-import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, heightAt, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 import { clamp } from './math.ts'
+import { LEDGE } from './rules.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
@@ -9,6 +10,7 @@ export type Point = { x: number; z: number }
 
 const CELL = 4
 const REACH = 1
+const TOE = 0.05
 const OPAQUE = new Set(['plaster', 'window'])
 
 type Bucket = { walls: Wall[]; props: Prop[] }
@@ -94,6 +96,15 @@ function pushFromRect(point: Point, area: Rect, radius: number) {
 
 export type Body = { floor: Floor; x: number; z: number }
 
+function stopAtLedge(floor: Floor, point: Point, from: Point, limit: number) {
+  const ground = heightAt(floor, from.x, from.z)
+  const isTooHigh = (x: number, z: number) => heightAt(floor, x, z) - ground > limit
+  if (!isTooHigh(point.x, point.z)) return
+  if (isTooHigh(point.x, from.z)) point.x = from.x
+  else point.z = from.z
+  if (isTooHigh(point.x, point.z)) point.z = from.z
+}
+
 export class World {
   readonly doorOpen: boolean[] = doors.map(() => false)
   readonly doorLocked: boolean[] = doors.map(() => false)
@@ -128,15 +139,17 @@ export class World {
     for (const shutter of this.shutters) if (shutter.floor === floor) pushFromSegment(point, shutter, radius + 0.04)
   }
 
-  move(body: Body, dx: number, dz: number, radius: number): Body {
+  move(body: Body, dx: number, dz: number, radius: number, lift = Infinity): Body {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12))
     const point = { x: body.x, z: body.z }
     let floor = body.floor
     for (let step = 0; step < steps; step++) {
+      const { x, z } = point
       point.x += dx / steps
       point.z += dz / steps
       if (isInSpace({ floor })) keepInSpace(point, radius)
       else for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius)
+      stopAtLedge(floor, point, { x, z }, Math.max(LEDGE, lift + TOE))
       floor = floorAt(floor, point.x, point.z)
     }
     return { floor, x: point.x, z: point.z }

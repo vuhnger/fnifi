@@ -7,6 +7,7 @@ import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine
 import { Flies } from '../audio/flies.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
+import { DjSounds } from '../audio/dj.ts'
 import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
@@ -20,6 +21,7 @@ export class Sounds {
   readonly haunts: Haunts
   private readonly shots: ShotQueue
   private readonly microwave: MicrowaveSounds
+  private readonly dj: DjSounds
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
   private readonly bubbling: Bubbling
@@ -43,6 +45,7 @@ export class Sounds {
     this.areas = new AreaSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
+    this.dj = new DjSounds(this.engine)
   }
 
   begin(seed: number) {
@@ -63,6 +66,7 @@ export class Sounds {
     this.areas.end()
     this.surgeon?.end()
     this.microwave.end()
+    this.dj.end()
     this.weeping?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
@@ -83,7 +87,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps, microwave }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, traps, microwave, elapsed }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
@@ -94,6 +98,7 @@ export class Sounds {
     this.areas.update(state, state.isHushed)
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave, state.powered, state)
+    this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.weeping?.update(dt, state, monster)
     const { x, y, z } = at(monster, 0.4)

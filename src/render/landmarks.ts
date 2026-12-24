@@ -8,6 +8,7 @@ import * as art from './art.ts'
 import { Batch } from './batch.ts'
 import type { Body } from '../../shared/world.ts'
 import { Miasma } from './bliss.ts'
+import type { Cast } from './character.ts'
 import { HotTub } from './hotTub.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { Pub } from './pub.ts'
@@ -204,8 +205,8 @@ export class Landmarks {
   private readonly miasma = new Miasma()
   private powered = true
 
-  constructor(materials: Materials) {
-    this.pub = new Pub(materials)
+  constructor(materials: Materials, cast: Cast) {
+    this.pub = new Pub(materials, cast)
     this.hotTub = new HotTub(materials)
     const cube = props.find((prop) => prop.model === 'eyeCube')
     if (cube) {

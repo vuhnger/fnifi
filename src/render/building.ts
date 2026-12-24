@@ -70,7 +70,7 @@ export class Building {
     this.doors = new Doors(this.materials, this.scenery)
     this.entrances = new RevolvingDoors(this.materials)
     this.outside = buildOutside(this.materials, assets)
-    this.landmarks = new Landmarks(this.materials)
+    this.landmarks = new Landmarks(this.materials, assets)
     this.roof = new MainRoof(this.materials)
     this.memes = new Memes(assets)
     this.areas = new Areas(assets)
@@ -118,7 +118,7 @@ export class Building {
     this.lift.move(floor, eye.x)
     this.entrances.update(dt, this.time, eye.x, this.reach.structure)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)
-    this.landmarks.update(this.time, eye)
+    this.landmarks.update(this.lamps.time, eye)
     this.memes.update(this.time, floor)
     this.outside.update(dt, this.time, eye.x)
   }

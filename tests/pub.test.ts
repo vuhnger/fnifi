@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, heightAt, roomById } from '../shared/building.ts'
 import { lockers, props } from '../shared/furniture.ts'
 import { findPath } from '../shared/nav.ts'
-import { STAGE, STAGE_HEIGHT, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
-import { itemSpots } from '../shared/rules.ts'
+import { STAGE, STAGE_HEIGHT, STEPS, STEP_COUNT, STEP_DEPTH, STEP_RISE, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
+import { JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, itemSpots } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
 import { mountsIn } from '../shared/sites.ts'
+import { World } from '../shared/world.ts'
+import { Walker } from '../src/game/walker.ts'
 
 const start = { ...START }
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -57,5 +60,75 @@ describe('pub', () => {
     const middle = { x: (STAGE.x0 + STAGE.x1) / 2, z: (STAGE.z0 + STAGE.z1) / 2 }
     expect(heightAt(-1, middle.x, middle.z) - heightAt(-1, middle.x, STAGE.z1 + 0.5)).toBeCloseTo(STAGE_HEIGHT)
     expect(distanceTo(middle)).toBeLessThan(0.5)
+  })
+
+  it('lifts the sitting steps higher toward the back and leaves them open to climb', () => {
+    const x = (STEPS.x0 + STEPS.x1) / 2
+    for (let step = 0; step < STEP_COUNT; step++) {
+      const seat = { x, z: STEPS.z0 + (step + 0.6) * STEP_DEPTH }
+      expect(heightAt(-1, seat.x, seat.z) - heightAt(-1, x, STEPS.z0 - 0.3)).toBeCloseTo((step + 1) * STEP_RISE)
+      expect(distanceTo(seat), `step ${step}`).toBeLessThan(0.5)
+    }
+  })
+
+  it('leaves the rooms behind the pub level', () => {
+    const floor = heightAt(-1, 110, -8)
+    for (const [x, z] of [[111, -1], [117, 1], [113, 0], [116, 4]]) expect(heightAt(-1, x, z), `${x},${z}`).toBe(floor)
+  })
+})
+
+describe('the sitting steps', () => {
+  const world = new World()
+  const foot = { floor: -1 as const, x: (STEPS.x0 + STEPS.x1) / 2, z: STEPS.z0 - 0.6 }
+  const floor = heightAt(-1, foot.x, foot.z)
+  const climbed = ({ x, z }: { x: number; z: number }) => Math.round((heightAt(-1, x, z) - floor) / STEP_RISE)
+  const press = (walker: Walker, forward: number, seconds: number, isJumping = false) => {
+    let highest = 0
+    for (let time = 0; time < seconds; time += 1 / 60) {
+      if (isJumping) walker.jump()
+      walker.stamina = 1
+      walker.step(1 / 60, { forward, strafe: 0, sprint: false, crouch: false }, world)
+      highest = Math.max(highest, walker.height)
+    }
+    return highest
+  }
+
+  it('are too tall to walk up but low enough to jump onto', () => {
+    expect(STEP_RISE).toBeGreaterThan(LEDGE)
+    expect(STEP_RISE).toBeLessThan(JUMP_HEIGHT)
+  })
+
+  it('stop whoever walks and carry whoever jumps to the top', () => {
+    const walker = new Walker(foot)
+    press(walker, 1, 3)
+    expect(climbed(walker.body)).toBe(0)
+    press(walker, 1, 6, true)
+    expect(climbed(walker.body)).toBe(STEP_COUNT)
+  })
+
+  it('drop whoever walks off them', () => {
+    const walker = new Walker({ ...foot, z: STEPS.z0 + STEP_DEPTH / 2 })
+    expect(press(walker, -1, 2)).toBeGreaterThan(STEP_RISE * 0.8)
+    expect(climbed(walker.body)).toBe(0)
+    expect(walker.height).toBe(0)
+  })
+
+  it('hold back a player on the server until they jump, and never a monster', () => {
+    const sim = new Simulation(1)
+    sim.addPlayer('p', 'P')
+    sim.startNight(1)
+    const player = sim.players.get('p')!
+    const edge = { ...foot, z: STEPS.z0 - 0.1 }
+    const step = { ...edge, z: STEPS.z0 + 0.1 }
+    const arriveWith = (height: number) => {
+      player.body = { ...edge }
+      player.height = 0
+      sim.update(0.05)
+      sim.applyInput('p', { ...step, yaw: 0, pitch: 0, crouched: false, height, light: false })
+      return climbed(player.body)
+    }
+    expect(arriveWith(0)).toBe(0)
+    expect(arriveWith(JUMP_HEIGHT)).toBe(1)
+    expect(climbed(world.move(edge, 0, 0.2, PLAYER_RADIUS))).toBe(1)
   })
 })
