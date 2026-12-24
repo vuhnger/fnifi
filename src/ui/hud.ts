@@ -69,6 +69,7 @@ export class Hud {
   private readonly settings: Settings
   private readonly toolbar = new Toolbar()
   readonly print = new Print()
+  private readonly lids = h('div', { class: 'lids' })
   private readonly quota = h('p', { class: 'quota' })
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
@@ -115,7 +116,7 @@ export class Hud {
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-      this.plan.root, this.print.root,
+      this.plan.root, this.print.root, this.lids,
       this.question.root, this.card, this.paper)
     this.show(false)
   }
@@ -233,6 +234,12 @@ export class Hud {
     void this.paper.offsetWidth
     this.paper.classList.add('on')
     this.reading = true
+  }
+
+  blink() {
+    this.lids.classList.remove('on')
+    void this.lids.offsetWidth
+    this.lids.classList.add('on')
   }
 
   private flash(element: HTMLElement, seconds: number) {

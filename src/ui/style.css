@@ -134,6 +134,9 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .flash { position: fixed; inset: 0; background: #f4f6ee; opacity: 0; pointer-events: none; }
 .flash.on { animation: flash 0.45s ease-out; }
 @keyframes flash { from { opacity: 0.92; } }
+.lids { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.lids.on { animation: blink 0.42s ease-in-out; }
+@keyframes blink { 35%, 65% { opacity: 1; } }
 .print { position: absolute; right: var(--edge); bottom: 13.5rem; width: min(13rem, 38vw); margin: 0; padding: 0.7rem 0.7rem 0.5rem; background: #dedbcf; color: #22201c; text-shadow: none; rotate: 3deg; translate: 130% 0; visibility: hidden; transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.5s; }
 .print.on { translate: 0 0; visibility: visible; }
 .print canvas { display: block; width: 100%; background: #1c1b17; filter: sepia(0.35) contrast(1.15) saturate(0.8) brightness(1.25); }

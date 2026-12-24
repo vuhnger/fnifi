@@ -1,20 +1,19 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, breaches, doors } from '../../shared/building.ts'
+import { FLOOR_HEIGHT, type Room, WALL_THICKNESS } from '../../shared/building.ts'
+import { NIGHT_PARTS } from '../../shared/distortion.ts'
 import { SURGEON_NIGHT } from '../../shared/rules.ts'
 import { type Rng, createRng, pick } from '../../shared/rng.ts'
-import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import type { Bit, Disorder } from './disorder/bits.ts'
 import { countDays, growHair, pinNotes, pinPages, pullCables, stabCutlery, walkUp } from './disorder/kinds.ts'
 import { merged } from './oddities/shapes.ts'
 import type { Scenery } from './scenery.ts'
-import { DOOR_WIDTH, strayDoorSpots } from './strays.ts'
+import { DOOR_GAP, gapsIn, isInGap } from './wallGaps.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 const SEED = 8211
 const FIRST_NIGHT = 2
 const ALONG = { middle: 0.5, passage: 0.62 }
 const NARROWEST = 0.7
-const DOOR_GAP = 0.14
 const PASSAGE_CHANCE = 0.9
 const DRESSED = new Set(['bliss', 'foreningskontoret'])
 const VARIANTS = 3
@@ -42,7 +41,7 @@ const disorders: Partial<Record<Room['kind'], Disorder[]>> = {
   corridor: [walkUp, pullCables, countDays, growHair],
 }
 
-const nightOf = (share: number) => FIRST_NIGHT + Math.floor(share * (SURGEON_NIGHT - FIRST_NIGHT + 1))
+const nightOf = (share: number) => FIRST_NIGHT + Math.floor(share * (SURGEON_NIGHT - FIRST_NIGHT + 1) * NIGHT_PARTS) / NIGHT_PARTS
 
 function chooseSpots(rng: Rng) {
   const passages = wallSpots(ALONG.passage, 1).filter(({ room }) => room.kind === 'corridor' && rng() < PASSAGE_CHANCE)
@@ -51,20 +50,6 @@ function chooseSpots(rng: Rng) {
 }
 
 const reachAt = ({ length, room }: WallSpot) => length * (1 - (room.kind === 'corridor' ? ALONG.passage : ALONG.middle)) - DOOR_GAP
-
-type Gap = { from: number; to: number; above: number; below: number }
-
-function gapsIn({ floor, x, z, nx, nz }: WallSpot): Gap[] {
-  const cut = (spot: { floor: number; x: number; z: number }, half: number, above: number, below: number) => {
-    const along = (spot.x - x) * nz - (spot.z - z) * nx
-    const isHere = spot.floor === floor && Math.abs((spot.x - x) * nx + (spot.z - z) * nz) < 0.2
-    return isHere ? [{ from: along - half - DOOR_GAP, to: along + half + DOOR_GAP, above, below }] : []
-  }
-  return [
-    ...[...doors, ...breaches].flatMap((door) => cut(door, door.width / 2, 0, DOOR_HEIGHT + DOOR_GAP)),
-    ...strayDoorSpots.filter((spot) => spot.nx === nx && spot.nz === nz).flatMap((spot) => cut(spot, DOOR_WIDTH / 2, CEILING_HEIGHT - DOOR_HEIGHT - DOOR_GAP, CEILING_HEIGHT)),
-  ]
-}
 
 export function planDisorder() {
   const rng = createRng(SEED)
@@ -79,7 +64,7 @@ export function planDisorder() {
     const reach = reachAt(spot)
     if (!options || reach < NARROWEST) return []
     const gaps = gapsIn(spot)
-    const bits = draw(pick(rng, options)).filter(({ x, y }) => Math.abs(x) <= reach && !gaps.some((gap) => x > gap.from && x < gap.to && y > gap.above && y < gap.below))
+    const bits = draw(pick(rng, options)).filter(({ x, y }) => Math.abs(x) <= reach && !isInGap(gaps, x, y))
     return [{ spot, nights: Map.groupBy(bits, ({ share }) => nightOf(share)) }]
   })
 }

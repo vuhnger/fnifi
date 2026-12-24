@@ -11,6 +11,7 @@ import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnh
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
 import { World, isBeside } from '../../shared/world.ts'
+import { progressOf } from '../../shared/distortion.ts'
 import { swellAt } from '../audio/groans.ts'
 import type { Assets } from '../render/assets.ts'
 import { beamLength, exposureReach } from '../render/beam.ts'
@@ -35,6 +36,7 @@ import { type Target, findTarget, isHold } from './targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tools.ts'
 import { type Threat, easeTension, occlusionOf, senseThreat, worstOf } from './threat.ts'
 import { Walker } from './walker.ts'
+import { Worsening } from './worsening.ts'
 
 export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending' | 'disconnected'
 
@@ -86,6 +88,7 @@ export class Game {
   private night = 0
   private readonly head = new Head()
   private readonly hallucination: Hallucination
+  private readonly worsening: Worsening
   private readonly reactions: EventHandlers<Snapshot> = {
     door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
     power: ({ on }) => this.setPower(on),
@@ -118,6 +121,7 @@ export class Game {
     this.controls = new Controls(host, settings)
     this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
     this.hallucination = new Hallucination(this.view, sounds, (...spot) => this.disturbLamps(...spot))
+    this.worsening = new Worsening(hud, this.view.building)
     showBackdrop(this.view)
   }
 
@@ -243,7 +247,10 @@ export class Game {
     this.view.touches.clear()
     this.view.mishaps.clear()
     building.isCalm = this.settings.calm
+    const progress = progressOf(snapshot.night, snapshot.elapsed)
     building.setNight(snapshot.night)
+    building.worsen(progress)
+    this.worsening.reset(progress)
     building.areas.setNight(snapshot.night, snapshot.players.length)
     this.setPower(snapshot.powered)
     this.controls.enable(true)
@@ -412,6 +419,7 @@ export class Game {
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
     building.swell = swellAt(snapshot.night, snapshot.elapsed)
+    this.worsening.update(dt, progressOf(snapshot.night, snapshot.elapsed), this.attack > 0 || isChasing)
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)

@@ -8,7 +8,7 @@ const bitsOf = (place: (typeof places)[number]) => [...place.nights.values()].fl
 
 it('leaves the first night alone and adds something to every place on each night after it', () => {
   const later = Array.from({ length: SURGEON_NIGHT - 1 }, (_, i) => i + 2)
-  const seen = places.map(({ nights }) => [...nights.keys()].sort())
+  const seen = places.map(({ nights }) => [...new Set([...nights.keys()].map(Math.floor))])
   expect(seen.flat().every((night) => later.includes(night))).toBe(true)
   for (const night of later) expect(seen.filter((nights) => nights.includes(night)).length).toBeGreaterThan(places.length * 0.8)
 })

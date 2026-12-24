@@ -3,6 +3,7 @@ import type { Floor } from '../../shared/building.ts'
 import type { PenguinsView } from '../../shared/penguins.ts'
 import type { PondView } from '../../shared/pond.ts'
 import { wrongnessOf } from '../../shared/distortion.ts'
+import { approach } from '../../shared/math.ts'
 import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
 import { Areas } from './areas.ts'
 import type { Assets } from './assets.ts'
@@ -29,6 +30,7 @@ import { buildNotices } from './notices.ts'
 import { buildOutside } from './outside.ts'
 import { addProps } from './props.ts'
 import { type Build, Finish, type Quality, buildOf } from './quality.ts'
+import { addReliefs } from './reliefs.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
@@ -40,6 +42,7 @@ import { buildStructure } from './structure.ts'
 import { createTowerShell } from './tower.ts'
 
 const SHADOW_REACH = 40
+const WORSENING_RATE = 0.7
 
 export class Building {
   readonly root = new THREE.Group()
@@ -64,6 +67,7 @@ export class Building {
   private readonly outside: ReturnType<typeof buildOutside>
   private time = 0
   private wrongness = 0
+  private wrongnessGoal = 0
   isCalm = false
   swell = 0
 
@@ -83,6 +87,7 @@ export class Building {
     addStrays(this.scenery, parts, this.materials)
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
     addDisorder(this.scenery, paint)
+    addReliefs(this.scenery, this.materials)
     for (const { mesh, chunk } of buildDressing(paint)) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
     addMassacre(this.scenery, assets)
     this.breaches = new Breaches(this.materials, this.scenery)
@@ -107,15 +112,20 @@ export class Building {
   }
 
   setNight(night: number) {
-    this.wrongness = decay.value = wrongnessOf(night)
+    this.worsen(night)
+    this.wrongness = decay.value = this.wrongnessGoal
     this.finish.stain(this.wrongness)
-    this.scenery.setNight(night)
     this.lamps.setNight(night)
     this.landmarks.setNight(night)
     this.memes.setNight(night)
     this.outside.onlookers.setNight(night)
     this.signs.setExits(night)
     scrawlOnPlates(this.signs.plates, night)
+  }
+
+  worsen(progress: number) {
+    this.wrongnessGoal = wrongnessOf(progress)
+    this.scenery.setNight(progress)
   }
 
   openPassages(open: readonly boolean[]) {
@@ -154,6 +164,7 @@ export class Building {
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
+    this.wrongness = decay.value = this.wrongness + (this.wrongnessGoal - this.wrongness) * approach(dt, WORSENING_RATE)
     bend(this.wrongness, this.time, this.isCalm, this.swell)
     this.dust.update(dt, this.swell, floor, eye)
     this.scenery.show(floor, eye.x, this.reach)

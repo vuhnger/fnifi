@@ -46,6 +46,7 @@ function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) 
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.29, 0.24), rot * min(1.0, wear.x * 1.1));
         }
         float flesh = 0.0;
+        float pool = 0.0;
         if (decay > 0.0) {
           float reach = decay * 0.62 - noise3(vPlace * vec3(0.21, 0.27, 0.21) + 71.0) * 0.55 + corner * 0.1;
           float growth = smoothstep(0.0, 0.16, reach);
@@ -56,9 +57,15 @@ function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) 
           vec3 skin = vec3(0.34, 0.15, 0.115) * (0.65 + 0.7 * fbm(vPlace * 9.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, skin, flesh * (0.55 + 0.35 * noise3(vPlace * 3.7)));
         }
-        diffuseColor.rgb *= 0.9 + 0.2 * fbm(vPlace * 6.3);`,
+        diffuseColor.rgb *= 0.9 + 0.2 * fbm(vPlace * 6.3);
+        if (decay > 0.0 && !isWall) {
+          float depth = noise3(vPlace * vec3(0.37, 0.0, 0.37) + 83.0) * 0.8 + noise3(vPlace * vec3(1.7, 0.0, 1.7) + 21.0) * 0.2 - 0.84 + decay * 0.27;
+          pool = smoothstep(0.0, 0.012, depth);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.085, 0.012, 0.009), vec3(0.012, 0.004, 0.004), smoothstep(0.0, 0.05, depth)), pool * 0.96);
+        }`,
       )
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, smoothstep(0.52, 0.74, blotch) * wear.y);\nroughnessFactor = mix(roughnessFactor, 0.3, flesh);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, smoothstep(0.52, 0.74, blotch) * wear.y);\nroughnessFactor = mix(roughnessFactor, 0.3, flesh);\nroughnessFactor = mix(roughnessFactor, 0.04, pool);`)
+      .replace('#include <normal_fragment_maps>', `vec3 flatNormal = normal;\n#include <normal_fragment_maps>\nnormal = normalize(mix(normal, flatNormal, pool));`)
   }
   material.customProgramCacheKey = () => 'weather'
   return material

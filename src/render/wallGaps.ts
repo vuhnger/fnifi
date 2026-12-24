@@ -1,0 +1,22 @@
+import { CEILING_HEIGHT, breaches, doors } from '../../shared/building.ts'
+import { DOOR_HEIGHT } from '../../shared/shapes.ts'
+import { DOOR_WIDTH, strayDoorSpots } from './strays.ts'
+import type { WallSpot } from './wallSpots.ts'
+
+export const DOOR_GAP = 0.14
+
+type Gap = { from: number; to: number; above: number; below: number }
+
+export function gapsIn({ floor, x, z, nx, nz }: WallSpot): Gap[] {
+  const cut = (spot: { floor: number; x: number; z: number }, half: number, above: number, below: number) => {
+    const along = (spot.x - x) * nz - (spot.z - z) * nx
+    const isHere = spot.floor === floor && Math.abs((spot.x - x) * nx + (spot.z - z) * nz) < 0.2
+    return isHere ? [{ from: along - half - DOOR_GAP, to: along + half + DOOR_GAP, above, below }] : []
+  }
+  return [
+    ...[...doors, ...breaches].flatMap((door) => cut(door, door.width / 2, 0, DOOR_HEIGHT + DOOR_GAP)),
+    ...strayDoorSpots.filter((spot) => spot.nx === nx && spot.nz === nz).flatMap((spot) => cut(spot, DOOR_WIDTH / 2, CEILING_HEIGHT - DOOR_HEIGHT - DOOR_GAP, CEILING_HEIGHT)),
+  ]
+}
+
+export const isInGap = (gaps: Gap[], x: number, y: number) => gaps.some((gap) => x > gap.from && x < gap.to && y > gap.above && y < gap.below)

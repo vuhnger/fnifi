@@ -21,7 +21,7 @@ const GRID = 0.08
 const CHAIR_CHANCE = 0.6
 const FURNISHED = new Set<Room['kind']>(['seminar', 'group', 'office', 'terminal'])
 const LEAVES: LeafKind[] = ['office', 'seminar', 'toilet', 'technical']
-const FIRST_NIGHTS = { walls: [2, 3, 4, 5, 5], rooms: [3, 4, 4, 5, 5] }
+const FIRST_NIGHTS = { walls: [2, 2.5, 3, 3.75, 4.25, 5], rooms: [2.5, 3, 3.75, 4.25, 5] }
 
 const ROOMY = new Set<Room['kind']>(['corridor', 'lounge', 'seminar', 'group', 'terminal', 'office', 'library', 'canteen', 'exam', 'lab', 'technical', 'archive', 'wardrobe'])
 const isRoomy = ({ room, length }: WallSpot) => ROOMY.has(room.kind) && length > 3.4
