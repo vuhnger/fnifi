@@ -30,10 +30,10 @@ uniform sampler3D grainVolume;
 uniform sampler3D cloudVolume;
 float noise3(vec3 p) {
   vec3 f = fract(p);
-  return texture(grainVolume, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${GRAIN_SIZE.toFixed(1)}).r;
+  return textureLod(grainVolume, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${GRAIN_SIZE.toFixed(1)}, 0.0).r;
 }
 float fbm(vec3 p) {
-  return texture(cloudVolume, p / ${CLOUD_PERIOD.toFixed(1)}).r;
+  return textureLod(cloudVolume, p / ${CLOUD_PERIOD.toFixed(1)}, 0.0).r;
 }
 `
 

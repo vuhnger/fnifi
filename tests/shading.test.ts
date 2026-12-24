@@ -16,3 +16,9 @@ test('a surface does no work for a light that cannot reach it', () => {
   expect(costly.length).toBeGreaterThan(5)
   for (const line of costly) expect(line).toContain(lit)
 })
+
+test('a surface in full shadow skips the shine of that light', () => {
+  const lines = ShaderChunk.lights_fragment_begin.split('\n').filter((line) => line.includes('RE_Direct( directLight'))
+  expect(lines.length).toBeGreaterThan(1)
+  for (const line of lines) expect(line).toContain('any( greaterThan( directLight.color, vec3( 0.0 ) ) )')
+})
