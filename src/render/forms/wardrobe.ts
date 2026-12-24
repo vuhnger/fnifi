@@ -1,16 +1,17 @@
 import type { Form } from '../../../shared/forms.ts'
 import type { Cast } from '../character.ts'
 import { Pantemannen } from '../pantemannen.ts'
+import { Dragger } from './dragger.ts'
 import { Giant } from './giant.ts'
 import { Spider } from './spider.ts'
 
 export class Wardrobe {
   readonly man: Pantemannen
-  private readonly bodies: Record<Form, Pantemannen | Spider | Giant>
+  private readonly bodies: Record<Form, Pantemannen | Spider | Giant | Dragger>
 
   constructor(cast: Cast) {
     this.man = new Pantemannen(cast)
-    this.bodies = { man: this.man, spider: new Spider(cast), giant: new Giant(cast) }
+    this.bodies = { man: this.man, spider: new Spider(cast), giant: new Giant(cast), dragger: new Dragger(cast) }
     this.wear('man')
   }
 

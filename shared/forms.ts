@@ -2,7 +2,7 @@ import { type Rng, between, pick } from './rng.ts'
 import { NIGHTS } from './rules.ts'
 import type { MonsterState } from './state.ts'
 
-export const forms = ['man', 'spider', 'giant'] as const
+export const forms = ['man', 'spider', 'giant', 'dragger'] as const
 export type Form = (typeof forms)[number]
 
 type Gait = { climbs: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
@@ -13,11 +13,13 @@ export const gaits: Record<Form, Gait> = {
   man: steady,
   spider: { ...steady, pace: 1.05, burst: [0.45, 0.9], still: [0.25, 0.6] },
   giant: { ...steady, climbs: false, pace: 0.88, reach: 1.45 },
+  dragger: { climbs: false, pace: 1.12, reach: 0.85, burst: [0.3, 0.45], still: [0.12, 0.22] },
 }
 
-const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3 }
+const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3, dragger: 4 }
 const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
 const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90], other: [40, 65] }
+export const ROAMING_HASTE = 1.3
 const HUNTING_STILLNESS = 0.45
 
 export const formsOn = (night: number) => (night > NIGHTS ? [] : forms.filter((form) => fromNight[form] <= night))
@@ -50,7 +52,8 @@ export class Shifter {
   }
 
   paceAfter(dt: number, isHunting: boolean) {
-    const { pace, burst, still } = gaits[this.form]
+    const { burst, still } = gaits[this.form]
+    const pace = gaits[this.form].pace * (isHunting || this.form === 'man' ? 1 : ROAMING_HASTE)
     if (still[1] === 0) return pace
     this.beat.left -= dt
     const calm = isHunting ? HUNTING_STILLNESS : 1

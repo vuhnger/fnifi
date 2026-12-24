@@ -10,6 +10,7 @@ type Voice = { moving: OneShotName; every: number; resting: OneShotName }
 const voices: Record<Exclude<Form, 'man'>, Voice> = {
   spider: { moving: 'skitter', every: 0.55, resting: 'jointCrack' },
   giant: { moving: 'longStep', every: 0.95, resting: 'knuckles' },
+  dragger: { moving: 'haul', every: 0.48, resting: 'rattle' },
 }
 const STARTING_SPEED = 0.25
 const RESTING_SECONDS: [number, number] = [1.6, 4.5]

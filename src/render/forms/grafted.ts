@@ -5,6 +5,7 @@ import type { ClipName } from '../assets.ts'
 import type { Cast } from '../character.ts'
 import { Creature } from '../creature.ts'
 import { bendLimb } from '../limb.ts'
+import { HAUL } from '../pantemannen.ts'
 import { threadbare } from '../threadbare.ts'
 import type { Shape } from '../variants.ts'
 import { Footing, type Home } from './footing.ts'
@@ -52,6 +53,7 @@ export abstract class Grafted extends Creature {
   private readonly level: THREE.Quaternion
   private readonly chains: THREE.Object3D[][]
   private elapsed = 0
+  private isHauling = false
 
   constructor(assets: Cast, { shape, homes, limbs, stride, castOf }: Blueprint) {
     super(castOf(assets), 'pantemannen', threadbare, shape)
@@ -66,6 +68,10 @@ export abstract class Grafted extends Creature {
   crawl(_amount: number, surface: number, floor: Floor) {
     this.surface = surface
     this.floor = floor
+  }
+
+  haul(isHauling: boolean) {
+    this.isHauling = isHauling
   }
 
   override play(name: ClipName) {
@@ -93,6 +99,7 @@ export abstract class Grafted extends Creature {
 
   protected grip(index: number) {
     const [upper, lower, end] = this.chains[index]
+    if (this.isHauling && index < SIDES.length) this.root.localToWorld(this.target.set(SIDES[index].outward * HAUL.spread, HAUL.height, HAUL.reach))
     this.target.addScaledVector(this.normal, (this.limbs[index].isHand ? WRIST : ANKLE) * this.shape.size)
     orient(upper, this.heading)
     lower.quaternion.identity()

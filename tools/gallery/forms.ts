@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { loadCast } from '../../src/render/assets.ts'
+import { Dragger } from '../../src/render/forms/dragger.ts'
 import { Giant } from '../../src/render/forms/giant.ts'
 import { Spider } from '../../src/render/forms/spider.ts'
 import { createStudio } from './studio.ts'
 
 const STEP = 0.05
-const bodies = { spider: Spider, giant: Giant }
+const bodies = { spider: Spider, giant: Giant, dragger: Dragger }
 const HALL = { floor: 0, x: 97, z: 8 } as const
 
 const query = new URLSearchParams(location.search)

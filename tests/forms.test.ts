@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { type Form, Shifter, forms, formsOn, gaits } from '../shared/forms.ts'
+import { type Form, ROAMING_HASTE, Shifter, forms, formsOn, gaits } from '../shared/forms.ts'
 import { createRng } from '../shared/rng.ts'
 import { EYE_STANDING, SURGEON_NIGHT } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -96,13 +96,13 @@ describe('forms', () => {
     expect(shifter.update(500, 5, 'patrol', true, () => true)).toBe(false)
   })
 
-  it.each(strange)('%s keeps close to the pace of a man over time', (form) => {
+  it.each(strange)('%s keeps close to the pace of a man in a hunt and roams faster, for it has no bicycle', (form) => {
     const shifter = new Shifter(createRng(9))
     shifter.form = form
     for (const isHunting of [true, false]) {
       let sum = 0
       for (let i = 0; i < 20_000; i++) sum += shifter.paceAfter(STEP, isHunting)
-      expect(sum / 20_000 / gaits[form].pace).toBeCloseTo(1, 1)
+      expect(sum / 20_000 / gaits[form].pace).toBeCloseTo(isHunting ? 1 : ROAMING_HASTE, 1)
     }
   })
 

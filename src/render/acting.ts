@@ -3,7 +3,7 @@ import type { MonsterState, MonsterView } from '../../shared/state.ts'
 import type { ClipName } from './assets.ts'
 import { place } from './motion.ts'
 import type { Grafted } from './forms/grafted.ts'
-import { Pantemannen } from './pantemannen.ts'
+import type { Pantemannen } from './pantemannen.ts'
 import type { Pose } from './track.ts'
 
 const NEAR = 7
@@ -27,7 +27,7 @@ export function perform(monster: Pantemannen | Grafted, { state, riding, berserk
   place(monster.root, pose)
   const distance = monster.root.position.distanceTo(eye)
   const opening = berserk ? 1 : gape[state] ?? 0
-  if (monster instanceof Pantemannen) monster.haul(state === 'drag')
+  monster.haul(state === 'drag')
   monster.play(chooseClip(state, riding, pose.speed))
   monster.glint(opening > 0 ? 1 : 0.45)
   monster.watch(isSeen || distance < NEAR ? eye : null)

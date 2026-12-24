@@ -20,7 +20,7 @@ const world = new THREE.Quaternion()
 const swing = new THREE.Quaternion()
 const none = new THREE.Quaternion()
 const HANG = 0.5
-const HAUL = { stoop: 0.62, spread: 0.13, height: 0.58, reach: 0.4 }
+export const HAUL = { stoop: 0.62, spread: 0.13, height: 0.58, reach: 0.4 }
 const ARCH = 0.58
 
 export class Pantemannen extends Creature {
