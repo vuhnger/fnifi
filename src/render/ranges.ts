@@ -21,7 +21,7 @@ function joinRanges(list: DrawList, fixedCount: number) {
       last++
       starts[last] = starts[i]!
       counts[last] = counts[i]!
-      ids[last] = ids[i]!
+      ids[last] = ids[i]! < fixedCount ? 0 : ids[i]!
     }
   }
   list._multiDrawCount = last + 1
@@ -29,11 +29,19 @@ function joinRanges(list: DrawList, fixedCount: number) {
 
 export function drawInRanges(batch: THREE.BatchedMesh, fixedCount: number) {
   batch.sortObjects = false
+  const list = batch as unknown as DrawList
+  const texture = list._indirectTexture as { version: number; source: { version: number }; image: { data: Uint32Array } }
+  const ids = texture.image.data
+  let sent = new Uint32Array()
+  const isSent = () => ids.subarray(0, list._multiDrawCount).every((id, i) => id === sent[i])
   for (const hook of ['onBeforeRender', 'onBeforeShadow'] as const) {
     const update = batch[hook] as (...values: unknown[]) => void
     batch[hook] = (...values: unknown[]) => {
+      const [version, sourceVersion] = [texture.version, texture.source.version]
       update.apply(batch, values)
-      joinRanges(batch as unknown as DrawList, fixedCount)
+      joinRanges(list, fixedCount)
+      if (isSent()) [texture.version, texture.source.version] = [version, sourceVersion]
+      else sent = ids.fill(0, list._multiDrawCount).slice()
     }
   }
 }
