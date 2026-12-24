@@ -75,6 +75,15 @@ describe('stealing from his bike', () => {
     expect(full.players[0].hold).toBeNull()
   })
 
+  it('counts no gadgets against the room for bottles', () => {
+    const { sim, players: [ada] } = playing(['ada'])
+    ada.bag = ['drink', 'laptop', ...Array.from({ length: BAG_SIZE - THEFT.bottles }, () => 'can' as const)]
+    leaveBike(sim)
+    hold(sim, ada)
+    expect(bottlesOf(ada)).toBe(BAG_SIZE)
+    expect(ada.bag).toEqual(expect.arrayContaining(['drink', 'laptop']))
+  })
+
   it('works only next to a bike he has left', () => {
     const { sim, players: [ada] } = playing(['ada'])
     sim.act('ada', { type: 'hold', kind: 'bike' })
@@ -138,6 +147,16 @@ describe('the hunt for the thief', () => {
     sim.monster.hear({ ...FAR, x: FAR.x - 10 }, 60)
     run(sim, 0.5)
     expect(sim.monster.view()).toMatchObject({ state: 'chase', target: 'ada' })
+  })
+
+  it('does not turn for a laptop', () => {
+    const { sim, players: [ada] } = playing(['ada'])
+    rob(sim, ada)
+    run(sim, THEFT.silenceSeconds + 0.2)
+    ada.bag.push('laptop')
+    sim.act('ada', { type: 'place', yaw: 0 })
+    run(sim, 2)
+    expect(sim.monster.view()).toMatchObject({ berserk: true, state: 'chase', target: 'ada' })
   })
 
   it('pulls the thief out of a locker', () => {
