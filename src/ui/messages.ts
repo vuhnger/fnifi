@@ -18,6 +18,12 @@ const FRESHLY_FAINTED = 0.8
 
 const hasFainted = (id: string, { players }: Audience['snapshot']) => (players.find((player) => player.id === id)?.stench ?? 0) > FRESHLY_FAINTED
 
+const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 'call' | 'floor' | 'x' | 'z'>, audience: Audience): Message | null => {
+  const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
+  if (!listener || !isInEarshot(event, listener)) return null
+  return { text: fill(room.says, { name: nameOf(event.player, audience), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
+}
+
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
@@ -34,11 +40,8 @@ const messages: EventHandlers<Audience, Message | null> = {
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
-  shout: (event, audience) => {
-    const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
-    if (event.player === audience.self || !listener || !isInEarshot(event, listener)) return null
-    return { text: fill(room.says, { name: nameOf(event.player, audience), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
-  },
+  shout: (event, audience) => (event.player === audience.self ? null : readCall(event, audience)),
+  mimic: readCall,
   fainted: ({ player, fatal }, audience) => {
     if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(player, audience) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }

@@ -158,6 +158,7 @@ export type GameEvent =
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
+  | { type: 'mimic'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string }
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }

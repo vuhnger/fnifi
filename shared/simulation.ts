@@ -7,6 +7,7 @@ import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
+import { Mimic } from './mimic.ts'
 import { Mourners } from './mourners.ts'
 import { isOpenOn } from './nav.ts'
 import { startSixthNight } from './sixthNight.ts'
@@ -96,6 +97,7 @@ export class Simulation {
   readonly microwave = new Microwave(this)
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
+  private readonly mimic: Mimic
   readonly lift = new Lift(this)
   readonly universe: Universe
   items: Item[] = []
@@ -136,6 +138,7 @@ export class Simulation {
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
     this.director = new Director(this, createRng(~seed))
+    this.mimic = new Mimic(this, seed + 1)
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
   }
@@ -281,7 +284,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting, this.mimic]) threat.reset()
   }
 
   proceed(id: string) {
@@ -693,6 +696,7 @@ export class Simulation {
     this.monster.update(dt)
     this.surgeon.update(dt)
     this.traps.update(dt)
+    this.mimic.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
     if (this.finale) this.finale.update(dt)
