@@ -13,6 +13,7 @@ const LOCKER = { lean: 0.3, height: 1.58, yaw: 0.7, pitch: 0.4 }
 const FLOORED = { height: 0.35, lean: 0.5 }
 const HAULED = { height: 0.34, lean: 0.12, jolt: 0.025, joltsPerSecond: 1.7 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
+const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
 const JUMP_CUT_DISTANCE = 6
 const HEAD_SIZE = 0.14
 const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['dead', 'left', 'waiting'])
@@ -31,6 +32,8 @@ function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {
   return { x: locker.x + Math.sin(locker.yaw) * LOCKER.lean, z: locker.z + Math.cos(locker.yaw) * LOCKER.lean, yaw: walker.yaw, pitch: walker.pitch, height: LOCKER.height, lean: 0 }
 }
 
+const sway = (time: number, { lean, swaysPerSecond }: typeof DIZZY) => Math.sin(time * TAU * swaysPerSecond) * lean
+
 function dizziness({ stench, concussed }: PlayerView) {
   return Math.max(stench ** 2, Math.min(1, (2 * concussed) / CONCUSSED_SECONDS))
 }
@@ -48,6 +51,7 @@ function ownPose(walker: Walker, { status, locker, taken }: PlayerView, isCalm: 
 }
 
 export class Head {
+  vertigo = 0
   private roll = 0
   private time = 0
 
@@ -55,7 +59,7 @@ export class Head {
     const isOwn = watched === self
     const pose = isOwn ? ownPose(walker, self, isCalm, this.time) : { ...watched, height: EYE_STANDING, lean: 0 }
     this.time += dt
-    const stagger = isOwn && !isCalm ? Math.sin(this.time * TAU * DIZZY.swaysPerSecond) * DIZZY.lean * dizziness(self) : 0
+    const stagger = isOwn && !isCalm ? sway(this.time, DIZZY) * dizziness(self) + sway(this.time, REELING) * this.vertigo : 0
     this.roll += (pose.lean + stagger - this.roll) * approach(dt, 9)
     position.set(pose.x, groundAt(watched.floor, pose.x, pose.z) + Math.min(pose.height, headroomAt(watched.floor, pose.x, pose.z) - HEAD_SIZE), pose.z)
     const heading = pose.yaw + Math.PI

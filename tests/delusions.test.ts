@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { bearing, distance } from '../shared/math.ts'
-import { isWalkable } from '../shared/nav.ts'
+import { CEILING_HEIGHT } from '../shared/building.ts'
+import { bearing, distance, wrapAngle } from '../shared/math.ts'
+import { doorAt, isWalkable } from '../shared/nav.ts'
 import { createRng } from '../shared/rng.ts'
-import { CONCUSSED_SECONDS } from '../shared/rules.ts'
+import { CONCUSSED_SECONDS, EYE_STANDING } from '../shared/rules.ts'
 import { World } from '../shared/world.ts'
-import { type Dazed, Delusions, type Figure, type Happening, isInSight } from '../src/game/delusions.ts'
+import { type Dazed, isInSight } from '../src/game/dazed.ts'
+import { Delusions, type Figure, type Happening } from '../src/game/delusions.ts'
 
 const DT = 1 / 20
 const seeds = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -29,6 +31,15 @@ function findFigure(isWanted: (figure: Figure) => boolean) {
     if (live(delusions, dazed, ({ figure }) => figure !== null && isWanted(figure))) return { delusions, dazed, figure: delusions.figure! }
   }
   throw new Error('no such figure')
+}
+
+function outburstOf(dazed: Dazed) {
+  const delusions = new Delusions(createRng(1))
+  const visions: Figure[] = []
+  live(delusions, dazed, ({ figure, happenings }) => {
+    if (figure && happenings.some(({ type }) => type === 'scream')) visions.push(figure)
+  }, 30)
+  return visions.slice(0, 9)
 }
 
 describe('the delusions of a concussed player', () => {
@@ -98,5 +109,38 @@ describe('the delusions of a concussed player', () => {
     dazed.concussed = 0
     expect(delusions.update(DT, dazed)).toContainEqual(expect.objectContaining({ type: 'vanish' }))
     expect(live(delusions, dazed, ({ figure, happenings }) => figure !== null || happenings.length > 0)).toBe(false)
+  })
+
+  it('go wild from the doorway to behind them, down the hall, over their head and into their face', () => {
+    const dazed = createDazed({ body: { floor: 0, x: 22.5, z: 16.2 }, yaw: Math.PI })
+    dazed.world.doorOpen.fill(true)
+    const visions = outburstOf(dazed)
+    const [doorway, behind, rush, above, ...faces] = visions
+    const turnOf = ({ body }: Figure) => Math.abs(wrapAngle(bearing(dazed.body, body) - dazed.yaw))
+    expect(dazed.world.clear(0, dazed.body, doorway.body, EYE_STANDING)).toBe(true)
+    expect(doorAt({ floor: 0, x: dazed.body.x, z: (dazed.body.z + doorway.body.z) / 2 })).toBeGreaterThanOrEqual(0)
+    expect(turnOf(behind)).toBeCloseTo(Math.PI, 1)
+    expect(rush).toMatchObject({ act: 'charge' })
+    expect(rush.haste).toBeGreaterThan(2)
+    expect(turnOf(rush)).toBeLessThan(0.2)
+    expect(above.cling).toBe(CEILING_HEIGHT)
+    expect(faces.map((face) => Math.round(turnOf(face)))).toEqual([0, 3, 0, 3, 0])
+    expect(visions.every(({ form }) => form === 'pantemann')).toBe(true)
+  })
+
+  it('skip the doorway when no door stands open', () => {
+    const [behind, rush] = outburstOf(createDazed())
+    expect(behind.hold).not.toBeNull()
+    expect(rush.act).toBe('charge')
+  })
+
+  it('stay behind them however they walk', () => {
+    const { delusions, dazed } = findFigure(({ hold }) => hold !== null)
+    const { hold } = delusions.figure!
+    for (let i = 0; i < 10; i++) {
+      dazed.body = { ...dazed.body, x: dazed.body.x + 0.1 }
+      delusions.update(DT, dazed)
+      expect(distance(delusions.figure!.body, dazed.body)).toBeCloseTo(hold!, 1)
+    }
   })
 })

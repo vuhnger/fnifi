@@ -277,6 +277,7 @@ export class Game {
     this.applyTaking(self)
     this.move(moment)
     this.hallucination.update(dt, { snapshot, self, walker: this.walker, world: this.world })
+    this.head.vertigo = this.hallucination.vertigo
     if (this.attack > 0) this.head.shake(camera, this.view.scares.shake)
     else this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
     const target = this.findTarget(moment)
@@ -387,7 +388,7 @@ export class Game {
     const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
-    stage.beat = this.settings.calm ? 0 : this.sounds.throb
+    stage.beat = this.settings.calm ? 0 : Math.max(this.sounds.throb, this.hallucination.vertigo)
     stage.beam = this.beamStrength(moment)
     building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)

@@ -4,54 +4,53 @@ import { cellCenter, doorAt, findPath, isWalkable, nearestCell } from '../../sha
 import { between, pick, type Rng } from '../../shared/rng.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
 import type { GameEvent } from '../../shared/state.ts'
-import type { Body, World } from '../../shared/world.ts'
+import type { Body } from '../../shared/world.ts'
+import { type Dazed, isInSight, spotAround, yawThrough } from './dazed.ts'
+import { Frenzy, type Vision } from './frenzy.ts'
 import { followPath } from './guide.ts'
 
-export type Dazed = { body: Body; yaw: number; concussed: number; world: World; pace: number; hasSurgeon: boolean }
 export type Figure = {
   form: 'pantemann' | 'surgeon' | 'statue'
-  act: 'step' | 'stare' | 'charge'
+  act: 'step' | 'stare' | Vision['act']
   body: Body
   yaw: number
   speed: number
   left: number
   door: number | null
+  cling: number
+  haste: number
+  hold: number | null
 }
 export type Noise = 'steps' | 'bell' | 'breath'
 export type Happening =
   | { type: 'chase'; at: Body }
   | { type: 'door'; door: number; open: boolean }
   | { type: 'noise'; noise: Noise; from: Body; to: Body }
+  | { type: 'scream'; at: Body; height: number }
   | { type: 'vanish'; at: Body }
-type Kind = 'runner' | 'visitor' | 'statue' | 'noise'
+type Kind = 'runner' | 'visitor' | 'statue' | 'noise' | 'outburst'
 type Flight = Pick<Extract<GameEvent, { type: 'throw' }>, 'floor' | 'x' | 'z' | 'toX' | 'toZ' | 'seconds'> & { age: number }
 
-const kinds: readonly Kind[] = ['runner', 'runner', 'runner', 'visitor', 'visitor', 'visitor', 'statue', 'statue', 'noise', 'noise']
+const order: readonly Kind[] = ['runner', 'outburst', 'statue', 'noise', 'visitor', 'outburst']
 const noises: readonly Noise[] = ['steps', 'steps', 'bell', 'breath']
 const TRIES = 40
-const FIRST_REST = 5
-const REST: [number, number] = [2.5, 6]
+const FIRST_REST = 3
+const REST: [number, number] = [1.2, 3.5]
 const FADE_SECONDS = 15
 const LAST_SECONDS = 4
 const ARMS_LENGTH = 1.15
 const HIT_RADIUS = 0.75
 const BODY_RADIUS = 0.3
-const VIEW_ANGLE = 1
 const RUNNER = { near: 9, far: 18, seconds: 16, longest: 30, repath: 0.6 }
 const VISITOR = { near: 3.5, far: 14, behind: 0.7, ahead: 1, pace: 1.3, stare: [1.6, 3.2] as [number, number], surgeonChance: 0.25, chargeChance: 0.55 }
 const STATUE = { near: 2.6, far: 5.5, spread: 0.9, seconds: 12, seen: 0.35 }
 
-const spotAround = ({ floor, x, z }: Body, angle: number, away: number): Body => ({ floor, x: x + Math.sin(angle) * away, z: z + Math.cos(angle) * away })
-
-export function isInSight({ body, yaw, world }: Dazed, spot: Body) {
-  return Math.abs(wrapAngle(bearing(body, spot) - yaw)) < VIEW_ANGLE && world.clear(body.floor, body, spot, EYE_STANDING)
-}
-
 export class Delusions {
   figure: Figure | null = null
   private readonly rng: Rng
+  private readonly frenzy = new Frenzy()
   private rest = FIRST_REST
-  private wanted: Kind = 'runner'
+  private turn = 0
   private tries = 0
   private path: Body[] = []
   private untilPath = 0
@@ -71,15 +70,34 @@ export class Delusions {
     this.happenings = []
     if (dazed.concussed <= 0) this.wake()
     else if (this.figure) this.live(dt, this.figure, dazed)
-    else if (dazed.concussed > LAST_SECONDS && (this.rest -= dt) <= 0) this.conceive(dazed)
+    else if (dazed.concussed > LAST_SECONDS) this.imagine(dt, dazed)
     this.fly(dt)
     return this.happenings
   }
 
+  private imagine(dt: number, dazed: Dazed) {
+    if (this.frenzy.isRaging) return this.rage(dt, dazed)
+    this.rest -= dt
+    if (this.rest <= 0) this.conceive(dazed)
+  }
+
+  private rage(dt: number, dazed: Dazed) {
+    const vision = this.frenzy.next(dt, dazed)
+    if (!vision || (vision.act === 'charge' && !this.charge(vision.body, dazed))) return
+    this.appear({ form: 'pantemann', yaw: bearing(vision.body, dazed.body), ...vision })
+    this.happenings.push({ type: 'scream', at: vision.body, height: Math.max(0, vision.cling ?? 0) })
+  }
+
+  private outburst() {
+    this.frenzy.start()
+    return true
+  }
+
   private wake() {
     if (this.figure) this.dissolve(this.figure)
+    this.frenzy.stop()
     this.rest = FIRST_REST
-    this.wanted = 'runner'
+    this.turn = 0
     this.tries = 0
   }
 
@@ -100,15 +118,15 @@ export class Delusions {
   }
 
   private conceive(dazed: Dazed) {
-    const isConceived = this[this.wanted](dazed)
+    const isConceived = this[order[this.turn]](dazed)
     if (!isConceived && ++this.tries < TRIES) return
     this.tries = 0
-    this.wanted = pick(this.rng, kinds)
+    this.turn = (this.turn + 1) % order.length
     if (isConceived) this.rest = between(this.rng, ...REST) / clamp(dazed.concussed / FADE_SECONDS, 0.3, 1)
   }
 
   private appear(figure: Pick<Figure, 'form' | 'act' | 'body' | 'yaw'> & Partial<Figure>) {
-    this.figure = { speed: 0, left: 0, door: null, ...figure }
+    this.figure = { speed: 0, left: 0, door: null, cling: -1, haste: 1, hold: null, ...figure }
     this.seenFor = 0
   }
 
@@ -145,7 +163,7 @@ export class Delusions {
     const door = pick(this.rng, doors)
     const away = distance(door, body)
     if (door.floor !== body.floor || door.kind === 'lift' || away < VISITOR.near || away > VISITOR.far || world.doorOpen[door.id] || world.doorLocked[door.id]) return false
-    const across = door.alongX ? (body.z > door.z ? 0 : Math.PI) : body.x > door.x ? Math.PI / 2 : -Math.PI / 2
+    const across = yawThrough(door, body)
     const inside = spotAround(door, across, -VISITOR.behind)
     const outside = spotAround(door, across, VISITOR.ahead)
     if (!isWalkable(inside) || !isWalkable(outside) || !world.clear(body.floor, body, outside, EYE_STANDING)) return false
@@ -174,14 +192,23 @@ export class Delusions {
     figure.left -= dt
     if (figure.form === 'statue') return this.haunt(dt, figure, dazed)
     this.advance(dt, figure, dazed)
-    if (this.figure && (figure.body.floor !== dazed.body.floor || distance(figure.body, dazed.body) < ARMS_LENGTH)) this.dissolve(figure)
+    if (this.figure && (figure.body.floor !== dazed.body.floor || (figure.cling < 0 && distance(figure.body, dazed.body) < ARMS_LENGTH))) this.dissolve(figure)
   }
 
   private advance(dt: number, figure: Figure, dazed: Dazed) {
     if (figure.act === 'charge') return this.run(dt, figure, dazed)
+    if (figure.act === 'loom') return this.loom(dt, figure, dazed)
     if (figure.act === 'step') figure.body = spotAround(figure.body, figure.yaw, figure.speed * dt)
     else figure.yaw = bearing(figure.body, dazed.body)
     if (figure.left <= 0) this.proceed(figure, dazed)
+  }
+
+  private loom(dt: number, figure: Figure, { body }: Dazed) {
+    if (figure.left <= 0) return this.dissolve(figure)
+    const isAbove = distance(figure.body, body) < figure.speed * dt
+    const spot = figure.hold === null ? spotAround(figure.body, figure.yaw, isAbove ? 0 : figure.speed * dt) : spotAround(body, bearing(body, figure.body), figure.hold)
+    if (isWalkable(spot)) figure.body = spot
+    if (!isAbove) figure.yaw = bearing(figure.body, body)
   }
 
   private proceed(figure: Figure, dazed: Dazed) {
@@ -194,7 +221,7 @@ export class Delusions {
     this.untilPath -= dt
     if (figure.left <= 0 || (this.untilPath <= 0 && !this.plan(figure.body, dazed))) return this.dissolve(figure)
     const heading = bearing(figure.body, followPath(figure.body, this.path).ahead)
-    const stride = dazed.pace * dt
+    const stride = dazed.pace * figure.haste * dt
     const moved = dazed.world.move(figure.body, Math.sin(heading) * stride, Math.cos(heading) * stride, BODY_RADIUS)
     figure.speed = dt > 0 ? distance(moved, figure.body) / dt : 0
     figure.yaw += wrapAngle(heading - figure.yaw) * Math.min(1, dt * 9)

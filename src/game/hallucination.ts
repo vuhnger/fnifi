@@ -1,15 +1,17 @@
 import type * as THREE from 'three'
 import { distance } from '../../shared/math.ts'
 import { type MournerView, revealAt } from '../../shared/mourners.ts'
-import { createRng } from '../../shared/rng.ts'
+import { createRng, pick } from '../../shared/rng.ts'
 import { rulesFor } from '../../shared/rules.ts'
 import type { GameEvent, MonsterView, PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
 import { Calls } from '../audio/calls.ts'
 import { spotAbove } from '../audio/places.ts'
 import { ShotQueue } from '../audio/queue.ts'
+import type { OneShotName } from '../audio/synth.ts'
 import type { View } from '../render/view.ts'
-import { type Dazed, Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
+import type { Dazed } from './dazed.ts'
+import { Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
 import type { Sounds } from './sounds.ts'
 import { type Threat, senseThreat } from './threat.ts'
 import type { Walker } from './walker.ts'
@@ -21,6 +23,10 @@ const FALSE_STEPS = 7
 const FALSE_STEP_SECONDS = 0.62
 const BEHIND_WALL = 0.5
 const VANISH_FLICKER = 0.7
+const SCREAM_FLICKER = 0.4
+const SCREAM = { gain: 1.2, height: 1.6 }
+const VERTIGO_SECONDS = 1.6
+const screams: readonly OneShotName[] = ['scream', 'shriek', 'manyScreams', 'chokedScream', 'fallingScream', 'bellow']
 
 const isUpright = ({ taken, status }: PlayerView) => !taken && (status === 'active' || status === 'hidden')
 
@@ -29,6 +35,7 @@ export class Hallucination {
   private readonly sounds: Sounds
   private readonly disturb: (floor: Body['floor'], x: number, z: number, seconds: number) => void
   private readonly shots: ShotQueue
+  vertigo = 0
   private delusions!: Delusions
   private calls!: Calls
   private threat: Threat | null = null
@@ -44,6 +51,11 @@ export class Hallucination {
       this.sounds.hear({ type: 'door', door, open, slam: false }, self.id)
     },
     noise: ({ noise, from, to }) => this.make(noise, from, to),
+    scream: ({ at, height }) => {
+      this.vertigo = 1
+      this.sounds.engine.play(pick(Math.random, screams), { ...spotAbove(at, Math.max(height, SCREAM.height)), gain: SCREAM.gain })
+      this.disturb(at.floor, at.x, at.z, SCREAM_FLICKER)
+    },
     vanish: ({ at }) => this.disturb(at.floor, at.x, at.z, VANISH_FLICKER),
   }
 
@@ -61,6 +73,7 @@ export class Hallucination {
     this.calls = new Calls(this.sounds.engine, seed)
     this.shots.clear()
     this.monster = this.threat = null
+    this.vertigo = 0
     this.view.phantom.hide()
   }
 
@@ -80,6 +93,7 @@ export class Hallucination {
     }
     for (const happening of this.delusions.update(dt, dazed)) (this.handlers[happening.type] as (happening: Happening, mind: Mind) => void)(happening, mind)
     this.shots.tick(dt)
+    this.vertigo = dazed.concussed > 0 ? Math.max(0, this.vertigo - dt / VERTIGO_SECONDS) : 0
     this.monster = this.impersonate(self.id)
   }
 
@@ -110,8 +124,8 @@ export class Hallucination {
   private impersonate(self: string): MonsterView | null {
     const { figure } = this.delusions
     if (!figure || figure.form === 'statue') return null
-    const { body, yaw, speed } = figure
-    return { ...body, yaw, speed, state: stateOf(figure), riding: false, berserk: false, target: self, cling: -1, form: 'man' }
+    const { body, yaw, speed, cling } = figure
+    return { ...body, yaw, speed, state: stateOf(figure), riding: false, berserk: false, target: self, cling, form: 'man' }
   }
 
   private make(noise: Noise, from: Body, to: Body) {
@@ -126,5 +140,6 @@ export class Hallucination {
 
 function stateOf({ act }: Figure): MonsterView['state'] {
   if (act === 'charge') return 'chase'
+  if (act === 'loom') return 'attack'
   return act === 'step' ? 'patrol' : 'idle'
 }

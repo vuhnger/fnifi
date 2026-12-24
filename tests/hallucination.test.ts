@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CEILING_HEIGHT } from '../shared/building.ts'
 import { CONCUSSED_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { World } from '../shared/world.ts'
@@ -32,11 +33,12 @@ function hallucinate(seed: number, mind = createMind()) {
   const sounds = { engine: { play }, hear: vi.fn() } as unknown as Sounds
   const hallucination = new Hallucination(view, sounds, disturb)
   const eye = new THREE.Vector3(mind.walker.body.x, 1.62, mind.walker.body.z)
-  const seen = { fooled: 0, chased: 0, statues: 0 }
+  const seen = { fooled: 0, chased: 0, statues: 0, vertigo: 0 }
   for (let i = 0; i < CONCUSSED_SECONDS / DT; i++) {
     hallucination.update(DT, mind)
     const isFooled = hallucination.fool(mind.snapshot) !== mind.snapshot
     const threat = hallucination.sense('a', 0, eye, east, mind.world)
+    seen.vertigo = Math.max(seen.vertigo, hallucination.vertigo)
     if (isFooled) seen.fooled++
     if (threat?.isChasing) seen.chased++
     seen.statues += hallucination.statuesAmong([], eye).length
@@ -82,10 +84,19 @@ describe('a hallucination', () => {
     expect(Math.max(...statues)).toBeGreaterThan(0)
   })
 
+  it('screams from the ceiling and in their face until the world spins', () => {
+    const { hallucination, phantom, play, seen } = hallucinate(0.3)
+    const screams = play.mock.calls.filter(([name]) => /scream|shriek|bellow/i.test(name))
+    expect(screams.length).toBeGreaterThan(6)
+    expect(JSON.stringify(phantom.play.mock.calls).includes(`"cling":${CEILING_HEIGHT}`)).toBe(true)
+    expect(seen.vertigo).toBeGreaterThan(0.9)
+    expect(hallucination.vertigo).toBeLessThan(0.1)
+  })
+
   it('leaves everyone else alone', () => {
     for (const change of [{ concussed: 0 }, { status: 'downed' as const }, { taken: 'dragged' as const }]) {
       const { phantom, play, swing, seen } = hallucinate(0.3, createMind(change))
-      expect(seen).toEqual({ fooled: 0, chased: 0, statues: 0 })
+      expect(seen).toEqual({ fooled: 0, chased: 0, statues: 0, vertigo: 0 })
       expect(phantom.play).not.toHaveBeenCalled()
       expect(play).not.toHaveBeenCalled()
       expect(swing).not.toHaveBeenCalled()

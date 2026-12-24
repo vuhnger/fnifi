@@ -82,4 +82,19 @@ describe('the view', () => {
     expect(Math.abs(wrapAngle(walker.yaw - Math.PI))).toBeLessThan(0.05)
     expect(walker.pitch).toBeGreaterThan(0.4)
   })
+
+  it('reels when something screams in their face, unless effects are calm', () => {
+    const widest = (isCalm: boolean) => {
+      const [self] = crew()
+      const head = new Head()
+      const camera = new THREE.PerspectiveCamera()
+      head.vertigo = 1
+      return Math.max(...Array.from({ length: 90 }, () => {
+        head.follow(1 / 60, camera, new Walker(START), self, self, isCalm)
+        return Math.abs(camera.rotation.z)
+      }))
+    }
+    expect(widest(false)).toBeGreaterThan(0.25)
+    expect(widest(true)).toBeCloseTo(0)
+  })
 })

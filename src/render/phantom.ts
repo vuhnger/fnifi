@@ -26,9 +26,11 @@ export class Phantom {
   play(dt: number, view: MonsterView, variant: Variant, eye: THREE.Vector3, isSeen: boolean, onStep: (footfall: Footfall) => void) {
     const { body, stride } = this
     if (body.variant !== variant) body.become(variant)
+    if (!body.root.visible && view.state === 'attack') body.mouth = 1
     body.root.visible = true
+    body.crawl(view.cling > 0 ? 1 : 0, Math.max(0, view.cling))
     perform(body, view, view, dt, eye, isSeen)
-    if (stride.step(view.speed * dt, strideAt(view.speed))) onStep({ monster: true, x: view.x, y: body.root.position.y, z: view.z, speed: view.speed })
+    if (view.cling <= 0 && stride.step(view.speed * dt, strideAt(view.speed))) onStep({ monster: true, x: view.x, y: body.root.position.y, z: view.z, speed: view.speed })
   }
 
   pose(dt: number, view: MonsterView, surgeon: Surgeon, eye: THREE.Vector3) {
