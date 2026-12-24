@@ -5,12 +5,13 @@ import { Simulation } from '../shared/simulation.ts'
 import { DOORSTEP } from '../shared/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../shared/state.ts'
 import type { Target } from '../src/game/targets.ts'
-import { strings } from '../src/locales/strings.ts'
+import { fill, strings } from '../src/locales/strings.ts'
+import { describeCondition, describeQuota } from '../src/ui/hud.ts'
 import { messageFor } from '../src/ui/messages.ts'
 import { canUse, describeTarget, listFirstKeys } from '../src/ui/prompts.ts'
 import { describeTask } from '../src/ui/task.ts'
 
-const { toasts, prompts } = strings
+const { toasts, prompts, hud } = strings
 
 function hear(event: GameEvent, self = 'a', change: Partial<Snapshot> = {}) {
   const sim = new Simulation(1)
@@ -85,6 +86,22 @@ describe('prompts', () => {
   it('offers the key only for what can be used', () => {
     expect([door(false), machine('feed'), place(true)].map(canUse)).toEqual([true, true, true])
     expect([door(true), machine('dark'), machine('empty'), place(false)].map(canUse)).toEqual([false, false, false, false])
+  })
+})
+
+describe('the line about yourself', () => {
+  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1 }, self: { status, bleed: 0 }, spectating, isReconnecting: false })
+
+  it('tells a player who got out that they did, and never that they wake up again', () => {
+    expect(describeSelf('left', 'Ada')).toBe(fill(hud.outWith, { name: 'Ada' }))
+    expect(describeSelf('left', null)).toBe(hud.out)
+    expect(describeSelf('dead', 'Ada')).toBe(fill(hud.spectating, { name: 'Ada', seconds: 0 }))
+  })
+
+  it('keeps counting bottles after the entrance opens, and names the entrance when there is nothing to count', () => {
+    expect(describeQuota({ exitOpen: true, deposited: 9, quota: 8 })).toBe(fill(hud.quota, { count: 9, quota: 8 }))
+    expect(describeQuota({ exitOpen: true, deposited: 0, quota: 0 })).toBe(hud.exitOpen)
+    expect(describeQuota({ exitOpen: false, deposited: 0, quota: 0 })).toBe('')
   })
 })
 

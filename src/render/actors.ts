@@ -23,7 +23,7 @@ const TORCH = 46
 const JUMP_FOLLOW = 18
 const SHOUT_SECONDS = 2.5
 
-class Friend {
+export class Friend {
   readonly root = new THREE.Group()
   track = new Track()
   id = ''
@@ -68,7 +68,7 @@ class Friend {
     this.root.add(this.character.root, this.plate)
   }
 
-  update(dt: number, view: PlayerView | undefined, time: number, eye: THREE.Vector3, onStep: (footfall: Footfall) => void) {
+  update(dt: number, view: PlayerView | undefined, time: number, eye: THREE.Vector3, isWatched: boolean, onStep: (footfall: Footfall) => void) {
     const goal = view && this.track.at(time)
     const pose = goal && follow(this.shown, goal, dt)
     this.shown = pose ?? null
@@ -84,8 +84,8 @@ class Friend {
     const lying = view.status === 'downed' || view.status === 'dead'
     place(this.root, pose)
     const near = this.root.position.distanceTo(eye) < 46
-    character.root.visible = near
-    this.plate!.visible = near && !lying
+    character.root.visible = near && !isWatched
+    this.plate!.visible = near && !lying && !isWatched
     character.root.rotation.x = lying ? -Math.PI / 2 : 0
     character.root.position.y = lying ? 0.14 : THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt)
     character.play(lying ? 'idle' : pose.speed < 0.2 ? (view.crouched ? 'crouch' : 'idle') : pose.speed > 3.4 ? 'run' : 'walk')
@@ -143,7 +143,7 @@ export class Actors {
     return this.friends.map((friend) => ({ friend, view: others.find((entry) => entry.id === friend.id) }))
   }
 
-  update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean) {
+  update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean, watchedId = selfId) {
     const seated = this.seat(snapshot.players.filter((player) => player.id !== selfId))
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
@@ -152,7 +152,7 @@ export class Actors {
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
-    for (const { friend, view } of seated) friend.update(dt, view, time, eye, this.onStep)
+    for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
     this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
   }

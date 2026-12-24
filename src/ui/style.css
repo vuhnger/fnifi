@@ -100,15 +100,15 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .lungs { width: 11rem; height: 3px; opacity: 0; transition: opacity 0.3s; }
 .dot { position: absolute; inset: 50% auto auto 50%; width: 4px; height: 4px; margin: -2px; background: var(--lit); opacity: 0.45; border-radius: 50%; }
 .dot.near { opacity: 1; scale: 1.7; }
-.prompt, .progress, .caption, .toast, .spectating { position: absolute; left: 50%; translate: -50% 0; text-align: center; }
+.prompt, .progress, .caption, .spectating { position: absolute; left: 50%; translate: -50% 0; text-align: center; }
 .prompt { top: calc(50% + 2.2rem); width: max-content; max-width: 88vw; text-wrap: balance; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
 .progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
 .radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }
 .radio.on { display: flex; }
 .caption { bottom: 6.2rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
-.toast { top: 24%; opacity: 0; width: min(88vw, 30rem); transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
-.spectating { bottom: 3rem; }
+.toast { margin-top: 0.8rem; text-align: center; opacity: 0; transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
+.spectating { bottom: 3rem; width: min(90vw, 34rem); text-wrap: balance; }
 .on:is(.task, .lungs, .prompt, .progress, .caption, .toast, .night) { opacity: 1; }
 .night { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 1rem; background: #050604; opacity: 0; transition: opacity 1.6s ease-in; padding: 1.5rem; }
 .night.on { transition: none; }
@@ -142,7 +142,8 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .menu { padding-left: 0; justify-content: center; }
   .receipt { width: min(23rem, 94vw); }
   .hud .top { grid-template-columns: 1fr auto; }
-  .task { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .top > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .task, .toast { text-align: left; }
   .way { justify-content: flex-start; }
 }
 @media (max-height: 34rem) { .receipt { padding-top: 2rem; } .receipt h1 { margin-bottom: 1rem; } }

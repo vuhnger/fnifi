@@ -13,6 +13,7 @@ import { describeTask } from './task.ts'
 import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
 export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'mercy' | 'night'>; self: Pick<PlayerView, 'status' | 'bleed'> }
 
 const shapes: Record<ItemKind, string> = {
   bottle: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7z',
@@ -35,10 +36,11 @@ function formatClock({ night, elapsed }: Snapshot) {
   return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
 
-function describeCondition({ snapshot: { mercy, night }, self: { status, bleed }, spectating, isReconnecting }: HudState) {
+export function describeCondition({ snapshot: { mercy, night }, self: { status, bleed }, spectating, isReconnecting }: Condition) {
   if (isReconnecting) return hud.reconnecting
   if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
+  if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
   if (spectating) return fill(canWakeAgain(night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
@@ -48,9 +50,9 @@ function describeMate({ name, status }: PlayerView) {
   return text ? fill(text, { name }) : name
 }
 
-function describeQuota({ exitOpen, deposited, quota }: Snapshot) {
-  if (exitOpen) return hud.exitOpen
-  return quota > 0 ? fill(hud.quota, { count: deposited, quota }) : ''
+export function describeQuota({ exitOpen, deposited, quota }: Pick<Snapshot, 'exitOpen' | 'deposited' | 'quota'>) {
+  if (quota > 0) return fill(hud.quota, { count: deposited, quota })
+  return exitOpen ? hud.exitOpen : ''
 }
 
 const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
@@ -103,8 +105,8 @@ export class Hud {
     this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime, this.way)
     this.radio = h('p', { class: 'radio' }, h('kbd', {}, 'R'), h('span', {}, hud.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), this.task, this.crew),
-      this.dot, this.prompt, this.progress, this.radio, this.caption, this.toast, this.view,
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
+      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view,
       h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.question.root, this.card, this.paper)
     this.show(false)

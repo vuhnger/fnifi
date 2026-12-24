@@ -347,7 +347,7 @@ export class Game {
     stage.setDaylight(isInSpace(watched))
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
-    actors.update(dt, snapshot, session.id, eye, session.delay, isSeen)
+    actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
     traps.update(dt, snapshot.traps, eye)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
