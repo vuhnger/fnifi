@@ -37,6 +37,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('hold'), kind: z.literal('machine') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('breaker') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('microwave') }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('bike') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('revive'), player: z.string().max(40) }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('objective'), site: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('trap'), trap: identifier }),

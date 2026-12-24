@@ -3,9 +3,9 @@ import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
 import { between, pick } from './rng.ts'
-import { type NightRules, EYE_CROUCHED, EYE_STANDING, LATE, RAGE, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
+import { type NightRules, EYE_CROUCHED, EYE_STANDING, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
 import type { Player } from './simulation.ts'
-import type { BikeView, MonsterState, MonsterView } from './state.ts'
+import type { MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './shapes.ts'
 import { isSafe } from './stench.ts'
@@ -30,6 +30,7 @@ const DARK_SIGHT = 18
 const PRESENCE = 6
 const SATED_SECONDS = 30
 const SCENT_SECONDS = 2
+const REPATH_SECONDS = 0.3
 const DECOY_REACH = 24
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
@@ -53,7 +54,7 @@ export function clingable(body: Body) {
 
 export class Monster extends Walker {
   state: MonsterState = 'absent'
-  bike: BikeView = { ...EXIT, yaw: INWARD_YAW }
+  bike: Body & { yaw: number } = { ...EXIT, yaw: INWARD_YAW }
   target: string | null = null
   menace = 0
   cling = -1
@@ -83,6 +84,9 @@ export class Monster extends Walker {
   private captive = false
   private wanted: Body | null = null
   private thief: Player | null = null
+  private hunted: Player | null = null
+  private parkedLeft = 0
+  private parkRest = 0
   private readonly awareness = new Map<string, number>()
 
   protected get rushing() {
@@ -90,7 +94,11 @@ export class Monster extends Walker {
   }
 
   private get isEntranced() {
-    return this.captive || this.lured !== null
+    return this.captive || this.lured !== null || this.hunted !== null
+  }
+
+  private get isSilent() {
+    return this.hunted !== null && this.pause > 0
   }
 
   private get rules(): NightRules {
@@ -98,7 +106,7 @@ export class Monster extends Walker {
   }
 
   view(): MonsterView {
-    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling }
+    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, berserk: this.hunted !== null && !this.isSilent }
   }
 
   arrive() {
@@ -129,6 +137,9 @@ export class Monster extends Walker {
     this.lured = null
     this.captive = false
     this.demand(null, null)
+    this.hunted = null
+    this.parkedLeft = 0
+    this.parkRest = 0
     this.target = null
     this.menace = 0
     this.fury = 0
@@ -227,8 +238,26 @@ export class Monster extends Walker {
     this.thief = thief
   }
 
+  hunt(player: Player) {
+    this.hunted = player
+    if (this.state === 'attack' || this.state === 'stunned') return
+    this.letGo()
+    this.enter('investigate')
+    this.target = null
+    this.pause = THEFT.silenceSeconds
+  }
+
+  abandonHunt() {
+    this.hunted = null
+    if (this.state !== 'attack' && this.state !== 'stunned') this.retreat()
+  }
+
+  isBikeWatched() {
+    return this.sim.standing().some((player) => this.watching(player, this.bike))
+  }
+
   private answerLure() {
-    const spot = this.lured ?? this.wanted
+    const spot = this.hunted ? null : this.lured ?? this.wanted
     if (!spot || (this.state === 'chase' && !this.lured) || ['attack', 'stunned', 'investigate'].includes(this.state)) return
     this.letGo()
     this.enter('investigate')
@@ -262,6 +291,10 @@ export class Monster extends Walker {
     const room = roomAt(this.body.floor, this.body.x, this.body.z)
     if (!this.goal && room) this.travel(this.pointIn(room))
     if (this.follow(dt, this.rules.run)) this.goal = null
+    this.rave(dt)
+  }
+
+  private rave(dt: number) {
     this.muttering -= dt
     if (this.muttering > 0) return
     this.muttering = between(this.rng, 4, 9)
@@ -290,6 +323,8 @@ export class Monster extends Walker {
     this.slip = Math.max(0, this.slip - dt)
     this.climbRest = Math.max(0, this.climbRest - dt)
     this.slipRest = Math.max(0, this.slipRest - dt)
+    this.parkedLeft = Math.max(0, this.parkedLeft - dt)
+    this.parkRest = Math.max(0, this.parkRest - dt)
     if (this.grace > 0 && this.exposed()) this.grace = Math.max(0, this.grace - dt)
     this.mutter(dt)
     this.answerLure()
@@ -514,6 +549,7 @@ export class Monster extends Walker {
   }
 
   private think(dt: number) {
+    if (this.hunted && this.state !== 'attack' && this.state !== 'stunned') return this.hound(this.hunted, dt)
     switch (this.state) {
       case 'patrol':
         return this.patrol(dt)
@@ -531,7 +567,7 @@ export class Monster extends Walker {
         if (this.stateTime > 2.2) this.retreat()
         return
       case 'stunned':
-        if (this.stateTime > STUN_SECONDS) this.beginSearch(this.body)
+        if (this.stateTime > (this.hunted ? THEFT.stunSeconds : STUN_SECONDS)) this.beginSearch(this.body)
         return
       case 'retreat':
         if (this.follow(dt, this.fury > 0 ? this.rules.run : this.rules.walk * 1.75) || this.stateTime > 25) this.enter('patrol')
@@ -540,18 +576,26 @@ export class Monster extends Walker {
 
   private inspect(dt: number) {
     if (this.lured) this.follow(dt, this.chaseSpeed)
-    else if (this.wanted) this.fetch(dt, this.wanted)
+    else if (this.wanted) this.fetch(dt, this.wanted, this.thief, SCENT_SECONDS)
     else if (this.follow(dt, this.rules.walk * (this.aloft ? 1.25 : 1.7) * (1 + LATE.haste * this.lateness))) this.beginSearch(this.body)
   }
 
-  private fetch(dt: number, spot: Body) {
+  private hound(player: Player, dt: number) {
+    this.pause -= dt
+    if (this.isSilent) return
+    if (this.state !== 'chase') this.chase(player)
+    this.rave(dt)
+    this.fetch(dt, player.body, player, REPATH_SECONDS)
+  }
+
+  private fetch(dt: number, spot: Body, thief: Player | null, repathSeconds: number) {
     this.repath -= dt
     if (this.repath <= 0) {
-      this.repath = SCENT_SECONDS
+      this.repath = repathSeconds
       this.travel(spot)
     }
     this.follow(dt, this.chaseSpeed)
-    if (this.thief?.status === 'hidden' && gap(this.body, spot) < 1.8) this.seize(this.thief)
+    if (thief?.status === 'hidden' && gap(this.body, spot) < 1.8) this.seize(thief)
   }
 
   private patrolGoals(): Body[] {
@@ -572,8 +616,16 @@ export class Monster extends Walker {
     }
     if (!this.follow(dt, this.riding ? this.rules.patrolRide : this.rules.walk)) return
     this.steal()
+    this.considerParking()
     this.enter('idle')
     this.pause = between(this.rng, 1.5, 4.5)
+  }
+
+  private considerParking() {
+    if (!this.riding || this.parkRest > 0) return
+    this.dismount()
+    this.parkedLeft = between(this.rng, ...PARKING.seconds)
+    this.parkRest = this.parkedLeft + PARKING.restSeconds
   }
 
   private steal() {
@@ -633,6 +685,7 @@ export class Monster extends Walker {
   }
 
   private get chaseSpeed() {
+    if (this.hunted) return THEFT.speed
     return (this.riding ? this.rules.ride : this.rules.run) * (this.wanted ? RAGE.speed : this.fury > 0 ? 1.12 : 1)
   }
 
@@ -655,7 +708,7 @@ export class Monster extends Walker {
     const goal = this.lastSeen ?? this.body
     this.repath -= dt
     if (this.repath <= 0) {
-      this.repath = 0.3
+      this.repath = REPATH_SECONDS
       if (!this.goal || gap(this.goal, goal) > 0.4) this.travel(goal)
     }
     const arrived = this.follow(dt, this.chaseSpeed)
@@ -690,9 +743,9 @@ export class Monster extends Walker {
   }
 
   private touch() {
-    if (this.harmless || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'absent') return
+    if (this.harmless || this.isSilent || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'absent') return
     for (const player of this.sim.players.values()) {
-      if (!this.reaches(player)) continue
+      if ((this.hunted && player !== this.hunted) || !this.reaches(player)) continue
       if (this.lured || (this.state === 'chase' && this.stateTime > WARNING_SECONDS)) return this.grab(player)
       if (this.state !== 'chase') return this.chase(player)
     }
@@ -715,8 +768,12 @@ export class Monster extends Walker {
     return this.state === 'chase' ? RIDE_STEPS.chase : RIDE_STEPS.calm
   }
 
+  private get isAfoot() {
+    return this.hunted !== null || this.parkedLeft > 0
+  }
+
   protected considerRiding() {
-    if (this.riding || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
+    if (this.riding || this.isAfoot || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
     if (gap(this.body, this.bike) > 2.2) return
     this.riding = true
     this.body = { floor: this.bike.floor, x: this.bike.x, z: this.bike.z }
@@ -730,8 +787,8 @@ export class Monster extends Walker {
   }
 
   private recoverBike(dt: number) {
-    const useful = !this.riding && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
-    const isWatched = () => this.sim.standing().some((player) => this.watching(player, this.body) || this.watching(player, this.bike))
+    const useful = !this.riding && !this.isAfoot && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
+    const isWatched = () => this.isBikeWatched() || this.sim.standing().some((player) => this.watching(player, this.body))
     this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return
     this.bikeLost = 0

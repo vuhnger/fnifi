@@ -11,7 +11,7 @@ import { SurgeonSounds, trapSounds } from '../src/audio/surgeon.ts'
 import type { LoopName, OneShotName } from '../src/audio/synth.ts'
 
 const listener: SoundscapeState = { night: 3, powered: true, tension: 0, chased: false, floor: 0, x: 98, z: 8, room: 'corridor', stamina: 1, hidden: false }
-const monster: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'patrol', riding: false, target: null, cling: -1 }
+const monster: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'patrol', riding: false, target: null, cling: -1, berserk: false }
 const surgeon: SurgeonView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'stalk', weapon: 'knife', target: null }
 const trap: TrapView = { id: 1, kind: 'snare', floor: 0, x: 95, z: 8, yaw: 0, state: 'armed', held: null }
 
