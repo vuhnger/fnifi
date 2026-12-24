@@ -105,6 +105,13 @@ export function groundAt(floor: Floor, x: number, z: number) {
   return climbable.reduce((ground, prop) => (prop.floor === floor && isOver(prop.area) ? Math.max(ground, prop.top) : ground), heightAt(floor, x, z))
 }
 
+function pushFromFixed(floor: Floor, point: Point, radius: number, feet: number) {
+  const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))
+  if (!near) return
+  for (const prop of near.props) if (!isClimbable(prop) || topOf(prop) > feet) pushFromRect(point, prop.collider!, radius)
+  for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)
+}
+
 function stopAtLedge(floor: Floor, point: Point, from: Point, limit: number) {
   const ground = groundAt(floor, from.x, from.z)
   const isTooHigh = (x: number, z: number) => groundAt(floor, x, z) - ground > limit
@@ -136,11 +143,7 @@ export class World {
   }
 
   private resolve(floor: Floor, point: Point, radius: number, feet: number) {
-    const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))
-    if (near) {
-      for (const prop of near.props) if (!isClimbable(prop) || topOf(prop) > feet) pushFromRect(point, prop.collider!, radius)
-      for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)
-    }
+    pushFromFixed(floor, point, radius, feet)
     for (let i = 0; i < doors.length; i++) {
       if (this.doorOpen[i] || doors[i].floor !== floor) continue
       if (Math.abs(doors[i].x - point.x) < 3 && Math.abs(doors[i].z - point.z) < 3) pushFromSegment(point, doorSegments[i], radius + 0.04)
