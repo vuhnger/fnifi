@@ -2,18 +2,19 @@ import * as THREE from 'three'
 import type { Floor } from '../../../shared/building.ts'
 import type { Watcher } from '../../../shared/glimpse.ts'
 import type { Restless } from '../../../shared/restless.ts'
-import { BOOK_STACK, BUCKET, LAID_TABLE, layTable, rollBucket, stackBooks } from '../../../shared/roomDetails.ts'
+import { BOOK_STACK, BUCKET, LADLES, LAID_TABLE, layTable, rollBucket, stackBooks, takeLadles } from '../../../shared/roomDetails.ts'
 import { levelOf, merged } from '../oddities/shapes.ts'
 import { createBookStack } from './bookStack.ts'
+import { createLadles } from './ladles.ts'
 import { createMopBucket } from './mopBucket.ts'
 import { createSettings } from './placeSetting.ts'
 
 type Detail = { floor: Floor; mesh: THREE.Mesh; start(night: number, players: number): Restless; show(turned: number): void; state: Restless; shown: number }
 
-function createGrowing(parts: THREE.BufferGeometry[], material: THREE.Material) {
+function createGrowing(parts: THREE.BufferGeometry[], material: THREE.Material, countAt = (turned: number) => turned) {
   const geometry = merged(parts)
   const size = parts[0].attributes.position.count
-  return { mesh: new THREE.Mesh(geometry, material), show: (turned: number) => geometry.setDrawRange(0, turned * size) }
+  return { mesh: new THREE.Mesh(geometry, material), show: (turned: number) => geometry.setDrawRange(0, countAt(turned) * size) }
 }
 
 function createRolling(material: THREE.Material) {
@@ -36,6 +37,7 @@ export class RestlessDetails {
     this.details = [
       { floor: LAID_TABLE.floor, start: (_: number, players: number) => layTable(players), ...createGrowing(createSettings(), material) },
       { floor: BOOK_STACK.floor, start: stackBooks, ...createGrowing(createBookStack(), material) },
+      { floor: LADLES.floor, start: takeLadles, ...createGrowing(createLadles(), material, (gone) => LADLES.count - gone) },
       { floor: BUCKET.floor as Floor, start: rollBucket, ...createRolling(material) },
     ].map((detail) => ({ ...detail, state: detail.start(1, 1), shown: -1 }))
     for (const { mesh } of this.details) {

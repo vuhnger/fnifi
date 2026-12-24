@@ -28,18 +28,18 @@ function shell() {
   return geometry
 }
 
-function rod(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
+export function cylinderBetween(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
   const geometry = new THREE.CylinderGeometry(radius, radius, from.distanceTo(to), 8)
   geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()))
   geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2)
   return geometry
 }
 
-const part = (geometry: THREE.BufferGeometry, material: THREE.Material): Part => ({ geometry, material, matrix: new THREE.Matrix4() })
+export const part = (geometry: THREE.BufferGeometry, material: THREE.Material): Part => ({ geometry, material, matrix: new THREE.Matrix4() })
 const pillar = (radius: number) => new THREE.CylinderGeometry(radius, radius, 3.2, 24, 1, true).translate(0, 1.6, 0)
-const barrel = (radius: number, height: number, y = 0) => new THREE.CylinderGeometry(radius, radius, height, 16).translate(0, height / 2 + y, 0)
+export const barrel = (radius: number, height: number, y = 0) => new THREE.CylinderGeometry(radius, radius, height, 16).translate(0, height / 2 + y, 0)
 
-const beam = (x0: number, y0: number, x1: number, y1: number, radius: number) => rod(new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x1, y1, 0), radius)
+const beam = (x0: number, y0: number, x1: number, y1: number, radius: number) => cylinderBetween(new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x1, y1, 0), radius)
 const joint = (x: number, y: number, radius: number) => new THREE.CylinderGeometry(radius, radius, 0.16, 12).rotateX(Math.PI / 2).translate(x, y, 0)
 
 function createRobotArm(paints: Record<Paint, THREE.Material>) {
@@ -51,7 +51,7 @@ function createRobotArm(paints: Record<Paint, THREE.Material>) {
 export function createRoundParts({ surfaces }: Assets, paints: Record<Paint, THREE.Material>) {
   const { map, normalMap, armMap } = surfaces.brushed_concrete
   const seat = shell()
-  const legs = [-1, 1].flatMap((x) => [-1, 1].map((z) => rod(new THREE.Vector3(x * 0.12, 0.44, z * 0.1), new THREE.Vector3(x * 0.21, 0, z * 0.2 - 0.02), 0.009)))
+  const legs = [-1, 1].flatMap((x) => [-1, 1].map((z) => cylinderBetween(new THREE.Vector3(x * 0.12, 0.44, z * 0.1), new THREE.Vector3(x * 0.21, 0, z * 0.2 - 0.02), 0.009)))
   const chair = (color: number) => [
     part(seat, new THREE.MeshStandardMaterial({ color, roughness: 0.38, side: THREE.DoubleSide })),
     ...legs.map((leg) => part(leg, paints.steel)),

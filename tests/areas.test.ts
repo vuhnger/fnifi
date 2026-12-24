@@ -24,6 +24,7 @@ function recordLoops() {
 describe('areas', () => {
   it('finds the area someone stands in', () => {
     expect(areaAt(0, 130, 10)).toBe('canteen')
+    expect(areaAt(0, 113, 5)).toBe('kitchen')
     expect(areaAt(0, 60, 17)).toBe('seminars')
     expect(areaAt(1, 60, 17)).toBe('bridge')
     expect(areaAt(2, 110, 16)).toBe('thirdFloor')
@@ -33,13 +34,13 @@ describe('areas', () => {
 
   it('has a room in the building for every area', () => {
     const found = new Set(rooms.map(areaOf))
-    for (const area of ['canteen', 'computers', 'seminars', 'bridge', 'library', 'thirdFloor', 'basement'] as const) expect(found).toContain(area)
+    for (const area of ['canteen', 'kitchen', 'computers', 'seminars', 'bridge', 'library', 'thirdFloor', 'basement'] as const) expect(found).toContain(area)
   })
 
   it('gives every area a light of its own', () => {
     const lit = [...new Set(placeLamps().map(({ area }) => area))]
-    expect(lit).toHaveLength(9)
-    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(9)
+    expect(lit).toHaveLength(10)
+    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(10)
   })
 
   it('never sways a lamp above its full strength or below darkness', () => {
@@ -75,6 +76,19 @@ describe('areas', () => {
     sounds.update(corridor, false)
     expect(gain.mock.lastCall![0]).toBe(full)
     expect(running).toEqual(['clocks'])
+  })
+
+  it('stops the compressor when someone comes close to the cold room', () => {
+    const { running, gain, sounds } = recordLoops()
+    const cook = { floor: 0, x: 111, z: 5.5, powered: true }
+    sounds.update(cook, false)
+    const [full] = gain.mock.lastCall!
+    expect(full).toBeGreaterThan(0)
+    sounds.update({ ...cook, x: 106 }, false)
+    expect(gain.mock.lastCall![0]).toBe(0)
+    sounds.update(cook, false)
+    expect(gain.mock.lastCall![0]).toBe(full)
+    expect(running).toEqual(['fridges'])
   })
 })
 

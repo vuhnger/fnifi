@@ -527,6 +527,18 @@
         ["Nothing missing tonight.", "Collector: none.", "The position is vacant."]
       ]
     },
+    "kitchen": {
+      "title": "Closing round",
+      "hand": true,
+      "nights": [
+        ["Ovens off. Hood off.", "Cold room at 4 degrees.", "Ladles on the rail: 7."],
+        ["Ladles: 6. I looked away", "to write this down.", "Now it is 5."],
+        ["Cold room was humming.", "I went to the door.", "It stopped to listen."],
+        ["Somebody set the cold", "room to 2 degrees.", "Food is kept at 4."],
+        ["Steel counter scrubbed", "before I came. Drain wet.", "We served nothing today."],
+        ["Knives: all here, all clean.", "One is not ours.", "It is the sharpest."]
+      ]
+    },
     "computers": {
       "title": "Terminal room log",
       "hand": false,

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { LAID_TABLE } from '../../../shared/roomDetails.ts'
+import { lathe } from '../geometry.ts'
 import { at, merged, painted, rod, slab } from '../oddities/shapes.ts'
 
 const PORCELAIN = 0xd9d6cc
@@ -8,11 +9,9 @@ const NAPKIN = 0xb9b4a4
 const FROM_MIDDLE = 0.27
 const SEAT_GAP = 0.8
 
-const profile = (points: [number, number][]) => new THREE.LatheGeometry(points.map(([radius, y]) => new THREE.Vector2(radius, y)), 20)
-
 const createSetting = () => [
-  painted(profile([[0, 0], [0.08, 0], [0.123, 0.018], [0.12, 0.02], [0.075, 0.006], [0, 0.006]]), PORCELAIN),
-  painted(profile([[0.026, 0], [0.036, 0.004], [0.038, 0.085], [0.034, 0.085], [0.032, 0.012], [0, 0.012]]).translate(0.15, 0, -0.15), PORCELAIN),
+  painted(lathe([[0, 0], [0.08, 0], [0.123, 0.018], [0.12, 0.02], [0.075, 0.006], [0, 0.006]]), PORCELAIN),
+  painted(lathe([[0.026, 0], [0.036, 0.004], [0.038, 0.085], [0.034, 0.085], [0.032, 0.012], [0, 0.012]]).translate(0.15, 0, -0.15), PORCELAIN),
   slab(NAPKIN, -0.215, 0, -0.09, -0.145, 0.003, 0.09),
   slab(STEEL, -0.183, 0.003, -0.02, -0.176, 0.006, 0.09),
   slab(STEEL, -0.19, 0.003, -0.045, -0.169, 0.006, -0.02),

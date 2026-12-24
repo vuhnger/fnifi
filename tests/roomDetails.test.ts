@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, doors, roomAt } from '../shared/building.ts'
 import { bearing } from '../shared/math.ts'
 import type { Restless } from '../shared/restless.ts'
-import { BOOK_STACK, BUCKET, LAID_TABLE, layTable, rollBucket, stackBooks } from '../shared/roomDetails.ts'
+import { BOOK_STACK, BUCKET, LADLES, LAID_TABLE, layTable, rollBucket, stackBooks, takeLadles } from '../shared/roomDetails.ts'
 import { MAX_PLAYERS, SURGEON_NIGHT } from '../shared/rules.ts'
 import { createBookStack } from '../src/render/areas/bookStack.ts'
 
@@ -48,6 +48,21 @@ describe('the stack of books', () => {
     top.computeBoundingBox()
     expect(top.boundingBox!.max.y).toBeLessThan(BOOK_STACK.floor * FLOOR_HEIGHT + CEILING_HEIGHT)
     expect(top.boundingBox!.max.y).toBeGreaterThan(BOOK_STACK.floor * FLOOR_HEIGHT + CEILING_HEIGHT - 0.05)
+  })
+})
+
+describe('the ladles', () => {
+  const cook = facing(LADLES.floor, { x: 112, z: 6 }, LADLES)
+
+  it('lose one each time someone looks away and never more than there are', () => {
+    const ladles = takeLadles()
+    spend(ladles, 5, cook)
+    expect(ladles.turned).toBe(0)
+    for (let look = 1; look <= LADLES.count + 2; look++) {
+      spend(ladles, 4, turned(cook))
+      expect(ladles.turned).toBe(Math.min(look, LADLES.count))
+      spend(ladles, 2, cook)
+    }
   })
 })
 

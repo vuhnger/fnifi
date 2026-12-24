@@ -1,8 +1,8 @@
 import { type Floor, type Room, roomAt } from './building.ts'
 
-export type AreaName = 'canteen' | 'computers' | 'seminars' | 'bridge' | 'library' | 'thirdFloor' | 'basement'
+export type AreaName = 'canteen' | 'kitchen' | 'computers' | 'seminars' | 'bridge' | 'library' | 'thirdFloor' | 'basement'
 
-const areasByKind: Partial<Record<Room['kind'], AreaName>> = { canteen: 'canteen', kitchen: 'canteen', terminal: 'computers', library: 'library' }
+const areasByKind: Partial<Record<Room['kind'], AreaName>> = { canteen: 'canteen', kitchen: 'kitchen', terminal: 'computers', library: 'library' }
 
 const areasByRoom: Record<string, AreaName> = {
   corridor0: 'seminars', shell: 'seminars', sed: 'seminars', normarc: 'seminars', scheme: 'seminars',

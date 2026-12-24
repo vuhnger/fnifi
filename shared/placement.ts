@@ -61,6 +61,18 @@ export type PropModel =
   | 'robotArm'
   | 'washbasin'
   | 'hotTub'
+  | 'steelCounter'
+  | 'range'
+  | 'kettle'
+  | 'combiOven'
+  | 'dishwasher'
+  | 'trayTrolley'
+  | 'coldRoom'
+  | 'extractorHood'
+  | 'panRail'
+  | 'wallShelf'
+  | 'pot'
+  | 'floorDrain'
 
 export type Prop = {
   id: number
@@ -137,6 +149,18 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   stall: [0.95, 1.35, 2.05, true],
   washbasin: [0.6, 0.48, 0.9, true],
   hotTub: [2.2, 2.2, 0.85, true],
+  steelCounter: [2.4, 0.7, 0.9, true],
+  range: [1.2, 0.8, 0.9, true],
+  kettle: [0.94, 0.9, 1.1, true],
+  combiOven: [0.94, 0.85, 1.85, true],
+  dishwasher: [0.74, 0.76, 1.95, true],
+  trayTrolley: [0.6, 0.7, 1.75, true],
+  coldRoom: [2.9, 0.34, 2.6, true],
+  extractorHood: [7.4, 2.1, 1.12, false],
+  panRail: [2.2, 0.3, 0.4, false],
+  wallShelf: [2.4, 0.36, 0.5, false],
+  pot: [0.36, 0.36, 0.3, false],
+  floorDrain: [2.4, 0.3, 0.01, false],
 }
 
 export const props: Prop[] = []

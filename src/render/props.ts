@@ -4,8 +4,8 @@ import { type Prop, type PropModel, props } from '../../shared/furniture.ts'
 import { createShadowGeometry, mergeByMaterial, mergeGeometries, type Part, UP } from './geometry.ts'
 import type { Scenery } from './scenery.ts'
 
-const SHADOWLESS = new Set<PropModel>(['extinguisher', 'camera', 'clock', 'projector', 'monitor', 'books', 'whiteboard', 'screen'])
-const THIN = new Set<PropModel>(['plant', 'bush', 'shellChair', 'redChair', 'column', 'post'])
+const SHADOWLESS = new Set<PropModel>(['extinguisher', 'camera', 'clock', 'projector', 'monitor', 'books', 'whiteboard', 'screen', 'floorDrain', 'extractorHood', 'wallShelf', 'pot'])
+const THIN = new Set<PropModel>(['plant', 'bush', 'shellChair', 'redChair', 'column', 'post', 'panRail'])
 
 export const placement = (prop: Pick<Prop, 'floor' | 'x' | 'y' | 'z' | 'yaw'>) =>
   new THREE.Matrix4().compose(new THREE.Vector3(prop.x, prop.floor * FLOOR_HEIGHT + prop.y, prop.z), new THREE.Quaternion().setFromAxisAngle(UP, prop.yaw), new THREE.Vector3(1, 1, 1))

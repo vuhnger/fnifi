@@ -5,6 +5,7 @@ type Spot = { area: AreaName; floor: Floor; x: number; z: number; nx: number; nz
 
 export const clipboardSpots: Spot[] = [
   { area: 'canteen', floor: 0, x: 123.2, z: 6.48, nx: 1, nz: 0 },
+  { area: 'kitchen', floor: 0, x: 112.4, z: 7.6, nx: 0, nz: -1 },
   { area: 'computers', floor: 1, x: 52.25, z: 6.21, nx: 1, nz: 0 },
   { area: 'seminars', floor: 0, x: 79.6, z: 14.4, nx: 0, nz: 1 },
   { area: 'bridge', floor: 1, x: 104.3, z: 17.8, nx: 0, nz: -1 },

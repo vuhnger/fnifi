@@ -5,6 +5,7 @@ import { type Rng, between, createRng, pick } from './rng.ts'
 import { isInTower } from './tower.ts'
 import { furnishBliss } from './bliss.ts'
 import { furnishForeningskontor } from './foreningskontor.ts'
+import { furnishKitchen } from './kitchen.ts'
 import { furnishTower } from './towerFurniture.ts'
 
 export { type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
@@ -180,22 +181,6 @@ function canteen(room: Room, rng: Rng) {
   const lobby = room.rects[1]
   place(room, 'oakBench', lobby.x0 + 2.2, lobby.z1 - 0.5, Math.PI)
   spot(room, lobby.x0 + 3.8, lobby.z1 - 0.6)
-}
-
-function kitchen(room: Room) {
-  const [area, , , scullery] = room.rects
-  for (let x = area.x0 + 1.6; x < area.x0 + 5.6; x += 2.42) place(room, 'kitchenCounter', x, area.z1 - 0.45, Math.PI)
-  for (let x = area.x0 + 2.4; x < area.x1 - 3; x += 2.42) place(room, 'servingCounter', x, area.z0 + 3, 0)
-  for (let x = area.x0 + 2; x < area.x1 - 2; x += 2.42) place(room, 'kitchenCounter', x, area.z0 + 0.45, 0)
-  place(room, 'fridge', area.x1 - 0.5, area.z0 + 1.4, -Math.PI / 2)
-  place(room, 'fridge', area.x1 - 0.5, area.z0 + 2.2, -Math.PI / 2)
-  place(room, 'servingCounter', scullery.x0 + 2, scullery.z1 - 0.55, Math.PI)
-  place(room, 'servingCounter', scullery.x0 + 4.5, scullery.z1 - 0.55, Math.PI)
-  spot(room, area.x0 + 3, area.z0 + 3, 1.06)
-  spot(room, area.x0 + 2.4, area.z1 - 0.45, 0.93)
-  spot(room, scullery.x0 + 4.2, scullery.z1 - 0.55, 1.06)
-  spot(room, area.x1 - 0.8, area.z0 + 3.4)
-  locker(room, area.x0 + 0.42, area.z0 + 3, Math.PI / 2)
 }
 
 function wardrobe(room: Room) {
@@ -424,7 +409,7 @@ function furnish(room: Room) {
     library: () => library(room, rng),
     auditorium: () => auditorium(room, rng),
     canteen: () => canteen(room, rng),
-    kitchen: () => kitchen(room),
+    kitchen: () => furnishKitchen(room),
     wardrobe: () => wardrobe(room),
     office: () => (offices[room.id] ?? office)(room, area, rng),
     print: () => copyRoom(room),

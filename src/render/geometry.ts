@@ -38,6 +38,8 @@ export function mergeGeometries(placed: PlacedGeometry[]) {
 
 export const mergeByMaterial = (parts: Part[]) => [...Map.groupBy(parts, ({ material }) => material)].map(([material, members]) => ({ material, geometry: mergeGeometries(members) }))
 
+export const lathe = (points: [number, number][]) => new THREE.LatheGeometry(points.map(([radius, y]) => new THREE.Vector2(radius, y)), 20)
+
 export const createOutline = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().setAttribute('position', geometry.attributes.position).setIndex(geometry.index)
 
 export function createShadowGeometry(geometry: THREE.BufferGeometry, tolerance: number, isDoubleSided = false) {
