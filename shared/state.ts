@@ -118,6 +118,7 @@ export type Snapshot = {
   time: number
   phase: Phase
   night: number
+  variant: number
   elapsed: number
   quota: number
   deposited: number

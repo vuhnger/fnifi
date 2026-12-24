@@ -9,12 +9,12 @@ type Places = (rng: Rng, index: number) => THREE.Matrix4
 
 const [SMEAR, PALE, BLOOD] = [0x4a0a06, 0x8d9392, 0x2a0503]
 const FINGERS: Oval[] = [[-0.041, 0.062, 0.009, 0.033, 0.16], [-0.014, 0.078, 0.0095, 0.037, 0.04], [0.013, 0.074, 0.0095, 0.035, -0.06], [0.037, 0.057, 0.008, 0.028, -0.2], [-0.067, 0.004, 0.0105, 0.031, 0.85]]
-const HAND: Oval[] = [[0, -0.018, 0.043, 0.026, 0.1], [-0.022, 0.014, 0.022, 0.014, 0], [0.018, 0.012, 0.026, 0.013, -0.1], [0.018, -0.04, 0.02, 0.022, 0.2], ...FINGERS]
+export const HAND: Oval[] = [[0, -0.018, 0.043, 0.026, 0.1], [-0.022, 0.014, 0.022, 0.014, 0], [0.018, 0.012, 0.026, 0.013, -0.1], [0.018, -0.04, 0.02, 0.022, 0.2], ...FINGERS]
 export const FOOT: Oval[] = [[0, -0.092, 0.028, 0.034, 0], [0.018, -0.02, 0.013, 0.055, 0.05], [0.004, 0.056, 0.04, 0.03, -0.25], [-0.026, 0.108, 0.013, 0.016, 0], [-0.002, 0.113, 0.0085, 0.011, 0], [0.016, 0.107, 0.008, 0.01, 0], [0.031, 0.096, 0.0075, 0.009, 0], [0.043, 0.082, 0.0065, 0.008, 0]]
 export const SOLE: Oval[] = [[0, -0.105, 0.034, 0.04, 0], ...[0.02, 0.045, 0.07, 0.095, 0.12].map((y, i): Oval => [0.004, y, [0.043, 0.048, 0.049, 0.045, 0.034][i]!, 0.0095, 0.06])]
 
 const drawOval = (color: number, [x, y, width, height, turn]: Oval, segments: number) => painted(new THREE.CircleGeometry(1, segments).scale(width, height, 1).rotateZ(turn).translate(x, y, 0), color)
-export const drawPrint = (ovals: Oval[], side: number) => merged(ovals.map(([x, y, width, height, turn]) => drawOval(SMEAR, [x * side, y, width, height, turn * side], 9)))
+export const drawPrint = (ovals: Oval[], side: number, color = SMEAR) => merged(ovals.map(([x, y, width, height, turn]) => drawOval(color, [x * side, y, width, height, turn * side], 9)))
 export const sideOf = (index: number) => (index % 2 ? 1 : -1)
 
 function drawHand(rng: Rng, side: number) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Watcher } from '../../shared/glimpse.ts'
+import { Arrangements } from './areas/arrangements.ts'
 import { Clipboards } from './areas/clipboards.ts'
 import { Clocks } from './areas/clocks.ts'
 import { RestlessDetails } from './areas/restlessDetails.ts'
@@ -12,6 +13,7 @@ type Moment = { watched: Watcher; watchers: readonly Watcher[]; eye: THREE.Vecto
 
 export class Areas {
   readonly root = new THREE.Group()
+  readonly arrangements: Arrangements
   private readonly details: RestlessDetails
   private readonly clocks: Clocks
   private readonly screens: Screens
@@ -20,23 +22,26 @@ export class Areas {
 
   constructor(assets: Assets) {
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
+    this.arrangements = new Arrangements(material)
     this.details = new RestlessDetails(material)
     this.clocks = new Clocks(material)
     this.screens = new Screens(assets)
-    this.root.add(this.details.root, this.clocks.root, this.screens.root, this.clipboards.root, this.torch.root)
+    this.root.add(this.arrangements.root, this.details.root, this.clocks.root, this.screens.root, this.clipboards.root, this.torch.root)
   }
 
   get isHushed() {
     return this.clocks.isStopped || this.screens.cue.isShowing
   }
 
-  setNight(night: number, players: number) {
+  setNight(night: number, players: number, variant: number) {
+    this.arrangements.arrange(variant, night, players)
     this.details.setNight(night, players)
     this.screens.cue.setNight()
     this.clipboards.setNight(night)
   }
 
   update(dt: number, { watched, watchers, eye, beam, isCalm }: Moment) {
+    this.arrangements.update(dt, watched, watchers)
     this.details.update(dt, watched.floor, watchers)
     this.clocks.update(dt, watched)
     this.torch.update(dt, watched, beam > 0)

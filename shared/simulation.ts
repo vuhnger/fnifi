@@ -987,6 +987,7 @@ export class Simulation {
       time: this.time,
       phase: this.phase,
       night: this.night,
+      variant: (this.seed ^ (this.night * 0x3c6ef372)) >>> 0,
       elapsed: this.elapsed,
       quota: this.quota,
       deposited: this.deposited,

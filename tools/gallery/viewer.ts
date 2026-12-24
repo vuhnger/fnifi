@@ -50,7 +50,7 @@ export async function createViewer(home: Floor = 0) {
     stage.snap()
     building.swell = number('swell', 0)
     for (let i = 0; i < number('ticks', 30); i++) building.update(query.has('pond') ? 0.3 : 0.05, floor, stage.camera.position)
-    building.areas.setNight(number('night', 1), number('players', 1))
+    building.areas.setNight(number('night', 1), number('players', 1), number('seed', 1))
     building.areas.update(number('stay', 0), { watched: { floor, x, z, yaw: number('yaw', defaults.yaw) }, watchers: [], eye: stage.camera.position, beam: stage.beam, isCalm: isPowered })
     building.lamps.refreshShadows()
   }

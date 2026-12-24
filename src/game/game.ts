@@ -19,6 +19,7 @@ import { type QualityChoice } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
+import { cueArrangement } from './arrangementCues.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
 import { type Cadence, isFrameDue } from './cadence.ts'
 import { type Command, Controls } from './controls.ts'
@@ -253,7 +254,7 @@ export class Game {
     building.setNight(snapshot.night)
     building.worsen(progress)
     this.worsening.reset(progress)
-    building.areas.setNight(snapshot.night, snapshot.players.length)
+    building.areas.setNight(snapshot.night, snapshot.players.length, snapshot.variant)
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
@@ -457,6 +458,8 @@ export class Game {
       night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased: isChasing, floor, x, z,
       room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench, isHushed: this.view.building.areas.isHushed,
     }, occlusion)
+    const { moved } = this.view.building.areas.arrangements
+    if (moved) sounds.engine.play(...cueArrangement(moved))
     sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }
 
