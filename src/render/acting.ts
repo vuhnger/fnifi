@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { MonsterState, MonsterView } from '../../shared/state.ts'
 import type { ClipName } from './assets.ts'
 import { place } from './motion.ts'
-import type { Spider } from './forms/spider.ts'
+import type { Grafted } from './forms/grafted.ts'
 import { Pantemannen } from './pantemannen.ts'
 import type { Pose } from './track.ts'
 
@@ -23,7 +23,7 @@ function chooseClip(state: MonsterState, isRiding: boolean, speed: number): Clip
 
 export const strideAt = (speed: number) => (speed > LONG_STRIDE_FROM ? 1.4 : 0.72)
 
-export function perform(monster: Pantemannen | Spider, { state, riding, berserk }: Pick<MonsterView, 'state' | 'riding' | 'berserk'>, pose: Pose, dt: number, eye: THREE.Vector3, isSeen: boolean) {
+export function perform(monster: Pantemannen | Grafted, { state, riding, berserk }: Pick<MonsterView, 'state' | 'riding' | 'berserk'>, pose: Pose, dt: number, eye: THREE.Vector3, isSeen: boolean) {
   place(monster.root, pose)
   const distance = monster.root.position.distanceTo(eye)
   const opening = berserk ? 1 : gape[state] ?? 0

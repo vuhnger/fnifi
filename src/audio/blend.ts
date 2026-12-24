@@ -23,7 +23,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   shriek: effect(1, 3, 6), bellow: effect(1, 3, 6), inhaledScream: effect(1, 3, 6), chokedScream: effect(1, 3, 6), manyScreams: effect(1, 3, 6), fallingScream: effect(1, 3, 6),
   shoutCome: effect(0.95, 3, 4), shoutDanger: effect(0.95, 3, 4), shoutHelp: effect(1, 3, 5), shoutQuiet: effect(0.7, 3, 2.4),
   wetClicks: effect(0.85, 2, 2.6), inhaledSpeech: effect(0.9, 2, 2.6), bleat: effect(1, 3, 4.5), wrongHum: effect(0.8, 2, 2.8),
-  skitter: effect(1, 3, 3.2), jointCrack: effect(0.8, 2, 2.2),
+  skitter: effect(1, 3, 3.2), jointCrack: effect(0.8, 2, 2.2), longStep: effect(1, 3, 4), knuckles: effect(0.8, 2, 2.8),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
   stingerCluster: scored(0.95), stingerDrop: scored(0.9), stingerScrape: scored(0.85), heartbeat: scored(0.8, 2),
 }
