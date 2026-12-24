@@ -17,6 +17,7 @@ export const STEP_COUNT = 4
 export const STEP_RISE = 0.38
 export const STEP_DEPTH = 0.7
 export const STEPS_TOP = STEP_COUNT * STEP_RISE
+export const PUB_WINDOW = { sill: 1.74, head: 3.1 }
 const STEPS: Rect = { x0: 104.39, z0: BOOTH.z1, x1: 118.21, z1: -2.39 }
 export const STEPS_EAST = STEPS.x1 - STEP_COUNT * STEP_DEPTH
 export const STEPS_SOUTH = STEPS.z1 - STEP_COUNT * STEP_DEPTH

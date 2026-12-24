@@ -1,4 +1,5 @@
 import { Apparition } from './apparition.ts'
+import { type Floor, roomAt } from './building.ts'
 import { distance } from './math.ts'
 import type { OddityEvent, OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, type Surroundings, isFacing } from './oddityBehaviours.ts'
@@ -13,11 +14,27 @@ export const pondSpots: readonly Point[] = [
   { x: 128.2, z: -13 },
   { x: 130.4, z: -8.2 },
   { x: 129.4, z: -2.4 },
+  { x: 124, z: -8.5 },
+  { x: 119.6, z: -6.6 },
 ]
+
+type Route = { floor: Floor; spots: readonly number[]; hasCompany: (player: OddityPlayer) => boolean }
+
+const CANTEEN: Route = {
+  floor: 0,
+  spots: [0, 1, 2, 3],
+  hasCompany: (player) => player.floor === 0 && distance(player, pondSpots[3]) < POND.near,
+}
+const ESCAPE: Route = {
+  floor: -1,
+  spots: [0, 1, 4, 5],
+  hasCompany: (player) => player.floor === -1 && roomAt(-1, player.x, player.z)?.id === 'escape',
+}
 
 export class Pond extends Apparition {
   private wait: number
-  private spot = 0
+  private route = CANTEEN
+  private step = 0
   private isUp = false
   private watching: string | null = null
   private seen = 0
@@ -32,15 +49,22 @@ export class Pond extends Apparition {
     this.wait -= dt
     if (!this.isLookDue(dt)) return
     if (this.isUp) this.stare(players)
-    else if (this.wait <= 0 && this.hasCompany(players) && !this.findWatcher(players, this.spot)) this.surface()
+    else if (this.wait <= 0) this.arrive(players)
   }
 
   view(): PondView | null {
-    return this.isUp ? { spot: this.spot, watching: this.watching } : null
+    return this.isUp ? { spot: this.route.spots[this.step], watching: this.watching } : null
+  }
+
+  private arrive(players: readonly OddityPlayer[]) {
+    const route = [CANTEEN, ESCAPE].find(({ hasCompany }) => players.some(hasCompany))
+    if (!route) return
+    this.route = route
+    if (!this.findWatcher(players, this.step)) this.surface()
   }
 
   private stare(players: readonly OddityPlayer[]) {
-    const watcher = this.findWatcher(players, this.spot)
+    const watcher = this.findWatcher(players, this.step)
     if (watcher) {
       this.watching = watcher.id
       this.seen += LOOK_EVERY
@@ -54,11 +78,11 @@ export class Pond extends Apparition {
 
   private approach(players: readonly OddityPlayer[]) {
     if (this.unseen < POND.unseen) return
-    if (this.spot === pondSpots.length - 1) {
-      this.spot = 0
+    if (this.step === this.route.spots.length - 1) {
+      this.step = 0
       this.sink()
-    } else if (!this.findWatcher(players, this.spot + 1)) {
-      this.spot++
+    } else if (!this.findWatcher(players, this.step + 1)) {
+      this.step++
       this.surface()
     }
   }
@@ -68,7 +92,7 @@ export class Pond extends Apparition {
     this.watching = null
     this.seen = 0
     this.unseen = 0
-    this.emit({ type: 'oddity', kind: 'pond', cue: 'pond-rise', floor: 0, ...pondSpots[this.spot] })
+    this.emit({ type: 'oddity', kind: 'pond', cue: 'pond-rise', floor: this.route.floor, ...pondSpots[this.route.spots[this.step]] })
   }
 
   private sink() {
@@ -76,14 +100,10 @@ export class Pond extends Apparition {
     this.wait = between(this.rng, ...POND.wait)
   }
 
-  private hasCompany(players: readonly OddityPlayer[]) {
-    return players.some((player) => player.floor === 0 && distance(player, pondSpots[pondSpots.length - 1]) < POND.near)
-  }
-
-  private findWatcher(players: readonly OddityPlayer[], spot: number) {
-    const point = pondSpots[spot]
+  private findWatcher(players: readonly OddityPlayer[], step: number) {
+    const point = pondSpots[this.route.spots[step]]
     return players
-      .filter((player) => player.floor >= 0 && isFacing(this.world, player, { ...point, floor: player.floor }, POND.sight, POND.cone))
+      .filter((player) => isFacing(this.world, player, { ...point, floor: player.floor }, POND.sight, POND.cone))
       .sort((a, b) => distance(a, point) - distance(b, point))
       .at(0)
   }

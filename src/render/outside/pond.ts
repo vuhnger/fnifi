@@ -7,9 +7,8 @@ import type { Assets } from '../assets.ts'
 import { sculpt } from '../oddities/figures.ts'
 import { at, merged, painted, rod, turnTo } from '../oddities/shapes.ts'
 import type { createNight } from './night.ts'
-import { site, walk } from './site.ts'
+import { site, walk, WATER_LEVEL } from './site.ts'
 
-const WATER_LEVEL = -0.06
 const BANK = { x0: 121, x1: 139, z0: -20, z1: -2.9 }
 const STRAW = [0x8d7747, 0x6f5d38, 0xa08a58]
 const SKIN = 0x59625f

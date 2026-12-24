@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Rect } from '../../shared/shapes.ts'
 import { TAU } from '../../shared/math.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
-import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEPS_TOP, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubSteps, pubTables } from '../../shared/pub.ts'
+import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, PUB_WINDOW, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEPS_TOP, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubSteps, pubTables } from '../../shared/pub.ts'
 import { Batch } from './batch.ts'
 import type { Cast } from './character.ts'
 import { Dj } from './dj.ts'
@@ -91,12 +91,12 @@ class PubBatch extends Batch<Paint> {
 
 function addWalls(batch: PubBatch) {
   batch.sheet('cast', 107.6, 0.1, EAST, CEILING_HEIGHT, NORTH + 0.002)
-  batch.quad('cast', CHUNK, [EAST - 0.002, 0.1, NORTH], [EAST - 0.002, 0.1, ENTRANCE], [EAST - 0.002, CEILING_HEIGHT, ENTRANCE], [EAST - 0.002, CEILING_HEIGHT, NORTH])
+  for (const [low, high] of [[0.1, PUB_WINDOW.sill], [PUB_WINDOW.head, CEILING_HEIGHT]]) batch.quad('cast', CHUNK, [EAST - 0.002, low, NORTH], [EAST - 0.002, low, ENTRANCE], [EAST - 0.002, high, ENTRANCE], [EAST - 0.002, high, NORTH])
   batch.block('blackCeiling', WEST, 0, NORTH, 107.6, CEILING_HEIGHT, NORTH + 0.012)
   batch.block('blackCeiling', WEST, 0, NORTH, WEST + 0.012, CEILING_HEIGHT, BAR.z1 + 0.3)
   batch.block('blackCeiling', PIER.x0, 0, PIER.z0, PIER.x1, CEILING_HEIGHT, PIER.z1)
   for (let x = 108.75; x < EAST; x += 1.22) batch.block('blackCeiling', x, 0.1, NORTH, x + 0.014, CEILING_HEIGHT, NORTH + 0.004)
-  for (let z = -12.1; z < -3; z += 1.22) batch.block('blackCeiling', EAST - 0.004, 0.1, z, EAST, CEILING_HEIGHT, z + 0.014)
+  for (let z = -10.9; z < -3; z += 1.22) batch.block('blackCeiling', EAST - 0.004, 0.1, z, EAST, PUB_WINDOW.sill, z + 0.014)
 }
 
 function addBar(batch: PubBatch) {

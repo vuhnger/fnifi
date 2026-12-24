@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { noise } from '../noise.ts'
-import { HILL, LAMP_HEIGHT, type Spot, site } from './site.ts'
+import { HILL, LAMP_HEIGHT, type Spot, site, WATER_LEVEL } from './site.ts'
 import { canvasOf } from '../canvas.ts'
 
 const MAP = { x: -226, z: -266, metres: 512, pixels: 1024 }
@@ -77,10 +77,11 @@ const ground = `
   vec4 marks = siteAt(vPlace.xz + (ruts - 0.5) * 0.3);
   float road = smoothstep(0.5, 0.95, marks.g + (ruts - 0.5) * 0.3);
   float trodden = smoothstep(0.08, 0.4, marks.g) * (1.0 - road);
-  float water = smoothstep(0.35, 0.65, marks.b);
+  float water = step(vPlace.y, ${WATER_LEVEL + 0.01});
   float shore = smoothstep(0.02, 0.3, marks.b) * (1.0 - water);
   float slick = max(road * smoothstep(0.35, 0.65, ruts), water);
-  vec3 facing = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0.0, 1.0, 0.0), max(road * 0.8, water)));
+  if (water > 0.5) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  vec3 facing = normalize(mix(inverseTransformDirection(normal, viewMatrix), vec3(0.0, 1.0, 0.0), road * 0.8));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.047, 0.052) * (0.6 + ruts), road);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.18) * (0.5 + ruts), trodden * (0.45 + ruts * 0.4));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.044, 0.036) * (0.5 + ruts), shore * 0.85);

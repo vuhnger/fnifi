@@ -1,3 +1,5 @@
+import { PUB_WINDOW } from '../../../shared/pub.ts'
+import { FLOOR_HEIGHT } from '../../../shared/building.ts'
 import { ease } from '../oddities/shapes.ts'
 import data from './site.json' with { type: 'json' }
 
@@ -17,6 +19,7 @@ type Site = {
 export const site = data as unknown as Site
 
 export const LAMP_HEIGHT = 4.5
+export const WATER_LEVEL = PUB_WINDOW.sill - 0.03 - FLOOR_HEIGHT
 export const HILL = { foot: -50, top: -85, height: 6 }
 export const groundHeight = (z: number) => HILL.height * ease((HILL.foot - z) / (HILL.foot - HILL.top))
 

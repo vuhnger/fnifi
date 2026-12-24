@@ -5,6 +5,7 @@ import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
 import { cutOut } from './rects.ts'
 import { addSpiral } from './spiral.ts'
+import { PUB_WINDOW } from '../../shared/pub.ts'
 import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import { isInTower } from '../../shared/tower.ts'
 
@@ -252,6 +253,10 @@ export function buildStructure(materials: Materials) {
       solid(wall, 0, sill, before, after)
       solid(wall, 2.62, CEILING_HEIGHT, before, after)
       glazing(wall, sill, 2.62, 1.45, 0.06)
+    } else if (wall.kind === 'ribbon') {
+      solid(wall, 0, PUB_WINDOW.sill, before, after)
+      solid(wall, PUB_WINDOW.head, CEILING_HEIGHT, before, after)
+      glazing(wall, PUB_WINDOW.sill, PUB_WINDOW.head, 2.75, 0.04)
     } else if (wall.kind === 'glass') {
       const [left, right] = beside(wall)
       const outer = !left || !right

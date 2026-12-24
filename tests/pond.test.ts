@@ -11,6 +11,13 @@ const STEP = 0.05
 const NORTH = Math.PI
 const SOUTH = 0
 const WINDOW = { floor: 0, x: 130, z: 4 } as const
+const STEPS = { floor: -1, x: 117.3, z: -6.6 } as const
+const EAST = Math.PI / 2
+const WEST = -Math.PI / 2
+const places = [
+  { place: 'the canteen', window: WINDOW, spots: [0, 1, 2, 3], toward: NORTH, away: SOUTH },
+  { place: 'Escape', window: STEPS, spots: [0, 1, 4, 5], toward: EAST, away: WEST },
+]
 const guest = (id: string, yaw: number, x: number = WINDOW.x): OddityPlayer => ({ ...WINDOW, x, id, yaw, light: false })
 
 function openPond() {
@@ -20,8 +27,8 @@ function openPond() {
     for (let time = 0; time < seconds; time += STEP) pond.update(STEP, players)
     return pond.view()
   }
-  const awaitRise = () => {
-    for (let time = 0; time < POND.wait[1] && !pond.view(); time += STEP) pass(STEP, guest('ada', SOUTH))
+  const awaitRise = (visitor = guest('ada', SOUTH)) => {
+    for (let time = 0; time < POND.wait[1] && !pond.view(); time += STEP) pass(STEP, visitor)
     return pond.view()
   }
   return { events, pass, awaitRise }
@@ -33,10 +40,13 @@ const isInWater = (x: number, z: number) =>
     return az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !isInside : isInside
   }, false)
 
-describe('the pond outside the canteen', () => {
-  it('has places in the water that come nearer and nearer to the glass', () => {
+describe('the pond outside the canteen and Escape', () => {
+  it('has all its places in the water', () => {
     expect(pondSpots.every(({ x, z }) => isInWater(x, z))).toBe(true)
-    const reach = pondSpots.map((spot) => distance(spot, WINDOW))
+  })
+
+  it.each(places)('comes nearer and nearer to the glass of $place', ({ window, spots }) => {
+    const reach = spots.map((spot) => distance(pondSpots[spot], window))
     expect(reach).toEqual(reach.toSorted((a, b) => b - a))
   })
 
@@ -56,16 +66,17 @@ describe('the pond outside the canteen', () => {
     for (let i = 0; i < 20; i++) expect(pass(5, guest('ada', SOUTH), guest('bo', NORTH, 126))).toEqual({ spot: 0, watching: 'bo' })
   })
 
-  it('is nearer the next time, and gone after the nearest place', () => {
+  it.each(places)('is nearer $place the next time, and gone after the nearest place', ({ window, spots, toward, away }) => {
     const { events, pass, awaitRise } = openPond()
-    let view = awaitRise()
-    for (const spot of pondSpots.keys()) {
+    const visitor = (yaw: number): OddityPlayer => ({ ...window, id: 'ada', yaw, light: false })
+    let view = awaitRise(visitor(away))
+    for (const spot of spots) {
       expect(view).toEqual({ spot, watching: null })
-      expect(pass(2, guest('ada', NORTH))).toEqual({ spot, watching: 'ada' })
-      view = pass(POND.unseen + 0.5, guest('ada', SOUTH))
+      expect(pass(2, visitor(toward))).toEqual({ spot, watching: 'ada' })
+      view = pass(POND.unseen + 0.5, visitor(away))
     }
     expect(view).toBeNull()
-    expect(events).toHaveLength(pondSpots.length)
+    expect(events).toHaveLength(spots.length)
   })
 
   it('goes under when nobody ever looks', () => {

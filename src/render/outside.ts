@@ -3,19 +3,17 @@ import { bounds } from '../../shared/building.ts'
 import { clamp } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import type { Assets } from './assets.ts'
-import { Batch } from './batch.ts'
 import type { Materials } from './materials.ts'
 import { at } from './oddities/shapes.ts'
 import { disturbanceAt, SPELL } from './outside/disturbances.ts'
+import { createGround } from './outside/ground.ts'
 import { createHalos } from './outside/halos.ts'
 import { createNight } from './outside/night.ts'
 import { PondScene } from './outside/pond.ts'
 import { createScenery } from './outside/scenery.ts'
 import { createBareTree, createParkedBike, createSpruce, createWatcher } from './outside/shapes.ts'
-import { groundHeight, HILL, LAMP_HEIGHT, type Spot, site, walk } from './outside/site.ts'
+import { groundHeight, LAMP_HEIGHT, type Spot, site, walk } from './outside/site.ts'
 import { createSnowfall } from './outside/snowfall.ts'
-import { cutOut } from './rects.ts'
-import { holesAbove } from './structure.ts'
 
 const SEED = 23
 const BIKES = 40
@@ -25,17 +23,6 @@ const FULL_VIEW = 60
 const distanceTo = ([x, z]: Spot) => Math.hypot(x - clamp(x, bounds.x0, bounds.x1), z - clamp(z, bounds.z0, bounds.z1))
 const standing = ([x, z]: Spot, yaw: number, size = 1) =>
   new THREE.Matrix4().compose(at(x, groundHeight(z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(size, size, size))
-
-function createGround(material: THREE.Material) {
-  const batch = new Batch<'snow'>(() => 4)
-  const heightOf = (z: number) => groundHeight(z) - 0.06
-  const lay = (z0: number, z1: number, x0 = -280, x1 = 280) =>
-    batch.quad('snow', 'ground', [x0, heightOf(z1), z1], [x1, heightOf(z1), z1], [x1, heightOf(z0), z0], [x0, heightOf(z0), z0])
-  for (const { x0, x1, z0, z1 } of cutOut([{ x0: -280, x1: 280, z0: HILL.foot, z1: 240 }], holesAbove(-1))) lay(z0, z1, x0, x1)
-  for (let z = HILL.foot; z > HILL.top; z -= 2.5) lay(z - 2.5, z)
-  lay(-260, HILL.top)
-  return batch.meshes({ snow: material })[0].mesh
-}
 
 function scatter(geometry: THREE.BufferGeometry, material: THREE.Material, places: THREE.Matrix4[]) {
   const mesh = new THREE.InstancedMesh(geometry, material, places.length)
@@ -76,7 +63,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
   const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))
-  root.add(createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
+  root.add(...createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
 
   const frustum = new THREE.Frustum()
   const projection = new THREE.Matrix4()

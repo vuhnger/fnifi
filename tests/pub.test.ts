@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { START, doors, heightAt, roomById } from '../shared/building.ts'
+import { START, doors, heightAt, roomById, walls } from '../shared/building.ts'
 import { lockers, props } from '../shared/furniture.ts'
 import { findPath } from '../shared/nav.ts'
-import { STAGE, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEP_COUNT, STEP_DEPTH, STEP_RISE, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
-import { JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, itemSpots } from '../shared/rules.ts'
+import { STAGE, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEP_COUNT, STEP_DEPTH, STEP_RISE, PUB_WINDOW, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
+import { JUMP_HEIGHT, EYE_CROUCHED, EYE_STANDING, LEDGE, PLAYER_RADIUS, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { mountsIn } from '../shared/sites.ts'
 import { World } from '../shared/world.ts'
@@ -70,6 +70,18 @@ describe('pub', () => {
         expect(heightAt(-1, seat.x, seat.z) - floor, JSON.stringify(seat)).toBeCloseTo((step + 1) * STEP_RISE)
         expect(distanceTo(seat), JSON.stringify(seat)).toBeLessThan(0.5)
       }
+    }
+  })
+
+  it('has one long window above the steps, at the eyes of whoever sits on the top one or stands on the one below', () => {
+    const [ribbon, ...others] = walls.filter(({ kind }) => kind === 'ribbon')
+    expect(others).toEqual([])
+    const z = (ribbon.z1 + ribbon.z2) / 2
+    const floor = heightAt(-1, 113, z)
+    const top = ribbon.x1 - 0.5
+    for (const eye of [heightAt(-1, top, z) + EYE_CROUCHED, heightAt(-1, top - STEP_DEPTH, z) + EYE_STANDING]) {
+      expect(eye - floor).toBeGreaterThan(PUB_WINDOW.sill)
+      expect(eye - floor).toBeLessThan(PUB_WINDOW.head)
     }
   })
 

@@ -11,7 +11,7 @@ export const CEILING_HEIGHT = 3.2
 export const WALL_THICKNESS = 0.18
 const SPIRAL_CORE = 0.3
 
-export type WallKind = 'plaster' | 'partition' | 'window' | 'glass' | 'rail' | 'counter' | 'entrance'
+export type WallKind = 'plaster' | 'partition' | 'window' | 'ribbon' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
 export type Door = Opening & { id: number; kind: 'single' | 'double' | 'lift'; opensNight: number; rooms: [string, string] }
@@ -78,6 +78,7 @@ function edgeWall(a: Side, b: Side): WallKind | null {
 }
 
 function wallKind(a: Side, b: Side, alongX: boolean, x: number, z: number): WallKind | null {
+  if (typeof a !== 'string' && a.id === 'escape' && !alongX) return 'ribbon'
   if (typeof a === 'string' || typeof b === 'string' || isOutdoor(a) || isOutdoor(b)) return edgeWall(a, b)
   const has = (id: string) => a.id === id || b.id === id
   if (OPEN_PLAN.some(([first, second]) => has(first) && has(second))) return null
