@@ -11,6 +11,9 @@ const sounds: Partial<Record<Gesture, { name: OneShotName; at: number }>> = {
   chatter: { name: 'rattle', at: 0.1 },
   unhinge: { name: 'jointCrack', at: 2.7 },
   peer: { name: 'knuckles', at: 0.3 },
+  droop: { name: 'jointCrack', at: 2.95 },
+  shudder: { name: 'rattle', at: 0.25 },
+  lookBehind: { name: 'knuckles', at: 0.6 },
 }
 
 export class GestureSounds {

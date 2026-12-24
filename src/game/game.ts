@@ -101,6 +101,7 @@ export class Game {
     },
     shout: ({ player, call }) => this.view.actors.shout(player, call),
     touch: (event) => this.view.touches.play(event),
+    mishap: (event) => this.view.mishaps.play(event),
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
     caught: ({ player }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
@@ -238,6 +239,7 @@ export class Game {
       this.walker.yaw = self.yaw
     }
     this.view.touches.clear()
+    this.view.mishaps.clear()
     building.isCalm = this.settings.calm
     building.setNight(snapshot.night)
     building.areas.setNight(snapshot.night, snapshot.players.length)
@@ -419,6 +421,7 @@ export class Game {
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
     this.view.touches.update(dt, eye)
+    this.view.mishaps.update(dt)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)

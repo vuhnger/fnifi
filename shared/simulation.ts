@@ -69,6 +69,7 @@ import { type Action, type Correction, type Ending, type GameEvent, type Hold, t
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { Theft } from './theft.ts'
+import { Mishaps } from './mishaps.ts'
 import { Touches } from './touch.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
@@ -116,6 +117,7 @@ export class Simulation {
   private readonly shouting = new Shouting(this)
   private readonly touches = new Touches(this)
   private readonly cameras = new Cameras(this)
+  private readonly mishaps = new Mishaps(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -301,6 +303,7 @@ export class Simulation {
     this.penguins = new Penguins(this.seed + this.night, this.world, (event) => this.emit(event))
     this.touches.reset((this.seed ^ (this.night * 0x2545f491)) >>> 0)
     this.cameras.reset((this.seed ^ (this.night * 0x1b873593)) >>> 0)
+    this.mishaps.reset((this.seed ^ (this.night * 0x38b34ae5)) >>> 0)
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -821,6 +824,7 @@ export class Simulation {
     this.lookalike.update(dt, players)
     this.touches.update(dt)
     this.cameras.update(dt)
+    this.mishaps.update(dt, players)
   }
 
   private odditiesNear(viewer?: string) {

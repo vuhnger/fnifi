@@ -15,6 +15,7 @@ import { Sites } from './sites.ts'
 import { Space } from './space.ts'
 import { Stage } from './stage.ts'
 import { Laptops } from './laptops.ts'
+import { MishapField } from './mishaps.ts'
 import { TouchField } from './touches.ts'
 import { Traps } from './traps.ts'
 
@@ -34,6 +35,7 @@ export class View {
   readonly traps = new Traps()
   readonly laptops = new Laptops()
   readonly touches = new TouchField()
+  readonly mishaps = new MishapField()
   readonly mourners: MournerField
   readonly echoes: Echoes
   readonly phantom: Phantom
@@ -72,7 +74,7 @@ export class View {
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.touches.root, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.touches.root, this.mishaps.root, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

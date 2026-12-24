@@ -10,6 +10,7 @@ import type { SnapEvent } from './camera.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Shout } from './shouts.ts'
 import type { Question } from './questions.ts'
+import type { MishapEvent } from './mishaps.ts'
 import type { TouchEvent } from './touch.ts'
 import type { PlanetName } from './universe.ts'
 import type { Body, Shutter } from './world.ts'
@@ -194,6 +195,7 @@ export type GameEvent =
   | OddityEvent
   | MournerTouch
   | TouchEvent
+  | MishapEvent
 
 export type Action =
   | { type: 'item'; id: number }

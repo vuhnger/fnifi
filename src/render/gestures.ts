@@ -46,6 +46,27 @@ const motions: Record<Gesture, (t: number) => Motion> = {
   peer: (t) => ({ lean: 0.75 * smoothstep(t, 0, 1.6), roll: -0.35, eyes: 1.12, parts: { EyeBlinkTop: [0, 0.01, 0], EyeBlinkBottom: [0, -0.007, 0], InnerEyebrow: [0, 0.014, 0], MouthCorner: [0.012, 0.01, 0] } }),
   beckon: (t) => ({ roll: 0.22, near: [0.16, -0.22, 0.52], curl: 0.55 + 0.55 * Math.sin(t * 5.4), jaw: 0.04, parts: { MouthCorner: [0.018, 0.014, -0.004], EyeBlinkTop: [0, 0.009, 0] } }),
   reach: (t) => ({ near: [0.14, -0.1 + Math.sin(t * 9) * 0.03, 0.66], far: [0.16, -0.16 + Math.sin(t * 9 + 2) * 0.03, 0.6], nod: -0.12, jaw: 0.4, curl: 0.25 + 0.25 * Math.sin(t * 13), parts: { EyeBlinkTop: [0, 0.011, 0], EyeBlinkBottom: [0, -0.008, 0] } }),
+  point: (t) => {
+    const open = smoothstep(t, 0.3, 1.2)
+    return { near: [0.24, -0.2, 0.7], nod: 0.14, jaw: open * 0.75, eyes: 1 + open * 0.2, parts: { MJaw: [0, -0.026 * open, 0], MouthCorner: [-0.01 * open, -0.012 * open, 0], Cheek: [-0.01 * open, -0.008 * open, -0.007 * open], EyeBlinkTop: [0, 0.012, 0], EyeBlinkBottom: [0, -0.009, 0], InnerEyebrow: [0, -0.006, 0] } }
+  },
+  coverEyes: (t) => {
+    const apart = smoothstep(t, 1.9, 3.4)
+    return { near: [0.08 + apart * 0.06, 0.01 - apart * 0.05, 0.15], far: [0.08 + apart * 0.06, -apart * 0.05, 0.155], curl: apart * 0.35, nod: 0.24 * (1 - apart) + 0.05, eyes: 1 + apart * 0.22, jaw: apart * 0.16, parts: { EyeBlinkTop: [0, 0.013 * apart, 0], EyeBlinkBottom: [0, -0.014 * apart, 0], Cheek: [0, -0.012 * apart, 0], MouthCorner: [0.016 * apart, 0.004 * apart, 0] } }
+  },
+  droop: (t) => {
+    const down = smoothstep(t, 0, 0.9) * (1 - smoothstep(t, 2.9, 3.02))
+    const up = smoothstep(t, 2.95, 3.05)
+    return { nod: down * 1.05 - up * 0.22, roll: down * 0.32, hunch: down * 0.34, jaw: down * 0.5 + up * 0.1, eyes: 1 + up * 0.2, parts: { EyeBlinkTop: [0, 0.012 * up - 0.004 * down, 0], EyeBlinkBottom: [0, -0.009 * up, 0], MouthCorner: [0, -0.012 * down, 0] } }
+  },
+  shudder: (t) => {
+    const fit = smoothstep(t, 0.2, 0.5) * (1 - smoothstep(t, 1.7, 1.75))
+    return { turn: Math.sin(t * 53) * 0.42 * fit, roll: Math.sin(t * 41) * 0.2 * fit, hunch: 0.14 * fit, jaw: 0.3 * fit, eyes: 1.1, parts: { MouthCorner: [0.01, -0.006, 0], EyeBlinkTop: [0, 0.01, 0], EyeBlinkBottom: [0, -0.007, 0] } }
+  },
+  lookBehind: (t) => {
+    const round = smoothstep(t, 0.2, 2.4) * (1 - smoothstep(t, 3.7, 4.2))
+    return { turn: round * 2.5, nod: -0.12 * round, jaw: round * 0.12, eyes: 1 + round * 0.12, parts: { EyeBlinkTop: [0, 0.009, 0], EyeBlinkBottom: [0, -0.006, 0], MouthCorner: [0.012 * round, -0.004 * round, 0] } }
+  },
 }
 
 export class Gesticulation {

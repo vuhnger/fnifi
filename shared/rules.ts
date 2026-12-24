@@ -61,6 +61,7 @@ export const LOOKALIKE = {
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
 export const TOUCH = { findsPerNight: 2, findsFrom: 14, washes: 0.3, powderReach: 3.2, restlessSeconds: [45, 110], restlessFrom: 3.5, restlessTo: 13, rings: 4, ringSeconds: 4.2, unansweredNoise: 16 } as const
 export const CAMERA = { film: 4, seconds: 3, noise: 14, range: 60, halfView: 0.52 } as const
+export const MISHAPS = { firstSeconds: [22, 45], restSeconds: [50, 90], retrySeconds: 3, spread: 0.65, ceilingReach: [2.4, 6], floorReach: [4, 6.5], wallReach: [1.2, 7], handsWidth: 3, markWidth: 1.4 } as const
 export const RELAY_NOISE = 14
 export const FAILURE_NOISE = 30
 export const RING_SECONDS = 6
