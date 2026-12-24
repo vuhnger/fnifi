@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT, type Floor, FLOOR_HEIGHT, heightAt } from '../../../shared/map/building.ts'
 import { props } from '../../../shared/map/furniture/furniture.ts'
 import { bearing, distance } from '../../../shared/common/math.ts'
-import { type ItemKind, SCARE } from '../../../shared/game/rules.ts'
+import { type ItemKind, OPERATION_SECONDS, SCARE } from '../../../shared/game/rules.ts'
 import type { GameEvent } from '../../../shared/game/state.ts'
 import type { Assets } from '../engine/assets.ts'
 import type { Building } from '../map/building.ts'
@@ -11,6 +11,7 @@ import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { Surgeon } from './surgeon.ts'
+import { Surgery, surgeryLight } from './deaths/surgery.ts'
 import { type Variant, variants } from './variants.ts'
 
 type Scare = Extract<GameEvent, { type: 'scare' }>
@@ -18,7 +19,7 @@ type Effect = { left: number; run: (dt: number, left: number) => boolean | void;
 
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
-const LUNGE = 0.44
+const OPERATING_ROOM = 1.9
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
 const spin = new THREE.Vector3()
@@ -30,6 +31,7 @@ export class Scares {
   shake = 0
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
+  private readonly surgery: Surgery
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
   private readonly darkness = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0, -0.1), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
@@ -47,6 +49,7 @@ export class Scares {
     this.ghost = new Pantemannen(assets, 'gape')
     this.others = [1, 2].map(() => new Pantemannen(assets, 'grin'))
     this.surgeon = new Surgeon(assets)
+    this.surgery = new Surgery(assets)
     this.darkness.visible = false
     this.banish()
     const screen = new THREE.PlaneGeometry(0.53, 0.315)
@@ -56,7 +59,7 @@ export class Scares {
     this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
-    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.glow, this.faceLight, this.shards, ...this.screens)
+    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.surgery.root, this.glow, this.faceLight, this.shards, ...this.screens)
   }
 
   get busy() {
@@ -76,6 +79,7 @@ export class Scares {
   }
 
   private readonly banish = () => {
+    this.surgery.hide()
     for (const { root } of [this.ghost, this.surgeon, ...this.others]) root.visible = false
   }
 
@@ -257,9 +261,9 @@ export class Scares {
     }, () => this.root.remove(bottle))
   }
 
-  private begin() {
+  private begin(seconds: number) {
     this.clear()
-    this.facing = FACE_SECONDS
+    this.facing = seconds
   }
 
   private readonly finish = () => {
@@ -272,7 +276,7 @@ export class Scares {
   }
 
   attack(camera: THREE.PerspectiveCamera, name: DeathName, reachFrom: ReachFrom, isCalm: boolean) {
-    this.begin()
+    this.begin(FACE_SECONDS)
     const death = deathOf(name)
     const cast = name === 'crowd' ? [this.ghost, ...this.others] : [this.ghost]
     for (const figure of cast) {
@@ -288,37 +292,27 @@ export class Scares {
       death.play(stage)
       const level = death.light?.(stage.time) ?? 1
       this.faceLight.intensity *= level
-      this.darkness.visible = level === 0 && !isCalm
-      this.darkness.position.copy(camera.position)
-      this.darkness.quaternion.copy(camera.quaternion)
+      this.dim(camera, level === 0 && !isCalm)
     }, this.finish)
   }
 
-  stab(camera: THREE.PerspectiveCamera, isCalm: boolean) {
-    this.begin()
-    const { surgeon } = this
-    surgeon.act('charge', 'syringe')
-    surgeon.act('attack', 'syringe')
-    surgeon.glint(0.7)
-    surgeon.root.visible = true
-    this.add(FACE_SECONDS, (dt, left) => {
-      const time = FACE_SECONDS - left
+  operate(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
+    this.begin(OPERATION_SECONDS)
+    this.surgeon.glint(0.7)
+    const stage = new DeathStage(camera, [], this.faceLight, OPERATING_ROOM, reachFrom, isCalm)
+    this.add(OPERATION_SECONDS, (dt, left) => {
+      stage.time = OPERATION_SECONDS - left
+      stage.dt = dt
       this.facing = left
-      const yaw = camera.rotation.y - Math.PI
-      const reach = time < 0.14 ? THREE.MathUtils.lerp(1.5, LUNGE, time / 0.14) : LUNGE + Math.sin(time * 5) * 0.03
-      surgeon.mouth = 0.4 + Math.min(0.6, time * 2)
-      surgeon.root.rotation.set(0, yaw + Math.PI, 0)
-      surgeon.watch(camera.position)
-      surgeon.update(dt)
-      surgeon.root.updateMatrixWorld(true)
-      surgeon.headPosition(spin)
-      toward.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(reach).add(camera.position).sub(spin)
-      toward.y -= 0.04
-      surgeon.root.position.add(toward)
-      this.faceLight.position.copy(camera.position).add(spin.set(Math.cos(yaw) * 0.25, -0.35, -Math.sin(yaw) * 0.25))
-      this.faceLight.intensity = 1.5 * (isCalm ? 1 : 0.95 + Math.sin(time * 12) * 0.25)
-      this.shake = isCalm ? 0 : Math.max(0, 1 - time / FACE_SECONDS)
+      this.surgery.play(stage, this.surgeon, camera)
+      this.dim(camera, surgeryLight(stage.time) === 0)
     }, this.finish)
+  }
+
+  private dim(camera: THREE.Camera, isDark: boolean) {
+    this.darkness.visible = isDark
+    this.darkness.position.copy(camera.position)
+    this.darkness.quaternion.copy(camera.quaternion)
   }
 
   clear() {

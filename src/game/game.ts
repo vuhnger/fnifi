@@ -6,8 +6,8 @@ import { approach, distance, wrapAngle } from '../../shared/common/math.ts'
 import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { CODE_DIGITS } from '../../shared/objectives/plays.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY } from '../../shared/game/rules.ts'
-import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnharmed } from '../../shared/game/state.ts'
+import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY, OPERATION_SECONDS } from '../../shared/game/rules.ts'
+import { type Correction, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from '../../shared/game/state.ts'
 import { isShout } from '../../shared/player/shouts.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World, isBeside } from '../../shared/map/world.ts'
@@ -50,6 +50,9 @@ const ARROW_REST = 0.6
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
 const DEATH_ROOM = 4
+const DRINK_SECONDS = 6
+
+const attackSeconds = (night: number) => (night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
 
 const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
@@ -226,7 +229,7 @@ export class Game {
     this.controls.enable(false)
     this.hud.show(false)
     if (from === null || snapshot.phase === 'lobby') return this.onCurtain(snapshot.phase, snapshot)
-    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? FACE_SECONDS : CURTAIN_SECONDS
+    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? attackSeconds(snapshot.night) : CURTAIN_SECONDS
   }
 
   private startNight(snapshot: Snapshot, self: PlayerView | undefined) {
@@ -274,12 +277,23 @@ export class Game {
   }
 
   private startAttack(night: number, self: PlayerView) {
-    this.attack = FACE_SECONDS
     const { scares, stage: { camera } } = this.view
     const death = night === SURGEON_NIGHT ? null : this.deaths.draw()
-    if (death) scares.attack(camera, death, (yaw) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM)), this.settings.calm)
-    else scares.stab(camera, this.settings.calm)
-    this.sounds.attack(death)
+    const reachFrom = (yaw: number) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM))
+    this.attack = attackSeconds(night)
+    if (death) {
+      scares.attack(camera, death, reachFrom, this.settings.calm)
+      this.sounds.attack(death)
+    } else {
+      scares.operate(camera, reachFrom, this.settings.calm)
+      this.sounds.operate()
+    }
+  }
+
+  private endAttack() {
+    this.attack = 0
+    this.view.scares.clear()
+    this.sounds.clearShots()
   }
 
   private absorb({ world }: Session) {
@@ -322,6 +336,7 @@ export class Game {
       walker.place(self, locker.yaw)
       walker.pitch = 0
     }
+    if (self.status === 'active' && this.attack > 0) this.endAttack()
     this.status = self.status
     this.view.stage.snap()
   }
@@ -341,6 +356,7 @@ export class Game {
     const { x: turn, y: tilt } = controls.look()
     if (this.attack > 0) {
       this.attack -= dt
+      if (canDrink(self) && self.bleed < DRINK_SECONDS) this.endAttack()
       return
     }
     if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)

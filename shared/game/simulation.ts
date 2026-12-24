@@ -42,6 +42,7 @@ import {
   MAX_PLAYERS,
   MAX_STEP,
   MERCY_SECONDS,
+  OPERATION_MERCY_SECONDS,
   MICROWAVE_LOAD_SECONDS,
   MOURNERS,
   MOVE_BURST,
@@ -707,7 +708,8 @@ export class Simulation {
     const fatal = alone && !spared && saved.length === 0
     player.bag = player.bag.filter((kind) => kind !== 'drink')
     player.status = 'downed'
-    player.bleed = spared ? MERCY_SECONDS : this.night === SURGEON_NIGHT ? CUT_BLEED_SECONDS : BLEED_SECONDS
+    const [mercy, bleed] = this.night === SURGEON_NIGHT ? [OPERATION_MERCY_SECONDS, CUT_BLEED_SECONDS] : [MERCY_SECONDS, BLEED_SECONDS]
+    player.bleed = spared ? mercy : bleed
     player.recovering = spared
     this.emit({ type: cause, player: player.id, fatal })
     this.microwave.returnFrom(player)

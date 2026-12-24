@@ -38,7 +38,7 @@ export class DeathStage {
   private readonly start = new THREE.Vector3()
   private readonly facing = new THREE.Quaternion()
   private readonly ground: number
-  private readonly yaw: number
+  readonly yaw: number
 
   constructor(camera: THREE.PerspectiveCamera, figures: readonly Pantemannen[], light: THREE.PointLight, room: number, reachFrom: ReachFrom, isCalm: boolean) {
     this.camera = camera
@@ -54,7 +54,7 @@ export class DeathStage {
     this.room = clamp(reachFrom(this.yaw), 0.8, room)
   }
 
-  private place(out: THREE.Vector3, [ahead, side, up]: Spot) {
+  place(out: THREE.Vector3, [ahead, side, up]: Spot) {
     const sin = Math.sin(this.yaw)
     const cos = Math.cos(this.yaw)
     return out.set(this.start.x + sin * ahead - cos * side, this.ground + up, this.start.z + cos * ahead + sin * side)

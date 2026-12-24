@@ -44,6 +44,8 @@ export const canWakeAgain = (night: number) => night !== SURGEON_NIGHT
 export const SHELTER_SECONDS = 6
 export const WARNING_SECONDS = 0.8
 export const MERCY_SECONDS = 7
+export const OPERATION_SECONDS = 21
+export const OPERATION_MERCY_SECONDS = OPERATION_SECONDS + 0.5
 export const SHOUT = { restSeconds: 1, reach: 26, noise: { come: 13, danger: 10, help: 16, quiet: 2 } } as const
 export const MIMIC = { fromNight: 3, nearest: 7, restSeconds: { least: 50, most: 100 } } as const
 export const LOOKALIKE = {

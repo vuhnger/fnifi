@@ -3,6 +3,7 @@ import type { SurgeonWeapon } from '../../../shared/game/state.ts'
 import { at, merged, painted, rod } from '../oddities/pieces/shapes.ts'
 import { patchMaterial } from '../characters/skin.ts'
 
+export const KNIFE_TIP = 0.41
 const STEEL = 0xa9adb0
 const DULL = 0x6a6e70
 const EBONY = 0x1c1512
@@ -38,7 +39,7 @@ const turned = (color: number, profile: [number, number][]) => painted(new THREE
 const knife = () => [
   turned(EBONY, [[0, -0.075], [0.014, -0.072], [0.016, -0.05], [0.0125, 0], [0.0155, 0.045], [0.012, 0.06], [0, 0.062]]),
   turned(DULL, [[0, 0.058], [0.015, 0.06], [0.015, 0.07], [0.007, 0.078], [0, 0.08]]),
-  plate(STEEL, [[-0.009, 0.07], [0.011, 0.074], [0.02, 0.1], [0.021, 0.3], [0.014, 0.365], [-0.004, 0.41], [-0.01, 0.35], [-0.01, 0.1]], 0.0022),
+  plate(STEEL, [[-0.009, 0.07], [0.011, 0.074], [0.02, 0.1], [0.021, 0.3], [0.014, 0.365], [-0.004, KNIFE_TIP], [-0.01, 0.35], [-0.01, 0.1]], 0.0022),
 ]
 
 function saw() {

@@ -20,7 +20,7 @@ import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor } from './cues.ts'
-import { deathSounds } from './deaths.ts'
+import { deathSounds, surgerySounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 export class Sounds {
@@ -144,9 +144,18 @@ export class Sounds {
     this.ringing -= dt
   }
 
-  attack(death: DeathName | null) {
-    const { before, scream } = death ? deathSounds[death] : { scream: 'scream' as const }
-    const wait = death ? deathOf(death).hit : 0
+  operate() {
+    this.engine.hush(0)
+    for (const [name, wait, gain, rate] of surgerySounds) this.shots.add(name, { gain, rate }, wait)
+  }
+
+  clearShots() {
+    this.shots.clear()
+  }
+
+  attack(death: DeathName) {
+    const { before, scream } = deathSounds[death]
+    const wait = deathOf(death).hit
     this.engine.hush(wait)
     if (before) this.engine.play(before, { gain: 0.7 })
     this.shots.add('stingerDrop', { gain: 1.1 }, wait)
