@@ -2,17 +2,18 @@ import * as THREE from 'three'
 import { mergeGeometries as joinGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
 import { createOutline, mergeGeometries } from './geometry.ts'
+import { drawInRanges } from './ranges.ts'
 import { skyAbove } from './structure.ts'
 
 export type Reach = Record<'structure' | 'detail' | 'shadow', number>
 type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean }
-export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; cell: string; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
+export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; cell: [x: number, z: number]; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
 
 type ShadowLight = THREE.SpotLight | THREE.PointLight
 
 const OTHER_FLOOR_REACH = 26
 const OPENING_MARGIN = 6
-const CELL_SIZE = 8
+const CELL_SIZES = { structure: 8, detail: 8, shadow: 2 }
 const MAX_FUSED_VERTICES = 1500
 const IN_PLACE = new THREE.Matrix4()
 const shadowMaterial = new THREE.MeshBasicMaterial()
@@ -30,6 +31,8 @@ function fuse(pieces: Piece[]) {
   const cells = Map.groupBy(small, ({ kind, floor, seenFrom, cell }) => [kind, floor, seenFrom, cell].join(':'))
   return [...loose, ...[...cells.values()].map((members) => (members.length > 1 ? join(members) : members[0]!))]
 }
+
+const comparePlaces = (a: Piece, b: Piece) => a.floor - b.floor || a.cell[1] - b.cell[1] || a.cell[0] - b.cell[0]
 
 function join(pieces: Piece[]): Piece {
   const geometry = joinGeometries(pieces.map((piece) => piece.geometry.clone().applyMatrix4(piece.matrix)))
@@ -77,7 +80,7 @@ export class Scenery {
     if (!geometry.index) geometry.setIndex([...Array(geometry.attributes.position.count).keys()])
     const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(matrix)
     const [from, to] = [box.min.x, box.max.x]
-    const cell = [from + to, box.min.z + box.max.z].map((sum) => Math.floor(sum / 2 / CELL_SIZE)).join(':')
+    const cell = [from + to, box.min.z + box.max.z].map((sum) => Math.floor(sum / 2 / CELL_SIZES[options.kind])) as Piece['cell']
     const piece: Piece = { ...options, geometry, material, matrix, from, to, cell, seenFrom: findViewers(options.floor, from, to), mesh: null, id: 0 }
     this.pieces.push(piece)
     return piece
@@ -131,7 +134,9 @@ export class Scenery {
   }
 
   private createShadowBatch(pieces: Piece[]) {
-    const batch = createBatch(pieces)
+    const fixed = pieces.filter(({ canMove }) => !canMove).sort(comparePlaces)
+    const batch = createBatch([...fixed.map((piece) => Object.assign(piece, join([piece]))), ...pieces.filter(({ canMove }) => canMove)])
+    drawInRanges(batch, fixed.length)
     batch.castShadow = true
     batch.frustumCulled = true
     batch.intersectsFrustum = (frustum) => this.shadowLights.some(({ shadow }) => shadow.getFrustum() === frustum)
