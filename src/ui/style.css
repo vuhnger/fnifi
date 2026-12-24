@@ -127,7 +127,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .down::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 20%, #2a0503d9); }
 .wounded::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 62%, #4a0703b0); }
 .drugged::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 8%, #0c1408f2 78%); }
-.reeking::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#6b6a1c55, #3d4310e6); opacity: var(--stench); backdrop-filter: blur(calc(var(--stench) * 5px)); }
+.reeking::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#6b6a1c55, #3d4310e6); opacity: var(--stench); }
 .attacked > * { visibility: hidden; }
 .question { position: absolute; left: 50%; bottom: 7.5rem; translate: -50% 0; width: min(34rem, 92vw); padding: 1rem 1.25rem; background: #03090df2; border: 1px solid #8fd8ff66; display: none; gap: 0.6rem; }
 .question.on { display: grid; }

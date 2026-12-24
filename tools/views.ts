@@ -8,6 +8,7 @@ export const VIEWS = {
   void: 'room.html#floor=1&x=100&z=15.4&yaw=1.57&beam=1',
   archive: 'room.html#floor=-1&x=45&z=16&yaw=1.57&beam=1',
   passage: 'room.html#floor=0&x=-15.2&z=13&yaw=3.14&beam=1',
+  bliss: 'room.html#floor=2&x=78&z=5&yaw=-1.9&beam=1',
   servers: 'room.html#floor=3&x=-18.5&z=-9&yaw=3.5&beam=1',
   exam: 'room.html#floor=4&x=-18.4&z=-9.5&yaw=3.7&beam=1',
   universe: 'space.html#crew=1&yaw=2.4',
