@@ -12,7 +12,8 @@ const DOWN = new THREE.Vector3(0, -1, 0)
 const JOINTS = ['Upper', 'Lower', 'End'] as const
 const CHAINS = { hand: ['UpperArm', 'Forearm', 'Hand'], foot: ['Thigh', 'Calf', 'Foot'] }
 const HAND_SCALE = 1.3
-const TUBE = { rings: 11, sides: 7, from: -0.14 }
+const TUBE = { rings: 11, sides: 7 }
+const BONES = { arm: { girth: 1, from: -0.14 }, leg: { girth: 1.75, from: -0.45 } }
 const RAGS = { count: 16, shortest: 0.18, longest: 0.55, width: 0.055 }
 const SLEEVE = { shortest: 0.12, longest: 0.42 }
 
@@ -147,12 +148,12 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
     }
     if (!isHand) {
       const knee = body.corners.reduce((best, corner) => (corner.at.distanceTo(second) < best.at.distanceTo(second) ? corner : best)).uv
-      growBone(cloth, base, lengths, slot, knee, 1.75)
+      growBone(cloth, base, lengths, slot, knee, BONES.leg)
       return cloth.take(body, inLimb, place)
     }
     cloth.take(body, (triangle) => inLimb(triangle) && !inHand(triangle) && !isTorn(triangle), place)
     skin.take(body, inHand, onSkin)
-    growBone(skin, base, lengths, slot, crown, 1)
+    growBone(skin, base, lengths, slot, crown, BONES.arm)
   })
 
   root.updateMatrixWorld(true)
@@ -209,10 +210,10 @@ function handTurn(fingers: THREE.Vector3[] | null, wrist: THREE.Vector3, side: '
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(beside, back, ahead)).invert()
 }
 
-function growBone(sheet: Sheet, base: THREE.Vector3, [upper, lower]: Limb['lengths'], slot: number, uv: THREE.Vector2, girth: number) {
+function growBone(sheet: Sheet, base: THREE.Vector3, [upper, lower]: Limb['lengths'], slot: number, uv: THREE.Vector2, { girth, from }: (typeof BONES)[keyof typeof BONES]) {
   const { rings, sides } = TUBE
   const rows = Array.from({ length: rings + 1 }, (_, ring) => {
-    const share = THREE.MathUtils.lerp(TUBE.from, 1, ring / rings)
+    const share = THREE.MathUtils.lerp(from, 1, ring / rings)
     const thickness = 0.021 + 0.02 * Math.exp(-((share / 0.055) ** 2)) + 0.012 * Math.exp(-(((share - 0.28) / 0.2) ** 2)) + 0.007 * Math.exp(-(((share - 0.96) / 0.06) ** 2))
     const bent = THREE.MathUtils.clamp(0.5 - share * 6, 0, 1)
     return Array.from({ length: sides + 1 }, (_, sector) => {
