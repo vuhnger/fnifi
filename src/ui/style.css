@@ -59,6 +59,7 @@ button { border: 0; background: none; cursor: pointer; }
 .receipt li.self { font-weight: 700; }
 .line, .load { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; }
 .line dt, .line dd, .field { white-space: nowrap; }
+.options .line dd { white-space: normal; }
 .line dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .row { display: flex; justify-content: space-between; gap: 1rem; width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0.7rem 0.75rem; text-align: left; font-weight: 700; }

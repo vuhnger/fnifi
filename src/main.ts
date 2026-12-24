@@ -92,6 +92,7 @@ const menu = new Menu(settings, {
     sounds.engine.setVolume(volume)
     game?.retune(quality)
   },
+  countFrames: () => Math.round(game?.view.framesPerSecond ?? 0),
 })
 
 app.append(hud.root, menu.root)

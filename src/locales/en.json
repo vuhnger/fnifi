@@ -18,7 +18,8 @@
     "disconnected": "The connection was lost.",
     "computer": "You need a computer with a keyboard and mouse to play. Open this address there.",
     "share": "Send the link",
-    "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox."
+    "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox.",
+    "software": "Your browser is not using the graphics card, so the game will be slow. Turn on hardware acceleration in the browser settings and restart the browser."
   },
   "look": {
     "title": "Your look",
@@ -106,7 +107,10 @@
     "quality": "Graphics",
     "calm": "Less flashing and shaking",
     "captions": "Captions when he speaks",
-    "qualities": { "potato": "Potato", "low": "Low", "medium": "Medium", "high": "High" }
+    "card": "Graphics card",
+    "noCard": "Not in use",
+    "speed": "Frames per second",
+    "qualities": { "auto": "Automatic", "potato": "Potato", "low": "Low", "medium": "Medium", "high": "High" }
   },
   "credits": [
     "Floor plans: OJD-Map by Joe Bayer and Magnus Li, and MazeMap",

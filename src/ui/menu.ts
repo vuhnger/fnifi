@@ -5,7 +5,7 @@ import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Curtain } from '../game/game.ts'
 import { type Settings, saveSettings } from '../game/settings.ts'
 import type { Framing } from '../render/portrait.ts'
-import { qualityNames } from '../render/quality.ts'
+import { detectCard, qualityNames } from '../render/quality.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
 import { cleanCode, copyInvite, inviteAddress, readInvite } from './invite.ts'
@@ -22,6 +22,7 @@ export type MenuActions = {
   dress(look: Look): void
   portray(canvas: HTMLCanvasElement, look: Look, framing: Framing): void
   apply(settings: Settings): void
+  countFrames(): number
 }
 
 type Seat = { id: string; code: string | null; notes: number[] }
@@ -75,6 +76,7 @@ export class Menu {
     this.print('home',
       h('h1', {}, strings.title),
       message && h('p', { class: 'stamp', role: 'alert' }, message),
+      !detectCard() && h('p', { role: 'alert' }, menu.software),
       h('nav', {},
         night > 1 && row(menu.continue, () => this.actions.solo(night), fill(menu.night, { night })),
         row(night > 1 ? menu.restart : menu.solo, () => this.actions.solo(1)),
@@ -280,6 +282,15 @@ export class Menu {
     this.print('credits', h('h1', {}, menu.credits), ...strings.credits.map((text) => h('p', {}, text)), row(menu.back, () => this.home()))
   }
 
+  private speed() {
+    const shown = line(options.speed, '')
+    const value = shown.querySelector('dd')!
+    const update = () => (value.textContent = String(this.actions.countFrames()))
+    const timer = setInterval(() => (shown.isConnected ? update() : clearInterval(timer)), 500)
+    update()
+    return shown
+  }
+
   private options(back: () => void) {
     const { settings } = this
     const changed = () => {
@@ -296,11 +307,12 @@ export class Menu {
         settings[key] = (event.target as HTMLInputElement).checked
         changed()
       } }))
-    const quality = h('fieldset', {}, h('legend', {}, options.quality), ...qualityNames.map((name) =>
+    const quality = h('fieldset', {}, h('legend', {}, options.quality), ...(['auto', ...qualityNames] as const).map((name) =>
       h('label', {}, h('input', { type: 'radio', name: 'quality', value: name, checked: name === settings.quality, change: () => {
         settings.quality = name
         changed()
       } }), options.qualities[name])))
-    this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, check('calm', options.calm), check('captions', options.captions), row(menu.back, back))
+    this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, check('calm', options.calm), check('captions', options.captions),
+      h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), row(menu.back, back))
   }
 }

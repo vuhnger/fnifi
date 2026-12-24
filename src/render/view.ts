@@ -7,7 +7,7 @@ import { Items, Prototypes } from './items.ts'
 import type { Footfall } from './motion.ts'
 import { OddityField } from './oddities.ts'
 import { MournerField } from './mourners.ts'
-import { type Build, Pacer, type QualityName, buildOf, lowerQuality, qualities, sameBuild } from './quality.ts'
+import { type Build, Pacer, type QualityChoice, type QualityName, buildOf, chooseQuality, lowerQuality, qualities, sameBuild } from './quality.ts'
 import { Scares } from './scares.ts'
 import { Sites } from './sites.ts'
 import { Space } from './space.ts'
@@ -30,6 +30,8 @@ export class View {
   readonly traps = new Traps()
   readonly mourners: MournerField
   pacer: Pacer
+  framesPerSecond = 0
+  private choice: QualityChoice
   actors: Actors
   private readonly assets: Assets
   private readonly frameCap: number
@@ -42,14 +44,15 @@ export class View {
   private rehearsal: (() => void) | null = null
   private accents: Accents
 
-  constructor(host: HTMLElement, assets: Assets, name: QualityName, frameCap: number, onStep: (footfall: Footfall) => void) {
+  constructor(host: HTMLElement, assets: Assets, choice: QualityChoice, frameCap: number, onStep: (footfall: Footfall) => void) {
     host.replaceChildren(this.canvas)
     this.assets = assets
     this.frameCap = frameCap
-    this.pacer = new Pacer(frameCap)
-    this.name = name
+    this.choice = choice
+    this.pacer = this.createPacer()
+    this.name = chooseQuality(choice)
     this.onStep = onStep
-    this.stage = new Stage(this.canvas, assets, name)
+    this.stage = new Stage(this.canvas, assets, this.name)
     const { quality, scene } = this.stage
     this.build = buildOf(quality)
     this.building = new Building(assets, quality, this.stage.torch)
@@ -96,12 +99,24 @@ export class View {
     this.stage.rescale(this.pacer.scale)
   }
 
+  private createPacer() {
+    return new Pacer(this.frameCap, this.choice !== 'auto')
+  }
+
+  choose(choice: QualityChoice) {
+    if (choice === this.choice) return
+    this.choice = choice
+    this.pacer = this.createPacer()
+    this.stage.rescale(this.pacer.scale)
+    void this.retune(chooseQuality(choice))
+  }
+
   async retune(name: QualityName) {
     if (name === this.name) return
     this.name = name
     const quality = qualities[name]
     const build = buildOf(quality)
-    this.pacer = new Pacer(this.frameCap)
+    this.pacer = this.createPacer()
     this.stage.tune(name)
     this.stage.rescale(1)
     this.building.tune(quality)
@@ -165,10 +180,11 @@ export class View {
   }
 
   pace(seconds: number) {
+    this.framesPerSecond += (Math.min(1 / Math.max(seconds, 0.001), 999) - this.framesPerSecond) * 0.05
     if (this.rehearsal) return
     if (this.pacer.frame(seconds)) this.stage.rescale(this.pacer.scale)
     const lower = lowerQuality(this.name)
-    if (this.pacer.exhausted && lower) void this.retune(lower)
+    if (this.choice === 'auto' && this.pacer.exhausted && lower) void this.retune(lower)
   }
 
   render(dt: number) {

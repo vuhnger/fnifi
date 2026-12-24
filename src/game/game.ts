@@ -10,7 +10,7 @@ import { isInSpace } from '../../shared/universe.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
 import { beamLength, exposureReach } from '../render/beam.ts'
-import { type QualityName } from '../render/quality.ts'
+import { type QualityChoice } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
 import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
@@ -138,8 +138,8 @@ export class Game {
     this.onCurtain(on ? 'paused' : 'playing', this.session.snapshot)
   }
 
-  retune(quality: QualityName) {
-    void this.view.retune(quality)
+  retune(quality: QualityChoice) {
+    this.view.choose(quality)
   }
 
   frame(dt: number) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { Lamps } from '../src/render/lamps.ts'
-import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, qualities, sameBuild } from '../src/render/quality.ts'
+import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, nameCard, qualities, sameBuild } from '../src/render/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -60,6 +60,18 @@ describe('Pacer', () => {
     expect(pacer.scale).toBeGreaterThan(low)
   })
 
+  it('keeps a picked quality sharp on a machine that cannot keep up', () => {
+    const pacer = new Pacer(1 / 60, true)
+    run(pacer, 60, 1 / 10)
+    expect(pacer.scale).toBe(0.75)
+  })
+
+  it('does not judge the stalls right after a load', () => {
+    const pacer = new Pacer()
+    expect(run(pacer, 2, 1 / 5)).toBe(0)
+    expect(run(pacer, 30, 1 / 60)).toBe(0)
+  })
+
   it('ignores a single long stall such as a hidden tab', () => {
     const pacer = new Pacer()
     pacer.frame(8)
@@ -89,6 +101,17 @@ describe('gradeMachine', () => {
   it('lowers the tier on a weak processor regardless of the graphics card', () => {
     expect(gradeMachine({ ...machine, renderer: 'NVIDIA GeForce RTX 3070', cores: 2 })).toBe('potato')
   })
+})
+
+describe('nameCard', () => {
+  it.each([
+    ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'NVIDIA GeForce RTX 3060 Ti'],
+    ['ANGLE (Intel, Intel(R) UHD Graphics 770 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'Intel(R) UHD Graphics 770'],
+    ['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 'Apple M2 Pro'],
+    ['Apple GPU', 'Apple GPU'],
+    ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', null],
+    ['', null],
+  ])('reads %s', (renderer, expected) => expect(nameCard(renderer)).toBe(expected))
 })
 
 describe('switching tier', () => {
