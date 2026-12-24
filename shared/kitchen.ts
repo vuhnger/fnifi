@@ -30,7 +30,7 @@ const coldRoom: Placement[] = [['coldRoom', 103.78, 6.1, EAST], ['trayTrolley', 
 
 const dishLine: Placement[] = [
   ['steelCounter', 117.95, 13.82, NORTH], ['dishwasher', 119.54, 13.79, NORTH], ['steelCounter', 121.16, 13.82, NORTH],
-  ['servingCounter', 118.4, 10.6], ['rack', 113.86, 9.6, EAST], ['bin', 122.8, 13.85], ['trashbag', 122.7, 13.2, 0.8], ['floorDrain', 119.54, 12.4],
+  ['steelCounter', 118.4, 10.6], ['rack', 113.86, 9.6, EAST], ['bin', 122.8, 13.85], ['trashbag', 122.7, 13.2, 0.8], ['floorDrain', 119.54, 12.4],
 ]
 
 export function furnishKitchen(room: Room) {
