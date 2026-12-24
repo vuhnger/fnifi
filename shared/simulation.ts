@@ -144,7 +144,7 @@ export class Simulation {
   constructor(seed: number) {
     this.seed = seed
     this.rng = createRng(seed)
-    this.monster = new Monster(this, this.rng)
+    this.monster = new Monster(this, this.rng, seed)
     this.theft = new Theft(this, this.rng)
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
     this.surgeon = new Surgeon(this, surgeonRng)

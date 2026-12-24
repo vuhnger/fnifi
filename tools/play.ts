@@ -113,6 +113,8 @@ try {
   const stagings = {
     ceiling: { monster: { state: 'chase', cling: 3.2, riding: false } },
     crawl: { monster: { state: 'chase', cling: 0, riding: false } },
+    spider: { monster: { state: 'chase', form: 'spider', cling: -1, riding: false } },
+    overhead: { monster: { state: 'investigate', form: 'spider', cling: 3.2, riding: false } },
     robot: { oddity: { kind: 'robot', phase: 'speak', line: 0 } },
     lecture: { oddity: { kind: 'lecture', phase: 'turn' } },
   }

@@ -103,7 +103,7 @@ export class Hallucination {
     if (!monster || !threat) return view.phantom.hide()
     if (this.delusions.figure?.form === 'surgeon') return view.phantom.pose(dt, monster, view.actors.surgeon.body, eye)
     const { occlusion, isSeen } = threat
-    view.phantom.play(dt, monster, view.actors.monster.variant, eye, isSeen, ({ x, y, z, speed }) => this.sounds.engine.play('monsterStep', { x, y, z, gain: speed > 3 ? 1.2 : 0.8, occluded: occlusion }))
+    view.phantom.play(dt, monster, view.actors.wardrobe.man.variant, eye, isSeen, ({ x, y, z, speed }) => this.sounds.engine.play('monsterStep', { x, y, z, gain: speed > 3 ? 1.2 : 0.8, occluded: occlusion }))
     this.calls.update(dt, monster, night, occlusion)
   }
 
@@ -111,7 +111,7 @@ export class Hallucination {
     const { figure } = this.delusions
     if (!figure || figure.form === 'statue') return null
     const { body, yaw, speed } = figure
-    return { ...body, yaw, speed, state: stateOf(figure), riding: false, berserk: false, target: self, cling: -1 }
+    return { ...body, yaw, speed, state: stateOf(figure), riding: false, berserk: false, target: self, cling: -1, form: 'man' }
   }
 
   private make(noise: Noise, from: Body, to: Body) {

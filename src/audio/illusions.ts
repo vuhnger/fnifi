@@ -57,7 +57,7 @@ export class Illusions {
     this.listener = listener
     this.shots.tick(dt)
     this.untilBeat -= dt
-    if (monster.cling > 0 && monster.state !== 'absent') this.crawlWithMonster(monster, occluded)
+    if (monster.cling > 0 && monster.form === 'man' && monster.state !== 'absent') this.crawlWithMonster(monster, occluded)
     else if (listener.chased) this.trail = null
     else this.crawlAlone(dt, listener)
     this.endFollower(dt, listener)

@@ -7,7 +7,7 @@ import type { Listener } from '../src/audio/places.ts'
 import { Weeping } from '../src/audio/weeping.ts'
 
 const spiral = stairs.find(({ id }) => id === 'spiral')!
-const absent: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 0, state: 'absent', riding: false, target: null, cling: -1, berserk: false }
+const absent: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 0, state: 'absent', riding: false, target: null, cling: -1, berserk: false, form: 'man' }
 const beside: Listener = { ...WEEPING_SPOT, x: WEEPING_SPOT.x + 2 }
 
 function listen(seconds: number, listener: Listener, monster = absent) {
