@@ -9,7 +9,7 @@ import { furnishKitchen } from './kitchen.ts'
 import { furnishLate } from './lateFurniture.ts'
 import { furnishTower } from './towerFurniture.ts'
 
-export { type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
+export { type Locker, type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
 
 const STACK_UNITS = 3
 const STACK_STEP = 1.23

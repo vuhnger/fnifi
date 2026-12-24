@@ -5,6 +5,7 @@ import { between, pick } from '../common/rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, SURGEON, WOUND_SECONDS, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
+import { inFrontOf } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker, gap } from './walker.ts'
 import type { Body } from '../map/world.ts'
@@ -241,9 +242,7 @@ export class Surgeon extends Walker {
   }
 
   private doorstepOf(player: Player): Body {
-    if (player.locker === null) return player.body
-    const { floor, x, z, yaw } = lockers[player.locker]
-    return { floor, x: x + Math.sin(yaw) * 0.7, z: z + Math.cos(yaw) * 0.7 }
+    return player.locker === null ? player.body : inFrontOf(lockers[player.locker])
   }
 
   private knowsHider(player: Player) {

@@ -8,6 +8,7 @@ import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/univer
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse } from '../../../shared/objectives/sites.ts'
+import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
 import { type World, groundAt, isBeside } from '../../../shared/map/world.ts'
@@ -169,7 +170,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     if (door.kind === 'lift' && open) continue
     consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })
   }
-  for (const locker of lockers) {
+  for (const locker of lockers.filter((entry) => canHide(world, view, entry))) {
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }
     consider(front, 0.45, () => ({ kind: 'locker', action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
   }

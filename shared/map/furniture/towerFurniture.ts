@@ -1,4 +1,4 @@
-import type { Rect, Room, RoomKind } from '../building.ts'
+import { type Rect, type Room, type RoomKind, isSolid } from '../building.ts'
 import { type PropModel, depth, locker, middle, place, spot, width } from './placement.ts'
 import { type Rng, between } from '../../common/rng.ts'
 
@@ -41,7 +41,7 @@ function setTable(room: Room, area: Rect, { gapZ }: Grid, rng: Rng) {
 }
 
 function furnishEdges(room: Room) {
-  if (room.kind === 'outdoor' || depth(room.rects[0]) < 5) return
+  if (isSolid(room) || room.kind === 'outdoor' || depth(room.rects[0]) < 5) return
   for (const area of new Set([room.rects[0], room.rects[room.rects.length - 1]])) {
     locker(room, area.x1 - 0.42, area.z0 + 0.5, -Math.PI / 2)
     spot(room, area.x1 - 0.5, area.z1 - 0.7)

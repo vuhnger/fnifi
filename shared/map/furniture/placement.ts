@@ -89,7 +89,7 @@ export type Prop = {
   height: number
   room: string
 }
-type Locker = { id: number; floor: Floor; x: number; z: number; yaw: number }
+export type Locker = { id: number; floor: Floor; x: number; z: number; yaw: number }
 export type Spot = { floor: Floor; x: number; y: number; z: number; room: string }
 
 const SIZES: Record<PropModel, [width: number, depth: number, height: number, solid: boolean]> = {

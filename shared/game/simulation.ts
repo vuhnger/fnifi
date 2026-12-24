@@ -9,6 +9,7 @@ import { type Spot, lockers } from '../map/furniture/furniture.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
+import { canHide, inFrontOf } from '../player/hiding.ts'
 import { type Look, seatLook } from '../player/look.ts'
 import { Lookalike } from '../oddities/lookalike.ts'
 import { distance } from '../common/math.ts'
@@ -600,7 +601,7 @@ export class Simulation {
 
   private enterLocker(player: Player, id: number) {
     const locker = lockers[id]
-    if (!locker || !isNear(player.body, locker)) return
+    if (!locker || !canHide(this.world, player.body, locker)) return
     if ([...this.players.values()].some((other) => other.locker === id)) return
     this.monster.sawHide(player, id)
     this.surgeon.sawHide(player)
@@ -620,8 +621,7 @@ export class Simulation {
 
   private releaseLocker(player: Player) {
     if (player.locker === null) return
-    const locker = lockers[player.locker]
-    player.body = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.7, z: locker.z + Math.cos(locker.yaw) * 0.7 }
+    player.body = inFrontOf(lockers[player.locker])
     this.emit({ type: 'locker', player: player.id, locker: player.locker, entered: false })
     player.locker = null
   }
