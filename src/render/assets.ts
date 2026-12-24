@@ -77,7 +77,9 @@ export async function loadAssets(progress: (share: number) => void = () => undef
   const scene = async (path: string) => {
     const { scene: root } = await gltf.loadAsync(path)
     root.traverse((object) => {
-      if (object instanceof THREE.Mesh && object.material.transmission > 0) Object.assign(object.material, { transmission: 0, opacity: PANE_OPACITY })
+      if (!(object instanceof THREE.Mesh)) return
+      object.material.forceSinglePass = true
+      if (object.material.transmission > 0) Object.assign(object.material, { transmission: 0, opacity: PANE_OPACITY })
     })
     return root
   }
