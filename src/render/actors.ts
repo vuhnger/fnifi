@@ -23,6 +23,7 @@ const HEAD_BEAM = 34
 const TORCH = 46
 const VIEW_DISTANCE = 46
 const JUMP_FOLLOW = 18
+const LYING_LENGTH = 1.75
 const SHOUT_SECONDS = 2.5
 
 export class Friend {
@@ -93,6 +94,7 @@ export class Friend {
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
     character.root.rotation.x = lying ? -Math.PI / 2 : 0
+    character.root.position.z = lying ? LYING_LENGTH / 2 : 0
     character.root.position.y = lying ? 0.14 : THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt)
     character.play(lying ? 'idle' : pose.speed < 0.2 ? (view.crouched ? 'crouch' : 'idle') : pose.speed > 3.4 ? 'run' : 'walk')
     if (near) character.update(lying ? 0 : dt, pose.speed)

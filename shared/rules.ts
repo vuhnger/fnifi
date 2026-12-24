@@ -11,6 +11,7 @@ export const NIGHTS = 5
 export const SURGEON_NIGHT = NIGHTS + 1
 export const FALSE_ENDING_SECONDS = 11
 export const REACH = 2.3
+export const ACTION_REACH = REACH + 0.6
 export const NIGHT_SECONDS = 480
 export const DAWN_HOUR = 6
 export const LATE = { worstAfter: 360, slowestRest: 22, shortestRest: 6, haste: 0.35 }

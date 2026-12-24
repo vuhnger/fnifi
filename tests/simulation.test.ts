@@ -150,6 +150,28 @@ describe('players', () => {
     expect(ada.status).toBe('active')
   })
 
+  it('keeps reviving while the helper shuffles about and stops when they walk away', () => {
+    const sim = new Simulation(3)
+    const ada = sim.addPlayer('a', 'Ada')!
+    const bo = sim.addPlayer('b', 'Bo')!
+    sim.startNight(1)
+    quiet(sim)
+    ada.body = { floor: 0, x: 75, z: 15.4 }
+    bo.body = { ...ada.body, x: 76 }
+    sim.capture(ada)
+    const step = (x: number) => sim.applyInput('b', { floor: 0, x, z: 15.4, yaw: 0, pitch: 0, height: 0, crouched: false, light: false })
+    sim.act('b', { type: 'hold', kind: 'revive', player: 'a' })
+    tick(sim, 1)
+    step(76.3)
+    expect(bo.hold).toMatchObject({ kind: 'revive', subject: 'a' })
+    for (let x = 76.6; x < 78.6; x += 0.3) {
+      tick(sim, 0.2)
+      step(x)
+    }
+    expect(bo.hold).toBeNull()
+    expect(ada.status).toBe('downed')
+  })
+
   it('loses the night when everyone is down and hands over the host role', () => {
     const sim = new Simulation(3)
     sim.addPlayer('a', 'Ada')

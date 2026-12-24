@@ -206,6 +206,16 @@ describe('targets', () => {
     expect(findTarget(facing(corridor, { x: corridor.x - 3, z: corridor.z }), around({ items: [can] }))).toBeNull()
   })
 
+  it('offers to revive a friend from head to foot, before the bottles they dropped, also in the lift', () => {
+    const lying = (at: { floor: number; x: number; z: number }) => ({ ...self, ...at, id: 'friend', name: 'Bo', status: 'downed' }) as PlayerView
+    const revive = { kind: 'revive', action: { type: 'hold', kind: 'revive', player: 'friend' } }
+    for (const along of [-0.8, 0, 0.8]) {
+      expect(findTarget(facing(corridor, { x: can.x, z: can.z + along }), around({ items: [can], players: [self, lying(can)] }))).toMatchObject(revive)
+    }
+    const inCab = { floor: 2 as const, x: LIFT.x, z: LIFT.z }
+    expect(findTarget(facing(inCab, { x: LIFT.x, z: LIFT.z + 0.5 }, 8.3), around({ players: [self, lying({ ...inCab, z: LIFT.z + 0.5 })] }))).toMatchObject(revive)
+  })
+
   it('does not reach through walls', () => {
     const door = doors.find((entry) => entry.floor === 0 && entry.alongX && entry.kind === 'single')!
     const beside = { floor: 0 as const, x: door.x + door.width / 2 + 0.6, z: door.z + 0.6 }

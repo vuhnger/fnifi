@@ -1,7 +1,7 @@
 import { START } from './building.ts'
 import { type Question, createQuestion } from './questions.ts'
 import { type Rng, createRng } from './rng.ts'
-import { REACH } from './rules.ts'
+import { ACTION_REACH } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import type { UniverseView } from './state.ts'
 import { ARRIVAL, GATE, GATE_FRONT, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from './universe.ts'
@@ -11,7 +11,6 @@ import type { Body } from './world.ts'
 export const QUESTIONS_PER_PLANET = 2
 export const WRONG_ANSWER_CHARGE = 0.1
 export const PANT_LOOT = 3
-const ACTION_REACH = REACH + 0.6
 const GATE_REST_SECONDS = 25
 const ANNOUNCE_SECONDS = 9
 const SAFE_DISTANCE = 16

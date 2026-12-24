@@ -6,7 +6,9 @@ import { GATE, SPACE_GATE, isInSpace, planets } from '../../shared/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../shared/state.ts'
 import { distance } from '../../shared/math.ts'
 import { canUse } from '../../shared/sites.ts'
-import type { World } from '../../shared/world.ts'
+import { type World, groundAt } from '../../shared/world.ts'
+
+const LYING_RADIUS = 0.95
 
 type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
@@ -97,6 +99,19 @@ function considerFixtures(consider: Consider, { self, powered, exitOpen, microwa
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
 }
 
+function considerFriends(consider: Consider, { self, players }: Surroundings) {
+  for (const player of players) {
+    if (player.id === self.id || player.status !== 'downed') continue
+    consider({ ...player, y: groundAt(player.floor, player.x, player.z) + 0.3 }, LYING_RADIUS, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
+  }
+}
+
+function considerItems(consider: Consider, items: Surroundings['items']) {
+  for (const item of items) {
+    consider({ floor: item.floor, x: item.x, y: item.floor * FLOOR_HEIGHT + item.y + 0.1, z: item.z }, 0.28, () => ({ kind: 'item', item, action: { type: 'item', id: item.id } }))
+  }
+}
+
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
   const { world, items, players, self, traps, objective } = surroundings
@@ -113,9 +128,8 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     best = target()
   }
 
-  for (const item of items) {
-    consider({ floor: item.floor, x: item.x, y: item.floor * FLOOR_HEIGHT + item.y + 0.1, z: item.z }, 0.28, () => ({ kind: 'item', item, action: { type: 'item', id: item.id } }))
-  }
+  considerFriends(consider, surroundings)
+  if (lowest === Infinity) considerItems(consider, items)
   if (isInLift(view)) {
     const { x, y, z } = LIFT_PANEL
     for (const { floor, right, up } of liftButtons) {
@@ -131,10 +145,6 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   for (const locker of lockers) {
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }
     consider(front, 0.45, () => ({ kind: 'locker', action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
-  }
-  for (const player of players) {
-    if (player.id === self.id || player.status !== 'downed') continue
-    consider({ ...player, y: player.floor * FLOOR_HEIGHT + 0.3 }, 0.7, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
   }
   for (const trap of traps) {
     if (trap.state !== 'armed' && trap.held === null) continue

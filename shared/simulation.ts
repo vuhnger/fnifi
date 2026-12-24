@@ -40,6 +40,7 @@ import {
   MOURNERS,
   NIGHTS,
   NIGHT_SECONDS,
+  ACTION_REACH,
   REACH,
   REMAINS_AFTER_NIGHT,
   RESPAWN_SECONDS,
@@ -446,7 +447,7 @@ export class Simulation {
     player.body = this.world.move(player.body, dx, dz, LENIENT_RADIUS, lift)
     player.allowance -= distance
     player.stride += distance
-    if (player.hold && distance > 0.05) player.hold = null
+    if (player.hold && distance > 0.05 && !this.isReviving(player)) player.hold = null
     return near(player.body, input, 0.35) ? null : correct()
   }
 
@@ -480,12 +481,12 @@ export class Simulation {
       case 'answer':
         return this.universe.answer(player, action.question, action.choice)
       case 'exit':
-        if (!near(player.body, EXIT, REACH + 0.6) || !this.exitOpen) return
+        if (!near(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
         player.status = 'left'
         this.emit({ type: 'left', player: player.id })
         return this.settle()
       case 'nest':
-        if (!near(player.body, NEST, REACH + 0.6) || !player.bag.includes('last')) return
+        if (!near(player.body, NEST, ACTION_REACH) || !player.bag.includes('last')) return
         player.bag = player.bag.filter((kind) => kind !== 'last')
         return this.finish('home')
       case 'throw':
@@ -559,8 +560,16 @@ export class Simulation {
   }
 
   private beginRevive(player: Player, subject: string) {
+    if (this.canRevive(player, subject)) player.hold = { kind: 'revive', progress: 0, subject }
+  }
+
+  private canRevive({ body }: Player, subject: string) {
     const other = this.players.get(subject)
-    if (other?.status === 'downed' && near(player.body, other.body)) player.hold = { kind: 'revive', progress: 0, subject }
+    return other?.status === 'downed' && near(body, other.body, ACTION_REACH)
+  }
+
+  private isReviving(player: Player) {
+    return player.hold?.kind === 'revive' && this.canRevive(player, player.hold.subject!)
   }
 
   private throwBottle(player: Player, yaw: number) {
