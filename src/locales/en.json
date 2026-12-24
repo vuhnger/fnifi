@@ -267,7 +267,7 @@
     "trapFree": "Free {name}",
     "trapStruggle": "Work the wire loose",
     "exitOpen": "Go home",
-    "exitLocked": "The exit is locked until you have returned enough bottles",
+    "exitLocked": "The exit stays locked until you have done tonight's task",
     "nest": "Put the bottle down"
   },
   "toasts": {
