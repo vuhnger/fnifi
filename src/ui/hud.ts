@@ -13,7 +13,7 @@ import { describeTask } from './task.ts'
 import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
 export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
-type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'mercy' | 'night'>; self: Pick<PlayerView, 'status' | 'bleed'> }
+type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'mercy' | 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed'> }
 
 const shapes: Record<ItemKind, string> = {
   bottle: 'M10 2h4v5c0 2 3 3 3 7v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7c0-4 3-5 3-7z',
@@ -36,12 +36,19 @@ function formatClock({ night, elapsed }: Snapshot) {
   return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
 
-export function describeCondition({ snapshot: { mercy, night }, self: { status, bleed }, spectating, isReconnecting }: Condition) {
+function describeDowned({ snapshot: { mercy, players }, self: { id, bleed } }: Pick<Condition, 'snapshot' | 'self'>) {
+  const helper = players.find(({ hold }) => hold?.kind === 'revive' && hold.subject === id)
+  if (helper) return fill(hud.helped, { name: helper.name })
+  return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
+}
+
+export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition) {
+  const { status, bleed } = self
   if (isReconnecting) return hud.reconnecting
-  if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
+  if (status === 'downed') return describeDowned({ snapshot, self })
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
-  if (spectating) return fill(canWakeAgain(night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
+  if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
 

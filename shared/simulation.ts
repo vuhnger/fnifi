@@ -57,21 +57,20 @@ import {
   pantValue,
   canWakeAgain,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
-import { type Action, type Correction, type Ending, type GameEvent, type HoldKind, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
+import { type Action, type Correction, type Ending, type GameEvent, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World } from './world.ts'
 
-export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged' | 'hold'> & {
+export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged'> & {
   body: Body
   resume: PlayerStatus | null
   wounded: number
   drugged: number
   recovering: boolean
   sheltered: number
-  hold: { kind: HoldKind; progress: number; subject: string | null } | null
   allowance: number
   stride: number
   torchBackAt: number
@@ -865,7 +864,7 @@ export class Simulation {
         bleed,
         ...this.ailments(player),
         stench,
-        hold: hold && { kind: hold.kind, progress: hold.progress },
+        hold: hold && { ...hold },
         host,
       }
     })

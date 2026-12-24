@@ -129,6 +129,7 @@
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
     "downed": "You are down. {seconds} s left. V calls for help",
+    "helped": "{name} is helping you up",
     "gone": "You are gone",
     "out": "You got out. Wait for the others",
     "outWith": "You got out. Watching through {name} until the night ends",

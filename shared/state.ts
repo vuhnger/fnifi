@@ -45,7 +45,7 @@ export type PlayerView = Body & {
   wounded: boolean
   drugged: boolean
   stench: number
-  hold: { kind: HoldKind; progress: number } | null
+  hold: { kind: HoldKind; progress: number; subject: string | null } | null
   host: boolean
 }
 

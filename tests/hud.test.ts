@@ -90,12 +90,31 @@ describe('prompts', () => {
 })
 
 describe('the line about yourself', () => {
-  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1 }, self: { status, bleed: 0 }, spectating, isReconnecting: false })
+  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1, players: [] }, self: { id: 'a', status, bleed: 0 }, spectating, isReconnecting: false })
 
   it('tells a player who got out that they did, and never that they wake up again', () => {
     expect(describeSelf('left', 'Ada')).toBe(fill(hud.outWith, { name: 'Ada' }))
     expect(describeSelf('left', null)).toBe(hud.out)
     expect(describeSelf('dead', 'Ada')).toBe(fill(hud.spectating, { name: 'Ada', seconds: 0 }))
+  })
+
+  it('tells only the player being helped up who is helping', () => {
+    const sim = new Simulation(3)
+    const [ada, bo] = [sim.addPlayer('a', 'Ada')!, sim.addPlayer('b', 'Bo')!]
+    const cleo = sim.addPlayer('c', 'Cleo')!
+    sim.startNight(1)
+    sim.capture(ada)
+    sim.capture(cleo)
+    const describe = (id: string) => {
+      const snapshot = sim.snapshot(id)
+      return describeCondition({ snapshot, self: snapshot.players.find((player) => player.id === id)!, spectating: null, isReconnecting: false })
+    }
+    const alone = describe('a')
+    bo.body = { ...ada.body }
+    sim.act('b', { type: 'hold', kind: 'revive', player: 'a' })
+    expect(alone).toBe(fill(hud.downed, { seconds: Math.ceil(ada.bleed) }))
+    expect(describe('a')).toBe(fill(hud.helped, { name: 'Bo' }))
+    expect(describe('c')).toBe(fill(hud.downed, { seconds: Math.ceil(cleo.bleed) }))
   })
 
   it('keeps counting bottles after the entrance opens, and names the entrance when there is nothing to count', () => {
