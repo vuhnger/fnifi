@@ -18,6 +18,7 @@ const world = new THREE.Quaternion()
 const swing = new THREE.Quaternion()
 const none = new THREE.Quaternion()
 const HANG = 0.5
+const HAUL = { stoop: 0.62, spread: 0.13, height: 0.58, reach: 0.4 }
 const ARCH = 0.58
 
 const cloth = `
@@ -38,6 +39,8 @@ export class Pantemannen extends Creature {
   private travelled = 0
   private crawling = 0
   private surface = 0
+  private hauling = false
+  variant: Variant
 
   constructor(assets: Cast, variant: Variant = 'stare') {
     super(assets, 'pantemannen', { color: cloth }, shapes[variant])
@@ -45,16 +48,25 @@ export class Pantemannen extends Creature {
       this.bind.set(bone, bone.quaternion.clone())
       this.posed.set(bone, bone.quaternion.clone())
     })
+    this.variant = variant
     this.become(variant)
   }
 
   become(variant: Variant) {
+    this.variant = variant
+    this.haul(false)
     this.reshape(shapes[variant])
   }
 
   crawl(amount: number, surface = 0) {
     this.crawling = amount
     this.surface = surface
+  }
+
+  haul(isHauling: boolean) {
+    if (isHauling === this.hauling) return
+    this.hauling = isHauling
+    this.pace *= -1
   }
 
   override update(dt: number, speed = 0) {
@@ -66,6 +78,17 @@ export class Pantemannen extends Creature {
     if (this.shape.reversed) this.tilt(this.bone(''), Math.PI, upward)
     if (this.crawling > 0) this.scuttle()
     else this.stand()
+    if (this.hauling) this.gripAnkles()
+  }
+
+  private gripAnkles() {
+    this.tilt(this.bone('Spine'), HAUL.stoop)
+    this.root.getWorldQuaternion(world)
+    for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
+      this.root.localToWorld(target.set(outward * HAUL.spread, HAUL.height, HAUL.reach))
+      pole.set(outward * 0.8, 0.1, -0.7).applyQuaternion(world)
+      bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+    }
   }
 
   override ride(bike: Bike) {

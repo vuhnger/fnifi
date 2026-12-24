@@ -79,6 +79,12 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
   lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
   mimic: (event) => [[shoutSounds[event.call], { ...at(event, 1.6), rate: 0.84 }]],
+  dragged: ({ player }, { self, monster }) => [
+    ['scream', { ...monster, gain: 1.3, rate: 0.78 }],
+    ...(player === self ? [['stingerCluster', { gain: 0.9, rate: 0.8 }], ['drag', { gain: 0.8, rate: 0.7 }], ['drag', { gain: 0.7, rate: 0.62 }, 2.4], ['drag', { gain: 0.7, rate: 0.68 }, 4.8]] satisfies Cue[] : []),
+  ],
+  struck: ({ player }, { self, monster }) => [['doorSlam', { ...(player === self ? {} : monster), gain: 0.9, rate: 0.55 }], ...(player === self ? [['powerDown', { gain: 0.8, rate: 0.6 }] satisfies Cue] : [])],
+  woke: ({ player }, { self }) => (player === self ? [['microwavePing', { gain: 0.12, rate: 2.6 }], ['microwavePing', { gain: 0.08, rate: 2.62 }, 0.9], ['inhaledSpeech', { gain: 0.5, rate: 0.8 }, 1.2]] : []),
   fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],

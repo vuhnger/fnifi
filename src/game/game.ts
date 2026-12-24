@@ -59,6 +59,7 @@ export class Game {
   private revision = -1
   private phase: Snapshot['phase'] | null = null
   private status: PlayerView['status'] = 'active'
+  private taken: PlayerView['taken'] = null
   private light = true
   private tool: Tool = 'bottle'
   private paused = false
@@ -181,10 +182,10 @@ export class Game {
       handleEvent(this.reactions, event, snapshot)
     }
     const correction = session.correction()
-    if (correction) this.relocate(correction)
+    if (correction && !this.taken) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (this.isFrozen) return view.render(0)
-    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !session.isReconnecting })
+    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !self.taken && !session.isReconnecting })
     this.sounds.tick(dt)
   }
 
@@ -214,6 +215,7 @@ export class Game {
     this.light = true
     this.tool = 'bottle'
     this.status = 'active'
+    this.taken = null
     this.paused = false
     if (self) {
       this.walker = new Walker(self)
@@ -259,6 +261,7 @@ export class Game {
     const { dt, snapshot, self, watched } = moment
     const { camera } = this.view.stage
     this.applyStatus(self)
+    this.applyTaking(self)
     this.move(moment)
     if (this.attack > 0) this.head.shake(camera, this.view.scares.shake)
     else this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
@@ -287,14 +290,25 @@ export class Game {
     this.view.stage.snap()
   }
 
-  private move({ dt, self, isActive }: Moment) {
+  private applyTaking(self: PlayerView) {
+    if (self.taken === this.taken) return
+    if (self.taken !== 'dragged') {
+      this.walker.place(self, self.yaw)
+      this.walker.pitch = 0
+      this.view.stage.snap()
+    }
+    this.taken = self.taken
+  }
+
+  private move({ dt, self, snapshot, isActive }: Moment) {
     const { walker, controls, sounds } = this
     const { x: turn, y: tilt } = controls.look()
     if (this.attack > 0) {
       this.attack -= dt
       return
     }
-    if (this.paused) return
+    if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)
+    if (this.paused || self.taken) return
     walker.look(turn, tilt)
     if (!isActive) return
     if (walker.step(dt, controls.intent(), this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
@@ -348,7 +362,7 @@ export class Game {
   }
 
   private beamStrength({ self, isActive }: Moment) {
-    if (!isActive || !self.light || self.battery <= 0) return 0
+    if (!(isActive || self.taken) || !self.light || self.battery <= 0) return 0
     const isFailing = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
     return isFailing ? 0.12 : 1
   }

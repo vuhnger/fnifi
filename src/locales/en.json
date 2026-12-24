@@ -319,6 +319,8 @@
     "mourner": "Stone fingers closed around your torch. Back away, it will light again.",
     "mercy": "He let you go. He only does that once.",
     "reeks": "The stench is getting to you. Get out before you pass out.",
+    "dragged": "He is dragging {name} away. Hit him with a bottle.",
+    "woke": "Your head is ringing. Not everything you see is real.",
     "fainted": "The stench knocked you out.",
     "faintedOther": "{name} passed out from the stench outside Bliss.",
     "aired": "You came round in the corridor. You will not wake up a second time.",

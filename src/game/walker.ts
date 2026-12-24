@@ -1,4 +1,4 @@
-import { approach } from '../../shared/math.ts'
+import { approach, bearing, wrapAngle } from '../../shared/math.ts'
 import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../shared/rules.ts'
 import type { Correction } from '../../shared/state.ts'
 import { type Body, type World, groundAt } from '../../shared/world.ts'
@@ -11,6 +11,7 @@ const REST_SECONDS = 0.7
 const SECOND_WIND = 0.3
 const WINDED_PACE = 0.85
 const LANDING_DIP = 0.14
+const HAULED = { ease: 11, turn: 5, pitch: 0.62 }
 const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62 }
 
 export class Walker {
@@ -47,6 +48,14 @@ export class Walker {
     const z = this.body.z - asked.z
     if (asked.floor !== this.body.floor || Math.hypot(x, z) > MAX_LEAD) return this.place(body)
     this.body = world.move(body, x, z, PLAYER_RADIUS, JUMP_HEIGHT)
+  }
+
+  beHauled(dt: number, { floor, x, z }: Body, hauler: Body) {
+    const ease = approach(dt, HAULED.ease)
+    const { body } = this
+    this.place({ floor, x: body.x + (x - body.x) * ease, z: body.z + (z - body.z) * ease }, this.yaw + wrapAngle(bearing(this.body, hauler) - this.yaw) * approach(dt, HAULED.turn))
+    this.pitch += (HAULED.pitch - this.pitch) * approach(dt, HAULED.turn)
+    this.speed = this.sway = 0
   }
 
   jump() {

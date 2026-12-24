@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from '../shared/math.ts'
 import { isWalkable } from '../shared/nav.ts'
-import { CONCUSSED_SECONDS, DRAG, SHELTER_SECONDS, SURGEON_NIGHT } from '../shared/rules.ts'
+import { CONCUSSED_SECONDS, DRAG, type ItemKind, SHELTER_SECONDS, SURGEON_NIGHT } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { GameEvent } from '../shared/state.ts'
 
 const STEP = 0.05
 const SEEDS = 40
+const BAG: ItemKind[] = ['bottle', 'can', 'drink']
 
 function run(sim: Simulation, seconds: number, isDone: (events: GameEvent[]) => boolean = () => false) {
   const events: GameEvent[] = []
@@ -40,7 +41,7 @@ function dragged(names = ['ada']) {
   for (let seed = 1; seed <= SEEDS; seed++) {
     const { sim, ada } = playing(seed, names)
     for (const [index, name] of names.slice(1).entries()) sim.players.get(name)!.body = { floor: 2, x: ada.body.x + index, z: ada.body.z }
-    ada.bag = ['bottle', 'can']
+    ada.bag = [...BAG]
     if (has(attack(sim, ada), 'dragged')) return { sim, ada, from: { ...ada.body } }
   }
   throw new Error('nobody was dragged')
@@ -64,13 +65,14 @@ describe('being dragged away', () => {
     for (let time = 0; time < DRAG.seconds - 0.5; time += STEP) {
       sim.applyInput('ada', { ...ada.body, x: ada.body.x + 0.2, yaw: 0, pitch: 0, crouched: false, height: 0, light: true })
       sim.act('ada', { type: 'throw', yaw: 0, pitch: 0 })
+      sim.act('ada', { type: 'drink' })
       run(sim, STEP)
       expect(ada.taken).toBe('dragged')
       expect(distance(ada.body, sim.monster.body)).toBeLessThan(DRAG.reach * 1.6)
       furthest = Math.max(furthest, distance(ada.body, from))
     }
     expect(furthest).toBeGreaterThan(5)
-    expect(ada.bag).toEqual(['bottle', 'can'])
+    expect(ada.bag).toEqual(BAG)
   })
 
   it('ends with the player alive elsewhere, concussed, sheltered and able to move', () => {
@@ -78,7 +80,7 @@ describe('being dragged away', () => {
     const events = run(sim, DRAG.seconds + DRAG.blackSeconds + 1, (fresh) => has(fresh, 'woke'))
     expect(has(events, 'struck')).toBe(true)
     expect(has(events, 'woke')).toBe(true)
-    expect(ada).toMatchObject({ status: 'active', taken: null, bag: ['bottle', 'can'] })
+    expect(ada).toMatchObject({ status: 'active', taken: null, bag: BAG })
     expect(ada.concussed).toBeGreaterThan(CONCUSSED_SECONDS - 1)
     expect(ada.sheltered).toBeGreaterThan(SHELTER_SECONDS - 1)
     expect(isWalkable(ada.body)).toBe(true)
@@ -101,6 +103,13 @@ describe('being dragged away', () => {
     expect(sim.mercy).toBe(false)
   })
 
+  it('does not let the stench take the one who is dragged', () => {
+    const { sim, ada } = dragged()
+    ada.stench = 1
+    run(sim, 1)
+    expect(ada).toMatchObject({ status: 'active', taken: 'dragged', bag: BAG })
+  })
+
   it('goes on while everyone else lies down', () => {
     const { sim } = dragged(['ada', 'bo'])
     sim.capture(sim.players.get('bo')!)
@@ -114,7 +123,7 @@ describe('being dragged away', () => {
     bo.bag = ['bottle']
     sim.act('bo', { type: 'throw', yaw: 0, pitch: 0 })
     run(sim, 1, () => ada.taken === null)
-    expect(ada).toMatchObject({ status: 'active', taken: null, concussed: 0, bag: ['bottle', 'can'] })
+    expect(ada).toMatchObject({ status: 'active', taken: null, concussed: 0, bag: BAG })
     expect(ada.sheltered).toBeGreaterThan(0)
     expect(sim.monster.state).toBe('stunned')
   })

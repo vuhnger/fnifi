@@ -67,4 +67,19 @@ describe('the view', () => {
     expect(camera.position.x).toBeGreaterThan(far.x)
     expect(camera.position.x).toBeLessThan(far.x + 0.5)
   })
+
+  it('lies by the floor and looks up at the one who hauls, following the server without a jump', () => {
+    const { camera, walker } = look({ taken: 'dragged' })
+    expect(camera.position.y).toBeLessThan(EYE_STANDING / 2)
+    const hauler = { ...walker.body, z: walker.body.z - 2 }
+    const goal = { ...walker.body, z: walker.body.z - 0.3 }
+    const from = walker.body.z
+    walker.beHauled(1 / 60, goal, hauler)
+    expect(from - walker.body.z).toBeGreaterThan(0)
+    expect(from - walker.body.z).toBeLessThan(0.1)
+    for (let frame = 0; frame < 120; frame++) walker.beHauled(1 / 60, goal, hauler)
+    expect(walker.body.z).toBeCloseTo(goal.z)
+    expect(Math.abs(wrapAngle(walker.yaw - Math.PI))).toBeLessThan(0.05)
+    expect(walker.pitch).toBeGreaterThan(0.4)
+  })
 })

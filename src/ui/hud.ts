@@ -1,5 +1,5 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
-import { NIGHTS, DAWN_HOUR, canWakeAgain, clockHours } from '../../shared/rules.ts'
+import { CONCUSSED_SECONDS, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours } from '../../shared/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Body } from '../../shared/world.ts'
@@ -25,6 +25,7 @@ type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: P
 const { hud, prompts } = strings
 const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
 const LOW_BATTERY = 0.15
+const WAKING_SECONDS = 3
 
 function formatClock({ night, elapsed }: Snapshot) {
   const hours = night > NIGHTS ? DAWN_HOUR : clockHours(elapsed) % 24
@@ -161,6 +162,8 @@ export class Hud {
     this.root.classList.toggle('down', self.status === 'downed')
     this.root.classList.toggle('wounded', self.wounded)
     this.root.classList.toggle('drugged', self.drugged)
+    this.root.classList.toggle('out', self.taken === 'out')
+    this.root.classList.toggle('waking', self.concussed > CONCUSSED_SECONDS - WAKING_SECONDS)
     this.radio.classList.toggle('on', relay)
     this.plan.update(dt, { ...state, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
