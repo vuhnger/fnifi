@@ -114,7 +114,7 @@ export class Building {
     this.scenery.show(floor, eye.x, this.reach)
     this.roof.show(floor)
     this.doors.update(dt)
-    if (this.doors.moving) this.lamps.refreshNear(eye.x, eye.z, 16)
+    for (const door of this.doors.moving) this.lamps.refreshAround(door)
     this.lift.move(floor, eye.x)
     this.entrances.update(dt, this.time, eye.x, this.reach.structure)
     this.lamps.update(dt, floor, eye.x, eye.y, eye.z)

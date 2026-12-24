@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
+import { type Door, FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
 import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { hotTubGlow } from './hotTub.ts'
@@ -16,6 +16,8 @@ type Lamp = LampSpot & { mood: Mood; seed: number; level: number; shown: number;
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
 
 const REACH = 26
+const LIGHT_REACH = 13
+const DOOR_REACH = 3
 const PANEL_REACH = 60
 const PANEL_DARK = 0.05
 const PANEL_GAIN = 2.75
@@ -55,7 +57,7 @@ function createWires(spots: LampSpot[]) {
 }
 
 function createLight() {
-  const light = new THREE.PointLight(0xffffff, 0, 13, 1.7)
+  const light = new THREE.PointLight(0xffffff, 0, LIGHT_REACH, 1.7)
   light.shadow.mapSize.set(256, 256)
   light.shadow.autoUpdate = false
   light.shadow.bias = -0.004
@@ -131,9 +133,9 @@ export class Lamps {
     for (const { light } of this.slots) light.shadow.needsUpdate = true
   }
 
-  refreshNear(x: number, z: number, range: number) {
+  refreshAround({ floor, x, z }: Pick<Door, 'floor' | 'x' | 'z'>) {
     for (const slot of this.slots) {
-      if (slot.lamp && Math.hypot(slot.lamp.x - x, slot.lamp.z - z) < range && !this.stale.includes(slot)) this.stale.push(slot)
+      if (slot.lamp && Math.hypot(slot.lamp.x - x, slot.lamp.y - floor * FLOOR_HEIGHT, slot.lamp.z - z) < LIGHT_REACH + DOOR_REACH && !this.stale.includes(slot)) this.stale.push(slot)
     }
   }
 
