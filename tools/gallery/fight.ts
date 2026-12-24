@@ -3,6 +3,7 @@ import { NIGHTS } from '../../shared/rules.ts'
 import { Simulation } from '../../shared/simulation.ts'
 import { finaleStages } from '../../shared/state.ts'
 import { Actors } from '../../src/render/actors.ts'
+import { exposureReach } from '../../src/render/beam.ts'
 import { Items, Prototypes } from '../../src/render/items.ts'
 import { Sites } from '../../src/render/sites.ts'
 import { createViewer } from './viewer.ts'
@@ -53,6 +54,8 @@ function show() {
     actors.update(FRAME, snapshot, 'p0', camera.position, 0, true)
     building.update(FRAME, floor, camera.position)
   }
+  stage.throw = exposureReach(stage.throw, actors.distanceAhead(camera))
+  stage.snap()
   items.sync(sim.worldState().items)
   items.update(camera.position)
   stage.render(1)

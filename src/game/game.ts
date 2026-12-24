@@ -9,7 +9,7 @@ import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
 import { World } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
-import { beamLength } from '../render/beam.ts'
+import { beamLength, exposureReach } from '../render/beam.ts'
 import { type QualityName } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
 import { variantFor } from '../render/variants.ts'
@@ -308,7 +308,8 @@ export class Game {
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
     const { stage, scares, actors } = this.view
-    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera), actors.distanceAhead(stage.camera))
+    const { camera } = stage
+    stage.throw = exposureReach(beamLength(this.world, watched.floor, camera.position, yaw, pitch), Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera)))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
   }
 

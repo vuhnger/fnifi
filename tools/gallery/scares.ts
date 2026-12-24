@@ -1,4 +1,5 @@
 import type { ScareKind } from '../../shared/state.ts'
+import { exposureReach } from '../../src/render/beam.ts'
 import { Prototypes } from '../../src/render/items.ts'
 import { Scares } from '../../src/render/scares.ts'
 import { createViewer } from './viewer.ts'
@@ -24,7 +25,7 @@ function show() {
     scares.update(0.05)
     building.update(0.05, floor, camera.position)
   }
-  stage.throw = Math.min(stage.throw, scares.distanceAhead(camera))
+  stage.throw = exposureReach(stage.throw, scares.distanceAhead(camera))
   stage.render(1)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls}`
 }
