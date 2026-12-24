@@ -54,6 +54,19 @@ describe('scenery', () => {
     expect(shadows.map(isShown)).toEqual([true, false, false])
   })
 
+  it('shows the pieces again when the player has walked, changed floor or changed reach', () => {
+    const { scenery, pieces } = createScenery([{ x: 40, floor: 0 }, { x: 70, floor: 0 }])
+    scenery.show(0, 42, REACH)
+    scenery.show(0, 42.5, REACH)
+    expect(pieces.map(isShown)).toEqual([true, false])
+    scenery.show(0, 60, REACH)
+    expect(pieces.map(isShown)).toEqual([true, true])
+    scenery.show(0, 60, { ...REACH, detail: 12 })
+    expect(pieces.map(isShown)).toEqual([false, true])
+    scenery.show(3, 60, REACH)
+    expect(scenery.root.children.some(({ visible }) => visible)).toBe(false)
+  })
+
   it('draws nothing at all when every piece is out of reach', () => {
     const { scenery } = createScenery([{ x: 40, floor: 0 }, { x: 42, floor: 0 }])
     scenery.show(3, 42, REACH)

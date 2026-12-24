@@ -12,6 +12,7 @@ export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: T
 type ShadowLight = THREE.SpotLight | THREE.PointLight
 
 const OTHER_FLOOR_REACH = 26
+const SHOW_STEP = 1
 const OPENING_MARGIN = 6
 const CELL_SIZES = { structure: 8, detail: 8, shadow: 2 }
 const MAX_FUSED_VERTICES = 1500
@@ -74,6 +75,7 @@ function createMesh(pieces: Piece[]) {
 export class Scenery {
   readonly root = new THREE.Group()
   private pieces: Piece[] = []
+  private shown: { floor: number; x: number; reach: Reach } | null = null
   private readonly shadowLights: ShadowLight[]
 
   constructor(shadowLights: ShadowLight[]) {
@@ -128,6 +130,8 @@ export class Scenery {
   }
 
   show(floor: number, x: number, reach: Reach) {
+    if (this.shown?.floor === floor && this.shown.reach === reach && Math.abs(this.shown.x - x) < SHOW_STEP) return
+    this.shown = { floor, x, reach }
     for (const mesh of this.root.children) mesh.visible = false
     for (const piece of this.pieces) {
       const range = piece.floor === floor ? reach[piece.kind] : Math.min(reach[piece.kind], OTHER_FLOOR_REACH)

@@ -12,13 +12,14 @@ import type { ExitSign } from './signs.ts'
 import { swayOf, toneOf } from './tones.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'fixed'
-type Lamp = LampSpot & { mood: Mood; seed: number; level: number; distance: number; color: number; strength: number }
+type Lamp = LampSpot & { mood: Mood; seed: number; level: number; shown: number; distance: number; color: number; strength: number }
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
 
 const REACH = 26
 const PANEL_REACH = 60
 const PANEL_DARK = 0.05
 const PANEL_GAIN = 2.75
+const PANEL_STEP = 0.05
 const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
 const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2]
@@ -63,7 +64,7 @@ function createLight() {
   return light
 }
 
-const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, distance: 0 })
+const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0 })
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -74,7 +75,7 @@ export class Lamps {
   private readonly microwave: Lamp = createGlow(microwaveGlow)
   private readonly near: Lamp[] = []
   private readonly stale: Slot[] = []
-  private readonly panels: THREE.InstancedMesh
+  readonly panels: THREE.InstancedMesh
   private readonly color = new THREE.Color()
   private readonly indirect = new THREE.HemisphereLight(0xc9cdb8, 0x6b6455, 0)
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
@@ -87,8 +88,8 @@ export class Lamps {
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
-    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, distance: 0, ...toneOf(spot.area) }))
-    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
+    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, shown: 0, distance: 0, ...toneOf(spot.area) }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
     this.glows = [...pubGlows, hotTubGlow, gateGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
@@ -164,9 +165,11 @@ export class Lamps {
   }
 
   private setLevel(lamp: Lamp, index: number, level: number) {
-    if (level === lamp.level) return
     lamp.level = level
+    if (level === lamp.shown || (level > 0 && Math.abs(level - lamp.shown) < PANEL_STEP)) return
+    lamp.shown = level
     this.panels.setColorAt(index, this.color.set(lamp.color).multiplyScalar(level * PANEL_GAIN).addScalar(PANEL_DARK))
+    this.panels.instanceColor!.addUpdateRange(index * 3, 3)
     this.panels.instanceColor!.needsUpdate = true
   }
 

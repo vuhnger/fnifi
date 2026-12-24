@@ -23,6 +23,7 @@ const FRESH_BLOOD = [14, 2.2, 1.8] as const
 const EYE_RADIUS = 0.36
 const PORTAL_DEPTH = 0.16
 const PANEL_GLOW = 0.22
+const GLANCE_RANGE = 30
 
 const still = (object: THREE.Object3D) => {
   object.updateMatrix()
@@ -77,6 +78,7 @@ class WatchingEye {
   }
 
   update(time: number, eye: THREE.Vector3) {
+    if (this.root.position.distanceTo(eye) > GLANCE_RANGE) return
     if (time > this.nextGlance) {
       const drift = 0.12 + Math.abs(Math.sin(time * 7.3)) * 0.1
       this.aim.copy(eye).sub(this.root.position).normalize()

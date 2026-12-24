@@ -36,6 +36,21 @@ describe('lamps', () => {
     expect(countRefreshes(lamps)).toBe(1)
   })
 
+  it('uploads only the panels that visibly change', () => {
+    const lamps = new Lamps([])
+    lamps.arrange(5, false)
+    const colors = lamps.panels.instanceColor!
+    lamps.update(DT, 0, 60, 1.6, 15)
+    let uploads = 0
+    for (let frame = 0; frame < 120; frame++) {
+      colors.clearUpdateRanges()
+      lamps.update(DT, 0, 60, 1.6, 15)
+      uploads += colors.updateRanges.length
+    }
+    expect(uploads).toBeGreaterThan(0)
+    expect(uploads / 120).toBeLessThan(lamps.panels.count / 10)
+  })
+
   it('places every lamp once', () => {
     const spots = placeLamps()
     expect(spots.length).toBeGreaterThan(100)
