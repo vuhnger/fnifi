@@ -3,6 +3,7 @@ import type { Look } from './look.ts'
 import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
 import type { PenguinsView } from './penguins.ts'
+import type { LookalikeView } from './lookalike.ts'
 import type { PondView } from './pond.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Shout } from './shouts.ts'
@@ -121,6 +122,7 @@ export type Snapshot = {
   objectives: ObjectiveTally
   oddities: OddityView[]
   mourners: MournerView[]
+  lookalike: LookalikeView | null
   pond: PondView | null
   penguins: PenguinsView | null
   mercy: boolean
@@ -159,6 +161,7 @@ export type GameEvent =
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
+  | { type: 'lookalike'; floor: Floor; x: number; z: number }
   | { type: 'mimic'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string }
   | { type: 'power'; on: boolean }

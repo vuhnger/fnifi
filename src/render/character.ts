@@ -4,6 +4,7 @@ import type { Assets, CharacterName, ClipName } from './assets.ts'
 import type { Bike } from './bike.ts'
 import { assignDepthMaterials } from './depth.ts'
 import { bendLimb } from './limb.ts'
+import { tilt } from './tilt.ts'
 
 const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
 
@@ -14,7 +15,6 @@ const pole = new THREE.Vector3()
 const facing = new THREE.Quaternion()
 const position = new THREE.Vector3()
 const lean = new THREE.Quaternion()
-const sideways = new THREE.Vector3(1, 0, 0)
 
 export class Character {
   readonly root: THREE.Group
@@ -109,13 +109,7 @@ export class Character {
     })
   }
 
-  tilt(bone: THREE.Object3D, angle: number, axis = sideways) {
-    bone.updateWorldMatrix(true, false)
-    const world = bone.getWorldQuaternion(new THREE.Quaternion())
-    const parent = bone.parent!.getWorldQuaternion(new THREE.Quaternion())
-    const heading = this.root.getWorldQuaternion(new THREE.Quaternion())
-    lean.setFromAxisAngle(position.copy(axis).applyQuaternion(heading), angle)
-    bone.quaternion.copy(parent.invert().multiply(lean.multiply(world)))
-    bone.updateWorldMatrix(false, true)
+  tilt(bone: THREE.Object3D, angle: number, axis?: THREE.Vector3) {
+    tilt(this.root, bone, angle, axis)
   }
 }

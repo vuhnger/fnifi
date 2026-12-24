@@ -10,6 +10,7 @@ import type { Assets, ClipName } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
+import { LookalikeFigure } from './lookalike.ts'
 import { type Footfall, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
@@ -20,6 +21,7 @@ const UNSEEN_SECONDS = 9
 const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
 const HEAD_BEAM = 34
 const TORCH = 46
+const VIEW_DISTANCE = 46
 const JUMP_FOLLOW = 18
 const SHOUT_SECONDS = 2.5
 
@@ -57,6 +59,10 @@ export class Friend {
     this.root.add(this.called)
   }
 
+  imitate() {
+    return this.character && this.plate && new LookalikeFigure(this.character.root, this.plate, this.assets.clips.idle)
+  }
+
   private wear(view: PlayerView) {
     if (this.worn === view.look) return
     this.worn = view.look
@@ -83,7 +89,7 @@ export class Friend {
     const character = this.character!
     const lying = view.status === 'downed' || view.status === 'dead'
     place(this.root, pose)
-    const near = this.root.position.distanceTo(eye) < 46
+    const near = this.root.position.distanceTo(eye) < VIEW_DISTANCE
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
     character.root.rotation.x = lying ? -Math.PI / 2 : 0
@@ -106,6 +112,7 @@ export class Actors {
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
   private readonly friends: Friend[]
+  private lookalike: LookalikeFigure | null = null
   private readonly track = new Track()
   private readonly clock = new Clock()
   private readonly stride = new Stride()
@@ -131,6 +138,7 @@ export class Actors {
   clear() {
     this.monster.root.visible = this.surgeon.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
+    if (this.lookalike) this.lookalike.root.visible = false
   }
 
   shout(id: string, call: Shout) {
@@ -155,6 +163,22 @@ export class Actors {
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
     this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
+    this.imitate(dt, snapshot, eye)
+  }
+
+  private imitate(dt: number, { lookalike: view, players }: Snapshot, eye: THREE.Vector3) {
+    if (!view) {
+      this.lookalike?.dispose()
+      this.lookalike = null
+      return
+    }
+    if (!this.lookalike) {
+      this.lookalike = this.friends.find((friend) => friend.id === view.player)?.imitate() ?? null
+      if (this.lookalike) this.root.add(this.lookalike.root)
+    }
+    const { lookalike } = this
+    lookalike?.update(dt, view, players.find(({ id }) => id === view.watching))
+    if (lookalike) lookalike.root.visible = lookalike.root.position.distanceTo(eye) < VIEW_DISTANCE
   }
 
   distanceAhead(camera: THREE.Camera) {

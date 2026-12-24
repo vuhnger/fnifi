@@ -7,6 +7,7 @@ import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
 import { Microwave } from './microwave.ts'
+import { Lookalike } from './lookalike.ts'
 import { Mimic } from './mimic.ts'
 import { Mourners } from './mourners.ts'
 import { isOpenOn } from './nav.ts'
@@ -97,6 +98,7 @@ export class Simulation {
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
   private readonly mimic: Mimic
+  private readonly lookalike: Lookalike
   readonly lift = new Lift(this)
   readonly universe: Universe
   items: Item[] = []
@@ -138,6 +140,7 @@ export class Simulation {
     this.traps = new Traps(this, surgeonRng)
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
+    this.lookalike = new Lookalike(this, seed + 2)
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
   }
@@ -288,7 +291,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting, this.mimic]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
   }
 
   proceed(id: string) {
@@ -734,6 +737,7 @@ export class Simulation {
     const lure = this.oddities.takeLure()
     if (lure) this.monster.investigate(lure)
     this.updateMourners(dt, players)
+    this.lookalike.update(dt, players)
   }
 
   private odditiesNear(viewer?: string) {
@@ -887,6 +891,7 @@ export class Simulation {
       objectives: { ...this.objectives.tally },
       oddities: this.odditiesNear(viewer),
       mourners: this.mourners?.view() ?? [],
+      lookalike: this.phase === 'playing' ? this.lookalike.view() : null,
       pond: this.phase === 'playing' ? (this.pond?.view() ?? null) : null,
       penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
       mercy: this.mercy,
