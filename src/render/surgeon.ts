@@ -18,6 +18,7 @@ const shape: Shape = {
   face: { eyes: 1.16, jaw: 0, parts: { EyeBlinkTop: [0, 0.0085, 0], EyeBlinkBottom: [0, -0.0065, 0], InnerEyebrow: [0, -0.003, 0] } },
   iris: 0.0036,
   pupil: 0.0009,
+  crook: 0,
   neck: 1.35,
   arm: 1.28,
   leg: 1.16,

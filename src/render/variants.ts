@@ -4,6 +4,7 @@ export interface Shape {
   face: Expression
   iris: number
   pupil: number
+  crook: number
   neck: number
   arm: number
   leg: number
@@ -20,9 +21,10 @@ export interface Shape {
 const wide = { EyeBlinkTop: [0, 0.0075, 0], EyeBlinkBottom: [0, -0.0055, 0] } as const
 
 const base: Shape = {
-  face: { eyes: 1.08, jaw: 0, parts: { ...wide, MouthCorner: [0.007, 0.0045, 0], InnerEyebrow: [0, 0.004, 0], Cheek: [-0.004, 0, -0.004] } },
-  iris: 0.0052,
-  pupil: 0.0016,
+  face: { eyes: 1.04, jaw: 0.16, parts: { ...wide, MouthCorner: [-0.003, -0.009, 0], InnerEyebrow: [0, 0.011, 0], OuterEyebrow: [0, -0.007, 0], Cheek: [-0.006, -0.005, -0.006] } },
+  iris: 0.0046,
+  pupil: 0.0013,
+  crook: 1,
   neck: 1.06,
   arm: 1.06,
   leg: 1,

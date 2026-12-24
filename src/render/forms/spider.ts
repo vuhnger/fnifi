@@ -7,6 +7,7 @@ const blueprint = draft(
     face: { eyes: 1.14, jaw: 0.34, parts: { EyeBlinkTop: [0, 0.009, 0], EyeBlinkBottom: [0, -0.007, 0], InnerEyebrow: [0, 0.012, 0], MouthCorner: [-0.006, -0.012, 0], Cheek: [-0.01, -0.004, -0.006] } },
     iris: 0.0046,
     pupil: 0.0012,
+    crook: 1,
     neck: 2.1,
     arm: 1,
     leg: 1,
