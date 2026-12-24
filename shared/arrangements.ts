@@ -6,7 +6,7 @@ import { createRng, shuffled } from './rng.ts'
 
 export const arrangementKinds = ['chess', 'cake', 'figures', 'teeth', 'paperHands', 'doll', 'pencils', 'lunch', 'meal', 'boots', 'glasses', 'cards', 'mugs', 'nest'] as const
 export type ArrangementKind = (typeof arrangementKinds)[number]
-export type Arrangement = { kind: ArrangementKind; seed: number; floor: Floor; x: number; y: number; z: number }
+export type Arrangement<Kind extends string = ArrangementKind> = { kind: Kind; seed: number; floor: Floor; x: number; y: number; z: number }
 
 export const LAST_STEP = 4
 const TABLES = new Set<PropModel>(['seminarTable', 'officeDesk', 'roundTable', 'examDesk', 'pubTable', 'coffeeTable', 'steelCounter'])
