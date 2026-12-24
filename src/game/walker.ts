@@ -11,6 +11,7 @@ const REST_SECONDS = 0.7
 const SECOND_WIND = 0.3
 const WINDED_PACE = 0.85
 const LANDING_DIP = 0.14
+const LANDING_SECONDS = 0.1
 const HAULED = { ease: 11, turn: 5, pitch: 0.62 }
 const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62 }
 
@@ -31,6 +32,7 @@ export class Walker {
   private vx = 0
   private vz = 0
   private rise = 0
+  private landing = 0
   private rested = 0
 
   constructor(body: Body) {
@@ -59,7 +61,7 @@ export class Walker {
   }
 
   jump() {
-    if (this.height > 0 || this.crouched) return
+    if (this.height > 0 || this.landing > 0 || this.crouched) return
     this.rise = JUMP.speed
   }
 
@@ -100,12 +102,14 @@ export class Walker {
 
   private fall(dt: number) {
     this.hasLanded = false
+    this.landing -= dt
     if (this.rise === 0 && this.height === 0) return
     this.height = Math.max(0, this.height + this.rise * dt - (JUMP.gravity * dt * dt) / 2)
     this.rise -= JUMP.gravity * dt
     if (this.height > 0) return
     this.rise = 0
     this.hasLanded = true
+    this.landing = LANDING_SECONDS
     this.eye -= LANDING_DIP
   }
 

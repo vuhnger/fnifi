@@ -97,6 +97,7 @@ export class Controls {
   commands() {
     const queue = this.queue
     this.queue = []
+    if (this.isHeld('jump')) queue.push('jump')
     return queue
   }
 
@@ -108,13 +109,16 @@ export class Controls {
   }
 
   intent(): Intent {
-    const isHeld = (action: KeyAction, arrow = '') => this.held.has(this.settings.bindings[action]) || this.held.has(arrow)
     return {
-      forward: Number(isHeld('forward', 'ArrowUp')) - Number(isHeld('back', 'ArrowDown')),
-      strafe: Number(isHeld('right', 'ArrowRight')) - Number(isHeld('left', 'ArrowLeft')),
-      sprint: isHeld('sprint'),
-      crouch: isHeld('crouch'),
+      forward: Number(this.isHeld('forward', 'ArrowUp')) - Number(this.isHeld('back', 'ArrowDown')),
+      strafe: Number(this.isHeld('right', 'ArrowRight')) - Number(this.isHeld('left', 'ArrowLeft')),
+      sprint: this.isHeld('sprint'),
+      crouch: this.isHeld('crouch'),
     }
+  }
+
+  private isHeld(action: KeyAction, arrow = '') {
+    return this.held.has(this.settings.bindings[action]) || this.held.has(arrow)
   }
 
   dispose() {

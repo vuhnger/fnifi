@@ -6,6 +6,7 @@ import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
 import { seatLook } from '../shared/look.ts'
 import { distance } from '../shared/math.ts'
 import { createRng } from '../shared/rng.ts'
+import { INPUT_RATE } from '../shared/protocol.ts'
 import { BAG_SIZE, SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { PlayerView } from '../shared/state.ts'
@@ -162,6 +163,19 @@ describe('walker', () => {
     expect(Math.max(...heights)).toBeCloseTo(0.49, 1)
     expect(walker.height).toBe(0)
     expect(landings).toBe(1)
+  })
+
+  it('keeps jumping while asked to, on the ground long enough between jumps to be heard', () => {
+    const walker = new Walker(corridor)
+    const grounded: number[] = []
+    for (let i = 0; i < 180; i++) {
+      walker.jump()
+      walker.step(1 / 60, still, new World())
+      if (walker.hasLanded) grounded.push(0)
+      if (walker.height === 0 && grounded.length) grounded[grounded.length - 1]! += 1 / 60
+    }
+    expect(grounded.length).toBeGreaterThanOrEqual(3)
+    for (const seconds of grounded.slice(0, -1)) expect(seconds).toBeGreaterThan(1 / INPUT_RATE)
   })
 
   it('jumps out of breath, but neither in the air nor while crouching', () => {

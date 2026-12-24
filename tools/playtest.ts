@@ -103,11 +103,21 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     console.log(ok ? 'ok  ' : 'FAIL', name, keys.join('+'), `${along.toFixed(2)} m`)
     if (!ok) faults.push(`${name}: ${keys.join('+')} moved ${along.toFixed(2)} m`)
   }
-  const jumped = page.waitForFunction(() => (window as unknown as Probe).fnifi.walker.height > 0.2, undefined, { timeout: 20000 }).then(() => true, () => false)
-  await page.keyboard.press('Space')
-  const ok = await jumped
-  console.log(ok ? 'ok  ' : 'FAIL', name, 'Space')
-  if (!ok) faults.push(`${name}: Space did not jump`)
+  await page.keyboard.down('Space')
+  const jumps = await page.evaluate(async () => {
+    const { fnifi } = window as unknown as Probe
+    let count = 0
+    let isUp = false
+    for (const end = performance.now() + 20000; count < 2 && performance.now() < end; await new Promise(requestAnimationFrame)) {
+      if (!isUp && fnifi.walker.height > 0.2) count++
+      isUp = fnifi.walker.height > 0.2
+    }
+    return count
+  })
+  await page.keyboard.up('Space')
+  const ok = jumps === 2
+  console.log(ok ? 'ok  ' : 'FAIL', name, 'Space held')
+  if (!ok) faults.push(`${name}: holding Space jumped ${jumps} times`)
   if (!hijacked) faults.push(...await followArrow(page), ...await endNight(page))
   await page.close()
   return faults
