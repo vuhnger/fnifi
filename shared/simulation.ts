@@ -48,6 +48,7 @@ import {
   SHELTER_SECONDS,
   SPARE_BOTTLES,
   SPEED,
+  THEFT,
   SURGEON_NIGHT,
   bottleKinds,
   gadgetKinds,
@@ -64,6 +65,7 @@ import {
 import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
+import { Theft } from './theft.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World, isBeside } from './world.ts'
@@ -100,6 +102,7 @@ export class Simulation {
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
   private readonly laptops = new Laptops(this)
+  readonly theft: Theft
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
   private readonly mimic: Mimic
@@ -140,6 +143,7 @@ export class Simulation {
     this.seed = seed
     this.rng = createRng(seed)
     this.monster = new Monster(this, this.rng)
+    this.theft = new Theft(this, this.rng)
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
@@ -296,7 +300,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
   }
 
   proceed(id: string) {
@@ -515,6 +519,7 @@ export class Simulation {
     if (action.kind === 'machine' && MACHINES.some((machine) => near(player.body, machine)) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
+    if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
@@ -743,6 +748,7 @@ export class Simulation {
     this.fly(dt)
     this.microwave.update(dt)
     this.laptops.update(dt)
+    this.theft.update(dt)
     this.stench.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
@@ -876,7 +882,7 @@ export class Simulation {
     if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
     if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
-    return 1 / { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS }[kind]
+    return 1 / { machine: DEPOSIT_SECONDS, revive: REVIVE_SECONDS, breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
@@ -891,6 +897,7 @@ export class Simulation {
     }
     player.hold = null
     if (hold.kind === 'microwave') return this.microwave.use(player)
+    if (hold.kind === 'bike') return this.theft.rob(player)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
       this.setPower(true)
@@ -941,7 +948,7 @@ export class Simulation {
       exitOpen: this.exitOpen,
       players,
       monster: this.monster.view(),
-      bike: { ...this.monster.bike },
+      bike: { ...this.monster.bike, isLooted: this.theft.isLooted },
       loss: this.loss,
       ending: this.ending,
       objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,

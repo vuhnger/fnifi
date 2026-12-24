@@ -69,6 +69,7 @@ export type Bike = {
   roll: (distance: number, pedalling: boolean) => void
   steer: (angle: number) => void
   shine: (power: number) => void
+  loot: (isLooted: boolean) => void
 }
 
 function createPaints() {
@@ -181,14 +182,14 @@ function createCranks(steel: THREE.Material) {
   return cranks
 }
 
-function hangBags(root: THREE.Group, steering: THREE.Group, { plastic, blue }: Paints) {
+function hangBags(root: THREE.Group, loose: THREE.Group, steering: THREE.Group, { plastic, blue }: Paints) {
   const bags: [number, number, number, number, number, number, THREE.Material][] = [
     [0.24, 0.5, -0.62, 0.3, 0.62, 0.46, plastic],
     [-0.25, 0.47, -0.6, 0.32, 0.66, 0.5, plastic],
     [0.27, 0.62, -0.36, 0.2, 0.4, 0.26, blue],
   ]
   bags.forEach(([x, y, z, width, height, depth, material], index) => {
-    add(root, bagGeometry(width, height, depth, index * 2.7 + 1), material).position.set(x, y, z)
+    add(material === blue ? loose : root, bagGeometry(width, height, depth, index * 2.7 + 1), material).position.set(x, y, z)
   })
   for (const s of [-1, 1]) {
     const bag = add(steering, bagGeometry(0.2, 0.42, 0.22, s * 4 + 9), s > 0 ? plastic : blue)
@@ -209,9 +210,10 @@ function createCrateGeometry() {
 
 type CreateBottle = (kind: 'bottle' | 'can') => THREE.Object3D
 
-function mergeBottles(createBottle: CreateBottle) {
+function mergeBottles(createBottle: CreateBottle, isLoose: boolean) {
   const parts: Part[] = []
   for (let i = 0; i < 12; i++) {
+    if (isLoose === (i % 4 === 1)) continue
     const bottle = createBottle(i % 5 === 3 ? 'can' : 'bottle')
     bottle.position.set(-0.11 + (i % 3) * 0.11, 0.01, -0.165 + Math.floor(i / 3) * 0.11)
     bottle.rotation.set(Math.sin(i * 5) * 0.12, i, Math.cos(i * 3) * 0.12)
@@ -239,13 +241,21 @@ export function createBike(createBottle?: CreateBottle): Bike {
     add(pedal, new THREE.BoxGeometry(0.09, 0.022, 0.085), paints.rubber)
     return pedal
   }) as [THREE.Object3D, THREE.Object3D]
-  hangBags(root, steering, paints)
+  const loose = new THREE.Group()
+  root.add(loose)
+  hangBags(root, loose, steering, paints)
 
   const crate = new THREE.Group()
   crate.position.set(0, 0.77, -0.62)
   root.add(crate)
+  const looseBottles = new THREE.Group()
+  crate.add(looseBottles)
   add(crate, createCrateGeometry(), paints.crateRed)
-  if (createBottle) for (const { geometry, material } of mergeBottles(createBottle)) add(crate, geometry, material).castShadow = false
+  if (createBottle) {
+    for (const [parent, isLoose] of [[crate, false], [looseBottles, true]] as const) {
+      for (const { geometry, material } of mergeBottles(createBottle, isLoose)) add(parent, geometry, material).castShadow = false
+    }
+  }
 
   let crankAngle = 0.6
   const turnCranks = () => {
@@ -270,6 +280,9 @@ export function createBike(createBottle?: CreateBottle): Bike {
     },
     shine(power) {
       paints.glass.emissiveIntensity = power * 9
+    },
+    loot(isLooted) {
+      loose.visible = looseBottles.visible = !isLooted
     },
   }
 }

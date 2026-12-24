@@ -18,7 +18,7 @@ export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'a
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
-export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'; progress: number; subject: string | null }
+export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -52,8 +52,8 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number }
-export type BikeView = Body & { yaw: number }
+export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number; berserk: boolean }
+export type BikeView = Body & { yaw: number; isLooted: boolean }
 
 export type SiteView = Body & {
   id: number
@@ -180,6 +180,7 @@ export type GameEvent =
   | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
   | { type: 'laptop'; state: 'placed' | 'calling' | 'smashed' | 'dead'; floor: Floor; x: number; z: number }
   | { type: 'drink'; player: string }
+  | { type: 'theft'; act: 'taken' | 'scream' | 'calm'; player: string }
   | { type: 'radio'; digits: string; player: string }
   | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
@@ -195,6 +196,7 @@ export type Action =
   | { type: 'hold'; kind: 'machine' }
   | { type: 'hold'; kind: 'breaker' }
   | { type: 'hold'; kind: 'microwave' }
+  | { type: 'hold'; kind: 'bike' }
   | { type: 'hold'; kind: 'revive'; player: string }
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'hold'; kind: 'trap'; trap: number }

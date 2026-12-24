@@ -6,7 +6,7 @@ import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
 import { seatLook } from '../shared/look.ts'
 import { distance } from '../shared/math.ts'
 import { createRng } from '../shared/rng.ts'
-import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
+import { BAG_SIZE, SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import type { PlayerView } from '../shared/state.ts'
 import { World } from '../shared/world.ts'
@@ -198,7 +198,8 @@ describe('walker', () => {
 
 describe('targets', () => {
   const self = { id: 'me', bag: [], status: 'active' } as unknown as PlayerView
-  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, ...changes })
+  const parked = { floor: 0 as const, x: corridor.x + 1.2, z: corridor.z, yaw: 0 }
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
   const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
@@ -208,6 +209,16 @@ describe('targets', () => {
   it('finds the bottle under the crosshair but not one behind the back', () => {
     expect(findTarget(facing(corridor, can), around({ items: [can] }))).toMatchObject({ kind: 'item', action: { type: 'item', id: 9 } })
     expect(findTarget(facing(corridor, { x: corridor.x - 3, z: corridor.z }), around({ items: [can] }))).toBeNull()
+  })
+
+  it('offers the bottles on his bike only while he has left it and there is something to take and room for it', () => {
+    const afoot = { state: 'patrol', riding: false } as Surroundings['monster']
+    const view = facing(corridor, parked)
+    expect(findTarget(view, around({ monster: afoot }))).toEqual({ kind: 'bike', action: { type: 'hold', kind: 'bike' } })
+    expect(findTarget(view, around())).toBeNull()
+    expect(findTarget(view, around({ monster: { ...afoot, state: 'absent' } }))).toBeNull()
+    expect(findTarget(view, around({ monster: afoot, bike: { ...parked, isLooted: true } }))).toBeNull()
+    expect(findTarget(view, around({ monster: afoot, self: { ...self, bag: Array(BAG_SIZE).fill('can') } }))).toBeNull()
   })
 
   it('offers to revive a friend from head to foot, before the bottles they dropped, also in the lift', () => {

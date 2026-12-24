@@ -91,6 +91,10 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
   mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.35 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
+  theft: ({ act, player }, { self }) => {
+    if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]
+    return act === 'taken' && player === self ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.6 }, 0.2]] : []
+  },
   scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
 }
 

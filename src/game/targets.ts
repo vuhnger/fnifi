@@ -6,9 +6,11 @@ import { GATE, SPACE_GATE, isInSpace, planets } from '../../shared/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../shared/state.ts'
 import { distance } from '../../shared/math.ts'
 import { canUse } from '../../shared/sites.ts'
+import { canLoot } from '../../shared/theft.ts'
 import { type World, groundAt, isBeside } from '../../shared/world.ts'
 
 const LYING_RADIUS = 0.95
+const BIKE_RADIUS = 0.8
 
 type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
@@ -21,6 +23,7 @@ export type Target =
   | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'breaker'; action: Action }
+  | { kind: 'bike'; action: Action }
   | { kind: 'revive'; name: string; action: Action }
   | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
   | { kind: 'trap'; use: 'free'; name: string; action: Action }
@@ -32,9 +35,9 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; finale?: Snapshot['finale']; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null }
 
-const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
 export const isHold = (target: Target) => holds.has(target.kind)
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
@@ -99,6 +102,10 @@ function considerFixtures(consider: Consider, { self, powered, exitOpen, microwa
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
 }
 
+function considerBike(consider: Consider, surroundings: Surroundings) {
+  if (canLoot(surroundings.self, surroundings)) consider({ ...surroundings.bike, y: 0 }, BIKE_RADIUS, () => ({ kind: 'bike', action: { type: 'hold', kind: 'bike' } }), { upright: true })
+}
+
 function considerFriends(consider: Consider, view: View, { self, players }: Surroundings) {
   for (const player of players) {
     if (player.id === self.id || player.status !== 'downed') continue
@@ -157,5 +164,6 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   }
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
+  considerBike(consider, surroundings)
   return best
 }

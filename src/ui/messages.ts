@@ -41,6 +41,11 @@ const messages: EventHandlers<Audience, Message | null> = {
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
+  theft: ({ act, player }, audience) => {
+    if (act === 'taken') return null
+    if (player !== audience.self) return act === 'scream' ? { text: fill(toasts.robbed, { name: nameOf(player, audience) }), seconds: 7 } : null
+    return { text: act === 'scream' ? toasts.thief : toasts.escaped, seconds: 7 }
+  },
   shout: (event, audience) => (event.player === audience.self ? null : readCall(event, audience)),
   mimic: readCall,
   fainted: ({ player, fatal }, audience) => {
