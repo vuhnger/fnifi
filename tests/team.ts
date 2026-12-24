@@ -2,7 +2,7 @@ import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../shared/buil
 import { lockers } from '../shared/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../shared/nav.ts'
 import { inRoom } from '../shared/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
 import { siteRooms, standAt } from '../shared/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../shared/state.ts'
@@ -20,6 +20,7 @@ const THROW_RANGE = 6
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
+export const teamSizes = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
 export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Goal = { key: string; at: Body; near: number; arrive: () => void }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, NEST } from '../shared/building.ts'
 import { FALSE_ENDING_SECONDS, NIGHTS, SURGEON_ARRIVAL, SURGEON_NIGHT } from '../shared/rules.ts'
 import { tick } from './bot.ts'
-import { teamOf } from './team.ts'
+import { teamOf, teamSizes } from './team.ts'
 
 function bringHome() {
   const { sim, team } = teamOf(1, 1, NIGHTS)
@@ -44,7 +44,7 @@ describe('the false ending', () => {
 
 describe('the sixth night', () => {
   const seeds = Array.from({ length: 32 }, (_, index) => index + 1)
-  const cases = [1, 2, 3, 4].flatMap((size) => ['ending', 'lost'].map((outcome) => ({ size, outcome })))
+  const cases = teamSizes.flatMap((size) => ['ending', 'lost'].map((outcome) => ({ size, outcome })))
 
   it.each(cases)('can reach $outcome with $size', { timeout: 120_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {

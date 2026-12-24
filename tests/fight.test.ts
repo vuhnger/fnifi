@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MACHINE } from '../shared/building.ts'
 import { BURN } from '../shared/rules.ts'
 import { finaleStages } from '../shared/state.ts'
-import { teamOf } from './team.ts'
+import { teamOf, teamSizes } from './team.ts'
 
 const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
 
@@ -21,7 +21,7 @@ function fightOf(size: number, seed: number, stage = 0) {
 describe('the fight with Pantemannen', () => {
   const seeds = Array.from({ length: 40 }, (_, index) => index + 1)
   const cases = [
-    ...[1, 2, 3, 4].map((size) => ({ size, idle: 0, outcome: 'ending' })),
+    ...teamSizes.map((size) => ({ size, idle: 0, outcome: 'ending' })),
     ...[1, 2, 3].map((size) => ({ size, idle: 0, outcome: 'lost' })),
     { size: 4, idle: 4, outcome: 'lost' },
   ]

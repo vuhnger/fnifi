@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { teamOf } from './team.ts'
+import { teamOf, teamSizes } from './team.ts'
 
 const nights = [1, 2, 3, 4, 5]
-const sizes = [1, 2, 3, 4]
-const matrix = nights.flatMap((night) => sizes.map((size) => ({ night, size })))
+const matrix = nights.flatMap((night) => teamSizes.map((size) => ({ night, size })))
 
 describe('every night with its objectives', () => {
   it.each(matrix)('night $night is winnable by $size, objectives included', { timeout: 120_000 }, ({ night, size }) => {
