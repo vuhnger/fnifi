@@ -23,7 +23,7 @@ function createLeaf(kind: LeafKind, width: number, materials: Materials) {
 
 export class Doors {
   readonly hung: Hung[]
-  moving = false
+  readonly moving: Opening[] = []
   private readonly scenery: Scenery
   private readonly matrix = new THREE.Matrix4()
 
@@ -64,10 +64,10 @@ export class Doors {
   }
 
   update(dt: number) {
-    this.moving = false
+    this.moving.length = 0
     for (const door of this.hung) {
       if (door.angle === door.goal) continue
-      this.moving = true
+      this.moving.push(door.opening)
       const step = door.speed * dt
       door.angle = Math.abs(door.goal - door.angle) <= step ? door.goal : door.angle + Math.sign(door.goal - door.angle) * step
       const eased = door.angle * door.angle * (3 - 2 * door.angle)
