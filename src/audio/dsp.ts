@@ -10,6 +10,8 @@ export type FilterOptions = { q?: number; loop?: boolean }
 const CONTROL_STEP = 24
 const SETTLE_SECONDS = 0.35
 
+const INAUDIBLE = 0.001
+
 export const tape = (rate: number, seconds: number) => new Float32Array(Math.round(rate * seconds))
 
 export const ramp = (time: number, start: number, end: number) => clamp((time - start) / (end - start), 0, 1)
@@ -183,8 +185,13 @@ export function level(samples: Float32Array, peak: number) {
   return samples
 }
 
-export function finish(samples: Float32Array, rate: number, peak = 0.9) {
-  filter(samples, rate, 'high', 24)
+function trimSilence(samples: Float32Array, rate: number) {
+  const floor = peakOf(samples) * INAUDIBLE
+  return samples.slice(0, samples.findLastIndex((sample) => Math.abs(sample) > floor) + Math.round(rate * 0.03))
+}
+
+export function finish(untrimmed: Float32Array, rate: number, peak = 0.9) {
+  const samples = trimSilence(filter(untrimmed, rate, 'high', 24), rate)
   const fade = Math.min(samples.length, Math.round(rate * 0.03))
   for (let i = 0; i < fade; i++) samples[samples.length - 1 - i] *= i / fade
   return level(samples, peak)

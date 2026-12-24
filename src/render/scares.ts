@@ -6,6 +6,8 @@ import { type ItemKind, SCARE } from '../../shared/rules.ts'
 import type { GameEvent } from '../../shared/state.ts'
 import type { Assets } from './assets.ts'
 import type { Building } from './building.ts'
+import { type DeathName, deathOf } from './deaths.ts'
+import { DeathStage, type ReachFrom } from './deathStage.ts'
 import type { Prototypes } from './items.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { Surgeon } from './surgeon.ts'
@@ -14,7 +16,8 @@ import { type Variant, variants } from './variants.ts'
 type Scare = Extract<GameEvent, { type: 'scare' }>
 type Effect = { left: number; run: (dt: number, left: number) => boolean | void; end: () => void }
 
-export const FACE_SECONDS = 2.1
+export const FACE_SECONDS = 3.2
+const FACE_LIGHT_REACH = 2.4
 const LUNGE = 0.44
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
@@ -28,7 +31,9 @@ export class Scares {
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
-  private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, 2.4, 1.2)
+  private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
+  private readonly darkness = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
+  private readonly others: Pantemannen[]
   private readonly screens: THREE.Mesh[]
   private readonly shards: THREE.InstancedMesh
   private readonly prototypes: Prototypes
@@ -40,7 +45,9 @@ export class Scares {
     this.prototypes = prototypes
     this.building = building
     this.ghost = new Pantemannen(assets, 'gape')
+    this.others = [1, 2].map(() => new Pantemannen(assets, 'grin'))
     this.surgeon = new Surgeon(assets)
+    this.darkness.visible = false
     this.banish()
     const screen = new THREE.PlaneGeometry(0.53, 0.315)
     const lit = new THREE.MeshBasicMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide })
@@ -49,7 +56,7 @@ export class Scares {
     this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
-    this.root.add(this.ghost.root, this.surgeon.root, this.glow, this.faceLight, this.shards, ...this.screens)
+    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.glow, this.faceLight, this.shards, ...this.screens)
   }
 
   get busy() {
@@ -69,7 +76,7 @@ export class Scares {
   }
 
   private readonly banish = () => {
-    this.ghost.root.visible = this.surgeon.root.visible = false
+    for (const { root } of [this.ghost, this.surgeon, ...this.others]) root.visible = false
   }
 
   private readonly vanish = () => {
@@ -250,53 +257,67 @@ export class Scares {
     }, () => this.root.remove(bottle))
   }
 
-  private enraged(variant: Variant) {
-    this.ghost.become(variant)
-    this.ghost.crawl(0)
-    this.ghost.play('rage', 0)
-    return this.ghost
-  }
-
-  private stabbing() {
-    this.surgeon.act('charge', 'syringe')
-    this.surgeon.act('attack', 'syringe')
-    return this.surgeon
-  }
-
-  attack(camera: THREE.PerspectiveCamera, variant: Variant | null, reduced: boolean) {
-    this.effects = this.effects.filter((effect) => {
-      effect.end()
-      return false
-    })
+  private begin() {
+    this.clear()
     this.facing = FACE_SECONDS
-    const attacker = variant ? this.enraged(variant) : this.stabbing()
-    attacker.glint(0.7)
-    attacker.root.visible = true
-    attacker.root.position.copy(camera.getWorldDirection(toward)).multiplyScalar(LUNGE).add(camera.position)
-    attacker.root.position.y -= 1.9
+  }
+
+  private readonly finish = () => {
+    this.facing = 0
+    this.shake = 0
+    this.faceLight.intensity = 0
+    this.faceLight.distance = FACE_LIGHT_REACH
+    this.darkness.visible = false
+    this.banish()
+  }
+
+  attack(camera: THREE.PerspectiveCamera, name: DeathName, reachFrom: ReachFrom, isCalm: boolean) {
+    this.begin()
+    const death = deathOf(name)
+    const cast = name === 'crowd' ? [this.ghost, ...this.others] : [this.ghost]
+    for (const figure of cast) {
+      figure.become(death.variant)
+      figure.play('idle', 0)
+      figure.glint(0.7)
+    }
+    const stage = new DeathStage(camera, cast, this.faceLight, death.room, reachFrom, isCalm)
+    this.add(FACE_SECONDS, (dt, left) => {
+      stage.time = FACE_SECONDS - left
+      stage.dt = dt
+      this.facing = left
+      death.play(stage)
+      const level = death.light?.(stage.time) ?? 1
+      this.faceLight.intensity *= level
+      this.darkness.visible = level === 0 && !isCalm
+      this.darkness.position.copy(camera.position)
+    }, this.finish)
+  }
+
+  stab(camera: THREE.PerspectiveCamera, isCalm: boolean) {
+    this.begin()
+    const { surgeon } = this
+    surgeon.act('charge', 'syringe')
+    surgeon.act('attack', 'syringe')
+    surgeon.glint(0.7)
+    surgeon.root.visible = true
     this.add(FACE_SECONDS, (dt, left) => {
       const time = FACE_SECONDS - left
       this.facing = left
       const yaw = camera.rotation.y - Math.PI
       const reach = time < 0.14 ? THREE.MathUtils.lerp(1.5, LUNGE, time / 0.14) : LUNGE + Math.sin(time * 5) * 0.03
-      attacker.mouth = 0.4 + Math.min(0.6, time * 2)
-      attacker.root.rotation.set(0, yaw + Math.PI, 0)
-      attacker.watch(camera.position)
-      attacker.update(dt)
-      attacker.root.updateMatrixWorld(true)
-      attacker.headPosition(spin)
+      surgeon.mouth = 0.4 + Math.min(0.6, time * 2)
+      surgeon.root.rotation.set(0, yaw + Math.PI, 0)
+      surgeon.watch(camera.position)
+      surgeon.update(dt)
+      surgeon.root.updateMatrixWorld(true)
+      surgeon.headPosition(spin)
       toward.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(reach).add(camera.position).sub(spin)
       toward.y -= 0.04
-      attacker.root.position.add(toward)
+      surgeon.root.position.add(toward)
       this.faceLight.position.copy(camera.position).add(spin.set(Math.cos(yaw) * 0.25, -0.35, -Math.sin(yaw) * 0.25))
-      this.faceLight.intensity = 1.5 * (reduced ? 1 : 0.7 + Math.random() * 0.5)
-      this.shake = reduced ? 0 : Math.max(0, 1 - time / FACE_SECONDS)
-    }, () => {
-      this.facing = 0
-      this.shake = 0
-      this.faceLight.intensity = 0
-      this.banish()
-    })
+      this.faceLight.intensity = 1.5 * (isCalm ? 1 : 0.95 + Math.sin(time * 12) * 0.25)
+      this.shake = isCalm ? 0 : Math.max(0, 1 - time / FACE_SECONDS)
+    }, this.finish)
   }
 
   clear() {

@@ -284,7 +284,7 @@ const takes: Partial<Record<string, Take>> = {
       const scares = new Scares(assets, new Prototypes(), building)
       stage.scene.add(scares.root)
       return (time, dt) => {
-        if (time < dt / 2) scares.attack(stage.camera, 'gape', false)
+        if (time < dt / 2) scares.attack(stage.camera, 'lunge', () => 4, false)
         scares.update(dt)
         stage.throw = exposureReach(stage.throw, scares.distanceAhead(stage.camera))
         return { shake: 4 * scares.shake, dread: 1, isBlack: time > 1.1 }

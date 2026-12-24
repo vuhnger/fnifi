@@ -81,6 +81,14 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(clamp(volume, 0, 1), this.context.currentTime, 0.05)
   }
 
+  hush(seconds: number) {
+    const { currentTime } = this.context
+    for (const { gain } of [this.buses.ambience, this.buses.score]) {
+      gain.setTargetAtTime(0, currentTime, 0.05)
+      gain.setTargetAtTime(1, currentTime + seconds, 0.02)
+    }
+  }
+
   setQuality(quality: Quality) {
     if (quality === this.quality) return
     this.quality = quality

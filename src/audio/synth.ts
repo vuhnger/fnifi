@@ -14,7 +14,8 @@ import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, st
 import { flies } from './flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
 import { weeping } from './sobs.ts'
-import { applause, breathing, cough, lecture, mumble, rage, scream, whisper } from './throats.ts'
+import { applause, breathing, cough, lecture, mumble, rage, whisper } from './throats.ts'
+import { bellow, chokedScream, fallingScream, inhaledScream, manyScreams, scream, shriek } from './screams.ts'
 
 const oneShots = {
   shoutCome, shoutDanger, shoutHelp, shoutQuiet,
@@ -23,6 +24,7 @@ const oneShots = {
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
   bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk,
   whisper, mumble, rage, scream, cough, applause,
+  shriek, bellow, inhaledScream, chokedScream, manyScreams, fallingScream,
   wetClicks, inhaledSpeech, bleat, wrongHum,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
