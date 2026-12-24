@@ -148,7 +148,6 @@ export const TRAP = {
 export const BREAKER = { floor: 0, x: 103, z: 11 }
 
 export type NightRules = {
-  quota: number
   arrival: number
   walk: number
   run: number
@@ -166,14 +165,14 @@ export type NightRules = {
 }
 
 export const nightRules: NightRules[] = [
-  { quota: 5, arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
-  { quota: 6, arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
-  { quota: 7, arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
-  { quota: 8, arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
-  { quota: 9, arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
+  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
+  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
+  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
+  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
+  { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
-const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], quota: 0, arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
+const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
 
 const EASE = [
   [1, 1, 1.2, 1.2, 1.1],
@@ -185,7 +184,6 @@ const EASE = [
 
 const easeRules = (rules: NightRules, ease: number): NightRules => ({
   ...rules,
-  quota: rules.quota * (1 - 0.3 * ease),
   arrival: rules.arrival * (1 + 0.5 * ease),
   sight: rules.sight * (1 - 0.3 * ease),
   hearing: rules.hearing * (1 - 0.3 * ease),
@@ -198,7 +196,7 @@ const easeRules = (rules: NightRules, ease: number): NightRules => ({
 
 const teamRules = EASE.map((team) => nightRules.map((rules, index) => easeRules(rules, team[index])))
 export const rulesFor = (night: number, players: number) => (night === SURGEON_NIGHT ? surgeonNightRules : teamRules[clamp(players, 1, teamRules.length) - 1][night - 1])
-export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.35 * (Math.max(1, players) - 1)))
+export const quotaFor = (night: number, players: number) => (night === SURGEON_NIGHT ? 0 : 2 + 2 * clamp(players, 1, MAX_PLAYERS))
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]

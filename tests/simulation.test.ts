@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
-import { BAG_SIZE, BREAKER, NIGHTS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, NIGHTS, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type GameEvent, finaleStages } from '../shared/state.ts'
 import { depositAll, tick, walkTo } from './bot.ts'
@@ -80,7 +80,7 @@ describe('a lone player', () => {
   it('gets fewer bottles to return and a duller Pantemannen every night', () => {
     for (let night = 1; night <= NIGHTS; night++) {
       const [alone, together] = [rulesFor(night, 1), rulesFor(night, 2)]
-      expect(alone.quota).toBeLessThan(together.quota)
+      expect(quotaFor(night, 1)).toBeLessThan(quotaFor(night, 2))
       expect(alone.sight).toBeLessThan(together.sight)
       expect(alone.hearing).toBeLessThan(together.hearing)
       expect(alone.noticeSeconds).toBeGreaterThan(together.noticeSeconds)
@@ -89,11 +89,11 @@ describe('a lone player', () => {
 })
 
 describe('the quota', () => {
-  it('starts low and at most doubles by the last night', () => {
-    for (let players = 1; players <= 5; players++) {
-      expect(quotaFor(1, players)).toBeLessThanOrEqual(12)
-      expect(quotaFor(NIGHTS, players)).toBeLessThanOrEqual(quotaFor(1, players) * 2)
+  it('depends on the team alone and is the same every night until the last bottle is returned', () => {
+    for (let night = 1; night <= NIGHTS; night++) {
+      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([4, 6, 8, 10, 12])
     }
+    expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
   })
 })
 
