@@ -17,7 +17,7 @@ const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
   window: () => [],
   phantom: () => [['stingerDrop', { gain: 0.55 }]],
   rush: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1 }], ['stingerCluster', { gain: 0.8 }]],
-  uproar: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.4, rate: 0.72, occluded: 0.4 }], ['stingerCluster', { gain: 0.7, rate: 0.8 }]],
+  uproar: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.4, rate: 0.82, occluded: 0.4 }], ['stingerCluster', { gain: 0.7, rate: 0.8 }]],
   behind: (spot) => [['inhaledSpeech', { ...at(spot, 1.6), gain: 0.6 }]],
   ceiling: (spot) => [['wetClicks', { ...at(spot, 2.8), gain: 0.8 }]],
   whisper: (spot) => [['whisper', { ...at(spot, 1.6), gain: 0.9 }]],
@@ -46,8 +46,8 @@ const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Lis
 }
 
 const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act'], (spot: Listener) => Cue[]>> = {
-  scream: (spot) => [['scream', { ...at(spot, 1.6), gain: 1, rate: 0.62 }]],
-  charge: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1, rate: 1.35 }]],
+  scream: (spot) => [['scream', { ...at(spot, 1.6), gain: 1, rate: 0.8 }]],
+  charge: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1, rate: 1.15 }]],
   hit: (spot) => [['drag', { ...at(spot, 1.1), rate: 1.8 }]],
   crash: (spot) => [['doorSlam', { ...at(spot), rate: 0.6 }]],
 }
@@ -76,7 +76,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   snap: (event, { self }) => [['lockerClose', { ...(event.player === self ? {} : at(event)), gain: 0.35, rate: 2.6 }], ['depositMotor', { ...(event.player === self ? {} : at(event)), gain: 0.5, rate: 1.7 }, 0.25]],
   shine: (event, { self }) => [['lockerClose', { ...(event.player === self ? {} : at(event)), gain: 0.25, rate: 3 }], ['powerUp', { ...(event.player === self ? {} : at(event)), gain: 0.12, rate: 3.2 }]],
   quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
-  dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.7 }]],
+  dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.82 }]],
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
@@ -84,7 +84,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
   mimic: (event) => [[shoutSounds[event.call], { ...at(event, 1.6), rate: 0.84 }]],
   dragged: ({ player }, { self, monster }) => [
-    ['scream', { ...monster, gain: 1.3, rate: 0.78 }],
+    ['scream', { ...monster, gain: 1.3, rate: 0.85 }],
     ...(player === self ? [['stingerCluster', { gain: 0.9, rate: 0.8 }], ['drag', { gain: 0.8, rate: 0.7 }], ['drag', { gain: 0.7, rate: 0.62 }, 2.4], ['drag', { gain: 0.7, rate: 0.68 }, 4.8]] satisfies Cue[] : []),
   ],
   struck: ({ player }, { self, monster }) => [['doorSlam', { ...(player === self ? {} : monster), gain: 0.9, rate: 0.55 }], ...(player === self ? [['powerDown', { gain: 0.8, rate: 0.6 }] satisfies Cue] : [])],
@@ -100,7 +100,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
-  mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.35 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
+  mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.15 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
   theft: ({ act, player }, { self }) => {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]
     return act === 'taken' && player === self ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.6 }, 0.2]] : []

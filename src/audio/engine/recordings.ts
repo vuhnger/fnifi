@@ -3,17 +3,26 @@ export const HEADER_BYTES = 44
 const LOADING_MS = 20000
 
 const cuts = {
-  man: [0, 0.84],
-  hoarse: [0.84, 1.05],
-  torn: [1.89, 1.33],
-  sharp: [3.22, 0.84],
-  pain: [4.06, 0.5],
-  deer: [4.56, 2.6],
-  wail: [7.16, 2.2],
-  lynx: [9.36, 1.25],
-  pig: [10.61, 1.15],
-  sobbing: [11.76, 1.65],
-  fading: [13.41, 2.35],
+  perishing: [0, 1.75],
+  horror: [1.75, 2.3],
+  terror: [4.05, 2.24],
+  agony: [6.29, 1.83],
+  wounded: [8.12, 1.33],
+  piercing: [9.45, 1.9],
+  shrill: [11.35, 1.35],
+  growl: [12.7, 1.35],
+  groan: [14.05, 1.55],
+  rasp: [15.6, 2.35],
+  sobbed: [17.95, 1.75],
+  falling: [19.7, 2.2],
+  dying: [21.9, 1.6],
+  bark: [23.5, 0.75],
+  roar: [24.25, 1],
+  gasp: [25.25, 0.65],
+  woman: [25.9, 1.42],
+  pig: [27.32, 1.15],
+  sobbing: [28.47, 1.65],
+  fading: [30.12, 2.35],
 } as const satisfies Record<string, readonly [start: number, seconds: number]>
 
 export type RecordingName = keyof typeof cuts
