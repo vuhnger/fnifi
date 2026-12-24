@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../server/app.ts'
-import { EXIT, MACHINE, START, doors, insideExit } from '../shared/building.ts'
+import { EXIT, MACHINE, START, doors, heightAt, insideExit, stairs } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../shared/lift.ts'
 import { seatLook } from '../shared/look.ts'
+import { distance } from '../shared/math.ts'
 import { createRng } from '../shared/rng.ts'
 import { SPEED, STAMINA_SECONDS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -13,6 +14,7 @@ import { LocalSession, NetSession } from '../src/game/session.ts'
 import { type Surroundings, type View, findTarget } from '../src/game/targets.ts'
 import { Clock, type Pose, Track, follow } from '../src/render/track.ts'
 import { type Intent, Walker } from '../src/game/walker.ts'
+import { onStair } from './stairs.ts'
 
 const still: Intent = { forward: 0, strafe: 0, sprint: false, crouch: false }
 const corridor = { floor: 0 as const, x: 75, z: 15.4 }
@@ -214,6 +216,27 @@ describe('targets', () => {
     }
     const inCab = { floor: 2 as const, x: LIFT.x, z: LIFT.z }
     expect(findTarget(facing(inCab, { x: LIFT.x, z: LIFT.z + 0.5 }, 8.3), around({ players: [self, lying({ ...inCab, z: LIFT.z + 0.5 })] }))).toMatchObject(revive)
+  })
+
+  it('offers to revive a friend anywhere on the stairs and lets the helper finish', () => {
+    for (const stair of stairs.filter(({ isSpiral }) => !isSpiral)) {
+      for (const [mine, theirs] of [[0.3, 0.5], [0.45, 0.6], [0.6, 0.45], [0.7, 0.55]]) {
+        const [helper, friend] = [onStair(stair, mine), onStair(stair, theirs)]
+        const [from, to] = [helper, friend].map(({ floor, x, z }) => heightAt(floor, x, z))
+        const view = { ...facing(helper, friend), eye: from + 1.62, pitch: Math.atan2(to - from - 1.62, distance(helper, friend)) }
+        const lying = { ...self, ...friend, id: 'friend', name: 'Bo', status: 'downed' } as PlayerView
+        const sim = new Simulation(3)
+        const [ada, bo] = [sim.addPlayer('a', 'Ada')!, sim.addPlayer('friend', 'Bo')!]
+        sim.startNight(1)
+        bo.body = friend
+        sim.capture(bo)
+        ada.body = helper
+        const target = findTarget(view, around({ players: [self, lying] }))
+        expect(target).toMatchObject({ kind: 'revive' })
+        sim.act('a', target!.action)
+        expect(ada.hold).toMatchObject({ kind: 'revive', subject: 'friend' })
+      }
+    }
   })
 
   it('does not reach through walls', () => {

@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, heightAt, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Rect, type Wall, FLOOR_HEIGHT, WALL_THICKNESS, bounds, doors, floorAt, floors, heightAt, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 import { clamp } from './math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from './rules.ts'
@@ -104,6 +104,9 @@ export function groundAt(floor: Floor, x: number, z: number) {
   const isOver = ({ x0, z0, x1, z1 }: Rect) => Math.hypot(x - clamp(x, x0, x1), z - clamp(z, z0, z1)) < LENIENT_RADIUS
   return climbable.reduce((ground, prop) => (prop.floor === floor && isOver(prop.area) ? Math.max(ground, prop.top) : ground), heightAt(floor, x, z))
 }
+
+export const isBeside = (a: Body, b: Body, reach: number) =>
+  Math.hypot(a.x - b.x, a.z - b.z) <= reach && Math.abs(heightAt(a.floor, a.x, a.z) - heightAt(b.floor, b.x, b.z)) < FLOOR_HEIGHT / 2
 
 function pushFromFixed(floor: Floor, point: Point, radius: number, feet: number) {
   const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))

@@ -6,7 +6,7 @@ import { GATE, SPACE_GATE, isInSpace, planets } from '../../shared/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../shared/state.ts'
 import { distance } from '../../shared/math.ts'
 import { canUse } from '../../shared/sites.ts'
-import { type World, groundAt } from '../../shared/world.ts'
+import { type World, groundAt, isBeside } from '../../shared/world.ts'
 
 const LYING_RADIUS = 0.95
 
@@ -99,10 +99,11 @@ function considerFixtures(consider: Consider, { self, powered, exitOpen, microwa
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
 }
 
-function considerFriends(consider: Consider, { self, players }: Surroundings) {
+function considerFriends(consider: Consider, view: View, { self, players }: Surroundings) {
   for (const player of players) {
     if (player.id === self.id || player.status !== 'downed') continue
-    consider({ ...player, y: groundAt(player.floor, player.x, player.z) + 0.3 }, LYING_RADIUS, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
+    if (!isBeside(view, player, REACH)) continue
+    consider({ ...player, floor: view.floor, y: groundAt(player.floor, player.x, player.z) + 0.3 }, LYING_RADIUS, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
   }
 }
 
@@ -128,7 +129,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     best = target()
   }
 
-  considerFriends(consider, surroundings)
+  considerFriends(consider, view, surroundings)
   if (lowest === Infinity) considerItems(consider, items)
   if (isInLift(view)) {
     const { x, y, z } = LIFT_PANEL

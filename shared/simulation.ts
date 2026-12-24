@@ -1,4 +1,4 @@
-import { type Door, type Floor, EXIT, INWARD_YAW, MACHINE, NEST, START, doors } from './building.ts'
+import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, NEST, START, doors, heightAt } from './building.ts'
 import { Director } from './director.ts'
 import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
@@ -63,7 +63,7 @@ import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
-import { type Body, type Shutter, World } from './world.ts'
+import { type Body, type Shutter, World, isBeside } from './world.ts'
 
 export type Player = Omit<PlayerView, keyof Body | 'wounded' | 'drugged'> & {
   body: Body
@@ -370,7 +370,7 @@ export class Simulation {
   private drop(kind: ItemKind, body: Body) {
     const angle = this.rng() * Math.PI * 2
     const at = this.world.reach(body.floor, body, angle, 0.7)
-    this.lay(kind, { floor: body.floor, x: at.x, y: 0, z: at.z })
+    this.lay(kind, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })
     this.revision++
   }
 
@@ -565,7 +565,7 @@ export class Simulation {
 
   private canRevive({ body }: Player, subject: string) {
     const other = this.players.get(subject)
-    return other?.status === 'downed' && near(body, other.body, ACTION_REACH)
+    return other?.status === 'downed' && isBeside(body, other.body, ACTION_REACH)
   }
 
   private isReviving(player: Player) {
