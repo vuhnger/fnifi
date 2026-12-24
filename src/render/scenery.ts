@@ -46,8 +46,11 @@ function measure(pieces: Piece[]): [instances: number, vertices: number, indices
   return [pieces.length, sum(({ attributes }) => attributes.position.count), sum(({ index }) => index!.count)]
 }
 
-function createBatch(pieces: Piece[]) {
-  const batch = new THREE.BatchedMesh(...measure(pieces), pieces[0]!.material)
+function createBatch(members: Piece[]) {
+  const { material } = members[0]!
+  const fixed = members.filter(({ canMove }) => !canMove && !material.transparent).sort(comparePlaces)
+  const pieces = [...fixed.map((piece) => Object.assign(piece, join([piece]))), ...members.filter((piece) => !fixed.includes(piece))]
+  const batch = new THREE.BatchedMesh(...measure(pieces), material)
   const ids = new Map<THREE.BufferGeometry, number>()
   for (const piece of pieces) {
     let geometryId = ids.get(piece.geometry)
@@ -55,6 +58,7 @@ function createBatch(pieces: Piece[]) {
     piece.id = batch.addInstance(geometryId)
     batch.setMatrixAt(piece.id, piece.matrix)
   }
+  if (fixed.length > 0) drawInRanges(batch, fixed.length)
   batch.frustumCulled = false
   return batch
 }
@@ -134,9 +138,7 @@ export class Scenery {
   }
 
   private createShadowBatch(pieces: Piece[]) {
-    const fixed = pieces.filter(({ canMove }) => !canMove).sort(comparePlaces)
-    const batch = createBatch([...fixed.map((piece) => Object.assign(piece, join([piece]))), ...pieces.filter(({ canMove }) => canMove)])
-    drawInRanges(batch, fixed.length)
+    const batch = createBatch(pieces)
     batch.castShadow = true
     batch.frustumCulled = true
     batch.intersectsFrustum = (frustum) => this.shadowLights.some(({ shadow }) => shadow.getFrustum() === frustum)
