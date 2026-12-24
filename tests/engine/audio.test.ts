@@ -12,6 +12,7 @@ import { DOORSTEP } from '../../shared/monster/stench.ts'
 import { chooseDistant } from '../../src/audio/map/distant.ts'
 import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../../src/audio/map/mood.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
+import { easeTension, type Threat } from '../../src/game/fear/threat.ts'
 
 const calm: SoundscapeState = { night: 1, powered: true, tension: 0, chased: false, floor: 0, x: 0, z: 0, room: 'corridor', stamina: 1, hidden: false }
 
@@ -74,11 +75,21 @@ describe('mood', () => {
     expect(windExposure(16, 'office')).toBeLessThan(windExposure(16, 'canteen'))
   })
 
-  test('the heart follows the threat', () => {
-    const near = moodFor({ ...calm, tension: 0.9 }, 0)
-    expect(moodFor(calm, 0).heartGain).toBe(0)
-    expect(near.heartGain).toBeGreaterThan(0.8)
-    expect(near.heartBpm).toBeGreaterThan(130)
+  test('the heart is silent until he is close and only pounds in a chase', () => {
+    const heartAt = (distance: number, state: Partial<SoundscapeState> = {}) => {
+      const place = { floor: 0, x: 0, z: 0 } as const
+      const threat: Threat = { place, distance, isPresent: true, isVisible: false, isSeen: false, isChasing: false, occlusion: 0.65 }
+      let tension = 0
+      for (let i = 0; i < 600; i++) tension = easeTension(tension, threat, 1 / 60)
+      return moodFor({ ...calm, tension, ...state }, 0)
+    }
+    for (const distance of [9, 14, 30]) expect(heartAt(distance).heartGain).toBe(0)
+    expect(heartAt(30, { hidden: true }).heartGain).toBe(0)
+    expect(heartAt(6).heartGain).toBeGreaterThan(0.05)
+    expect(heartAt(3).heartGain).toBeGreaterThan(0.35)
+    const chase = heartAt(9, { chased: true })
+    expect(chase.heartGain).toBeGreaterThan(heartAt(0).heartGain * 2)
+    expect(chase.heartBpm).toBeGreaterThan(heartAt(0).heartBpm * 1.5)
   })
 
   test('exhaustion is loud and a hidden player holds their breath when it comes close', () => {

@@ -35,7 +35,6 @@ import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget, isHold } from './player/targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './player/tools.ts'
-import { Doubt } from './fear/doubt.ts'
 import { type Threat, easeTension, occlusionOf, senseThreat, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
@@ -82,7 +81,6 @@ export class Game {
   private arrow = 0
   private attack = 0
   private tension = 0
-  private readonly doubt = new Doubt(Math.random)
   private time = 0
   private last = 0
   private curtain = 0
@@ -308,9 +306,8 @@ export class Game {
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
     const worst = worstOf(threat, this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
-    const felt = this.doubt.feel(dt, worst, snapshot, self)
-    this.tension = easeTension(this.tension, felt, dt)
-    this.flicker(moment, felt)
+    this.tension = easeTension(this.tension, worst, dt)
+    this.flicker(moment, worst)
     this.draw(moment, { ...threat, isChasing: worst.isChasing })
     this.listen(moment, { ...threat, isChasing: worst.isChasing })
     if (!this.paused) this.updateHud(moment, target)
