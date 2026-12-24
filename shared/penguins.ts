@@ -3,7 +3,7 @@ import { roomAt } from './building.ts'
 import { bearing, distance } from './math.ts'
 import type { OddityCue, OddityEvent, OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, type Surroundings, isFacing } from './oddityBehaviours.ts'
-import { BAR_HEIGHT, DESK_HEIGHT, STAGE_HEIGHT, TABLE_HEIGHT, pubTables } from './pub.ts'
+import { BAR_HEIGHT, DESK_HEIGHT, STAGE_HEIGHT, TABLE_HEIGHT, pubHeightAt, pubTables } from './pub.ts'
 import { between } from './rng.ts'
 import { PENGUINS } from './rules.ts'
 import type { Body, Point } from './world.ts'
@@ -15,20 +15,21 @@ export const PENGUIN_COUNT = 6
 export const PUB_DOOR: Body = { floor: -1, x: 109.05, z: -2.3 }
 
 const onTable = (index: number, yaw: number): Place => ({ ...pubTables[index], y: TABLE_HEIGHT, yaw })
+const onGround = (x: number, z: number, yaw: number): Place => ({ x, y: pubHeightAt(x, z), z, yaw })
 
 const perches: Place[] = [
-  { x: 106.3, y: BAR_HEIGHT, z: -7.52, yaw: Math.PI / 2 },
-  { x: 106.3, y: BAR_HEIGHT, z: -5.9, yaw: 1.9 },
+  { x: 106.3, y: BAR_HEIGHT, z: -7.6, yaw: Math.PI / 2 },
+  { x: 106.3, y: BAR_HEIGHT, z: -9.9, yaw: 1.9 },
   onTable(1, 2.6),
-  onTable(6, -0.4),
-  onTable(9, 0.9),
+  onTable(3, -0.4),
+  onGround(116.4, -6.4, -1.9),
   { x: 104.72, y: 0.8, z: -11.3, yaw: 0.9 },
   { x: 106.2, y: DESK_HEIGHT + 0.075, z: -12.4, yaw: 0.5 },
-  { x: 105.45, y: 0, z: -7.3, yaw: 0 },
-  { x: 117.6, y: 0, z: -9.9, yaw: -Math.PI / 2 },
-  { x: 104.85, y: 0, z: -4.3, yaw: -Math.PI / 2 },
-  { x: 107.2, y: 0, z: -2.75, yaw: 0 },
-  { x: 114.4, y: 0, z: -12.75, yaw: Math.PI },
+  onGround(105.45, -7.3, 0),
+  onGround(117.86, -9.3, -Math.PI / 2),
+  onGround(105.1, -4.1, -Math.PI / 2),
+  onGround(107.2, -2.75, 0),
+  onGround(114.4, -12.75, Math.PI),
 ]
 
 const huddle: Place[] = [

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, heightAt, roomById } from '../shared/building.ts'
 import { lockers, props } from '../shared/furniture.ts'
 import { findPath } from '../shared/nav.ts'
-import { STAGE, STAGE_HEIGHT, STEPS, STEP_COUNT, STEP_DEPTH, STEP_RISE, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
+import { STAGE, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEP_COUNT, STEP_DEPTH, STEP_RISE, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from '../shared/pub.ts'
 import { JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { mountsIn } from '../shared/sites.ts'
@@ -62,12 +62,14 @@ describe('pub', () => {
     expect(distanceTo(middle)).toBeLessThan(0.5)
   })
 
-  it('lifts the sitting steps higher toward the back and leaves them open to climb', () => {
-    const x = (STEPS.x0 + STEPS.x1) / 2
+  it('wraps the sitting steps around the room, higher toward the walls and open to climb', () => {
+    const floor = heightAt(-1, 113, -8)
     for (let step = 0; step < STEP_COUNT; step++) {
-      const seat = { x, z: STEPS.z0 + (step + 0.6) * STEP_DEPTH }
-      expect(heightAt(-1, seat.x, seat.z) - heightAt(-1, x, STEPS.z0 - 0.3)).toBeCloseTo((step + 1) * STEP_RISE)
-      expect(distanceTo(seat), `step ${step}`).toBeLessThan(0.5)
+      const depth = (step + 0.6) * STEP_DEPTH
+      for (const seat of [{ x: STEPS_EAST + depth, z: -8 }, { x: 114, z: STEPS_SOUTH + depth }, { x: 106, z: STEPS_SOUTH + depth }]) {
+        expect(heightAt(-1, seat.x, seat.z) - floor, JSON.stringify(seat)).toBeCloseTo((step + 1) * STEP_RISE)
+        expect(distanceTo(seat), JSON.stringify(seat)).toBeLessThan(0.5)
+      }
     }
   })
 
@@ -79,7 +81,7 @@ describe('pub', () => {
 
 describe('the sitting steps', () => {
   const world = new World()
-  const foot = { floor: -1 as const, x: (STEPS.x0 + STEPS.x1) / 2, z: STEPS.z0 - 0.6 }
+  const foot = { floor: -1 as const, x: 113.3, z: STEPS_SOUTH - 0.6 }
   const floor = heightAt(-1, foot.x, foot.z)
   const climbed = ({ x, z }: { x: number; z: number }) => Math.round((heightAt(-1, x, z) - floor) / STEP_RISE)
   const press = (walker: Walker, forward: number, seconds: number, isJumping = false) => {
@@ -107,7 +109,7 @@ describe('the sitting steps', () => {
   })
 
   it('drop whoever walks off them', () => {
-    const walker = new Walker({ ...foot, z: STEPS.z0 + STEP_DEPTH / 2 })
+    const walker = new Walker({ ...foot, z: STEPS_SOUTH + STEP_DEPTH / 2 })
     expect(press(walker, -1, 2)).toBeGreaterThan(STEP_RISE * 0.8)
     expect(climbed(walker.body)).toBe(0)
     expect(walker.height).toBe(0)
@@ -118,8 +120,8 @@ describe('the sitting steps', () => {
     sim.addPlayer('p', 'P')
     sim.startNight(1)
     const player = sim.players.get('p')!
-    const edge = { ...foot, z: STEPS.z0 - 0.1 }
-    const step = { ...edge, z: STEPS.z0 + 0.1 }
+    const edge = { ...foot, z: STEPS_SOUTH - 0.1 }
+    const step = { ...edge, z: STEPS_SOUTH + 0.1 }
     const arriveWith = (height: number) => {
       player.body = { ...edge }
       player.height = 0

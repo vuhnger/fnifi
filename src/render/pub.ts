@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Rect } from '../../shared/shapes.ts'
 import { TAU } from '../../shared/math.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
-import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS, STEPS_BACK, STEPS_BACK_HEIGHT, STEPS_RAIL, STEP_COUNT, STEP_DEPTH, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubTables } from '../../shared/pub.ts'
+import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEPS_TOP, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubSteps, pubTables } from '../../shared/pub.ts'
 import { Batch } from './batch.ts'
 import type { Cast } from './character.ts'
 import { Dj } from './dj.ts'
@@ -19,7 +19,7 @@ const NORTH = -13.3 + WALL_THICKNESS / 2
 const WEST = 104.3 + WALL_THICKNESS / 2
 const EAST = 118.3 - WALL_THICKNESS / 2
 const ENTRANCE = -2.3 + WALL_THICKNESS / 2
-const TRUSSES = [-10.6, -7.5, -4.4]
+const TRUSSES = [-10.6, -7.5, STEPS_SOUTH - 0.2]
 const TRUSS_HEIGHT = 2.86
 const SCREEN_WIDTH = 3.8
 const SCREEN_BOTTOM = 0.3
@@ -46,7 +46,7 @@ const LETTERS: { advance: number; strokes: Stroke[] }[] = [
 ]
 
 export const pubGlows = [
-  { floor: -1, x: 105.3, y: 1.75, z: -6.3, color: 0x8a3cff, strength: 5 },
+  { floor: -1, x: 105.3, y: 1.75, z: -6.9, color: 0x8a3cff, strength: 5 },
   { floor: -1, x: 105.3, y: 1.75, z: -9, color: 0x5b4aff, strength: 4 },
   { floor: -1, x: SCREEN.x, y: 1.7, z: -11.9, color: 0xbcc6d4, strength: 3 },
   { floor: -1, x: 117.7, y: 1.9, z: (HATCH.z0 + HATCH.z1) / 2, color: 0x8a3cff, strength: 3 },
@@ -105,7 +105,7 @@ function addBar(batch: PubBatch) {
   batch.block('oak', x0, BAR_HEIGHT - 0.05, z0, x1, BAR_HEIGHT, z1)
   for (let z = z0 + 0.02; z < z1 - 0.1; z += 0.19) batch.block('oak', x1 - 0.06, 0.1, z, x1 - 0.04, BAR_HEIGHT - 0.07, z + 0.175)
   batch.tube('steel', [x1 - 0.01, 0.2, z0], [x1 - 0.01, 0.2, z1], 0.02)
-  for (const z of [-8.6, -6.4]) {
+  for (const z of [-8.8, -7]) {
     batch.tube('steel', [x0 + 0.22, BAR_HEIGHT, z], [x0 + 0.22, BAR_HEIGHT + 0.36, z], 0.035, 8)
     batch.tube('steel', [x0 + 0.22, BAR_HEIGHT + 0.36, z - 0.3], [x0 + 0.22, BAR_HEIGHT + 0.36, z + 0.3], 0.045, 8)
     for (const side of [-0.22, -0.07, 0.07, 0.22]) {
@@ -113,7 +113,7 @@ function addBar(batch: PubBatch) {
       batch.tube('frame', [x0 + 0.22, BAR_HEIGHT + 0.4, z + side], [x0 + 0.24, BAR_HEIGHT + 0.56, z + side], 0.014, 4, 0.02)
     }
   }
-  for (const z of [-9.8, -7.9, -7.75, -5.6]) batch.tube('glass', [x1 - 0.2, BAR_HEIGHT, z], [x1 - 0.2, BAR_HEIGHT + 0.15, z], 0.032, 8, 0.038)
+  for (const z of [-10.2, -8.35, -8.2, -6.2]) batch.tube('glass', [x1 - 0.2, BAR_HEIGHT, z], [x1 - 0.2, BAR_HEIGHT + 0.15, z], 0.032, 8, 0.038)
   batch.block('frame', x1 - 0.32, SHUTTER_BOTTOM + 0.55, z0, x1 - 0.02, CEILING_HEIGHT, z1)
   batch.block('mullion', x1 - 0.12, SHUTTER_BOTTOM, z0, x1 - 0.09, SHUTTER_BOTTOM + 0.55, z1)
   for (let y = SHUTTER_BOTTOM; y < SHUTTER_BOTTOM + 0.5; y += 0.11) batch.tube('mullion', [x1 - 0.09, y + 0.05, z0], [x1 - 0.09, y + 0.05, z1], 0.046, 8)
@@ -238,7 +238,7 @@ function addPrints(batch: PubBatch) {
 
 function addTruss(batch: PubBatch, z: number) {
   const from = 106.9
-  const to = z > STEPS.z0 ? STEPS.x0 : 118
+  const to = STEPS_EAST - 0.8
   const chords: [number, number][] = [[TRUSS_HEIGHT, z - 0.13], [TRUSS_HEIGHT, z + 0.13], [TRUSS_HEIGHT + 0.22, z]]
   for (const [y, along] of chords) batch.tube('frame', [from, y, along], [to, y, along], 0.024)
   for (let x = from, i = 0; x < to - 0.5; x += 0.55, i++) {
@@ -262,16 +262,16 @@ function addCan(batch: PubBatch, x: number, z: number, lean: number) {
 
 function addLighting(batch: PubBatch) {
   for (const z of TRUSSES) addTruss(batch, z)
-  for (const [i, x] of [108, 109.1, 112.8, 114.4, 115.6].entries()) addMovingHead(batch, x, TRUSSES[0], 0.5 + i * 0.35)
+  for (const [i, x] of [108, 109.1, 112.8, 113.6, 114.4].entries()) addMovingHead(batch, x, TRUSSES[0], 0.5 + i * 0.35)
   for (const x of [109.2, 114.2]) addMovingHead(batch, x, TRUSSES[1], 0.9)
-  for (const [i, x] of [108.55, 110, 110.5, 111.9, 113.6, 116.6].entries()) addCan(batch, x, TRUSSES[0], i % 2 ? 0.8 : -0.6)
-  for (const [i, x] of [108.4, 110.2, 113, 115.4, 115.8].entries()) addCan(batch, x, TRUSSES[1], i % 2 ? -0.7 : 0.7)
+  for (const [i, x] of [108.55, 110, 110.5, 111.9, 113.2, 114].entries()) addCan(batch, x, TRUSSES[0], i % 2 ? 0.8 : -0.6)
+  for (const [i, x] of [108.4, 110.2, 112.2, 113, 113.6].entries()) addCan(batch, x, TRUSSES[1], i % 2 ? -0.7 : 0.7)
   for (const [i, x] of [109, 110.4, 111, 112.2].entries()) addCan(batch, x, TRUSSES[2], i % 2 ? -0.9 : -0.5)
 }
 
 function addCeiling(batch: PubBatch) {
-  batch.tube('frame', [117.4, 2.86, BOOTH.z1], [117.4, 2.86, STEPS.z0 - 0.1], 0.22, 10)
-  batch.block('frame', 106.75, 2.9, -10.3, 107.25, CEILING_HEIGHT, -2.6)
+  batch.tube('frame', [STEPS_EAST - 2.6, 3.05, NORTH + 0.3], [STEPS_EAST - 2.6, 3.05, STEPS_SOUTH], 0.14, 10)
+  batch.block('frame', 106.75, 2.9, -10.3, 107.25, CEILING_HEIGHT, STEPS_SOUTH)
   for (const y of [2.95, 3.06]) batch.tube('steel', [107.6, y, NORTH + 0.1], [EAST, y, NORTH + 0.1], 0.022)
   batch.block('steel', 107.6, 2.78, NORTH + 0.02, EAST, 2.8, NORTH + 0.2)
   for (let i = 0; i < 4; i++) batch.tube('frame', [107.6, 2.815, NORTH + 0.05 + i * 0.035], [EAST, 2.815, NORTH + 0.05 + i * 0.035], 0.012, 4)
@@ -279,7 +279,7 @@ function addCeiling(batch: PubBatch) {
     batch.block('frame', x - 0.05, 3.1, z - 0.75, x + 0.05, CEILING_HEIGHT, z + 0.75)
     batch.tube('canvas', [x, 3.08, z - 0.72], [x, 3.08, z + 0.72], 0.014)
   }
-  for (const x of [110.2, 112.6, 115]) for (const z of [-9, -5.8, -3.2]) batch.tube('steel', [x, 3.17, z], [x, CEILING_HEIGHT, z], 0.09, 10)
+  for (const x of [110.2, 112.6, 115]) for (const z of [-9, -5.8]) batch.tube('steel', [x, 3.17, z], [x, CEILING_HEIGHT, z], 0.09, 10)
 }
 
 function addFloor(batch: PubBatch) {
@@ -295,30 +295,20 @@ function addFloor(batch: PubBatch) {
     const top = TABLE_HEIGHT
     batch.tube('glass', [x - 0.2, top, z + 0.12 - (i % 2) * 0.2], [x - 0.2, top + 0.15, z + 0.12 - (i % 2) * 0.2], 0.032, 8, 0.038)
   }
-  for (const { x, z } of [2, 5, 11, 16].map((index) => pubChairs[index])) {
+  for (const { x, z } of [2, 5, 9].map((index) => pubChairs[index])) {
     batch.tube('cloth', [x - 0.2, 0.86, z + 0.24], [x + 0.2, 0.86, z + 0.24], 0.05)
     batch.block('cloth', x - 0.21, 0.42, z + 0.25, x + 0.2, 0.86, z + 0.3)
     for (const side of [-0.2, 0.2]) batch.tube('cloth', [x + side, 0.84, z + 0.28], [x + side * 1.2, 0.34, z + 0.31], 0.05, 6, 0.04)
   }
-  const rail = (HANDRAIL.x0 + HANDRAIL.x1) / 2
-  for (const y of [0.5, RAIL_HEIGHT]) batch.tube('frame', [rail, y, HANDRAIL.z0], [rail, y, HANDRAIL.z1], 0.022)
-  for (let z = HANDRAIL.z0; z <= HANDRAIL.z1 + 0.01; z += (HANDRAIL.z1 - HANDRAIL.z0) / 4) batch.tube('frame', [rail, 0, z], [rail, RAIL_HEIGHT, z], 0.02)
 }
 
 function addSteps(batch: PubBatch) {
-  for (let step = 0; step < STEP_COUNT; step++) {
-    const front = STEPS.z0 + step * STEP_DEPTH
-    const top = (step + 1) * STEP_RISE
-    batch.block('darkOak', STEPS.x0, top - STEP_RISE, front, STEPS.x1, top - 0.04, STEPS.z1)
-    batch.block('oak', STEPS.x0 - 0.02, top - 0.04, front - 0.03, STEPS.x1, top, STEPS.z1)
-    for (const x of [113.1 + step * 0.9, 115.4 + step * 0.5, 117.1 - step * 0.7]) batch.block('cloth', x, top, front + 0.45, x + 0.42, top + 0.06, front + 0.87)
-  }
-  batch.block('oak', STEPS_BACK.x0, STEP_COUNT * STEP_RISE, STEPS_BACK.z0, STEPS_BACK.x1, STEPS_BACK_HEIGHT, STEPS.z1)
-  const rail = (STEPS_RAIL.x0 + STEPS_RAIL.x1) / 2
-  const slope = STEP_RISE / STEP_DEPTH
-  const topAt = (z: number) => 2 * STEP_RISE + (z - STEPS_RAIL.z0) * slope
-  for (const height of [0.45, RAIL_HEIGHT]) batch.tube('frame', [rail, topAt(STEPS_RAIL.z0) + height, STEPS_RAIL.z0], [rail, topAt(STEPS_RAIL.z1) + height, STEPS_RAIL.z1], 0.022)
-  for (const z of [STEPS_RAIL.z0, (STEPS_RAIL.z0 + STEPS_RAIL.z1) / 2, STEPS_RAIL.z1 - 0.03]) batch.tube('frame', [rail, 0, z], [rail, topAt(z) + RAIL_HEIGHT, z], 0.02)
+  for (const { area, top } of pubSteps) batch.block('cast', area.x0, top - STEP_RISE, area.z0, area.x1, top, area.z1)
+  const rail = (HANDRAIL.z0 + HANDRAIL.z1) / 2
+  const slope = (STEPS_TOP - STEP_RISE) / (HANDRAIL.x1 - HANDRAIL.x0)
+  const topAt = (x: number) => STEP_RISE + (x - HANDRAIL.x0) * slope
+  for (const height of [0.45, RAIL_HEIGHT]) batch.tube('frame', [HANDRAIL.x0, topAt(HANDRAIL.x0) + height, rail], [HANDRAIL.x1, topAt(HANDRAIL.x1) + height, rail], 0.022)
+  for (let x = HANDRAIL.x0 + 0.03; x < HANDRAIL.x1; x += (HANDRAIL.x1 - HANDRAIL.x0 - 0.06) / 3) batch.tube('frame', [x, 0, rail], [x, topAt(x) + RAIL_HEIGHT, rail], 0.02)
 }
 
 function addEntrance(batch: PubBatch) {
