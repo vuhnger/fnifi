@@ -12,7 +12,8 @@ const DOWN = new THREE.Vector3(0, -1, 0)
 const JOINTS = ['Upper', 'Lower', 'End'] as const
 const CHAINS = { hand: ['UpperArm', 'Forearm', 'Hand'], foot: ['Thigh', 'Calf', 'Foot'] }
 const HAND_SCALE = 1.3
-const TUBE = { rings: 10, sides: 7 }
+const TUBE = { rings: 11, sides: 7, from: -0.14 }
+const RAGS = { count: 16, shortest: 0.18, longest: 0.55, width: 0.055 }
 const SLEEVE = { shortest: 0.12, longest: 0.42 }
 
 const isBody = ({ material }: THREE.SkinnedMesh) => (material as THREE.Material).name === 'body'
@@ -100,6 +101,7 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
     })
   })
 
+  hangRags(cloth, body.corners)
   limbs.forEach(({ isHand, side, anchor, lengths, girth }, index) => {
     const chain = CHAINS[isHand ? 'hand' : 'foot'].map((name) => `${side}_${name}`)
     const [first, second, third] = chain.map(at)
@@ -143,10 +145,14 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
       const [{ at: spot }] = triangle
       return triangle.some((corner) => along(corner) > THREE.MathUtils.lerp(SLEEVE.shortest, SLEEVE.longest, 0.5 + 0.5 * Math.sin(spot.x * 190 + spot.z * 260 + index * 2)))
     }
-    if (!isHand) return cloth.take(body, inLimb, place)
+    if (!isHand) {
+      const knee = body.corners.reduce((best, corner) => (corner.at.distanceTo(second) < best.at.distanceTo(second) ? corner : best)).uv
+      growBone(cloth, base, lengths, slot, knee, 1.75)
+      return cloth.take(body, inLimb, place)
+    }
     cloth.take(body, (triangle) => inLimb(triangle) && !inHand(triangle) && !isTorn(triangle), place)
     skin.take(body, inHand, onSkin)
-    growForearm(skin, base, lengths, slot, crown)
+    growBone(skin, base, lengths, slot, crown, 1)
   })
 
   root.updateMatrixWorld(true)
@@ -169,6 +175,29 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
   return root
 }
 
+function hangRags(cloth: Sheet, corners: readonly Corner[]) {
+  const back = corners.filter(({ at: { y, z } }) => z < -0.07 && y > 0.93 && y < 1.42)
+  for (let rag = 0; rag < RAGS.count; rag++) {
+    const { at, uv, grip } = back[Math.floor(((rag * 0.618) % 1) * back.length)]
+    const length = THREE.MathUtils.lerp(RAGS.shortest, RAGS.longest, (rag * 0.37) % 1)
+    const turn = rag * 2.4
+    const rows = Array.from({ length: 5 }, (_, row) => {
+      const share = row / 4
+      const width = RAGS.width * (1 - share * 0.75) * (row % 2 ? 1 : 0.7)
+      return [-1, 1].map((edge) => {
+        const across = edge * width
+        const spot = at.clone().add(new THREE.Vector3(Math.cos(turn) * across + Math.sin(share * 3 + rag) * 0.03, Math.sin(turn) * across + Math.cos(share * 4 + rag) * 0.03, 0.04 - length * share))
+        return { at: spot, normal: new THREE.Vector3(-Math.sin(turn), Math.cos(turn), -0.4).normalize(), uv: uv.clone().add(new THREE.Vector2(edge * 0.01, share * 0.03)), grip }
+      })
+    })
+    const points = rows.map((row) => row.map((corner) => cloth.add(corner)))
+    for (let row = 0; row < 4; row++) {
+      const [[a, b], [c, d]] = [points[row], points[row + 1]]
+      cloth.face(a, b, c, b, d, c, a, c, b, b, c, d)
+    }
+  }
+}
+
 function handTurn(fingers: THREE.Vector3[] | null, wrist: THREE.Vector3, side: 'L' | 'R') {
   if (!fingers) return new THREE.Quaternion()
   const [middle, index, little] = fingers
@@ -180,24 +209,24 @@ function handTurn(fingers: THREE.Vector3[] | null, wrist: THREE.Vector3, side: '
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(beside, back, ahead)).invert()
 }
 
-function growForearm(skin: Sheet, base: THREE.Vector3, [upper, lower]: Limb['lengths'], slot: number, crown: THREE.Vector2) {
+function growBone(sheet: Sheet, base: THREE.Vector3, [upper, lower]: Limb['lengths'], slot: number, uv: THREE.Vector2, girth: number) {
   const { rings, sides } = TUBE
   const rows = Array.from({ length: rings + 1 }, (_, ring) => {
-    const share = ring / rings
-    const thickness = 0.021 + 0.017 * Math.exp(-((share / 0.09) ** 2)) + 0.012 * Math.exp(-(((share - 0.28) / 0.2) ** 2)) + 0.007 * Math.exp(-(((share - 0.96) / 0.06) ** 2))
-    const bent = Math.max(0, 0.5 - share * 6)
+    const share = THREE.MathUtils.lerp(TUBE.from, 1, ring / rings)
+    const thickness = 0.021 + 0.02 * Math.exp(-((share / 0.055) ** 2)) + 0.012 * Math.exp(-(((share - 0.28) / 0.2) ** 2)) + 0.007 * Math.exp(-(((share - 0.96) / 0.06) ** 2))
+    const bent = THREE.MathUtils.clamp(0.5 - share * 6, 0, 1)
     return Array.from({ length: sides + 1 }, (_, sector) => {
       const angle = (sector / sides) * Math.PI * 2
       const normal = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle))
-      const out = normal.clone().multiply(new THREE.Vector3(1.25, 1, 0.85)).multiplyScalar(thickness)
+      const out = normal.clone().multiply(new THREE.Vector3(1.25, 1, 0.85)).multiplyScalar(thickness * girth)
       const at = base.clone().add(out).setY(base.y - upper - lower * share)
-      return skin.add({ at, normal, uv: crown, grip: bent > 0 ? [[slot, bent], [slot + 1, 1 - bent]] : [[slot + 1, 1]] })
+      return sheet.add({ at, normal, uv, grip: bent > 0 ? [[slot, bent], [slot + 1, 1 - bent]] : [[slot + 1, 1]] })
     })
   })
   for (let ring = 0; ring < rings; ring++) {
     for (let sector = 0; sector < sides; sector++) {
       const [a, b, c, d] = [rows[ring][sector], rows[ring][sector + 1], rows[ring + 1][sector], rows[ring + 1][sector + 1]]
-      skin.face(a, b, c, b, d, c)
+      sheet.face(a, b, c, b, d, c)
     }
   }
 }

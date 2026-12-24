@@ -4,8 +4,8 @@ import { corridor } from './materials.ts'
 
 export const skitter: Recipe = (rate, seed) => {
   const rng = createRng(seed)
-  const seconds = between(rng, 0.55, 0.85)
-  const out = tape(rate, seconds + 0.5)
+  const seconds = between(rng, 0.45, 0.6)
+  const out = tape(rate, seconds + 0.25)
   let time = 0.004
   while (time < seconds) {
     const force = between(rng, 0.45, 1)
@@ -20,8 +20,8 @@ export const skitter: Recipe = (rate, seed) => {
 
 export const jointCrack: Recipe = (rate, seed) => {
   const rng = createRng(seed)
-  const seconds = between(rng, 0.5, 0.9)
-  const out = tape(rate, seconds + 0.5)
+  const seconds = between(rng, 0.35, 0.5)
+  const out = tape(rate, seconds + 0.25)
   const cracks = 3 + Math.floor(rng() * 4)
   for (let crack = 0; crack < cracks; crack++) {
     const time = 0.01 + (crack / cracks) ** 1.4 * seconds

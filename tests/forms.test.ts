@@ -131,12 +131,11 @@ describe('the spider', () => {
     expect(starts).toBeGreaterThan(20)
   })
 
-  it('climbs the ceiling before the man has learned to', () => {
+  it('uses the ceiling once he has learned to climb', () => {
     const climbed = [1, 2, 3, 4, 5, 6].some((seed) => {
       let isAloft = false
-      lurk(seed, 2, 400, ({ form, cling }) => {
-        if (cling > 0) expect(form).toBe('spider')
-        isAloft ||= cling > 3
+      lurk(seed, 4, 400, ({ form, cling }) => {
+        isAloft ||= form === 'spider' && cling > 3
         return isAloft
       })
       return isAloft

@@ -405,7 +405,7 @@ export class Monster extends Walker {
   }
 
   private considerClimb() {
-    if ((this.sim.night < CRAWL_NIGHT && this.form !== 'spider') || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
+    if (this.sim.night < CRAWL_NIGHT || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
     if (this.rng() < (this.sim.night >= LAST_NIGHT ? 0.55 : 0.4)) this.climb(between(this.rng, 14, 26))
     else this.climbRest = 6
   }

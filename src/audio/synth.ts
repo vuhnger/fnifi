@@ -41,8 +41,8 @@ export const loopNames = Object.keys(loops) as LoopName[]
 
 const variants: Partial<Record<SoundName, number>> = {
   shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2,
-  footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 4, pipeKnock: 3, clatter: 6, chairScrape: 4, drag: 3, crawl: 5, scuttle: 3, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
-  surfacing: 3, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 4, jointCrack: 3, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2,
+  footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 4, pipeKnock: 3, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
+  surfacing: 3, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2,
 }
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1

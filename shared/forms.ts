@@ -16,8 +16,7 @@ export const gaits: Record<Form, Gait> = {
 
 const fromNight: Record<Form, number> = { man: 1, spider: 2 }
 const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
-const FIRST_SECONDS: [number, number] = [15, 30]
-const KEEP_SECONDS: [number, number] = [55, 95]
+const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90], other: [40, 65] }
 const HUNTING_STILLNESS = 0.45
 
 export const formsOn = (night: number) => (night > NIGHTS ? [] : forms.filter((form) => fromNight[form] <= night))
@@ -35,7 +34,7 @@ export class Shifter {
 
   reset() {
     this.form = 'man'
-    this.left = between(this.rng, ...FIRST_SECONDS)
+    this.left = between(this.rng, ...KEEP_SECONDS.man) / 2
     this.beat = { moving: true, left: 0 }
   }
 
@@ -44,7 +43,7 @@ export class Shifter {
     const others = isFinale ? (['man'] as const).filter((form) => form !== this.form) : formsOn(night).filter((form) => form !== this.form)
     if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
     this.form = pick(this.rng, others)
-    this.left = between(this.rng, ...KEEP_SECONDS)
+    this.left = between(this.rng, ...KEEP_SECONDS[this.form === 'man' ? 'man' : 'other'])
     this.beat = { moving: true, left: 0 }
     return true
   }
