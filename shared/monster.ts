@@ -3,7 +3,7 @@ import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
 import { between, pick } from './rng.ts'
-import { type NightRules, EYE_CROUCHED, EYE_STANDING, LATE, RAGE, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
+import { type NightRules, DRAG, EYE_CROUCHED, EYE_STANDING, LATE, RAGE, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
 import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
@@ -90,7 +90,7 @@ export class Monster extends Walker {
   }
 
   private get isEntranced() {
-    return this.captive || this.lured !== null
+    return this.captive || this.lured !== null || this.state === 'drag'
   }
 
   private get rules(): NightRules {
@@ -184,7 +184,7 @@ export class Monster extends Walker {
     this.menace = 1
     this.climbRest = Math.max(this.climbRest, SATED_SECONDS)
     this.warpRest = Math.max(this.warpRest, SATED_SECONDS)
-    if (!this.captive && this.state !== 'absent' && this.state !== 'attack') this.retreat()
+    if (!this.captive && this.state !== 'absent' && this.state !== 'attack' && this.state !== 'drag') this.retreat()
   }
 
   stun() {
@@ -219,7 +219,7 @@ export class Monster extends Walker {
   }
 
   get canReclaim() {
-    return this.grip !== 'drop' && !['attack', 'stunned'].includes(this.state)
+    return this.grip !== 'drop' && !['attack', 'stunned', 'drag'].includes(this.state)
   }
 
   demand(spot: Body | null, thief: Player | null) {
@@ -286,6 +286,7 @@ export class Monster extends Walker {
     if (this.state === 'absent') return
     if (this.captive) return this.paceCell(dt)
     this.stateTime += dt
+    if (this.state === 'drag') return this.haul(dt)
     this.fury = Math.max(0, this.fury - dt)
     this.slip = Math.max(0, this.slip - dt)
     this.climbRest = Math.max(0, this.climbRest - dt)
@@ -708,7 +709,24 @@ export class Monster extends Walker {
     this.stand()
     this.enter('attack')
     this.yaw = Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z)
-    this.sim.capture(player)
+    if (this.sim.abduction.begin(player)) this.takeAway(player)
+    else this.sim.capture(player)
+  }
+
+  private takeAway(player: Player) {
+    this.enter('drag')
+    this.target = player.id
+    this.travel(this.hideout(DRAG.seconds * DRAG.pace) ?? this.pointIn(pick(this.rng, destinations)))
+  }
+
+  private haul(dt: number) {
+    const victim = this.sim.players.get(this.target ?? '')
+    if (!victim?.taken) return this.retreat()
+    this.follow(dt, DRAG.pace)
+    this.yaw = Math.atan2(victim.body.x - this.body.x, victim.body.z - this.body.z)
+    if (this.stateTime < DRAG.seconds) return
+    this.sim.abduction.strike(this.hideout(DRAG.wakeDistance))
+    this.retreat()
   }
 
   private get rideSteps() {
@@ -716,7 +734,7 @@ export class Monster extends Walker {
   }
 
   protected considerRiding() {
-    if (this.riding || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
+    if (this.riding || this.state === 'drag' || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
     if (gap(this.body, this.bike) > 2.2) return
     this.riding = true
     this.body = { floor: this.bike.floor, x: this.bike.x, z: this.bike.z }

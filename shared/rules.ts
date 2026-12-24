@@ -75,6 +75,8 @@ export const REMAINS_AFTER_NIGHT = 2
 
 export const WOUND_SECONDS = 22
 export const DRUG_SECONDS = 6
+export const CONCUSSED_SECONDS = 60
+export const DRAG = { chance: 0.35, seconds: 7, pace: 2.6, reach: 1.15, blackSeconds: 2.6, wakeDistance: 30 }
 export const paceOf = ({ held, wounded, drugged }: { held: boolean; wounded: boolean; drugged: boolean }) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1))
 
 export const weaponRules = {

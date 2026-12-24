@@ -1,4 +1,5 @@
 import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, START, doors, heightAt } from './building.ts'
+import { Abduction } from './abduction.ts'
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
@@ -104,6 +105,7 @@ export class Simulation {
   private readonly shouting = new Shouting(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
+  readonly abduction: Abduction
   readonly lift = new Lift(this)
   readonly universe: Universe
   items: Item[] = []
@@ -146,6 +148,7 @@ export class Simulation {
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
+    this.abduction = new Abduction(this, seed + 3)
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
   }
@@ -237,6 +240,8 @@ export class Simulation {
       held: false,
       wounded: 0,
       drugged: 0,
+      taken: null,
+      concussed: 0,
       stench: 0,
       recovering: false,
       sheltered: 0,
@@ -296,7 +301,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike]) threat.reset()
+    for (const threat of [this.monster, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -447,7 +452,7 @@ export class Simulation {
     player.pitch = input.pitch
     player.crouched = input.crouched
     player.light = input.light
-    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held
+    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held && !player.taken
     if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
     const lift = liftBetween(player.height, input.height)
     player.height = canMove ? input.height : 0
@@ -474,6 +479,7 @@ export class Simulation {
     }
     if (action.type === 'unhide') return this.leaveLocker(player)
     if (action.type === 'shout') return this.shouting.shout(player, action.call)
+    if (player.taken) return
     if (action.type === 'drink') return this.drink(player)
     if (player.status !== 'active') return
     switch (action.type) {
@@ -645,9 +651,13 @@ export class Simulation {
     this.surgeon.hear(source, radius)
   }
 
-  capture(player: Player, cause: LossReason = 'caught') {
-    this.releaseLocker(player)
+  release(player: Player) {
+    this.leaveLocker(player)
     player.hold = null
+  }
+
+  capture(player: Player, cause: LossReason = 'caught') {
+    this.release(player)
     const alone = this.taking === 1
     const spared = alone && !this.mercy
     const saved = player.bag.filter((kind) => kind === 'drink')
@@ -746,6 +756,7 @@ export class Simulation {
     this.stench.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
+    this.abduction.update(dt)
     this.surgeon.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
@@ -822,6 +833,7 @@ export class Simulation {
     player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
+    player.concussed = Math.max(0, player.concussed - dt)
     player.sheltered = Math.max(0, player.sheltered - dt)
     if (this.isLit(player) && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
     if (player.status === 'downed') {
@@ -855,7 +867,7 @@ export class Simulation {
   private recover(player: Player) {
     this.emit({ type: 'revived', player: player.id, spared: player.recovering })
     player.sheltered = SHELTER_SECONDS
-    player.wounded = player.drugged = 0
+    player.wounded = player.drugged = player.concussed = 0
     player.status = 'active'
     player.recovering = false
     player.bleed = 0
@@ -904,7 +916,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, recovering, stench, hold, host, torchBackAt } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed } = player
       return {
         id,
         name,
@@ -924,6 +936,8 @@ export class Simulation {
         bleed,
         recovering,
         ...this.ailments(player),
+        taken,
+        concussed: Math.ceil(concussed),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) },
         host,
