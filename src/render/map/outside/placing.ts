@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { bounds } from '../../../../shared/map/building.ts'
 import { clamp } from '../../../../shared/common/math.ts'
-import { at } from '../../oddities/shapes.ts'
+import { at } from '../../oddities/pieces/shapes.ts'
 import { type Spot, groundHeight } from './site.ts'
 
 export const distanceTo = ([x, z]: Spot) => Math.hypot(x - clamp(x, bounds.x0, bounds.x1), z - clamp(z, bounds.z0, bounds.z1))

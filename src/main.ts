@@ -14,9 +14,9 @@ import { strings } from './locales/strings.ts'
 import { loadAssets } from './render/engine/assets.ts'
 import { Portraits } from './render/player/portrait.ts'
 import { measureFrameCap } from './render/engine/quality.ts'
-import { Hud } from './ui/hud.ts'
-import { readInvite, showRoom } from './ui/invite.ts'
-import { Menu } from './ui/menu.ts'
+import { Hud } from './ui/hud/hud.ts'
+import { readInvite, showRoom } from './ui/menu/invite.ts'
+import { Menu } from './ui/menu/menu.ts'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const world = document.querySelector<HTMLElement>('#world')!

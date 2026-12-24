@@ -6,9 +6,9 @@ import { hasRoom, EYE_STANDING, type Item, MAX_PLAYERS, isBottle } from '../shar
 import type { PlayerView } from '../shared/game/state.ts'
 import { RADIANS_PER_PIXEL } from '../src/game/player/controls.ts'
 import { turnTowards } from '../src/game/player/guide.ts'
-import { launchBrowser } from './browser.ts'
-import { createRoom, joinRoom, openGame, strings } from './lobby.ts'
-import { NightLog, readAddress, summarize } from './nightlog.ts'
+import { launchBrowser } from './support/browser.ts'
+import { createRoom, joinRoom, openGame, strings } from './support/lobby.ts'
+import { NightLog, readAddress, summarize } from './support/nightlog.ts'
 
 type Meter = Window & { frameTimes: number[]; seated: string[] }
 

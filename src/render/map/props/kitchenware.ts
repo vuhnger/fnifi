@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { type Part, lathe } from '../../engine/geometry.ts'
-import { at } from '../../oddities/shapes.ts'
+import { at } from '../../oddities/pieces/shapes.ts'
 import type { Paint } from './paints.ts'
 import { barrel, cylinderBetween, part } from './round.ts'
 

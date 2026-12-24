@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
-import { openBrowser } from './browser.ts'
+import { openBrowser } from './support/browser.ts'
 
 const [output, ...shots] = process.argv.slice(2)
 if (!output || !shots.length) throw new Error('usage: node tools/shoot.ts <directory> <name=path[@WxH]>...')

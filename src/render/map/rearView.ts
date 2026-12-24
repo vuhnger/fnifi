@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Rect } from '../../../shared/map/building.ts'
 import { clamp } from '../../../shared/common/math.ts'
 import type { Assets } from '../engine/assets.ts'
-import { gloom, sculpt } from '../oddities/figures.ts'
+import { gloom, sculpt } from '../oddities/pieces/figures.ts'
 
 const BEHIND = 1.9
 const ASIDE = 0.5

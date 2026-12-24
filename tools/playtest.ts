@@ -1,9 +1,9 @@
 import { type Browser, devices, type Page } from 'playwright'
 import { SPEED } from '../shared/game/rules.ts'
 import type { LocalSession } from '../src/game/session/session.ts'
-import { strings, waitUntilReady } from './lobby.ts'
-import { openBrowser } from './browser.ts'
-import { playWithFriend } from './friends.ts'
+import { strings, waitUntilReady } from './support/lobby.ts'
+import { openBrowser } from './support/browser.ts'
+import { playWithFriend } from './support/friends.ts'
 
 type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }

@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import type { OddityKind, OddityView } from '../../../shared/oddities/oddity.ts'
 import type { Assets } from '../engine/assets.ts'
-import { Chairs, Coffee, Lift, Printer, Projector, Sleeper } from './gadgets.ts'
-import { Lecture } from './lecture.ts'
-import { Robot } from './robot.ts'
-import { typefaces } from './fonts.ts'
-import type { Act, Glow } from './shapes.ts'
+import { Chairs, Coffee, Lift, Printer, Projector, Sleeper } from './pieces/gadgets.ts'
+import { Lecture } from './pieces/lecture.ts'
+import { Robot } from './pieces/robot.ts'
+import { typefaces } from './pieces/fonts.ts'
+import type { Act, Glow } from './pieces/shapes.ts'
 
 export class OddityField {
   readonly root = new THREE.Group()

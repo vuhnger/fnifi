@@ -3,7 +3,7 @@ import { type SnapEvent, trickNames } from '../../shared/player/camera.ts'
 import { CAMERA } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { describeSnapshot } from '../../src/ui/print.ts'
+import { describeSnapshot } from '../../src/ui/hud/print.ts'
 import { tick } from '../support/bot.ts'
 
 const SOUTH = 0

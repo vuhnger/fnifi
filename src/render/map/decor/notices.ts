@@ -6,7 +6,7 @@ import { createRng } from '../../../../shared/common/rng.ts'
 import { strings } from '../../../locales/strings.ts'
 import { placement } from '../props/props.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
-import { HAND, SANS } from '../../oddities/fonts.ts'
+import { HAND, SANS } from '../../oddities/pieces/fonts.ts'
 import { plate } from '../signs/signs.ts'
 import { wallSpots } from './wallSpots.ts'
 

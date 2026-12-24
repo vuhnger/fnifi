@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { heightAt } from '../../../shared/map/building.ts'
 import type { LaptopView } from '../../../shared/game/state.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
-import { flicker, merged, slab } from '../oddities/shapes.ts'
+import { flicker, merged, slab } from '../oddities/pieces/shapes.ts'
 
 const WIDTH = 0.3126
 const DEPTH = 0.2212

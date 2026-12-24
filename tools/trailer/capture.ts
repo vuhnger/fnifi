@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { openBrowser } from '../browser.ts'
+import { openBrowser } from '../support/browser.ts'
 import { framesOf, shots } from './shots.ts'
 
 type Painter = { draw: (frame: number, isShown: boolean) => string }

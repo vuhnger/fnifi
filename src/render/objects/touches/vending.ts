@@ -3,8 +3,8 @@ import { props } from '../../../../shared/map/furniture/furniture.ts'
 import { TAU } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
-import { MONO, SANS } from '../../oddities/fonts.ts'
-import { flicker, merged } from '../../oddities/shapes.ts'
+import { MONO, SANS } from '../../oddities/pieces/fonts.ts'
+import { flicker, merged } from '../../oddities/pieces/shapes.ts'
 import { placement } from '../../map/props/props.ts'
 
 const WIDTH = 480

@@ -1,5 +1,5 @@
 import { TAU } from '../../../../shared/common/math.ts'
-import { HAND, MONO } from '../../oddities/fonts.ts'
+import { HAND, MONO } from '../../oddities/pieces/fonts.ts'
 import { type Area, INK, PAPER, type Pen, drawPerson, fillArea, fillDisc, strokePath, writeRows, writeText } from './pen.ts'
 
 export type Draw = (pen: Pen, lines: string[], page: Area) => void

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Room, tickSeconds } from '../../server/rooms.ts'
 import { MAX_PLAYERS } from '../../shared/game/rules.ts'
-import { NightLog, readAddress } from '../../tools/nightlog.ts'
+import { NightLog, readAddress } from '../../tools/support/nightlog.ts'
 
 const END = 8
 const STEP = 0.15

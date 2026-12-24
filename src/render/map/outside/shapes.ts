@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { at, merged, painted, rod, slab } from '../../oddities/shapes.ts'
+import { at, merged, painted, rod, slab } from '../../oddities/pieces/shapes.ts'
 
 const BARK = 0x2a2522
 const COAT = 0x0b0b0d

@@ -16,7 +16,7 @@ import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from 
 import type { Body } from '../../shared/map/world.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { objectiveBrief, siteText } from '../../src/ui/objectives.ts'
+import { objectiveBrief, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf } from '../support/team.ts'
 
 const nights = [1, 2, 3, 4, 5]

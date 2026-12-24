@@ -8,7 +8,7 @@ import { ATLAS_WIDTH, BLEED, type Cell, drawAtlas, planAtlas } from './atlas.ts'
 import { PHOTOGRAPH, type Spot, arrangeSheets } from './layout.ts'
 import { RoomPhoto } from './photo.ts'
 import { createSheets } from './sheets.ts'
-import { typefaces } from '../../oddities/fonts.ts'
+import { typefaces } from '../../oddities/pieces/fonts.ts'
 import type { Stage } from '../../engine/stage.ts'
 
 const SEGMENTS = 4

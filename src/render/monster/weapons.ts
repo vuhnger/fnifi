@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { SurgeonWeapon } from '../../../shared/game/state.ts'
-import { at, merged, painted, rod } from '../oddities/shapes.ts'
+import { at, merged, painted, rod } from '../oddities/pieces/shapes.ts'
 import { patchMaterial } from '../characters/skin.ts'
 
 const STEEL = 0xa9adb0

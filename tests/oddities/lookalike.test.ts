@@ -7,7 +7,7 @@ import { LOOKALIKE, NIGHT_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterState } from '../../shared/game/state.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
-import { messageFor } from '../../src/ui/messages.ts'
+import { messageFor } from '../../src/ui/hud/messages.ts'
 
 const STEP = 0.1
 const here = { floor: 0, x: 92, z: 8 }

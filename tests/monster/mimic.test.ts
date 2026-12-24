@@ -4,7 +4,7 @@ import { MIMIC, SHOUT } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { messageFor } from '../../src/ui/messages.ts'
+import { messageFor } from '../../src/ui/hud/messages.ts'
 
 const lair = { floor: 1, x: 40, z: 6 } as const
 

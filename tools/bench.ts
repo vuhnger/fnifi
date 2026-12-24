@@ -1,6 +1,6 @@
 import type { Browser } from 'playwright'
-import { openBrowser } from './browser.ts'
-import { VIEWS } from './views.ts'
+import { openBrowser } from './support/browser.ts'
+import { VIEWS } from './support/views.ts'
 
 const [names = 'medium,potato', ablation = '', only = ''] = process.argv.slice(2)
 const FRAMES = 8

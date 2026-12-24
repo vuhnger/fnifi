@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { slab } from '../../oddities/shapes.ts'
+import { slab } from '../../oddities/pieces/shapes.ts'
 import { PlacedEffect } from './placed.ts'
 
 const RINGS_PER_SECOND = 5

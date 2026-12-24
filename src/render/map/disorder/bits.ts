@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { type Rng, between, pick } from '../../../../shared/common/rng.ts'
-import { painted } from '../../oddities/shapes.ts'
+import { painted } from '../../oddities/pieces/shapes.ts'
 
 export type Bit = { x: number; y: number; share: number; shape: THREE.BufferGeometry }
 export type Disorder = (rng: Rng) => Bit[]

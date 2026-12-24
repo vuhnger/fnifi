@@ -3,7 +3,7 @@ import { TAU } from '../../../shared/common/math.ts'
 import type { Creature } from './creature.ts'
 import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
 import { dress, Tailor } from './garment.ts'
-import { merged, rod } from '../oddities/shapes.ts'
+import { merged, rod } from '../oddities/pieces/shapes.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
 
 const GOWN = 0x5c7068

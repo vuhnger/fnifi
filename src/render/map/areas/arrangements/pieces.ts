@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Rng } from '../../../../../shared/common/rng.ts'
 import { lathe } from '../../../engine/geometry.ts'
-import { at, painted, rod } from '../../../oddities/shapes.ts'
+import { at, painted, rod } from '../../../oddities/pieces/shapes.ts'
 
 export type Shapes = THREE.BufferGeometry[]
 export type Scene = (rng: Rng, players: number) => (step: number) => Shapes

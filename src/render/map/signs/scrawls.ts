@@ -1,6 +1,6 @@
 import { createRng, shuffled } from '../../../../shared/common/rng.ts'
 import { strings } from '../../../locales/strings.ts'
-import { HAND, typefaces } from '../../oddities/fonts.ts'
+import { HAND, typefaces } from '../../oddities/pieces/fonts.ts'
 import type { Plates } from './signs.ts'
 
 const SEED = 4409

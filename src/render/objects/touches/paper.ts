@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { ease } from '../../oddities/shapes.ts'
+import { ease } from '../../oddities/pieces/shapes.ts'
 import { drawingOf } from '../../engine/canvas.ts'
-import { MONO } from '../../oddities/fonts.ts'
+import { MONO } from '../../oddities/pieces/fonts.ts'
 
 const WIDTH = 340
 const HEIGHT = 480

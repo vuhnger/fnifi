@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { renderRateOf } from '../../src/audio/engine/blend.ts'
 import { filter } from '../../src/audio/engine/dsp.ts'
 import { loopNames, oneShotNames, render, screamNames, variantCount } from '../../src/audio/engine/synth.ts'
-import '../../tools/recordings.ts'
+import '../../tools/support/recordings.ts'
 
 const RATE = 8000
 

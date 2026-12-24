@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanCode, inviteAddress, readInvite } from '../../src/ui/invite.ts'
+import { cleanCode, inviteAddress, readInvite } from '../../src/ui/menu/invite.ts'
 
 describe('the invite link', () => {
   it('leads back to the room it was made for', () => {

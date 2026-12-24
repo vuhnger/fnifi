@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { Batch } from '../../engine/batch.ts'
-import { ease, merged, painted } from '../../oddities/shapes.ts'
+import { ease, merged, painted } from '../../oddities/pieces/shapes.ts'
 import { groundHeight, LAMP_HEIGHT, type Spot, type Style, site, walk } from './site.ts'
 
 type Point = [x: number, y: number, z: number]

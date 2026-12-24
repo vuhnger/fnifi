@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { echo, level, saturate } from '../../src/audio/engine/dsp.ts'
 import { hall } from '../../src/audio/engine/materials.ts'
-import '../recordings.ts'
+import '../support/recordings.ts'
 import { render } from '../../src/audio/engine/synth.ts'
 import { type Cue, cues, CUTS, TRAILER_SECONDS } from './cues.ts'
 import { HEADER_BYTES } from '../../src/audio/engine/recordings.ts'

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { merged, rod, slab } from '../oddities/shapes.ts'
+import { merged, rod, slab } from '../oddities/pieces/shapes.ts'
 
 const SHELL = 0x17181a
 const RIM = 0x3a3c3f

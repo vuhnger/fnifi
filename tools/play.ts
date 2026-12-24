@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Game } from '../src/game/game.ts'
 import type { LocalSession } from '../src/game/session/session.ts'
-import { openBrowser } from './browser.ts'
+import { openBrowser } from './support/browser.ts'
 
 type Lab = Window & { fnifi: Game; beat: FrameRequestCallback | null; clock: number }
 

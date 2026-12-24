@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { SiteView } from '../../shared/game/state.ts'
 import { type Guide, turnTowards } from '../../src/game/player/guide.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { isNearGoal, placeOnPlan, warp } from '../../src/ui/floorPlan.ts'
-import { describeWay } from '../../src/ui/task.ts'
+import { isNearGoal, placeOnPlan, warp } from '../../src/ui/hud/floorPlan.ts'
+import { describeWay } from '../../src/ui/hud/task.ts'
 
 const body = { floor: 1, x: 40, z: 9 }
 const site = { floor: 1, x: 46, z: 17 }

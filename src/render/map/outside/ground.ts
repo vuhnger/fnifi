@@ -3,7 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT } from '../../../../shared/map/building.ts
 import { Batch } from '../../engine/batch.ts'
 import { cutAtKnots } from '../cut.ts'
 import { KNOT_SPACING, SLANT } from '../../engine/displacement.ts'
-import { merged } from '../../oddities/shapes.ts'
+import { merged } from '../../oddities/pieces/shapes.ts'
 import { holesAbove } from '../shell/structure.ts'
 import { groundHeight, HILL, type Spot, site, WATER_LEVEL } from './site.ts'
 

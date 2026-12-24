@@ -5,8 +5,8 @@ import type { Game } from '../src/game/game.ts'
 import type { LocalSession } from '../src/game/session/session.ts'
 import type { Walker } from '../src/game/player/walker.ts'
 import { type QualityName, gradeMachine } from '../src/render/engine/quality.ts'
-import { openBrowser } from './browser.ts'
-import { share } from './stats.ts'
+import { openBrowser } from './support/browser.ts'
+import { share } from './support/stats.ts'
 
 type Counts = { programs: number; textures: number; geometries: number; calls: number; triangles: number }
 type Frame = Counts & { start: number; seconds: number; leg: string; work: number; parts: Record<string, number>; events: string[]; added: string[]; quality: string }

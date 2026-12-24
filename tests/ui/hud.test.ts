@@ -6,12 +6,12 @@ import { DOORSTEP } from '../../shared/monster/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
 import type { Target } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
-import { describeCondition, describeQuota } from '../../src/ui/hud.ts'
-import { messageFor } from '../../src/ui/messages.ts'
+import { describeCondition, describeQuota } from '../../src/ui/hud/hud.ts'
+import { messageFor } from '../../src/ui/hud/messages.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
 import { listFirstKeys } from '../../src/ui/keys.ts'
-import { canUse, describeTarget } from '../../src/ui/prompts.ts'
-import { describeTask } from '../../src/ui/task.ts'
+import { canUse, describeTarget } from '../../src/ui/hud/prompts.ts'
+import { describeTask } from '../../src/ui/hud/task.ts'
 
 const { toasts, prompts, hud } = strings
 

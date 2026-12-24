@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEPOSIT_SECONDS } from '../../shared/game/rules.ts'
-import { HoldMeter } from '../../src/ui/holdMeter.ts'
+import { HoldMeter } from '../../src/ui/hud/holdMeter.ts'
 
 const FRAME = 1 / 60
 const machine = (progress: number, pace = 1 / DEPOSIT_SECONDS) => ({ kind: 'machine' as const, subject: null, progress, pace })

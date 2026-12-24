@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { SPEED } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { PlayerStatus } from '../../shared/game/state.ts'
-import { Encounter } from '../../src/render/oddities/encounter.ts'
-import { NightMemory } from '../../src/render/oddities/nightMemory.ts'
+import { Encounter } from '../../src/render/oddities/echoes/encounter.ts'
+import { NightMemory } from '../../src/render/oddities/echoes/nightMemory.ts'
 
 const STEP = 0.1
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { LADLES } from '../../../../shared/map/furniture/roomDetails.ts'
-import { at, levelOf, merged, painted, rod } from '../../oddities/shapes.ts'
+import { at, levelOf, merged, painted, rod } from '../../oddities/pieces/shapes.ts'
 
 const STEEL = 0x8f9496
 const SPACING = 0.2

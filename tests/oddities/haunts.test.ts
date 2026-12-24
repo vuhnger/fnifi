@@ -4,7 +4,7 @@ import type { SiteView } from '../../shared/game/state.ts'
 import { Haunts, cueShots, dronesOf } from '../../src/game/fear/haunts.ts'
 import { relaySite } from '../../src/game/session/relay.ts'
 import { treads } from '../../src/render/player/actors.ts'
-import { objectiveBrief } from '../../src/ui/objectives.ts'
+import { objectiveBrief } from '../../src/ui/hud/objectives.ts'
 
 const robot: OddityView = { id: 3, kind: 'robot', phase: 'roll', floor: 1, x: 10, z: 20, yaw: 0, progress: 0, variant: 0 }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Rng, between, createRng } from '../../../../shared/common/rng.ts'
 import { strip, stroke } from '../../map/disorder/bits.ts'
-import { at, merged, painted } from '../shapes.ts'
+import { at, merged, painted } from '../pieces/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
 
 type Oval = [x: number, y: number, width: number, height: number, turn: number]

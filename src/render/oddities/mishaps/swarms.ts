@@ -3,7 +3,7 @@ import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng } from '../../../../shared/common/rng.ts'
 import { ball, puddle } from '../../map/areas/arrangements/pieces.ts'
-import { at, ease, merged, rod } from '../shapes.ts'
+import { at, ease, merged, rod } from '../pieces/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
 
 type Mover = (age: number, target: THREE.Matrix4) => THREE.Matrix4

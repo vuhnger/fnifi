@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../../shared/common/math.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
-import { flicker, merged } from '../../oddities/shapes.ts'
+import { flicker, merged } from '../../oddities/pieces/shapes.ts'
 import { PlacedEffect } from './placed.ts'
 
 const FLAMES = 22

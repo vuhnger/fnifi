@@ -4,7 +4,7 @@ import { TAU } from '../../../shared/common/math.ts'
 import type { Creature } from './creature.ts'
 import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
 import { Tailor } from './garment.ts'
-import { merged, rod } from '../oddities/shapes.ts'
+import { merged, rod } from '../oddities/pieces/shapes.ts'
 import { bindMatrix } from '../characters/skin.ts'
 import { FABRIC, FABRIC_STEP, WHOLE, threadAt } from './threadbare.ts'
 

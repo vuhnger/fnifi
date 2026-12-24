@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { between, createRng } from '../../../../shared/common/rng.ts'
-import { at, merged, painted, rod, slab } from '../shapes.ts'
+import { at, merged, painted, rod, slab } from '../pieces/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
 
 const [TILE, CORE, VOID, CABLE, PAPER, TUBE, PIPE] = [0xa9a79c, 0x77705f, 0x040404, 0x17181a, 0xcfcdc4, 0x8a7355, 0x6d5a48]
