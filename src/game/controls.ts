@@ -8,6 +8,8 @@ const moves: Record<string, [forward: number, strafe: number]> = {
 }
 const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause', Space: 'jump', KeyZ: 'come', KeyX: 'danger', KeyV: 'help', KeyB: 'quiet' }
 
+export const RADIANS_PER_PIXEL = 0.0021
+
 export class Controls {
   sensitivity = 1
   digits = ''
@@ -44,8 +46,8 @@ export class Controls {
     addEventListener('mouseup', (event) => event.button === 0 && (this.using = false), { signal })
     addEventListener('mousemove', (event) => {
       if (!this.locked || Math.abs(event.movementX) > 400) return
-      this.turn.x += event.movementX * 0.0021
-      this.turn.y += event.movementY * 0.0021
+      this.turn.x += event.movementX * RADIANS_PER_PIXEL
+      this.turn.y += event.movementY * RADIANS_PER_PIXEL
     }, { signal })
     document.addEventListener('pointerlockchange', () => {
       if (this.enabled && !this.locked) this.queue.push('pause')

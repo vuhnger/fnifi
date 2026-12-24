@@ -6,6 +6,7 @@ import type { LocalSession } from '../src/game/session.ts'
 import type { Walker } from '../src/game/walker.ts'
 import { type QualityName, gradeMachine } from '../src/render/quality.ts'
 import { openBrowser } from './browser.ts'
+import { share } from './stats.ts'
 
 type Counts = { programs: number; textures: number; geometries: number; calls: number; triangles: number }
 type Frame = Counts & { start: number; seconds: number; leg: string; work: number; parts: Record<string, number>; events: string[]; added: string[]; quality: string }
@@ -155,8 +156,6 @@ function runLeg({ name, points, seconds = 30, spin, meets, quality, doors }: Rou
     }
   })
 }
-
-const share = (values: number[], part: number) => values.toSorted((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * part))] ?? 0
 
 function summarize(name: string, frames: Frame[]) {
   const times = frames.map(({ seconds }) => seconds * 1000)

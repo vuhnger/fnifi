@@ -1,25 +1,20 @@
-import { readFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
 import type { NetSession } from '../src/game/session.ts'
+import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
 
 type Probe = { fnifi: { session: NetSession; view: { stage: { render(): void } } } }
 type Line = { fnifi: { session: { socket: WebSocket; isReconnecting: boolean } } }
 
-const strings = JSON.parse(readFileSync('src/locales/en.json', 'utf8')) as typeof import('../src/locales/en.json')
-const LOAD_MS = 120_000
 const STEP_MS = 30_000
 
 async function open(browser: Browser, address: string) {
-  const context = await browser.newContext({ viewport: { width: 480, height: 270 } })
-  const page = await context.newPage()
-  await page.addInitScript(() => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato' })))
-  await page.goto(address)
+  const page = await openGame(browser, address)
   await settle(page)
   return page
 }
 
 async function settle(page: Page) {
-  await page.waitForSelector('body[data-ready]', { timeout: LOAD_MS })
+  await waitUntilReady(page)
   await page.evaluate(() => {
     const { stage } = (window as unknown as Probe).fnifi.view
     stage.render = () => undefined
@@ -42,14 +37,11 @@ export async function playWithFriend(browser: Browser, base: string) {
   try {
     const host = await open(browser, base)
     step = 'create a room'
-    await host.getByRole('button', { name: strings.menu.together }).click()
-    await host.getByLabel(strings.room.name).fill('Ada')
-    await host.getByRole('button', { name: strings.room.create }).click()
+    await createRoom(host, 'Ada')
     await host.getByRole('button', { name: strings.room.start }).waitFor({ timeout: STEP_MS })
     step = 'join by the invite link'
     const friend = await open(browser, host.url())
-    await friend.getByLabel(strings.room.name).fill('Bo')
-    await friend.keyboard.press('Enter')
+    await joinRoom(friend, 'Bo')
     await host.getByRole('listitem').filter({ hasText: 'Bo' }).waitFor({ timeout: STEP_MS })
     step = 'start the night'
     await host.getByRole('button', { name: strings.room.start }).click()

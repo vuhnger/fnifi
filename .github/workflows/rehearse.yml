@@ -1,0 +1,74 @@
+name: rehearse
+
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: The https address of the game
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rehearse
+
+jobs:
+  player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [Ada, Bo, Cleo, Dan, Eli]
+    env:
+      NAME: ${{ matrix.name }}
+      ADDRESS: ${{ inputs.address }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Create the room
+        if: matrix.name == 'Ada'
+        run: |
+          (node tools/rehearse.ts "$ADDRESS" "$NAME" pictures > result.txt 2>&1 && echo 0 > status.txt || echo 1 > status.txt) &
+          until [ -s pictures/code.txt ] || [ -s status.txt ]; do sleep 1; done
+          cat pictures/code.txt || { cat result.txt; exit 1; }
+      - if: matrix.name == 'Ada'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code
+          path: pictures/code.txt
+          retention-days: 1
+          if-no-files-found: error
+      - name: Play as the host
+        if: matrix.name == 'Ada'
+        run: |
+          until [ -s status.txt ]; do sleep 1; done
+          cat result.txt
+          exit "$(cat status.txt)"
+      - name: Play as a guest
+        if: matrix.name != 'Ada'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 60); do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name code 2> /dev/null && break
+            sleep 5
+          done
+          node tools/rehearse.ts "$ADDRESS" "$NAME" pictures "$(cat code.txt)"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.name }}
+          path: pictures/*.png
+          retention-days: 7
