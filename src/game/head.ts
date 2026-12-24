@@ -13,6 +13,7 @@ const FLOORED = { height: 0.35, lean: 0.5 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const JUMP_CUT_DISTANCE = 6
 const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['dead', 'left', 'waiting'])
+const LYING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['downed', 'dead'])
 
 const position = new THREE.Vector3()
 
@@ -30,7 +31,7 @@ function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {
 function ownPose(walker: Walker, { status, locker }: PlayerView, isCalm: boolean): Pose {
   if (status === 'hidden' && locker !== null) return peekFrom(lockers[locker], walker)
   const { body: { x, z }, yaw, pitch } = walker
-  if (status !== 'active') return { x, z, yaw, pitch, ...FLOORED }
+  if (LYING.has(status)) return { x, z, yaw, pitch, ...FLOORED }
   const swing = isCalm ? 0 : Math.sin(walker.phase * Math.PI) * walker.sway
   return { x, z, yaw, pitch, height: walker.eye + walker.height + Math.abs(swing) * 0.055, lean: swing * 0.006 }
 }

@@ -42,6 +42,12 @@ describe('the view', () => {
     expect(look({ status: 'downed' }).camera.position.y).toBeLessThan(standing / 2)
   })
 
+  it('stays upright for the last one out of the building', () => {
+    const { position, rotation } = look({ status: 'left' }).camera
+    expect(position.y).toBeCloseTo(EYE_STANDING)
+    expect(rotation.z).toBeCloseTo(0)
+  })
+
   it('peeks out through the slits of a locker', () => {
     const [locker] = lockers
     const { camera, walker } = look({ status: 'hidden', locker: 0 }, locker.yaw + Math.PI)
