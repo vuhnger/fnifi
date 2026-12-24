@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, doors, floors } from '../shared/building.ts'
+import { EXIT, MACHINE, MACHINES, NEST, START, doors, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { BAG_SIZE, BREAKER, NIGHTS, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -115,6 +115,17 @@ describe('players', () => {
     sim.act('a', { type: 'item', id: item.id })
     expect(ada.bag.length).toBe(BAG_SIZE)
     expect(sim.drain().some((event) => event.type === 'full')).toBe(true)
+  })
+
+  it.each(MACHINES.map((machine, index) => ({ ...machine, index })))('takes a bottle at the machine on floor $floor', ({ index, floor, x, z, yaw }) => {
+    const { sim, ada } = solo(3)
+    quiet(sim)
+    ada.body = { floor, x: x + Math.sin(yaw), z: z + Math.cos(yaw) }
+    ada.bag = ['can']
+    sim.act('a', { type: 'hold', kind: 'machine' })
+    tick(sim, 2)
+    expect(sim.deposited).toBe(1)
+    expect(sim.drain().filter((event) => event.type === 'deposit')).toMatchObject([{ machine: index }])
   })
 
   it('needs power to use the machine and can restore it at the breaker', () => {

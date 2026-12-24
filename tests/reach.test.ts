@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, doors, isSolid, rooms } from '../shared/building.ts'
+import { EXIT, MACHINES, NEST, doors, isSolid, rooms } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, isOpenOn, regionFrom } from '../shared/nav.ts'
 import { BREAKER, itemSpots } from '../shared/rules.ts'
@@ -25,7 +25,7 @@ describe.each(nights)('night %i', (night) => {
 
   it('joins every player, bottle, note, hiding place, site and spawn to the way out', () => {
     sim.monster.arrive()
-    const places = [...sim.standing().map(({ body }) => body), ...sim.items, ...sites, ...hiding, ...bottles, ...open, MACHINE, BREAKER, sim.monster.body]
+    const places = [...sim.standing().map(({ body }) => body), ...sim.items, ...sites, ...hiding, ...bottles, ...open, ...MACHINES.filter((machine) => isOpenOn(night, machine)), BREAKER, sim.monster.body]
     if (isOpenOn(night, NEST)) places.push(NEST)
     expect(places.filter((place) => !isReached(place))).toEqual([])
   })
@@ -44,7 +44,7 @@ describe.each(nights)('night %i', (night) => {
   it('takes both the stairs and the lift to every open floor of the tower', () => {
     const cabs = open.filter(({ kind }) => kind === 'lift')
     const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
-    expect(cabs.length).toBe([0, 0, 4, 7, 10][night - 1])
+    expect(cabs.length).toBe([0, 4, 4, 7, 10][night - 1])
     expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
   })
 })

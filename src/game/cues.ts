@@ -1,4 +1,4 @@
-import { MACHINE, MICROWAVE, doors } from '../../shared/building.ts'
+import { MACHINES, MICROWAVE, doors } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
 import type { Shout } from '../../shared/shouts.ts'
 import type { GameEvent, ScareKind } from '../../shared/state.ts'
@@ -59,9 +59,9 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
     return kind === 'bottle' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
   },
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
-  deposit: () => [['depositMotor', { ...at(MACHINE), gain: 0.8 }], ['depositBeep', { ...at(MACHINE), gain: 0.5 }]],
+  deposit: ({ machine }) => [['depositMotor', { ...at(MACHINES[machine]), gain: 0.8 }], ['depositBeep', { ...at(MACHINES[machine]), gain: 0.5 }]],
   microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
-  quota: () => [['receipt', at(MACHINE)], ['liftDing', { gain: 0.35, rate: 0.7 }]],
+  quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),

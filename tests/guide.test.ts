@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
+import { EXIT, MACHINE, MACHINES, NEST, START, doors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { wrapAngle } from '../shared/math.ts'
 import { findPath, isWalkable } from '../shared/nav.ts'
@@ -50,7 +50,7 @@ function walkToNearest(world: World, start: Body, places: Goal['places']) {
 
 describe('the next goal', () => {
   it('sends an empty-handed player to bottles', () => expect(firstGoal({})?.kind).toBe('collect'))
-  it('sends a full bag to the machine', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can') })).toEqual({ kind: 'deposit', places: [MACHINE] }))
+  it('sends a full bag to the machine', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can') })).toEqual({ kind: 'deposit', places: MACHINES }))
   it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'] })?.kind).toBe('deposit'))
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))

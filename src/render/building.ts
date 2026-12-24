@@ -7,7 +7,7 @@ import { Areas } from './areas.ts'
 import type { Assets } from './assets.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
-import { BreakerBox, MachineFace } from './fixtures.ts'
+import { BreakerBox, MachineFaces } from './fixtures.ts'
 import { buildForeningskontor } from './foreningskontor.ts'
 import { createOutline } from './geometry.ts'
 import { Lamps } from './lamps.ts'
@@ -42,7 +42,7 @@ export class Building {
   readonly landmarks: Landmarks
   readonly memes: Memes
   readonly areas: Areas
-  readonly machine = new MachineFace()
+  readonly machines = new MachineFaces()
   readonly breaker = new BreakerBox()
   private readonly microwave = new MicrowaveOven()
   readonly lift = new LiftPanels()
@@ -80,7 +80,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machine.root, this.breaker.root, this.microwave.root, this.lift.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.lift.root)
     this.tune(quality)
     this.wear(buildOf(quality))
   }

@@ -240,12 +240,12 @@ export class Scares {
     }, () => (this.shards.visible = false))
   }
 
-  feed(kind: ItemKind, from: THREE.Vector3) {
+  feed(kind: ItemKind, mouth: THREE.Vector3, from: THREE.Vector3) {
     const bottle = this.prototypes.create(kind)
     this.root.add(bottle)
     const start = from.clone().add(new THREE.Vector3(0, -0.35, 0))
     this.add(0.42, (_, left) => {
-      bottle.position.lerpVectors(start, this.building.machine.mouth, 1 - Math.max(0, left) / 0.42)
+      bottle.position.lerpVectors(start, mouth, 1 - Math.max(0, left) / 0.42)
       bottle.rotation.x = 1.3
     }, () => this.root.remove(bottle))
   }

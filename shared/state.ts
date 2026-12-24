@@ -145,7 +145,7 @@ export type GameEvent =
   | { type: 'locked'; player: string }
   | { type: 'pickup'; player: string; kind: ItemKind; note: number }
   | { type: 'full'; player: string }
-  | { type: 'deposit'; player: string; kind: ItemKind; deposited: number }
+  | { type: 'deposit'; player: string; kind: ItemKind; machine: number; deposited: number }
   | { type: 'quota' }
   | { type: 'dawn' }
   | { type: 'returned' }

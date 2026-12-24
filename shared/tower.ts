@@ -3,10 +3,10 @@ import { type Box, type DoorPlan, type Floor, type Flight, type Room, type RoomK
 type TowerFloor = { name: string; kind: RoomKind; layout: 'ring' | 'open' | 'cells'; opensNight: number }
 
 const towerFloors: TowerFloor[] = [
-  { name: 'Vestibylen', kind: 'lounge', layout: 'open', opensNight: 3 },
-  { name: 'Professorkantina', kind: 'dining', layout: 'ring', opensNight: 3 },
-  { name: 'Terminalstua', kind: 'terminal', layout: 'ring', opensNight: 3 },
-  { name: 'Maskinhallen', kind: 'server', layout: 'open', opensNight: 3 },
+  { name: 'Vestibylen', kind: 'lounge', layout: 'open', opensNight: 2 },
+  { name: 'Professorkantina', kind: 'dining', layout: 'ring', opensNight: 2 },
+  { name: 'Terminalstua', kind: 'terminal', layout: 'ring', opensNight: 2 },
+  { name: 'Maskinhallen', kind: 'server', layout: 'open', opensNight: 2 },
   { name: 'Eksamenssalen', kind: 'exam', layout: 'ring', opensNight: 4 },
   { name: 'Robotikklaben', kind: 'lab', layout: 'open', opensNight: 4 },
   { name: '716', kind: 'office', layout: 'cells', opensNight: 4 },
@@ -73,9 +73,9 @@ export const towerFlights: Flight[] = towerFloors.slice(1).map((_, index) => {
 })
 
 export const towerDoors: DoorPlan[] = [
-  alongZ(0, -8.8, 15.4, 'double', { opensNight: 3 }),
-  alongX(0, -15.25, -8, 'double', { opensNight: 3 }),
-  alongX(1, 0, -0.1, 'double', { opensNight: 3 }),
-  alongZ(1, -8, -10.5, 'double', { opensNight: 3 }),
+  alongZ(0, -8.8, 15.4, 'double', { opensNight: 2 }),
+  alongX(0, -15.25, -8, 'double', { opensNight: 2 }),
+  alongX(1, 0, -0.1, 'double', { opensNight: 2 }),
+  alongZ(1, -8, -10.5, 'double', { opensNight: 2 }),
   ...towerFloors.flatMap(planDoors),
 ]

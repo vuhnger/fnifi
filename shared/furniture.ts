@@ -1,4 +1,4 @@
-import { type Rect, type Room, MACHINE, MICROWAVE, NEST, WALL_THICKNESS, roomAt, rooms, walls } from './building.ts'
+import { type Rect, type Room, MACHINES, MICROWAVE, NEST, WALL_THICKNESS, roomAt, rooms, walls } from './building.ts'
 import { type PropModel, backed, depth, locker, middle, overlaps, place, props, spot, spots, width } from './placement.ts'
 import { SCREEN, STAGE_DOOR, pubChairs, pubFixtures, pubLockers, pubPosts, pubSpots, pubTables } from './pub.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
@@ -172,9 +172,6 @@ function canteen(room: Room, rng: Rng) {
     if (!place(room, 'barTable', x, area.z1 - 0.75)) continue
     for (const side of [-0.7, 0.1, 0.8]) place(room, 'barStool', x + side, area.z1 - 1.3)
   }
-  place(room, 'machine', MACHINE.x, MACHINE.z, MACHINE.yaw)
-  place(room, 'bin', MACHINE.x, MACHINE.z - 1.1)
-  place(room, 'trashbag', MACHINE.x + 0.1, MACHINE.z + 0.95, 1)
   place(room, 'plant', area.x1 - 0.6, area.z1 - 0.6, 1)
   locker(room, area.x0 + 2.6, area.z0 + 0.42, 0)
   place(room, 'kitchenCounter', MICROWAVE.x - 0.6, MICROWAVE.z, MICROWAVE.yaw)
@@ -396,6 +393,14 @@ function nest(room: Room) {
 
 const offices: Record<string, typeof office> = { reception, foreningskontoret: furnishForeningskontor, bliss: furnishBliss }
 
+function furnishMachine(room: Room, { floor, x, z, yaw }: (typeof MACHINES)[number]) {
+  if (floor !== room.floor) return
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)]
+  place(room, 'machine', x, z, yaw)
+  place(room, 'bin', x + cos * 1.1, z - sin * 1.1)
+  place(room, 'trashbag', x + sin * 0.1 - cos * 0.95, z + cos * 0.1 + sin * 0.95, 1)
+}
+
 function furnish(room: Room) {
   let hash = 7
   for (const letter of room.id) hash = Math.imul(hash, 31) + letter.charCodeAt(0)
@@ -421,6 +426,7 @@ function furnish(room: Room) {
     nest: () => nest(room),
     toilet: () => toilet(room, area, rng),
   }
+  for (const machine of MACHINES) furnishMachine(room, machine)
   if (!isInTower(room) || !furnishTower(room, rng)) layouts[room.kind]?.()
 }
 

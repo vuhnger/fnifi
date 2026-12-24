@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Room, type RoomKind, MACHINE, START, WALL_THICKNESS, doors, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, roomAt, rooms, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
 import { distance, memoize } from './math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
@@ -49,7 +49,7 @@ function crowded(mount: Mount) {
     props.some((prop) => !prop.collider && within(prop, wideProps[prop.model] ?? 0)) ||
     props.some(({ floor, collider }) => collider && floor === mount.floor && mount.x > collider.x0 - 0.2 && mount.x < collider.x1 + 0.2 && mount.z > collider.z0 - 0.2 && mount.z < collider.z1 + 0.2) ||
     (mount.floor < 0 && pubHeightAt(mount.x, mount.z) > STAGE_HEIGHT) ||
-    within(MACHINE, 2.5) ||
+    MACHINES.some((machine) => within(machine, 2.5)) ||
     within(BREAKER, 2)
   )
 }

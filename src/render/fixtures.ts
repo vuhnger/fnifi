@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, MACHINE } from '../../shared/building.ts'
+import { FLOOR_HEIGHT, MACHINES } from '../../shared/building.ts'
 import { BREAKER } from '../../shared/rules.ts'
 import { canvasOf, textureOf } from './canvas.ts'
 
-export class MachineFace {
+export class MachineFaces {
   readonly root = new THREE.Group()
-  readonly mouth = new THREE.Vector3()
+  readonly mouths: THREE.Vector3[]
   private readonly canvas = document.createElement('canvas')
   private readonly texture: THREE.CanvasTexture
   private readonly screen: THREE.MeshBasicMaterial
@@ -22,11 +22,12 @@ export class MachineFace {
     const dark = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 })
     const yellow = new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 })
     const front = 0.38
+    const poses = MACHINES.map(({ floor, x, z, yaw }) => new THREE.Matrix4().makeRotationY(yaw).setPosition(x, floor * FLOOR_HEIGHT, z))
+    this.mouths = poses.map((pose) => new THREE.Vector3(0, 1.02, front).applyMatrix4(pose))
     const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
-      const mesh = new THREE.Mesh(geometry, material)
-      mesh.position.set(x, y, front + z)
+      const mesh = new THREE.InstancedMesh(geometry.translate(x, y, front + z), material, poses.length)
+      poses.forEach((pose, index) => mesh.setMatrixAt(index, pose))
       this.root.add(mesh)
-      return mesh
     }
     add(new THREE.PlaneGeometry(0.96, 0.3), yellow, 0, 1.77, 0.002)
     add(new THREE.BoxGeometry(0.5, 0.33, 0.02), dark, 0, 1.4, 0.004)
@@ -36,10 +37,6 @@ export class MachineFace {
     add(new THREE.RingGeometry(0.135, 0.145, 40), this.ring, 0, 1.02, 0.004)
     add(new THREE.BoxGeometry(0.34, 0.03, 0.012), dark, 0, 0.72, 0.004)
     add(new THREE.PlaneGeometry(0.8, 0.45), new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), 0, 0.38, 0.002)
-    this.root.position.set(MACHINE.x, 0, MACHINE.z)
-    this.root.rotation.y = MACHINE.yaw
-    this.root.updateMatrixWorld(true)
-    this.root.localToWorld(this.mouth.set(0, 1.02, front))
     this.show('0 / 0', true)
   }
 

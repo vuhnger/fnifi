@@ -1,4 +1,4 @@
-import { START, EXIT, MACHINE } from './building.ts'
+import { START, EXIT, MACHINES } from './building.ts'
 import { isInLift } from './lift.ts'
 import { cellCenter, isWalkable, nearestCell } from './nav.ts'
 import { type Rng, between, pick, shuffled } from './rng.ts'
@@ -14,7 +14,7 @@ type Footfall = { body: Body; yaw: number; visits: number }
 
 const CELL = 2.5
 const RECORD_SECONDS = 0.5
-const SPARED = [START, EXIT, MACHINE]
+const SPARED = [START, EXIT, ...MACHINES]
 
 export class Traps {
   private list: Trap[] = []

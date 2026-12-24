@@ -169,6 +169,7 @@ export const INWARD_YAW = Math.PI
 export const insideExit = (depth: number) => ({ ...EXIT, z: EXIT.z - depth })
 export const START = insideExit(6)
 export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
+export const MACHINES = [MACHINE, { floor: 1, x: 53, z: 13.15, yaw: 0 }, { floor: 2, x: 98.35, z: 12.4, yaw: Math.PI / 2 }, { floor: 0, x: -23.45, z: -11, yaw: Math.PI / 2 }]
 export const MICROWAVE = { floor: 0, x: 128.35, y: 0.92, z: 2.4, yaw: 0 } as const
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 

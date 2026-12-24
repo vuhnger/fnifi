@@ -1,4 +1,4 @@
-import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, NEST, START, doors, heightAt } from './building.ts'
+import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, START, doors, heightAt } from './building.ts'
 import { Director } from './director.ts'
 import { lockers } from './furniture.ts'
 import type { Finale } from './finale.ts'
@@ -496,7 +496,7 @@ export class Simulation {
   }
 
   private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && near(player.body, MACHINE) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'machine' && MACHINES.some((machine) => near(player.body, machine)) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
@@ -668,7 +668,7 @@ export class Simulation {
     if (kind === 'last') return this.finish('heir')
     this.deposited++
     if (isBottle(kind)) this.money += pantValue[kind]
-    this.emit({ type: 'deposit', player: player.id, kind, deposited: this.deposited })
+    this.emit({ type: 'deposit', player: player.id, kind, machine: MACHINES.findIndex((machine) => near(player.body, machine, ACTION_REACH)), deposited: this.deposited })
     this.noise(player.body, 22)
     if (this.deposited === this.quota) this.quotaReached()
   }

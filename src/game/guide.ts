@@ -1,4 +1,4 @@
-import { EXIT, MACHINE, MICROWAVE, NEST, roomAt } from '../../shared/building.ts'
+import { EXIT, MACHINES, MICROWAVE, NEST, roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { entryTo, findPath, walkableLine } from '../../shared/nav.ts'
 import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
@@ -53,9 +53,9 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [stage === 'light', 'stage', [monster]],
     [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
-    [isIdle && bottles > 0 && (self.bag.length >= BAG_SIZE || (missing > 0 && bottles >= missing)), 'deposit', [MACHINE]],
+    [isIdle && bottles > 0 && (self.bag.length >= BAG_SIZE || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
-    [isIdle && bottles > 0, 'deposit', [MACHINE]],
+    [isIdle && bottles > 0, 'deposit', MACHINES],
   ]
   return goals.flatMap(([applies, kind, places]) => (applies && places.length > 0 ? [{ kind, places }] : []))
 }

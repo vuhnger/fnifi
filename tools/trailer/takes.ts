@@ -73,7 +73,7 @@ const takes: Partial<Record<string, Take>> = {
     view: 'floor=0&x=128.2&z=5.6&yaw=-1.62&beam=0.45&night=3&dark=1',
     fov: 44,
     prepare: ({ building }) => {
-      building.machine.show('0 / 12', true)
+      building.machines.show('0 / 12', true)
       return (time) => ({ ahead: time * 0.45, dread: 0.3 })
     },
   },

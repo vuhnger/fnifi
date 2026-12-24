@@ -1,4 +1,4 @@
-import { type Floor, EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
+import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
 import { BREAKER, type Item, BAG_SIZE, REACH, nextReturn } from '../../shared/rules.ts'
@@ -92,7 +92,7 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
 
 function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave }: Surroundings) {
   const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
-  consider({ ...MACHINE, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  for (const machine of MACHINES) consider({ ...machine, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })

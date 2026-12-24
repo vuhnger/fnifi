@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { hotTub, lockers, props, spots } from '../shared/furniture.ts'
 import { distancesFrom, findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
 import { BREAKER, MAX_PLAYERS, itemSpots, quotaFor } from '../shared/rules.ts'
@@ -35,12 +35,19 @@ describe('building', () => {
     }
   })
 
-  it('reaches every locker, the machine, the exit and the nest', () => {
-    for (const target of [...lockers.filter((_, index) => index % 3 === 0), MACHINE, MICROWAVE, EXIT, NEST, BREAKER]) {
+  it('reaches every locker, every bottle machine, the exit and the nest', () => {
+    for (const target of [...lockers.filter((_, index) => index % 3 === 0), ...MACHINES, MICROWAVE, EXIT, NEST, BREAKER]) {
       const end = findPath(start, target)?.at(-1)
       expect(end, JSON.stringify(target)).toBeDefined()
       expect(Math.hypot(end!.x - target.x, end!.z - target.z)).toBeLessThan(1.7)
     }
+  })
+
+  it('has a bottle machine wherever one is promised, one of them in the master tower', () => {
+    const standing = props.filter(({ model }) => model === 'machine').map(({ floor, x, z, yaw }) => ({ floor, x, z, yaw }))
+    expect(standing).toHaveLength(MACHINES.length)
+    expect(standing).toEqual(expect.arrayContaining(MACHINES))
+    expect(MACHINES.filter(({ floor, x, z }) => roomAt(floor, x, z)?.id.startsWith('tower'))).toHaveLength(1)
   })
 
   it('gives every walkable room at least one reachable cell', () => {
@@ -79,10 +86,10 @@ describe('building', () => {
     for (const { id } of halls) expect(findPath(corridor, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
   })
 
-  it('opens the tower a few floors at a time from the third night', () => {
+  it('opens the tower a few floors at a time from the second night', () => {
     const halls = rooms.filter(({ id, floor }) => id.startsWith(`towerHall${floor}`))
     const openFloors = (night: number) => [...new Set(halls.filter(({ floor, rects: [{ x0, z0 }] }) => isOpenOn(night, { floor, x: x0 + 1, z: z0 + 1 })).map(({ floor }) => floor))]
-    expect([1, 2, 3, 4, 5].map((night) => openFloors(night).length)).toEqual([0, 0, 4, 7, 10])
+    expect([1, 2, 3, 4, 5].map((night) => openFloors(night).length)).toEqual([0, 4, 4, 7, 10])
   })
 
   it('keeps the hot tub on the top floor of the tower without blocking a desk', () => {

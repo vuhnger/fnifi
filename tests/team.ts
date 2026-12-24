@@ -1,6 +1,6 @@
-import { EXIT, MACHINE, NEST, doors, stairAt, stairMouth } from '../shared/building.ts'
+import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
-import { findPath, walkableLine } from '../shared/nav.ts'
+import { findPath, isOpenOn, walkableLine } from '../shared/nav.ts'
 import { inRoom } from '../shared/objective.ts'
 import { BAG_SIZE, BREAKER, EYE_STANDING, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../shared/rules.ts'
 import { type Player, Simulation } from '../shared/simulation.ts'
@@ -197,7 +197,8 @@ export class Team {
     if (item) return this.fetch(player, item)
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
     if (bottles === 0) return null
-    return { key: 'machine', at: { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }, near: 0.7, arrive: () => this.hold(player, 'machine') }
+    const machine = MACHINES.filter((place) => isOpenOn(sim.night, place)).sort((a, b) => gap(player.body, a) - gap(player.body, b))[0]
+    return { key: 'machine', at: { floor: machine.floor, x: machine.x + Math.sin(machine.yaw) * 1.2, z: machine.z + Math.cos(machine.yaw) * 1.2 }, near: 0.7, arrive: () => this.hold(player, 'machine') }
   }
 
   private gather(player: Player): Goal | null {

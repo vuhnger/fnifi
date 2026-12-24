@@ -162,7 +162,7 @@
     "leave": { "title": "Get out", "text": "The main entrance is open." },
     "last": { "title": "The last bottle", "text": "Carry it to where he lives. Or feed it to the machine." },
     "power": { "title": "The power is out", "text": "Turn it back on at the fuse box." },
-    "deposit": { "title": "Return your bottles", "text": "Feed them to the machine in the canteen." },
+    "deposit": { "title": "Return your bottles", "text": "Feed them to the nearest bottle machine." },
     "socks": { "title": "He wants his socks", "text": "He finds you in any locker. Put them back in the microwave, or lead him away from the others." },
     "collect": { "title": "Find bottles", "text": "The arrow points to the nearest one." },
     "way": "{place}, {distance} m",
@@ -284,7 +284,7 @@
   },
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",
-    "full": "Your bag is full. Return the bottles in the canteen.",
+    "full": "Your bag is full. Return the bottles in the nearest machine.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
     "socksReturned": "He has his socks back. He is leaving.",
@@ -355,7 +355,7 @@
     }
   },
   "notes": [
-    { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on both floors. Whoever collects them keeps the money. The machine in the canteen works. We unlock at six." },
+    { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on every floor. Whoever collects them keeps the money. The machine in the canteen works, and so do the ones on the 2nd and 3rd floor. The master tower has its own. It has been full of something since Tuesday. We unlock at six." },
     { "from": "To the night watch", "hand": true, "text": "If you hear a bicycle indoors, it is not a break-in. Turn off your flashlight. Get in a locker and wait until it has rolled past. Do not call for each other by name. He keeps the names, and he uses them." },
     { "from": "Student administration, 1994", "hand": false, "text": "We cannot see that your thesis has been handed in. The deadline was 15 December 1989. Please let us know if you are still a student here." },
     { "from": "Pencil on the back of a receipt", "hand": true, "text": "My supervisor quit. Then the next one quit. I am staying until somebody reads it. The bottles pay for coffee." },
