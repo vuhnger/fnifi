@@ -57,7 +57,7 @@ import {
   pantValue,
   canWakeAgain,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
-import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
+import { type Action, type Correction, type Ending, type GameEvent, type HoldKind, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { isInSpace } from './universe.ts'
@@ -171,7 +171,7 @@ export class Simulation {
   }
 
   private unharmed() {
-    return [...this.players.values()].filter((player) => player.status === 'active' || player.status === 'hidden')
+    return [...this.players.values()].filter(isUnharmed)
   }
 
   addPlayer(id: string, name: string, look?: Look): Player | null {

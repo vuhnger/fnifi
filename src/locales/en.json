@@ -438,7 +438,7 @@
       { "title": "Overload the grid", "text": "Close the switches to blow the lights.", "started": "He is not leaving. Blow the lights and end this." },
       { "title": "Burn him", "text": "Keep your flashlights on him together. One beam only slows him.", "alone": "Keep your flashlight on him.", "started": "It is dark. He cannot stand a flashlight." },
       { "title": "The cage", "text": "Lure him behind the shutters.", "started": "He is weak now. Lock him in." },
-      { "title": "The last bottle", "text": "Pick it up at the machine.", "started": "He is locked in. The machine gave something back." }
+      { "title": "The last bottle", "text": "Pick it up at the machine.", "carried": "Someone has it. Stay close to them.", "started": "He is locked in. The machine gave something back." }
     ],
     "surgeon": [
       { "title": "Find some light", "text": "Close the switches before he comes.", "started": "You are still inside. So is somebody else." },

@@ -14,6 +14,7 @@ export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir' | 'morning'
 export type LossReason = 'caught' | 'fainted' | 'dawn'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
+export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
 export type HoldKind = 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap'
 

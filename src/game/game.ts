@@ -4,7 +4,7 @@ import { lockers } from '../../shared/furniture.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
-import type { Correction, PlayerView, Snapshot, WorldState } from '../../shared/state.ts'
+import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnharmed } from '../../shared/state.ts'
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
 import { World } from '../../shared/world.ts'
@@ -338,7 +338,7 @@ export class Game {
     building.showPenguins(snapshot.penguins, snapshot.players)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
-    const watchers = snapshot.players.filter(({ status }) => status === 'active' || status === 'hidden')
+    const watchers = snapshot.players.filter(isUnharmed)
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
     building.update(dt, watched.floor, eye)

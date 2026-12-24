@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../shared/state.ts'
+import { type Foe, type PlayerView, type Snapshot, isUnharmed } from '../../shared/state.ts'
 import type { Guide } from '../game/guide.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { objectiveBrief } from './objectives.ts'
@@ -6,6 +6,12 @@ import { objectiveBrief } from './objectives.ts'
 type Task = { title: string; text: string; status?: string }
 
 const { hud, universe } = strings
+
+function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
+  if ('alone' in stage && stage.alone && players.filter(isUnharmed).length === 1) return stage.alone
+  if ('carried' in stage && stage.carried && players.some(({ bag }) => bag.includes('last'))) return stage.carried
+  return stage.text
+}
 
 export function describeTask({ objective, finale, players }: Pick<Snapshot, 'objective' | 'finale' | 'players'>, self: string, guide: Guide | null): Task | null {
   if (guide?.kind === 'planet' || guide?.kind === 'home') return universe[guide.kind]
@@ -16,6 +22,5 @@ export function describeTask({ objective, finale, players }: Pick<Snapshot, 'obj
     return { title, text: objectiveBrief(objective, players, self), status: fill(hud.seconds, { seconds: Math.ceil(objective.left) }) }
   }
   if (!stage) return null
-  const isAlone = players.filter(({ status }) => status === 'active').length === 1
-  return { title: stage.title, text: (isAlone && 'alone' in stage && stage.alone) || stage.text, status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
+  return { title: stage.title, text: describeStage(stage, players), status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
 }

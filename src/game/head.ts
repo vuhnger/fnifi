@@ -3,7 +3,7 @@ import { heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, clamp, TAU, wrapAngle } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
-import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
+import { type PlayerStatus, type PlayerView, type Snapshot, isUnharmed } from '../../shared/state.ts'
 import type { Walker } from './walker.ts'
 
 type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; lean: number }
@@ -18,7 +18,7 @@ const position = new THREE.Vector3()
 
 export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: PlayerView) {
   if (!WATCHING.has(self.status)) return self
-  return players.find(({ status }) => status === 'active' || status === 'hidden') ?? self
+  return players.find(isUnharmed) ?? self
 }
 
 function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {

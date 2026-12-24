@@ -114,10 +114,17 @@ describe('the task card', () => {
   })
 
   it('does not ask a player who is alone to aim together', () => {
-    const [alone, downed] = [{ id: 'a', status: 'active' }, { id: 'b', status: 'downed' }] as PlayerView[]
+    const [alone, downed] = [{ id: 'a', status: 'active', bag: [] }, { id: 'b', status: 'downed', bag: [] }] as unknown as PlayerView[]
     const together = [alone, { ...alone, id: 'b' }]
+    const withHidden = [alone, { ...alone, id: 'b', status: 'hidden' as const }]
     expect(describeTask({ ...finale(1), players: [alone, downed] }, 'a', null)?.text).toBe(strings.finale.pantemannen[1].alone)
     expect(describeTask({ ...finale(1), players: together }, 'a', null)?.text).toBe(strings.finale.pantemannen[1].text)
+    expect(describeTask({ ...finale(1), players: withHidden }, 'a', null)?.text).toBe(strings.finale.pantemannen[1].text)
+  })
+
+  it('does not send anyone to the machine for a bottle that a teammate carries', () => {
+    const players = [{ id: 'a', status: 'active', bag: [] }, { id: 'b', status: 'active', bag: ['last'] }] as unknown as PlayerView[]
+    expect(describeTask({ ...finale(3), players }, 'a', null)?.text).toBe(strings.finale.pantemannen[3].carried)
   })
 
   it('puts an urgent goal before the stage', () => {

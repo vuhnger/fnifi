@@ -4,7 +4,7 @@ import { walkableLine } from './nav.ts'
 import { between, pick } from './rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, SURGEON, WOUND_SECONDS, weaponRules, weaponCount } from './rules.ts'
 import type { Player } from './simulation.ts'
-import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, surgeonWeapons } from './state.ts'
+import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from './state.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker, gap } from './walker.ts'
 import type { Body } from './world.ts'
@@ -75,7 +75,7 @@ export class Surgeon extends Walker {
 
   private get quarry() {
     const player = this.sim.players.get(this.target ?? '')
-    return player && (player.status === 'active' || player.status === 'hidden') ? player : null
+    return player && isUnharmed(player) ? player : null
   }
 
   private chooseTarget() {
