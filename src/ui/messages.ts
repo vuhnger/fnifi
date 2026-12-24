@@ -3,6 +3,7 @@ import { NIGHTS, isGadget } from '../../shared/rules.ts'
 import { isInEarshot } from '../../shared/shouts.ts'
 import { isInBliss } from '../../shared/stench.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
+import type { TouchEvent, TouchOutcome } from '../../shared/touch.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { describeAnswer } from './universe.ts'
@@ -10,7 +11,7 @@ import { describeAnswer } from './universe.ts'
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
+const { touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -22,6 +23,13 @@ const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 
   const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
   if (!listener || !isInEarshot(event, listener)) return null
   return { text: fill(room.says, { name: nameOf(event.player, audience), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
+}
+
+const touchLines: Partial<Record<TouchOutcome, string[]>> = touches
+
+function describeTouch({ outcome, line, player }: TouchEvent, { self }: Audience): Message | null {
+  const lines = touchLines[outcome]
+  return player === self && lines ? { text: lines[line % lines.length], seconds: 4.5, isCaption: true } : null
 }
 
 const messages: EventHandlers<Audience, Message | null> = {
@@ -60,6 +68,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => (player === null || player === self ? { text: universe.gate[state], seconds: 7 } : null),
   answer: (event, { self }) => describeAnswer(event, self),
+  touch: describeTouch,
   objective: ({ kind, state }) => (state === 'started' ? null : { text: objectives[kind][state], seconds: 6 }),
 }
 

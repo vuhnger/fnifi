@@ -289,7 +289,34 @@
     "trapStruggle": "Work the wire loose",
     "exitOpen": "Go home",
     "exitLocked": "The exit stays locked until you have done tonight's task",
-    "nest": "Put the bottle down"
+    "nest": "Put the bottle down",
+    "touch": {
+      "tap": "Turn on the tap",
+      "toilet": "Flush",
+      "stall": "Knock on the stall",
+      "bin": "Go through the bin",
+      "cabinet": "Look in the drawers",
+      "printer": "Print a test page",
+      "monitor": "Wake the screen",
+      "extinguisher": "Set off the extinguisher",
+      "bookshelf": "Pull out a book"
+    }
+  },
+  "touches": {
+    "clearWater": ["The cold water rinses some of the smell off you."],
+    "rustyWater": ["The water runs brown."],
+    "blackWater": ["The water is black. There are hairs in it."],
+    "dryPipes": ["No water. Something further up the pipe moves instead."],
+    "silence": ["Nobody answers.", "Nobody answers. The lock says occupied.", "Nobody answers, but the seat creaks."],
+    "knockBack": ["Three knocks. Then three back."],
+    "emptyBin": ["Coffee cups and exam drafts.", "Banana peel. A student card, cut in half.", "Someone has already sorted out the bottles.", "Only wet paper.", "A sock. Grey, size 47.", "Orange peel and a torn deposit slip."],
+    "emptyDrawers": ["Old exam papers, all marked in red.", "A drawer of keys with no labels.", "Staples and dead pens.", "Every folder has the same name on it.", "Attendance lists. The last row is always blank."],
+    "fallenFolders": ["The top shelf empties itself over the floor."],
+    "printedPage": ["PAGE 1 OF 1. YOU ARE STANDING VERY STILL.", "TEST PAGE. USER: UNKNOWN. LOCATION: BEHIND YOU.", "JOB 47 OF 47. OWNER: NIGHT SHIFT. THERE IS NO NIGHT SHIFT.", "TONER LOW. BOTTLES LOW. TIME LOW.", "THANK YOU FOR USING QUEUE 9. HE IS NEXT IN LINE.", "SCAN RECEIVED: ONE HAND, SIX FINGERS."],
+    "paperJam": ["Paper jam. The strip it lets go of is damp."],
+    "wokenScreen": ["Locked by: pant. Since: 1989.", "1 new message: do not look up.", "Compiling. 4 errors. 1 visitor.", "last login: tonight, from this chair", "Your session ends when he finds you.", "while (alone) { listen(); }", "Password hint: what does he collect?"],
+    "openedBook": ["A chapter on graphs. Every edge leads to the same node.", "The margins say: he counts them when he thinks nobody is listening.", "Borrowed 14 times. Returned 13.", "The last page is glued shut.", "A deposit slip marks page 47.", "Lecture notes, 1989. Half a page, then only lines."],
+    "fallenBook": ["A book falls out on its own."]
   },
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",

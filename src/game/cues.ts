@@ -6,6 +6,7 @@ import type { GameEvent, ScareKind } from '../../shared/state.ts'
 import type { OneShotName, SoundOptions } from '../audio/engine.ts'
 import { type Listener, spotAbove as at } from '../audio/places.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
+import { touchCues } from './touchCues.ts'
 
 type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
 type Ears = { self: string; monster: SoundOptions }
@@ -101,6 +102,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]
     return act === 'taken' && player === self ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.6 }, 0.2]] : []
   },
+  touch: (event) => touchCues[event.outcome].map(([name, gain, rate = 1, wait = 0]) => [name, { ...at(event), gain, rate }, wait]),
   scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
 }
 

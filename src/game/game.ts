@@ -96,6 +96,7 @@ export class Game {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
     },
     shout: ({ player, call }) => this.view.actors.shout(player, call),
+    touch: (event) => this.view.touches.play(event),
     caught: ({ player }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
       if (self && player === this.session?.id) this.startAttack(night, self)
@@ -231,6 +232,7 @@ export class Game {
       this.walker = new Walker(self)
       this.walker.yaw = self.yaw
     }
+    this.view.touches.clear()
     building.lamps.setNight(snapshot.night)
     building.landmarks.setNight(snapshot.night)
     building.memes.setNight(snapshot.night)
@@ -335,7 +337,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, answering: this.view.touches.answering,
     })
   }
 
@@ -409,6 +411,7 @@ export class Game {
     this.hallucination.draw(dt, snapshot.night, eye)
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
+    this.view.touches.update(dt)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)

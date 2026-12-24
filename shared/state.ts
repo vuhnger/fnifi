@@ -9,6 +9,7 @@ import type { PondView } from './pond.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Shout } from './shouts.ts'
 import type { Question } from './questions.ts'
+import type { TouchEvent } from './touch.ts'
 import type { PlanetName } from './universe.ts'
 import type { Body, Shutter } from './world.ts'
 
@@ -190,6 +191,7 @@ export type GameEvent =
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
   | OddityEvent
   | MournerTouch
+  | TouchEvent
 
 export type Action =
   | { type: 'item'; id: number }
@@ -215,6 +217,7 @@ export type Action =
   | { type: 'throw'; yaw: number; pitch: number }
   | { type: 'drink' }
   | { type: 'place'; yaw: number }
+  | { type: 'touch'; id: number }
 
 export type Correction = { body: Body; asked: Body }
 

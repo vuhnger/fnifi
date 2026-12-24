@@ -52,6 +52,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
   z.strictObject({ type: z.literal('drink') }),
   z.strictObject({ type: z.literal('place'), yaw: angle }),
+  z.strictObject({ type: z.literal('touch'), id: identifier }),
 ])
 
 const input = z.strictObject({

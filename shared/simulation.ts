@@ -67,6 +67,7 @@ import { type Action, type Correction, type Ending, type GameEvent, type Hold, t
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
 import { Theft } from './theft.ts'
+import { Touches } from './touch.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
 import { type Body, type Shutter, World, isBeside } from './world.ts'
@@ -111,6 +112,7 @@ export class Simulation {
   readonly theft: Theft
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
+  private readonly touches = new Touches(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -292,6 +294,7 @@ export class Simulation {
     this.mourners = new Mourners(this.seed, this.night, this.world)
     this.pond = new Pond(this.seed + this.night, this.world, (event) => this.emit(event))
     this.penguins = new Penguins(this.seed + this.night, this.world, (event) => this.emit(event))
+    this.touches.reset((this.seed ^ (this.night * 0x2545f491)) >>> 0)
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -517,6 +520,8 @@ export class Simulation {
         return this.throwBottle(player, action.yaw)
       case 'place':
         return this.placeLaptop(player, action.yaw)
+      case 'touch':
+        return this.touches.touch(player, action.id)
     }
   }
 
@@ -532,14 +537,20 @@ export class Simulation {
 
   private pickUp(player: Player, id: number) {
     const item = this.items.find((entry) => entry.id === id)
-    if (!item || !near(player.body, item)) return
+    if (item && near(player.body, item)) this.receive(player, item)
+  }
+
+  receive(player: Player, item: Item) {
     if (item.kind === 'battery') player.battery = Math.min(1, player.battery + 0.5)
     else if (item.kind === 'note') this.notes.push(item.note)
-    else if (!hasRoom(player.bag, item.kind)) return this.emit({ type: 'full', player: player.id, kind: item.kind })
-    else player.bag.push(item.kind)
-    this.removeItem(id)
+    else if (!hasRoom(player.bag, item.kind)) {
+      this.emit({ type: 'full', player: player.id, kind: item.kind })
+      return false
+    } else player.bag.push(item.kind)
+    this.removeItem(item.id)
     this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note })
     if (isBottle(item.kind)) this.noise(player.body, 5)
+    return true
   }
 
   private useDoor(player: Player, id: number) {
@@ -800,6 +811,7 @@ export class Simulation {
     if (lure) this.monster.investigate(lure)
     this.updateMourners(dt, players)
     this.lookalike.update(dt, players)
+    this.touches.update(dt)
   }
 
   private odditiesNear(viewer?: string) {

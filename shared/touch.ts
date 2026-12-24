@@ -1,0 +1,169 @@
+import type { Floor } from './building.ts'
+import { type PropModel, props } from './furniture.ts'
+import { distance } from './math.ts'
+import { type Rng, between, createRng, pick, shuffled } from './rng.ts'
+import { ACTION_REACH, EYE_STANDING, type ItemKind, TOUCH, isBottle } from './rules.ts'
+import type { Player, Simulation } from './simulation.ts'
+import type { Body } from './world.ts'
+
+type Fitting = { kind: string; height: number; radius: number; isElectric?: boolean }
+type Outcome = { kind: TouchKind; weight: number; seconds: number; noise: number; isSpontaneous?: boolean; isFinal?: boolean }
+
+const fittings = {
+  washbasin: { kind: 'tap', height: 0.95, radius: 0.3 },
+  toiletBowl: { kind: 'toilet', height: 0.7, radius: 0.35 },
+  stall: { kind: 'stall', height: 1.3, radius: 0.45 },
+  bin: { kind: 'bin', height: 0.75, radius: 0.3 },
+  cabinet: { kind: 'cabinet', height: 1.1, radius: 0.5 },
+  printer: { kind: 'printer', height: 1, radius: 0.4 },
+  monitor: { kind: 'monitor', height: 0.25, radius: 0.22 },
+  extinguisher: { kind: 'extinguisher', height: 0.35, radius: 0.3 },
+  bookshelf: { kind: 'bookshelf', height: 1.2, radius: 0.7 },
+} as const satisfies Partial<Record<PropModel, Fitting>>
+
+export type TouchKind = (typeof fittings)[keyof typeof fittings]['kind']
+export type Touchable = Body & { id: number; kind: TouchKind; y: number; yaw: number; radius: number }
+
+export const outcomes = {
+  clearWater: { kind: 'tap', weight: 3, seconds: 5, noise: 3, isSpontaneous: true },
+  rustyWater: { kind: 'tap', weight: 2, seconds: 6, noise: 3 },
+  blackWater: { kind: 'tap', weight: 1, seconds: 7, noise: 3, isSpontaneous: true },
+  dryPipes: { kind: 'tap', weight: 1, seconds: 4, noise: 8 },
+  flush: { kind: 'toilet', weight: 3, seconds: 7, noise: 8, isSpontaneous: true },
+  gurgle: { kind: 'toilet', weight: 1, seconds: 4, noise: 4, isSpontaneous: true },
+  silence: { kind: 'stall', weight: 3, seconds: 3, noise: 3 },
+  knockBack: { kind: 'stall', weight: 2, seconds: 5, noise: 3 },
+  stallFlush: { kind: 'stall', weight: 1, seconds: 7, noise: 6, isSpontaneous: true },
+  emptyBin: { kind: 'bin', weight: 4, seconds: 2, noise: 4 },
+  bottleFound: { kind: 'bin', weight: 1, seconds: 2, noise: 5 },
+  rattlingBin: { kind: 'bin', weight: 1, seconds: 3, noise: 8, isSpontaneous: true },
+  emptyDrawers: { kind: 'cabinet', weight: 3, seconds: 2, noise: 4 },
+  batteryFound: { kind: 'cabinet', weight: 1, seconds: 2, noise: 4 },
+  fallenFolders: { kind: 'cabinet', weight: 2, seconds: 20, noise: 7, isSpontaneous: true },
+  printedPage: { kind: 'printer', weight: 3, seconds: 30, noise: 7, isSpontaneous: true },
+  paperJam: { kind: 'printer', weight: 1, seconds: 5, noise: 8 },
+  wokenScreen: { kind: 'monitor', weight: 1, seconds: 12, noise: 0, isSpontaneous: true },
+  powder: { kind: 'extinguisher', weight: 1, seconds: 9, noise: 14, isFinal: true },
+  openedBook: { kind: 'bookshelf', weight: 2, seconds: 3, noise: 2 },
+  fallenBook: { kind: 'bookshelf', weight: 1, seconds: 20, noise: 7, isSpontaneous: true },
+} as const satisfies Record<string, Outcome>
+
+export type TouchOutcome = keyof typeof outcomes
+export type TouchEvent = Body & { type: 'touch'; touch: number; outcome: TouchOutcome; line: number; player: string | null }
+
+const LINES = 5040
+const outcomeNames = Object.keys(outcomes) as TouchOutcome[]
+const planOf = (outcome: TouchOutcome): Outcome => outcomes[outcome]
+const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor'])
+const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', batteryFound: 'emptyDrawers' }
+
+const isFitting = (model: PropModel): model is keyof typeof fittings => model in fittings
+
+export const touchables: readonly Touchable[] = props.flatMap(({ id, model, floor, x, y, z, yaw }) => {
+  if (!isFitting(model)) return []
+  const { kind, height, radius } = fittings[model]
+  return [{ id, kind, floor, x, y: y + height, z, yaw, radius }]
+})
+
+const byId = new Map(touchables.map((touchable) => [touchable.id, touchable]))
+const byFloor = Map.groupBy(touchables, ({ floor }) => floor)
+
+export const touchableOf = (id: number) => byId.get(id)
+export const touchablesOn = (floor: Floor) => byFloor.get(floor) ?? []
+export const canAnswer = ({ kind }: Touchable, isPowered: boolean) => isPowered || !electric.has(kind)
+
+export class Touches {
+  private readonly sim: Simulation
+  private rng: Rng = createRng(0)
+  private readonly decks = new Map<TouchKind, TouchOutcome[]>()
+  private readonly busyUntil = new Map<number, number>()
+  private finds = 0
+  private restlessIn = 0
+
+  constructor(sim: Simulation) {
+    this.sim = sim
+  }
+
+  reset(seed: number) {
+    this.rng = createRng(seed)
+    this.decks.clear()
+    this.busyUntil.clear()
+    this.finds = TOUCH.findsPerNight
+    this.restlessIn = this.restlessGap()
+  }
+
+  touch(player: Player, id: number) {
+    const touchable = byId.get(id)
+    if (!touchable || touchable.floor !== player.body.floor || distance(touchable, player.body) > ACTION_REACH || !this.isReady(touchable)) return
+    const outcome = this.settle(this.draw(touchable.kind), player)
+    this.play(touchable, outcome, player.id)
+    this.sim.noise(player.body, planOf(outcome).noise)
+    if (outcome === 'clearWater') player.stench = Math.max(0, player.stench - TOUCH.washes)
+    if (outcome === 'powder') this.blind(player)
+  }
+
+  update(dt: number) {
+    this.restlessIn -= dt
+    if (this.restlessIn > 0) return
+    this.restlessIn = this.restlessGap()
+    const { finale, monster } = this.sim
+    if (finale || monster.state === 'chase' || monster.state === 'attack') return
+    const players = this.sim.standing()
+    if (players.length > 0) this.stir(pick(this.rng, players).body)
+  }
+
+  private stir(body: Body) {
+    const near = touchablesOn(body.floor).filter((touchable) => {
+      const gap = distance(touchable, body)
+      return gap > TOUCH.restlessFrom && gap < TOUCH.restlessTo && this.isReady(touchable) && this.restlessOutcomes(touchable).length > 0
+    })
+    if (near.length === 0) return
+    const kind = pick(this.rng, [...new Set(near.map((touchable) => touchable.kind))])
+    const touchable = pick(this.rng, near.filter((other) => other.kind === kind))
+    this.play(touchable, pick(this.rng, this.restlessOutcomes(touchable)), null)
+  }
+
+  private restlessOutcomes({ kind }: Touchable) {
+    return outcomeNames.filter((name) => planOf(name).kind === kind && planOf(name).isSpontaneous)
+  }
+
+  private restlessGap() {
+    return between(this.rng, TOUCH.restlessSeconds[0], TOUCH.restlessSeconds[1])
+  }
+
+  private isReady(touchable: Touchable) {
+    return canAnswer(touchable, this.sim.powered) && (this.busyUntil.get(touchable.id) ?? 0) <= this.sim.time
+  }
+
+  private draw(kind: TouchKind) {
+    const deck = this.decks.get(kind) ?? []
+    if (deck.length === 0) deck.push(...shuffled(this.rng, outcomeNames.filter((name) => planOf(name).kind === kind).flatMap((name) => Array<TouchOutcome>(planOf(name).weight).fill(name))))
+    this.decks.set(kind, deck)
+    return deck.pop()!
+  }
+
+  private settle(outcome: TouchOutcome, player: Player) {
+    const fallback = plain[outcome]
+    return fallback && !this.find(player, outcome === 'bottleFound' ? isBottle : (kind) => kind === 'battery') ? fallback : outcome
+  }
+
+  private find(player: Player, isWanted: (kind: ItemKind) => boolean) {
+    if (this.finds <= 0) return false
+    const hidden = this.sim.items.filter((item) => isWanted(item.kind) && this.sim.standing().every(({ body }) => body.floor !== item.floor || distance(body, item) > TOUCH.findsFrom))
+    if (hidden.length === 0 || !this.sim.receive(player, pick(this.rng, hidden))) return false
+    this.finds--
+    return true
+  }
+
+  private play({ id, floor, x, z }: Touchable, outcome: TouchOutcome, player: string | null) {
+    const { seconds, isFinal } = planOf(outcome)
+    this.busyUntil.set(id, isFinal ? Infinity : this.sim.time + seconds)
+    this.sim.emit({ type: 'touch', touch: id, outcome, line: Math.floor(this.rng() * LINES), player, floor, x, z })
+  }
+
+  private blind({ body }: Player) {
+    const { monster, world } = this.sim
+    if (monster.state === 'absent' || monster.body.floor !== body.floor || distance(monster.body, body) > TOUCH.powderReach) return
+    if (world.clear(body.floor, body, monster.body, EYE_STANDING)) monster.stun()
+  }
+}

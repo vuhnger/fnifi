@@ -19,3 +19,8 @@ export function tilingTextureOf(canvas: HTMLCanvasElement) {
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping
   return texture
 }
+
+export function drawingOf(width: number, height: number) {
+  const { canvas, context } = canvasOf(width, height)
+  return { context, texture: textureOf(canvas) }
+}

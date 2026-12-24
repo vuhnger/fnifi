@@ -7,6 +7,7 @@ import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, Pla
 import { distance } from '../../shared/math.ts'
 import { canUse } from '../../shared/sites.ts'
 import { canLoot } from '../../shared/theft.ts'
+import { type TouchKind, canAnswer, touchablesOn } from '../../shared/touch.ts'
 import { type World, groundAt, isBeside } from '../../shared/world.ts'
 
 const LYING_RADIUS = 0.95
@@ -31,11 +32,12 @@ export type Target =
   | { kind: 'nest'; action: Action }
   | { kind: 'gate'; ready: GateReady; action: Action }
   | { kind: 'station'; planet: PlanetView; action: Extract<Action, { type: 'answer' }> }
+  | { kind: 'touch'; touch: TouchKind; action: Action }
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
 export const isHold = (target: Target) => holds.has(target.kind)
@@ -120,6 +122,14 @@ function considerItems(consider: Consider, items: Surroundings['items']) {
   }
 }
 
+function considerTouchables(consider: Consider, { floor }: View, { powered, answering }: Surroundings) {
+  for (const touchable of touchablesOn(floor)) {
+    if (answering?.has(touchable.id) || !canAnswer(touchable, powered)) continue
+    const { id, kind, x, y, z, radius } = touchable
+    consider({ floor, x, y: floor * FLOOR_HEIGHT + y, z }, radius, () => ({ kind: 'touch', touch: kind, action: { type: 'touch', id } }), { blocked: false })
+  }
+}
+
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
   const { world, items, players, self, traps, objective } = surroundings
@@ -165,5 +175,6 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
   considerBike(consider, surroundings)
+  if (lowest === Infinity) considerTouchables(consider, view, surroundings)
   return best
 }

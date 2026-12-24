@@ -3,14 +3,13 @@ import { heightAt } from '../../shared/building.ts'
 import { TAU } from '../../shared/math.ts'
 import { TRAP } from '../../shared/rules.ts'
 import type { TrapKind, TrapView } from '../../shared/state.ts'
-import { createParticles } from './geometry.ts'
+import { Cloud } from './cloud.ts'
 import { at, merged, painted, rod, slab } from './oddities/shapes.ts'
 import { createInstrumentMaterial } from './weapons.ts'
 
 type Condition = TrapView['state']
 
 const VISIBLE_DISTANCE = 40
-const PUFFS = 70
 const STEEL = 0xb6babc
 const IRON = 0x34332f
 const GAUZE = 0xb9ad95
@@ -152,46 +151,14 @@ function gas(condition: Condition) {
 
 const makers: Record<TrapKind, (condition: Condition) => THREE.BufferGeometry[]> = { snare, wire, gas }
 
-function createCloud() {
-  const uniforms = { age: { value: 0 } }
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms,
-    vertexShader: `
-      uniform float age;
-      varying float fade;
-      varying float turn;
-      void main() {
-        float born = position.y * 1.6;
-        float life = max(0.0, age - born);
-        float reach = ${TRAP.gasRadius.toFixed(1)} * sqrt(position.z) * (1.0 - exp(-life * 1.6));
-        float angle = position.x * 6.2832 + life * 0.25;
-        vec3 place = vec3(cos(angle) * reach, 0.25 + fract(position.y * 7.0) * 1.5 * (1.0 - exp(-life)), sin(angle) * reach);
-        vec4 view = modelViewMatrix * vec4(place, 1.0);
-        fade = smoothstep(0.0, 0.5, life) * (1.0 - smoothstep(${(TRAP.gasSeconds - 1.5).toFixed(1)}, ${TRAP.gasSeconds.toFixed(1)}, age)) * smoothstep(0.3, 1.2, -view.z);
-        turn = position.x * 40.0;
-        gl_PointSize = min(420.0, 900.0 / -view.z);
-        gl_Position = projectionMatrix * view;
-      }`,
-    fragmentShader: `
-      varying float fade;
-      varying float turn;
-      void main() {
-        vec2 spot = gl_PointCoord - 0.5;
-        float edge = length(spot) + 0.05 * sin(atan(spot.y, spot.x) * 3.0 + turn);
-        gl_FragColor = vec4(vec3(0.052, 0.062, 0.03), fade * 0.2 * smoothstep(0.5, 0.05, edge));
-      }`,
-  })
-  return { points: createParticles(PUFFS, material), uniforms }
-}
+const GAS = { color: [0.052, 0.062, 0.03], density: 0.2, radius: TRAP.gasRadius, seconds: TRAP.gasSeconds, height: 1.5, haste: 1 } as const
 
 export class Traps {
   readonly root = new THREE.Group()
   private readonly material = createInstrumentMaterial(0.55)
   private readonly geometries = new Map<string, THREE.BufferGeometry>()
   private readonly meshes: THREE.Mesh[]
-  private readonly cloud = createCloud()
+  private readonly cloud = new Cloud(GAS)
   private clouded = 0
 
   constructor() {
@@ -211,7 +178,7 @@ export class Traps {
 
   clear() {
     for (const mesh of this.meshes) mesh.visible = false
-    this.cloud.points.visible = false
+    this.cloud.clear()
     this.clouded = 0
   }
 
@@ -230,14 +197,9 @@ export class Traps {
 
   private spread(dt: number, traps: readonly TrapView[]) {
     const leak = traps.findLast(({ kind, state }) => kind === 'gas' && state === 'sprung')
-    this.cloud.points.visible = leak !== undefined
-    if (!leak) {
-      this.clouded = 0
-      return
-    }
-    if (this.clouded !== leak.id) this.cloud.uniforms.age.value = 0
-    this.clouded = leak.id
-    this.cloud.uniforms.age.value += dt
-    this.cloud.points.position.set(leak.x, heightAt(leak.floor, leak.x, leak.z), leak.z)
+    if (leak && this.clouded !== leak.id) this.cloud.start(leak.x, heightAt(leak.floor, leak.x, leak.z), leak.z)
+    if (!leak) this.cloud.clear()
+    this.clouded = leak?.id ?? 0
+    this.cloud.update(dt)
   }
 }
