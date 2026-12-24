@@ -12,7 +12,7 @@ function show() {
     const [x, z, yaw, reveal] = entry.split(',').map(Number)
     return { floor, x, z, yaw, reveal }
   }), stage.camera.position)
-  building.areas.shoot(stage)
+  building.shoot(stage)
   stage.render(0.016)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls}`
 }

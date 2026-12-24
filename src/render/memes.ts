@@ -9,6 +9,7 @@ import { PHOTOGRAPH, type Spot, arrangeSheets } from './memes/layout.ts'
 import { RoomPhoto } from './memes/photo.ts'
 import { createSheets } from './memes/sheets.ts'
 import { typefaces } from './oddities/fonts.ts'
+import type { Stage } from './stage.ts'
 
 const SEGMENTS = 4
 const GAP = 0.006
@@ -81,6 +82,10 @@ export class Memes {
   update(time: number, floor: Floor) {
     this.root.visible = floor === MEME_WALL.floor
     this.photo.update(time, RESTLESS.indexOf(PHOTOGRAPH) < this.shown)
+  }
+
+  shoot(stage: Stage) {
+    if (this.root.visible) this.photo.shoot(stage)
   }
 
   private turn() {

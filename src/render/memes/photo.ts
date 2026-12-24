@@ -2,39 +2,32 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, roomById } from '../../../shared/building.ts'
 import { MEME_WALL } from '../../../shared/memes.ts'
 import type { Assets } from '../assets.ts'
+import { Photo } from '../photo.ts'
 import { RearView } from '../rearView.ts'
+import type { Stage } from '../stage.ts'
 
-const WIDTH = 384
-const HEIGHT = 224
-const DEVELOP = 5
+const EXPOSURE = { graded: 5, plain: 1 }
 const FORGET_SECONDS = 2
 const CORNER = { inset: 0.35, height: 2.55 }
 
 export class RoomPhoto {
   readonly root = new THREE.Group()
   isLive = false
-  private readonly target = new THREE.WebGLRenderTarget(WIDTH, HEIGHT, { type: THREE.HalfFloatType })
+  private readonly photo = new Photo(384, 224)
+  private readonly print: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
   private readonly view: RearView
   private readonly bounds = roomById(MEME_WALL.floor, 'foreningskontoret').rects[0]
+  private developed: THREE.Material | null = null
+  private isInSight = false
   private time = 0
   private seenAt = -Infinity
 
   constructor(assets: Assets, geometry: THREE.BufferGeometry) {
-    const print = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: this.target.texture, color: new THREE.Color().setScalar(DEVELOP), roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))
-    print.renderOrder = 1
-    this.view = new RearView(assets, WIDTH / HEIGHT)
-    this.root.add(print, this.view.sitter)
-    print.onBeforeRender = (renderer, scene, camera) => {
-      const isDue = this.isLive ? this.time - this.seenAt > FORGET_SECONDS : this.seenAt === -Infinity
-      this.seenAt = this.time
-      if (!isDue) return
-      this.aim(camera)
-      print.visible = false
-      this.view.sitter.visible = this.isLive
-      this.develop(renderer, scene)
-      this.view.sitter.visible = false
-      print.visible = true
-    }
+    this.print = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: this.photo.blank, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))
+    this.print.renderOrder = 1
+    this.print.onBeforeRender = () => (this.isInSight = true)
+    this.view = new RearView(assets, this.photo.aspect)
+    this.root.add(this.print, this.view.sitter)
   }
 
   update(time: number, isLive: boolean) {
@@ -53,14 +46,20 @@ export class RoomPhoto {
     camera.lookAt(x0 + 1, floor + 0.7, z0 + 3)
   }
 
-  private develop(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
-    const before = renderer.getRenderTarget()
-    const { autoUpdate } = renderer.shadowMap
-    renderer.shadowMap.autoUpdate = false
-    renderer.setRenderTarget(this.target)
-    renderer.clear()
-    renderer.render(scene, this.view.camera)
-    renderer.setRenderTarget(before)
-    renderer.shadowMap.autoUpdate = autoUpdate
+  shoot(stage: Stage) {
+    const { print, view, isInSight } = this
+    this.isInSight = false
+    if (!isInSight) return
+    const isForgotten = this.isLive && this.time - this.seenAt > FORGET_SECONDS
+    this.seenAt = this.time
+    if (!isForgotten && this.developed === print.material) return
+    this.developed = print.material
+    this.aim(stage.camera)
+    print.visible = false
+    view.sitter.visible = this.isLive
+    print.material.map = stage.photograph(this.photo, view.camera)
+    print.material.color.setScalar(stage.hasEffects ? EXPOSURE.graded : EXPOSURE.plain)
+    view.sitter.visible = false
+    print.visible = true
   }
 }

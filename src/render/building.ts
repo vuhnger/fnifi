@@ -31,6 +31,7 @@ import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
+import type { Stage } from './stage.ts'
 import { addStrays } from './strays.ts'
 import { buildStructure } from './structure.ts'
 import { createTowerShell } from './tower.ts'
@@ -134,6 +135,11 @@ export class Building {
 
   showPond(view: PondView | null, players: readonly PlayerView[]) {
     this.outside.pond.show(view, players.find(({ id }) => id === view?.watching))
+  }
+
+  shoot(stage: Stage) {
+    this.areas.shoot(stage)
+    this.memes.shoot(stage)
   }
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
