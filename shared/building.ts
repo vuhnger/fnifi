@@ -1,3 +1,4 @@
+import { breachPlans } from './breachPlans.ts'
 import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
 import { pubHeightAt } from './pub.ts'
 import type { Floor, Rect, Room, Stair } from './shapes.ts'
@@ -10,11 +11,14 @@ export const FLOOR_HEIGHT = 4
 export const CEILING_HEIGHT = 3.2
 export const WALL_THICKNESS = 0.18
 const SPIRAL_CORE = 0.3
+const BREACH_WIDTH = 1.3
 
 export type WallKind = 'plaster' | 'partition' | 'window' | 'ribbon' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
-export type Door = Opening & { id: number; kind: 'single' | 'double' | 'lift'; opensNight: number; rooms: [string, string] }
+type Passage = Opening & { id: number; opensNight: number; rooms: [string, string] }
+export type Door = Passage & { kind: 'single' | 'double' | 'lift' }
+export type Breach = Passage & { walledDoor: number | null }
 
 export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sort((a, b) => a - b)
 
@@ -135,27 +139,42 @@ function traceWalls(floor: Floor): Wall[] {
 }
 
 export const doors: Door[] = []
+export const breaches: Breach[] = []
 export const walls: Wall[] = floors.flatMap(traceWalls)
 
-for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
-  const opening: Opening = { floor, x, z, alongX, width: width ?? (kind === 'double' ? 1.9 : 1.05) }
-  const half = opening.width / 2
+function carve({ floor, x, z, alongX, width }: Opening) {
+  const half = width / 2
   const index = walls.findIndex((wall) => {
     if (wall.floor !== floor) return false
     const horizontal = Math.abs(wall.z1 - wall.z2) < 1e-6
     if (horizontal !== alongX) return false
     return alongX
-      ? Math.abs(wall.z1 - opening.z) < 0.01 && wall.x1 <= opening.x - half && wall.x2 >= opening.x + half
-      : Math.abs(wall.x1 - opening.x) < 0.01 && wall.z1 <= opening.z - half && wall.z2 >= opening.z + half
+      ? Math.abs(wall.z1 - z) < 0.01 && wall.x1 <= x - half && wall.x2 >= x + half
+      : Math.abs(wall.x1 - x) < 0.01 && wall.z1 <= z - half && wall.z2 >= z + half
   })
   if (index < 0) throw new Error(`Door at ${floor}:${x},${z} does not fit a wall`)
   const wall = walls[index]
-  const before = { ...wall, ...(alongX ? { x2: opening.x - half } : { z2: opening.z - half }) }
-  const after = { ...wall, ...(alongX ? { x1: opening.x + half } : { z1: opening.z + half }) }
+  const before = { ...wall, ...(alongX ? { x2: x - half } : { z2: z - half }) }
+  const after = { ...wall, ...(alongX ? { x1: x + half } : { z1: z + half }) }
   walls.splice(index, 1, before, after)
-  if (kind === 'revolving') walls.push({ ...wall, ...(alongX ? { x1: before.x2, x2: after.x1 } : { z1: before.z2, z2: after.z1 }), kind: 'entrance' })
-  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, kind, opensNight: opensNight ?? 1, rooms: wall.rooms })
+  return { ...wall, ...(alongX ? { x1: before.x2, x2: after.x1 } : { z1: before.z2, z2: after.z1 }) }
 }
+
+for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
+  const opening: Opening = { floor, x, z, alongX, width: width ?? (kind === 'double' ? 1.9 : 1.05) }
+  const removed = carve(opening)
+  if (kind === 'revolving') walls.push({ ...removed, kind: 'entrance' })
+  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, kind, opensNight: opensNight ?? 1, rooms: removed.rooms })
+}
+
+for (const { walledRoom, ...place } of breachPlans) {
+  const opening: Opening = { ...place, width: BREACH_WIDTH }
+  const { rooms } = carve(opening)
+  const walled = doors.find((door) => door.floor === place.floor && walledRoom !== undefined && door.rooms.includes(walledRoom))
+  breaches.push({ ...opening, id: doors.length + breaches.length, opensNight: Infinity, rooms, walledDoor: walled?.id ?? null })
+}
+
+export const passages: readonly (Door | Breach)[] = [...doors, ...breaches]
 
 for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) {
   const { x, z } = spiralCenter(stair)

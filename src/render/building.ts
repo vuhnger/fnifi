@@ -6,6 +6,7 @@ import { wrongnessOf } from '../../shared/distortion.ts'
 import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
 import { Areas } from './areas.ts'
 import type { Assets } from './assets.ts'
+import { Breaches } from './breaches.ts'
 import { cutStatic } from './cut.ts'
 import { bend } from './displacement.ts'
 import { Doors } from './doors.ts'
@@ -40,6 +41,7 @@ export class Building {
   readonly root = new THREE.Group()
   readonly materials: Materials
   readonly doors: Doors
+  private readonly breaches: Breaches
   readonly entrances: RevolvingDoors
   private readonly roof: MainRoof
   readonly lamps: Lamps
@@ -75,7 +77,8 @@ export class Building {
     addStrays(this.scenery, parts, this.materials)
     for (const { mesh, chunk } of buildDressing()) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
     addMassacre(this.scenery, assets)
-    this.doors = new Doors(this.materials, this.scenery)
+    this.breaches = new Breaches(this.materials, this.scenery)
+    this.doors = new Doors(this.materials, this.scenery, this.breaches.leaves)
     this.entrances = new RevolvingDoors(this.materials)
     this.outside = buildOutside(this.materials, assets)
     this.landmarks = new Landmarks(this.materials, assets)
@@ -102,6 +105,11 @@ export class Building {
     this.lamps.setNight(night)
     this.landmarks.setNight(night)
     this.memes.setNight(night)
+  }
+
+  openPassages(open: readonly boolean[]) {
+    this.doors.sync(open)
+    if (this.breaches.sync(open)) this.lamps.refreshShadows()
   }
 
   tune({ view, clutter, fill }: Quality) {

@@ -2,7 +2,7 @@ import { CODE_DIGITS } from '../../shared/plays.ts'
 import { CONCUSSED_SECONDS, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours } from '../../shared/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
-import type { Body } from '../../shared/world.ts'
+import type { Body, World } from '../../shared/world.ts'
 import type { Guide } from '../game/guide.ts'
 import { nameKey } from '../game/bindings.ts'
 import type { Settings } from '../game/settings.ts'
@@ -19,7 +19,7 @@ import { describeTask, describeWay } from './task.ts'
 import { Toolbar } from './toolbar.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
-export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
 type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed' | 'recovering' | 'bag'> }
 
 const { hud, prompts } = strings

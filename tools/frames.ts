@@ -1,4 +1,4 @@
-import { START, doors } from '../shared/building.ts'
+import { START, doors, passages } from '../shared/building.ts'
 import { findPath, walkableLine } from '../shared/nav.ts'
 import type { Body } from '../shared/world.ts'
 import type { Game } from '../src/game/game.ts'
@@ -37,7 +37,7 @@ function plan(): Route[] {
   let from: Body = START
   return LEGS.map((leg) => {
     if (!leg.to) return { ...leg, points: [] }
-    const path = findPath(from, leg.to, { doorPenalty: (id) => (doors[id].opensNight > 1 ? Infinity : 0) })
+    const path = findPath(from, leg.to, { doorPenalty: (id) => (passages[id].opensNight > 1 ? Infinity : 0) })
     if (!path) throw new Error(`no path to ${leg.name}`)
     from = leg.to
     let corner = path[0]

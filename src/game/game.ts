@@ -268,7 +268,7 @@ export class Game {
     if (world.revision === this.revision) return
     this.revision = world.revision
     this.world.sync(world)
-    this.view.building.doors.sync(world.doors)
+    this.view.building.openPassages(world.doors)
     this.view.items.sync(world.items)
   }
 
@@ -435,6 +435,7 @@ export class Game {
   private updateHud({ dt, session, snapshot, self, watched }: Moment, target: Target | null) {
     const { guide, walker } = this
     this.hud.update(dt, {
+      world: this.world,
       snapshot, self, target, guide,
       body: walker.body,
       yaw: walker.yaw,

@@ -1,4 +1,5 @@
 import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from './building.ts'
+import { chooseLocks } from './breaches.ts'
 import { Abduction } from './abduction.ts'
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
@@ -135,6 +136,7 @@ export class Simulation {
   finale: Finale | null = null
 
   private readonly seed: number
+  locks: readonly boolean[] = []
   private readonly rng: Rng
   private oddities: Oddities | null = null
   private mourners: Mourners | null = null
@@ -282,10 +284,11 @@ export class Simulation {
     this.clearThreats()
     this.director.reset()
     this.world.shutters = []
-    for (const door of doors) {
-      this.world.doorLocked[door.id] = door.opensNight > this.night
-      this.world.doorOpen[door.id] = !this.world.doorLocked[door.id] && this.rng() < 0.3
-    }
+    this.locks = chooseLocks(this.seed, this.night)
+    this.locks.forEach((isLocked, id) => {
+      this.world.doorLocked[id] = isLocked
+      this.world.doorOpen[id] = !isLocked && (id >= doors.length || this.rng() < 0.3)
+    })
     this.lift.reset()
     this.universe.reset()
     this.gather()
@@ -429,7 +432,7 @@ export class Simulation {
   lockDoors(ids: readonly number[], locked: boolean) {
     for (const id of ids) {
       if (locked) this.setDoor(id, false, true)
-      this.world.doorLocked[id] = locked || doors[id].opensNight > this.night
+      this.world.doorLocked[id] = locked || this.locks[id]
     }
     this.revision++
     this.monster.reroute()

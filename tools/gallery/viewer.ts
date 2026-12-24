@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { type Floor, heightAt } from '../../shared/building.ts'
+import { chooseLocks } from '../../shared/breaches.ts'
+import { type Floor, doors, heightAt } from '../../shared/building.ts'
 import type { PlayerView } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
 import { loadAssets } from '../../src/render/assets.ts'
@@ -39,7 +40,7 @@ export async function createViewer(home: Floor = 0) {
     const flock = query.get('penguins')
     building.showPond(query.has('pond') ? { spot: number('pond', 0), watching: 'viewer' } : null, viewers)
     building.showPenguins(flock ? { places: flock.split('.').map(Number), watching: 'viewer', isAlarmed: query.has('alarmed') } : null, viewers)
-    building.doors.sync(building.doors.hung.map(() => query.has('open')))
+    building.openPassages(chooseLocks(number('seed', 1), number('night', 1)).map((isLocked, id) => !isLocked && (id >= doors.length || query.has('open'))))
     stage.camera.position.set(x, heightAt(floor, x, z) + number('eye', 1.62), z)
     stage.camera.rotation.set(number('pitch', 0), number('yaw', defaults.yaw) + Math.PI, 0, 'YXZ')
     stage.camera.updateMatrixWorld()

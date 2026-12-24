@@ -1,3 +1,4 @@
+import { isWalledUp } from './breaches.ts'
 import { roomAt, roomById } from './building.ts'
 import { bearing, clamp, distance } from './math.ts'
 import { findPath } from './nav.ts'
@@ -28,10 +29,10 @@ const round = (value: number) => Math.round(value * 100) / 100
 
 export class Mourners {
   private readonly mourners: Mourner[]
-  private readonly world: Surroundings & Pick<World, 'move'>
+  private readonly world: Surroundings & Pick<World, 'move' | 'doorOpen'>
   private touches: MournerTouch[] = []
 
-  constructor(seed: number, night: number, world: Surroundings & Pick<World, 'move'>) {
+  constructor(seed: number, night: number, world: Surroundings & Pick<World, 'move' | 'doorOpen'>) {
     const rng = createRng(seed * 17 + night * 7919)
     this.world = world
     this.mourners = [WEEPING_SPOT, ...shuffled(rng, PLACES)]
@@ -72,7 +73,7 @@ export class Mourners {
     mourner.untilPath -= dt
     if (mourner.untilPath <= 0) {
       mourner.untilPath = PATH_EVERY
-      mourner.path = findPath(mourner, player)?.slice(1) ?? []
+      mourner.path = findPath(mourner, player, { doorPenalty: (door) => (isWalledUp(this.world, door) ? Infinity : 0) })?.slice(1) ?? []
     }
     while (mourner.path.length > 1 && distance(mourner, mourner.path[0]) < RADIUS) mourner.path.shift()
     if (mourner.path.length > 0) this.step(mourner, mourner.path[0], MOURNERS.speed * dt)

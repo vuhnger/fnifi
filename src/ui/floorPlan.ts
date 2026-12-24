@@ -1,10 +1,11 @@
-import { type Floor, doors, walls } from '../../shared/building.ts'
+import { isWalledUp } from '../../shared/breaches.ts'
+import { type Floor, passages, walls } from '../../shared/building.ts'
 import type { SiteView } from '../../shared/state.ts'
-import type { Body } from '../../shared/world.ts'
+import type { Body, World } from '../../shared/world.ts'
 import type { Guide } from '../game/guide.ts'
 import { h } from './dom.ts'
 
-type PlanView = { body: Body; yaw: number; guide: Guide | null; sites: readonly Pick<SiteView, 'floor' | 'x' | 'z' | 'state'>[] }
+type PlanView = { world: World; body: Body; yaw: number; guide: Guide | null; sites: readonly Pick<SiteView, 'floor' | 'x' | 'z' | 'state'>[] }
 type Point = { x: number; z: number }
 
 const SIZE = 176
@@ -13,7 +14,7 @@ const NEAR = 30
 const REDRAW_SECONDS = 1 / 15
 const LIT = '#d9d6c6'
 const GOAL = '#f2b84b'
-const drawings = new Map<Floor, { walls: Path2D; doors: Path2D }>()
+const drawings = new Map<Floor, Path2D>()
 
 export const isNearGoal = ({ body, guide }: Pick<PlanView, 'body' | 'guide'>) => guide?.kind === 'objective' && guide.place.floor === body.floor && guide.distance <= NEAR
 
@@ -26,17 +27,23 @@ export function placeOnPlan(from: Point, yaw: number, { x, z }: Point) {
 }
 
 function drawFloor(floor: Floor) {
-  const drawing = { walls: new Path2D(), doors: new Path2D() }
+  const drawing = new Path2D()
   for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) {
-    drawing.walls.moveTo(x1, z1)
-    drawing.walls.lineTo(x2, z2)
-  }
-  for (const { x, z, alongX, width } of doors.filter((door) => door.floor === floor)) {
-    const [dx, dz] = alongX ? [width / 2, 0] : [0, width / 2]
-    drawing.doors.moveTo(x - dx, z - dz)
-    drawing.doors.lineTo(x + dx, z + dz)
+    drawing.moveTo(x1, z1)
+    drawing.lineTo(x2, z2)
   }
   drawings.set(floor, drawing)
+  return drawing
+}
+
+function drawOpenings(floor: Floor, world: World) {
+  const drawing = new Path2D()
+  for (const { id, x, z, alongX, width } of passages.filter((passage) => passage.floor === floor)) {
+    if (isWalledUp(world, id)) continue
+    const [dx, dz] = alongX ? [width / 2, 0] : [0, width / 2]
+    drawing.moveTo(x - dx, z - dz)
+    drawing.lineTo(x + dx, z + dz)
+  }
   return drawing
 }
 
@@ -53,12 +60,12 @@ export class FloorPlan {
     this.draw(view)
   }
 
-  private draw({ body, yaw, guide, sites }: PlanView) {
+  private draw({ world, body, yaw, guide, sites }: PlanView) {
     const { pen } = this
     const scale = SIZE / RADIUS
     pen.setTransform(scale, 0, 0, scale, SIZE, SIZE)
     pen.clearRect(-RADIUS, -RADIUS, RADIUS * 2, RADIUS * 2)
-    this.drawWalls(body, yaw)
+    this.drawWalls(world, body, yaw)
     for (const site of sites) {
       if (site.floor !== body.floor || site.state === 'done') continue
       const { across, down } = placeOnPlan(body, yaw, site)
@@ -73,18 +80,17 @@ export class FloorPlan {
     pen.fill(new Path2D('M0-1.1L.8.9L0 .45L-.8.9Z'))
   }
 
-  private drawWalls({ floor, x, z }: Body, yaw: number) {
+  private drawWalls(world: World, { floor, x, z }: Body, yaw: number) {
     const { pen } = this
-    const drawing = drawings.get(floor) ?? drawFloor(floor)
     pen.save()
     pen.transform(-Math.cos(yaw), -Math.sin(yaw), Math.sin(yaw), -Math.cos(yaw), 0, 0)
     pen.translate(-x, -z)
     pen.strokeStyle = LIT
     pen.lineWidth = 0.28
-    pen.stroke(drawing.walls)
+    pen.stroke(drawings.get(floor) ?? drawFloor(floor))
     pen.globalCompositeOperation = 'destination-out'
     pen.lineWidth = 0.6
-    pen.stroke(drawing.doors)
+    pen.stroke(drawOpenings(floor, world))
     pen.restore()
     pen.lineWidth = 0.22
   }

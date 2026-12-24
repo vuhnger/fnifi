@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { chooseLocks } from '../shared/breaches.ts'
 import { EXIT, MACHINE, MACHINES, NEST, START, doors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { wrapAngle } from '../shared/math.ts'
 import { findPath, isWalkable } from '../shared/nav.ts'
-import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, NIGHTS, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../shared/state.ts'
 import { type Body, World } from '../shared/world.ts'
@@ -103,9 +104,11 @@ describe('the way', () => {
     }
   })
 
-  it.each([START, itemSpots.find(({ floor }) => floor === 1)!])('never turns back while a player walks towards the nearest of many bottles', (start) => {
+  const starts = [START, itemSpots.find(({ floor }) => floor === 1)!]
+  it.each(starts.flatMap((start) => [1, 3, NIGHTS + 1].map((night) => ({ start, night }))))('never turns back while a player walks towards the nearest of many bottles on night $night', ({ start, night }) => {
     const world = new World()
-    world.doorOpen.fill(true)
+    const locked = chooseLocks(night, night)
+    world.sync({ doors: locked.map((isLocked) => !isLocked), locked, shutters: [] })
     let body: Body = start
     let left = itemSpots.filter((spot) => gapTo(start, spot) > 12)
     for (let collected = 0; collected < 5; collected++) {

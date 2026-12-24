@@ -334,7 +334,7 @@ function launchVault(setting: Setting) {
 }
 
 function launchShutter(setting: Setting) {
-  const cut = chooseCut(setting.rng)
+  const cut = chooseCut(setting.rng, setting.sim.locks)
   if (!cut) return null
   const on = (side: Side) => placeNear(setting, 'crank', (mount) => cut.sideOf(standAt(mount)) === side && Math.min(...cut.shutters.map(({ x1 }) => Math.abs(mount.x - x1))) > 6)
   const west = on(0)

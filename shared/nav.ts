@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Opening, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture.ts'
 import { LIFT, liftFloors } from './lift.ts'
 import { clamp, distance, memoize } from './math.ts'
@@ -85,7 +85,7 @@ const isTread = (floor: Floor, x: number, z: number) => stairAt(floor, x, z)?.is
 
 const cabs = new Map(liftFloors.map((floor) => [cellAt(floor, LIFT.x, LIFT.z), floor]))
 
-function openDoorway(door: Door) {
+function openDoorway(door: Opening & { id: number }) {
   for (let across = -0.5; across <= 0.5; across += SIZE / 2) {
     const index = cellAt(door.floor, door.x + (door.alongX ? 0 : across), door.z + (door.alongX ? across : 0))
     walkable[index] = 1
@@ -122,7 +122,7 @@ function build() {
     if (!area) continue
     stamp(floor, area.x0, area.z0, area.x1, area.z1, (x, z) => Math.hypot(Math.max(area.x0 - x, 0, x - area.x1), Math.max(area.z0 - z, 0, z - area.z1)))
   }
-  doors.forEach(openDoorway)
+  passages.forEach(openDoorway)
   for (const stair of stairs) {
     const [low, high] = [stair.floor, stair.floor + 1].map((floor) => linkOf(stair, floor))
     connect(low, high)
@@ -255,7 +255,9 @@ function eachRide(index: number, lift: Floor, visit: (next: number, step: number
   for (const [cab, to] of cabs) if (to !== from) visit(cab, LIFT_COST + LIFT_FLOOR_COST * (Math.abs(lift - from) + Math.abs(to - from)))
 }
 
-function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
+export const closedBreaches = (door: number) => (door < doors.length ? 0 : Infinity)
+
+function eachStep(index: number, { doorPenalty = closedBreaches, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
   const { offsets } = grids[gridOf[index]]
   for (let direction = 0; direction < offsets.length; direction++) {
     const step = steps[index * offsets.length + direction]
@@ -263,7 +265,7 @@ function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = 
     const next = index + offsets[direction]
     if (shutters.length > 0 && severed(shutters, index, next)) continue
     const door = doorOfCell[next]
-    const penalty = door < 0 || !doorPenalty ? 0 : doorPenalty(door)
+    const penalty = door < 0 ? 0 : doorPenalty(door)
     if (penalty !== Infinity) visit(next, step + penalty)
   }
   if (climbs && isLinked[index]) for (const { to, cost } of links.get(index)!) visit(to, cost)
@@ -362,7 +364,7 @@ export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => 
   }
 }
 
-const lockedOn = (night: number) => (door: number) => (doors[door].opensNight > night ? Infinity : 0)
+const lockedOn = (night: number) => (door: number) => (passages[door].opensNight > night ? Infinity : 0)
 
 const openRoomsOn = memoize((night: number) => {
   const isReached = regionFrom(START, { doorPenalty: lockedOn(night) })
@@ -393,7 +395,7 @@ export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: 
   for (let step = 1; step <= steps; step++) {
     const t = step / steps
     const index = cellAt(floor, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)
-    if (!walkable[index] || (doorOfCell[index] >= 0 && !throughDoors)) return false
+    if (!walkable[index] || doorOfCell[index] >= (throughDoors ? doors.length : 0)) return false
   }
   return true
 }

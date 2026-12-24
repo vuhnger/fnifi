@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MACHINE, doors, rooms } from '../shared/building.ts'
+import { MACHINE, rooms } from '../shared/building.ts'
 import { distancesFrom, isWalkable } from '../shared/nav.ts'
 import { MERCY_SECONDS, NIGHTS, isBottle, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
@@ -88,7 +88,7 @@ describe('mercy for a lone player', () => {
     for (let time = 0; time < 5 && first.status === 'active'; time += 0.05) sim.update(0.05)
     expect(first.status).toBe('downed')
     while (first.status === 'downed') sim.update(0.05)
-    const locked = distancesFrom(first.body, { doorPenalty: (door) => (sim.world.doorLocked[doors[door].id] ? Infinity : 0) })
+    const locked = distancesFrom(first.body, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
     expect(sim.monster.state).toBe('retreat')
     expect(locked.to(sim.monster.body)).toBeGreaterThan(9)
     let nearest = Infinity

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
+import { isWalledUp } from '../../shared/breaches.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
 import { BREAKER, type Item, hasRoom, REACH, nextReturn } from '../../shared/rules.ts'
@@ -163,6 +164,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     return best
   }
   for (const door of doors) {
+    if (isWalledUp(world, door.id)) continue
     const open = world.doorOpen[door.id]
     if (door.kind === 'lift' && open) continue
     consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })

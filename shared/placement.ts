@@ -1,4 +1,4 @@
-import { type Floor, type Rect, type Room, type Stair, doors, roomAt, servesFloor, stairMouth, stairs, walls } from './building.ts'
+import { type Floor, type Rect, type Room, type Stair, passages, roomAt, servesFloor, stairMouth, stairs, walls } from './building.ts'
 import { TABLE_HEIGHT } from './pub.ts'
 
 export type PropModel =
@@ -180,7 +180,7 @@ export const overlaps = (a: Rect, b: Rect, margin: number) => a.x0 < b.x1 + marg
 const entrances = walls
   .filter((wall) => wall.kind === 'entrance')
   .map((wall) => ({ floor: wall.floor, x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2, width: Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1), alongX: wall.z1 === wall.z2 }))
-const doorways = [...doors, ...entrances]
+const doorways = [...passages, ...entrances]
 
 const LANDING = 2
 function stairLanding(stair: Stair, floor: Floor): Rect {
@@ -215,9 +215,9 @@ export const backed = (floor: Floor, x: number, z: number) =>
 export function place(room: Room, model: PropModel, x: number, z: number, yaw = 0, y = 0, area = footprint(model, x, z, yaw), height = SIZES[model][2]): boolean {
   const solid = SIZES[model][3]
   if (!holds(room, x, z)) return false
+  if (y === 0 && blocksDoor(room.floor, area)) return false
   if (y === 0 && solid) {
     if (!fits(room, area)) return false
-    if (blocksDoor(room.floor, area)) return false
     if (props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false
   }
   props.push({ id: props.length, model, floor: room.floor, x, y, z, yaw, collider: solid && y === 0 ? area : null, height, room: room.id })

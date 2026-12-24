@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { doors } from '../../../shared/building.ts'
+import { passages } from '../../../shared/building.ts'
 import type { Cast } from '../character.ts'
 import { Grafted, draft } from './grafted.ts'
 
@@ -53,7 +53,7 @@ export class Giant extends Grafted {
 
   protected pose() {
     const { x, z } = this.root.position
-    const nearest = Math.min(...doors.filter(({ floor }) => floor === this.floor).map((door) => Math.hypot(door.x - x, door.z - z)))
+    const nearest = Math.min(...passages.filter(({ floor }) => floor === this.floor).map((door) => Math.hypot(door.x - x, door.z - z)))
     this.bow += (1 - smoothstep(nearest, DOORWAY.near, DOORWAY.far) - this.bow) * 0.25
     const fold = Math.max(this.bow, this.slump)
     const { roll, nod } = this.twitch()

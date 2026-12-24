@@ -71,20 +71,23 @@ class Cutter {
   }
 }
 
-function hasLongTriangle({ index, attributes: { position } }: THREE.BufferGeometry, longest: number) {
-  const point = new THREE.Vector3()
-  const [low, high] = [new THREE.Vector3(), new THREE.Vector3()]
-  for (let first = 0; first < index!.count; first += 3) {
-    low.setScalar(Infinity)
-    high.setScalar(-Infinity)
-    for (let corner = 0; corner < 3; corner++) {
-      point.fromBufferAttribute(position!, index!.getX(first + corner))
-      low.min(point)
-      high.max(point)
-    }
-    high.sub(low)
-    if (Math.max(high.x, high.z) + high.y * SLANT >= longest) return true
+const point = new THREE.Vector3()
+const [low, high] = [new THREE.Vector3(), new THREE.Vector3()]
+
+function isLong({ index, attributes: { position } }: THREE.BufferGeometry, first: number, longest: number) {
+  low.setScalar(Infinity)
+  high.setScalar(-Infinity)
+  for (let corner = 0; corner < 3; corner++) {
+    point.fromBufferAttribute(position!, index!.getX(first + corner))
+    low.min(point)
+    high.max(point)
   }
+  high.sub(low)
+  return Math.max(high.x, high.z) + high.y * SLANT >= longest
+}
+
+function hasLongTriangle(geometry: THREE.BufferGeometry, longest: number) {
+  for (let first = 0; first < geometry.index!.count; first += 3) if (isLong(geometry, first, longest)) return true
   return false
 }
 
@@ -94,6 +97,10 @@ export function cutAtKnots(geometry: THREE.BufferGeometry, longest: number) {
   const index = geometry.index!
   let isCut = false
   for (let first = 0; first < index.count; first += 3) {
+    if (!isLong(geometry, first, longest)) {
+      cutter.add([index.getX(first), index.getX(first + 1), index.getX(first + 2)])
+      continue
+    }
     let shapes = [[index.getX(first), index.getX(first + 1), index.getX(first + 2)]]
     PLANES.forEach((plane, family) => {
       const heights = shapes.flat().map((vertex) => cutter.heightOf(vertex, plane))

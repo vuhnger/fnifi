@@ -1,6 +1,7 @@
 import { type Browser, devices, type Page } from 'playwright'
 import { SPEED } from '../shared/rules.ts'
 import type { LocalSession } from '../src/game/session.ts'
+import { waitUntilReady } from './lobby.ts'
 import { openBrowser } from './browser.ts'
 import { playWithFriend } from './friends.ts'
 
@@ -73,7 +74,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     }, true)
   }, hijacked)
   await page.goto(base)
-  await page.waitForSelector('body[data-ready]', { timeout: 60000 })
+  await waitUntilReady(page)
   await page.evaluate(() => {
     const { stage } = (window as unknown as Probe).fnifi.view
     stage.render = () => undefined

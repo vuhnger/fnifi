@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, passages, roomAt, rooms, walls } from './building.ts'
 import { lockers, props } from './furniture.ts'
 import { distance, memoize } from './math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
@@ -44,7 +44,7 @@ export const canUse = (body: Body, site: Body & { room: string }) =>
 function crowded(mount: Mount) {
   const within = (other: { floor: Floor; x: number; z: number }, limit: number) => other.floor === mount.floor && distance(other, mount) < limit
   return (
-    doors.some((door) => within(door, door.width / 2 + 0.7)) ||
+    passages.some((door) => within(door, door.width / 2 + 0.7)) ||
     lockers.some((locker) => within(locker, 1.1)) ||
     props.some((prop) => !prop.collider && within(prop, wideProps[prop.model] ?? 0)) ||
     props.some(({ floor, collider }) => collider && floor === mount.floor && mount.x > collider.x0 - 0.2 && mount.x < collider.x1 + 0.2 && mount.z > collider.z0 - 0.2 && mount.z < collider.z1 + 0.2) ||

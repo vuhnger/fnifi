@@ -1,4 +1,4 @@
-import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, roomAt, stairAt } from './building.ts'
+import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt, stairAt } from './building.ts'
 import { Shifter, gaits } from './forms.ts'
 import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
@@ -439,7 +439,7 @@ export class Monster extends Walker {
 
   private overhead() {
     const near = [this.body, ...this.path.slice(Math.max(0, this.step - 4), this.step + 6)]
-    const crossed = doors.filter((door) => door.floor === this.body.floor && fromOpening(door, this.body) < DOOR_EASE * 2 && near.some((node) => doorAt(node) === door.id || fromOpening(door, node) < 0.3))
+    const crossed = passages.filter((door) => door.floor === this.body.floor && fromOpening(door, this.body) < DOOR_EASE * 2 && near.some((node) => doorAt(node) === door.id || fromOpening(door, node) < 0.3))
     const distance = Math.min(DOOR_EASE * 2, ...crossed.map((door) => fromOpening(door, this.body)))
     return DOOR_HEIGHT + (CEILING_HEIGHT - DOOR_HEIGHT) * Math.max(0, distance / DOOR_EASE - 1)
   }

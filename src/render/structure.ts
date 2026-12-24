@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Rect, type Room, type Wall, doors, floors, heightAt, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Opening, type Rect, type Room, type Wall, breaches, doors, floors, heightAt, passages, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
 import { Batch, chunkOf } from './batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
@@ -10,6 +10,7 @@ import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import { isInTower } from '../../shared/tower.ts'
 
 const PIPE_SIDES = 8
+export const BREACH_HEIGHT = 2.2
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
 const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])
 
@@ -92,6 +93,12 @@ const exposed = (holes: Rect[], from: number, to: number, beyond: (at: number) =
   return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([start, end]) => !inHole(holes, ...beyond((start + end) / 2)))
 }
 const overhangOf = ({ floor, rects }: Room) => (floor < 1 ? [] : cutOut(rects, rooms.filter((room) => room.floor === floor - 1 && room.kind !== 'outdoor').flatMap((room) => room.rects)))
+export const finishOf = (room: Room | null, other: Room | null): Finish => {
+  if (!room) return other && CUBES.has(other.id) ? 'redBrick' : 'facade'
+  if (room.floor === 0 && open(room) && other && CUBES.has(other.id)) return 'redBrick'
+  if (room.id === 'culvert' && other?.id === 'escape') return 'redBrick'
+  return lookOf(room).wall
+}
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02
 
 export function buildStructure(materials: Materials) {
@@ -195,12 +202,6 @@ export function buildStructure(materials: Materials) {
     }
   }
 
-  const finishOf = (room: Room | null, other: Room | null): Finish => {
-    if (!room) return other && CUBES.has(other.id) ? 'redBrick' : 'facade'
-    if (room.floor === 0 && open(room) && other && CUBES.has(other.id)) return 'redBrick'
-    if (room.id === 'culvert' && other?.id === 'escape') return 'redBrick'
-    return lookOf(room).wall
-  }
   const beside = (span: Span) => {
     const length = Math.hypot(span.x2 - span.x1, span.z2 - span.z1)
     const nx = (-(span.z2 - span.z1) / length) * 0.4
@@ -218,7 +219,7 @@ export function buildStructure(materials: Materials) {
   const extra = (wall: Wall, x: number, z: number) => {
     const touches = (other: { x1: number; z1: number; x2: number; z2: number }) => (near(other.x1, x) && near(other.z1, z)) || (near(other.x2, x) && near(other.z2, z))
     const straight = walls.some((other) => other !== wall && other.floor === wall.floor && horizontal(other) === horizontal(wall) && touches(other))
-    const door = doors.some((entry) => entry.floor === wall.floor && Math.abs(entry.x - x) + Math.abs(entry.z - z) < entry.width / 2 + 0.03)
+    const door = passages.some((entry) => entry.floor === wall.floor && Math.abs(entry.x - x) + Math.abs(entry.z - z) < entry.width / 2 + 0.03)
     return straight || door ? 0 : WALL_THICKNESS / 2 - 0.001
   }
 
@@ -351,12 +352,14 @@ export function buildStructure(materials: Materials) {
     }
   }
 
+  const spanOf = ({ floor, x, z, alongX, width }: Opening): Span => {
+    const [dx, dz] = alongX ? [width / 2, 0] : [0, width / 2]
+    return { floor, x1: x - dx, z1: z - dz, x2: x + dx, z2: z + dz }
+  }
+  for (const breach of breaches) solid(spanOf(breach), BREACH_HEIGHT, CEILING_HEIGHT)
   for (const door of doors) {
     const half = door.width / 2
-    const span: Span = door.alongX
-      ? { floor: door.floor, x1: door.x - half, z1: door.z, x2: door.x + half, z2: door.z }
-      : { floor: door.floor, x1: door.x, z1: door.z - half, x2: door.x, z2: door.z + half }
-    solid(span, DOOR_HEIGHT + 0.06, CEILING_HEIGHT)
+    solid(spanOf(door), DOOR_HEIGHT + 0.06, CEILING_HEIGHT)
     const chunk = chunkOf(door.floor, door.x)
     const base = door.floor * FLOOR_HEIGHT
     const deep = WALL_THICKNESS / 2 + 0.02

@@ -7,7 +7,8 @@ import { drawInRanges } from './ranges.ts'
 import { skyAbove } from './structure.ts'
 
 export type Reach = Record<'structure' | 'detail' | 'shadow', number>
-type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean; fromNight?: number }
+export type Switch = { isOn: boolean }
+type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean; fromNight?: number; shownBy?: Switch }
 export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; cell: [x: number, z: number]; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
 
 type ShadowLight = THREE.SpotLight | THREE.PointLight
@@ -27,7 +28,7 @@ function findViewers(floor: Floor, from: number, to: number): Floor[] {
   return [floor, ...(isOpenAbove(floor) ? [floor + 1] : []), ...(isOpenAbove(floor - 1) ? [floor - 1] : [])]
 }
 
-const canFuse = ({ canMove, geometry }: Piece) => !canMove && geometry.attributes.position.count <= MAX_FUSED_VERTICES
+const canFuse = ({ canMove, shownBy, geometry }: Piece) => !canMove && !shownBy && geometry.attributes.position.count <= MAX_FUSED_VERTICES
 
 function fuse(pieces: Piece[]) {
   const [loose, small] = [pieces.filter((piece) => !canFuse(piece)), pieces.filter(canFuse)]
@@ -101,8 +102,8 @@ export class Scenery {
     return piece
   }
 
-  addShadow(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, floor: number, canMove = false) {
-    return this.add(geometry, shadowMaterial, matrix, { floor, kind: 'shadow', receivesShadow: false, canMove })
+  addShadow(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, floor: number, options: Pick<PieceOptions, 'canMove' | 'shownBy'> = {}) {
+    return this.add(geometry, shadowMaterial, matrix, { floor, kind: 'shadow', receivesShadow: false, ...options })
   }
 
   absorb(root: THREE.Object3D) {
@@ -136,6 +137,10 @@ export class Scenery {
 
   setNight(night: number) {
     this.night = night
+    this.refresh()
+  }
+
+  refresh() {
     this.shown = null
   }
 
@@ -149,7 +154,7 @@ export class Scenery {
     for (const mesh of this.root.children) mesh.visible = false
     for (const piece of this.pieces) {
       const range = piece.floor === floor ? reach[piece.kind] : Math.min(reach[piece.kind], OTHER_FLOOR_REACH)
-      const isVisible = (piece.fromNight ?? 1) <= this.night && piece.seenFrom.includes(floor) && piece.from - x < range && x - piece.to < range
+      const isVisible = (piece.fromNight ?? 1) <= this.night && piece.shownBy?.isOn !== false && piece.seenFrom.includes(floor) && piece.from - x < range && x - piece.to < range
       if (isVisible) piece.mesh!.visible = true
       if (piece.mesh instanceof THREE.BatchedMesh) piece.mesh.setVisibleAt(piece.id, isVisible)
     }

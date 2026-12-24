@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Rect, type Wall, FLOOR_HEIGHT, WALL_THICKNESS, bounds, doors, floorAt, floors, heightAt, roomAt, rooms, walls } from './building.ts'
+import { type Floor, type Opening, type Rect, type Wall, FLOOR_HEIGHT, WALL_THICKNESS, bounds, floorAt, floors, heightAt, passages, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 import { clamp } from './math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from './rules.ts'
@@ -45,12 +45,13 @@ const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.c
 for (const wall of walls) eachBucket(wall.floor, areaOf(wall), (bucket) => bucket.walls.push(wall))
 for (const { prop, area } of obstacles) eachBucket(prop.floor, area, (bucket) => bucket.props.push(prop))
 
-const doorSegment = (door: Door): Segment =>
+const doorSegment = (door: Opening): Segment =>
   door.alongX
     ? { x1: door.x - door.width / 2, z1: door.z, x2: door.x + door.width / 2, z2: door.z }
     : { x1: door.x, z1: door.z - door.width / 2, x2: door.x, z2: door.z + door.width / 2 }
 
-const doorSegments = doors.map(doorSegment)
+const doorSegments = passages.map(doorSegment)
+const isGlazed = passages.map((passage) => 'kind' in passage && passage.kind === 'double')
 
 function pushFromSegment(point: Point, segment: Segment, radius: number) {
   const dx = segment.x2 - segment.x1
@@ -125,12 +126,12 @@ function stopAtLedge(floor: Floor, point: Point, from: Point, limit: number) {
 }
 
 export class World {
-  readonly doorOpen: boolean[] = doors.map(() => false)
-  readonly doorLocked: boolean[] = doors.map(() => false)
+  readonly doorOpen: boolean[] = passages.map(() => false)
+  readonly doorLocked: boolean[] = passages.map(() => false)
   shutters: readonly Shutter[] = []
 
   sync({ doors: open, locked, shutters }: { doors: readonly boolean[]; locked: readonly boolean[]; shutters: readonly Shutter[] }) {
-    for (let i = 0; i < doors.length; i++) {
+    for (let i = 0; i < passages.length; i++) {
       this.doorOpen[i] = open[i]
       this.doorLocked[i] = locked[i]
     }
@@ -141,15 +142,15 @@ export class World {
     if (a.floor !== b.floor) return false
     return (
       this.shutters.some((shutter) => shutter.floor === a.floor && crosses(a, b, shutter)) ||
-      doorSegments.some((segment, i) => this.doorLocked[i] && doors[i].floor === a.floor && crosses(a, b, segment))
+      doorSegments.some((segment, i) => this.doorLocked[i] && passages[i].floor === a.floor && crosses(a, b, segment))
     )
   }
 
   private resolve(floor: Floor, point: Point, radius: number, feet: number) {
     pushFromFixed(floor, point, radius, feet)
-    for (let i = 0; i < doors.length; i++) {
-      if (this.doorOpen[i] || doors[i].floor !== floor) continue
-      if (Math.abs(doors[i].x - point.x) < 3 && Math.abs(doors[i].z - point.z) < 3) pushFromSegment(point, doorSegments[i], radius + 0.04)
+    for (let i = 0; i < passages.length; i++) {
+      if (this.doorOpen[i] || passages[i].floor !== floor) continue
+      if (Math.abs(passages[i].x - point.x) < 3 && Math.abs(passages[i].z - point.z) < 3) pushFromSegment(point, doorSegments[i], radius + 0.04)
     }
     for (const shutter of this.shutters) if (shutter.floor === floor) pushFromSegment(point, shutter, radius + 0.04)
   }
@@ -176,7 +177,7 @@ export class World {
     const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
     return !(
       opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
-      doorSegments.some((segment, i) => doors[i].floor === floor && !this.doorOpen[i] && doors[i].kind !== 'double' && crosses(a, b, segment)) ||
+      doorSegments.some((segment, i) => passages[i].floor === floor && !this.doorOpen[i] && !isGlazed[i] && crosses(a, b, segment)) ||
       this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter)) ||
       obstacles.some(({ prop, area }) => prop.floor === floor && prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
     )

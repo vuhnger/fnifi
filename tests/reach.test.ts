@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isWalledUp } from '../shared/breaches.ts'
 import { EXIT, MACHINES, NEST, doors, isSolid, rooms } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, isOpenOn, regionFrom } from '../shared/nav.ts'
@@ -7,7 +8,7 @@ import { mountsIn, roomsFor, standAt } from '../shared/sites.ts'
 import type { Body } from '../shared/world.ts'
 import { siteKinds, teamOf } from './team.ts'
 
-const nights = [1, 2, 3, 4, 5]
+const nights = [1, 2, 3, 4, 5, 6]
 const floorsOf = (places: Body[]) => [...new Set(places.map(({ floor }) => floor))].sort((a, b) => a - b)
 
 describe.each(nights)('night %i', (night) => {
@@ -19,8 +20,9 @@ describe.each(nights)('night %i', (night) => {
   const hiding = lockers.filter((locker) => isOpenOn(night, locker))
   const bottles = itemSpots.filter((spot) => isOpenOn(night, spot))
 
-  it('locks exactly the doors that open later', () => {
-    expect(doors.filter(({ id }) => sim.world.doorLocked[id]).map(({ id }) => id)).toEqual(doors.filter(({ opensNight }) => opensNight > night).map(({ id }) => id))
+  it('locks exactly the doors that open later or have been walled up', () => {
+    const isShut = ({ id, opensNight }: (typeof doors)[number]) => opensNight > night || isWalledUp(sim.world, id)
+    expect(doors.filter(({ id }) => sim.world.doorLocked[id])).toEqual(doors.filter(isShut))
   })
 
   it('joins every player, bottle, note, hiding place, site and spawn to the way out', () => {
@@ -44,7 +46,7 @@ describe.each(nights)('night %i', (night) => {
   it('takes both the stairs and the lift to every open floor of the tower', () => {
     const cabs = open.filter(({ kind }) => kind === 'lift')
     const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
-    expect(cabs.length).toBe([0, 4, 4, 7, 10][night - 1])
+    expect(cabs.length).toBe([0, 4, 4, 7, 10, 10][night - 1])
     expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
   })
 })

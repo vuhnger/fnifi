@@ -4,7 +4,7 @@ import { Batch } from './batch.ts'
 import { createOutline, mergeGeometries } from './geometry.ts'
 import { type LeafKind, drawLeaf, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
-import type { Piece, Scenery } from './scenery.ts'
+import type { Piece, Scenery, Switch } from './scenery.ts'
 
 type Leaf = { pieces: Piece[]; hinge: THREE.Matrix4; turn: number; swing: number; slide: number }
 type Hung = { opening: Opening; leaves: Leaf[]; angle: number; goal: number; speed: number }
@@ -27,7 +27,7 @@ export class Doors {
   private readonly scenery: Scenery
   private readonly matrix = new THREE.Matrix4()
 
-  constructor(materials: Materials, scenery: Scenery) {
+  constructor(materials: Materials, scenery: Scenery, leaves: ReadonlyMap<number, Switch>) {
     this.scenery = scenery
     const designs = new Map<string, ReturnType<typeof createLeaf>>()
     const design = (opening: Opening) => {
@@ -37,10 +37,10 @@ export class Doors {
       designs.set(key, known)
       return known
     }
-    this.hung = doors.map((opening) => ({ opening, leaves: this.hang(opening, design(opening)), angle: 0, goal: 0, speed: 3 }))
+    this.hung = doors.map((opening) => ({ opening, leaves: this.hang(opening, design(opening), leaves.get(opening.id)), angle: 0, goal: 0, speed: 3 }))
   }
 
-  private hang(opening: Opening, { surfaces, shadow }: ReturnType<typeof createLeaf>) {
+  private hang(opening: Opening, { surfaces, shadow }: ReturnType<typeof createLeaf>, shownBy?: Switch) {
     const { floor, x, z, alongX, width, kind } = opening
     const base = new THREE.Matrix4().makeRotationY(alongX ? 0 : -Math.PI / 2).setPosition(x, floor * FLOOR_HEIGHT, z)
     const [negative, positive] = opening.rooms
@@ -49,12 +49,12 @@ export class Doors {
       const hinge = new THREE.Matrix4().makeTranslation(side * (width / 2 - 0.05), 0, 0).premultiply(base)
       const turn = side > 0 ? Math.PI : 0
       const matrix = new THREE.Matrix4().makeRotationY(turn).premultiply(hinge)
-      const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid, canMove: true }))
-      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor, true)], hinge, turn, swing: kind === 'lift' ? 0 : side * inward, slide: kind === 'lift' ? side * LEAF_WIDTHS.lift : 0 }
+      const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid, canMove: true, shownBy }))
+      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor, { canMove: true, shownBy })], hinge, turn, swing: kind === 'lift' ? 0 : side * inward, slide: kind === 'lift' ? side * LEAF_WIDTHS.lift : 0 }
     })
   }
 
-  sync(open: boolean[]) {
+  sync(open: readonly boolean[]) {
     this.hung.forEach((door, index) => (door.goal = open[index] ? 1 : 0))
   }
 

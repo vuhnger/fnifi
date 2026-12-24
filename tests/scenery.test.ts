@@ -12,7 +12,7 @@ function createScenery(places: { x: number; floor: number }[]) {
   const scenery = new Scenery([light])
   const material = new THREE.MeshStandardMaterial()
   const pieces = places.map(({ x, floor }) => scenery.add(box, material, at(x), { floor, kind: 'detail', receivesShadow: true, canMove: true }))
-  const shadows = places.map(({ x, floor }) => scenery.addShadow(createOutline(box), at(x), floor, true))
+  const shadows = places.map(({ x, floor }) => scenery.addShadow(createOutline(box), at(x), floor, { canMove: true }))
   scenery.build()
   return { light, scenery, pieces, shadows }
 }

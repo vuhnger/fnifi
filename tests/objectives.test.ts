@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Room } from '../server/rooms.ts'
-import { START, doors, rooms } from '../shared/building.ts'
+import { START, doors, passages, rooms } from '../shared/building.ts'
 import { patch } from '../shared/delta.ts'
 import { lockers } from '../shared/furniture.ts'
 import { findPath, regionFrom } from '../shared/nav.ts'
@@ -9,6 +9,7 @@ import { parseClientMessage } from '../shared/protocol.ts'
 import { createRng } from '../shared/rng.ts'
 import { BLEED_SECONDS, PLAYER_RADIUS } from '../shared/rules.ts'
 import type { Simulation } from '../shared/simulation.ts'
+import { chooseLocks } from '../shared/breaches.ts'
 import { chooseCut } from '../shared/shutters.ts'
 import { canUse, mountsIn, roomsFor, standAt, walkBetween, walkFrom } from '../shared/sites.ts'
 import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from '../shared/state.ts'
@@ -25,7 +26,6 @@ const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 
 const outcomes = (events: readonly GameEvent[]): Outcome[] => events.flatMap((event) => (event.type === 'objective' ? [event.state] : []))
-const locksOf = (night: number) => doors.map((door) => door.opensNight > night)
 
 function started(kind: PlannedKind, size: number, seed = 1) {
   const { sim, team } = teamOf(size, seed, nightOf[kind])
@@ -54,10 +54,10 @@ function run(sim: Simulation, seconds: number, each: () => void = () => {}) {
   return events
 }
 
-function winsTheRest(sim: Simulation, team: Team, night: number) {
+function winsTheRest(sim: Simulation, team: Team) {
   expect(sim.objectives.current).toBeNull()
   expect(sim.world.shutters).toEqual([])
-  expect(sim.world.doorLocked).toEqual(locksOf(night))
+  expect(sim.world.doorLocked).toEqual(sim.locks)
   team.play(600)
   return sim.phase === 'won'
 }
@@ -96,7 +96,7 @@ describe('the plan', () => {
 
 describe('sites', () => {
   it.each(nights)('stand in rooms that can be reached on night %i', (night) => {
-    const open = regionFrom(START, { doorPenalty: (door) => (doors[door].opensNight > night ? Infinity : 0) })
+    const open = regionFrom(START, { doorPenalty: (door) => (passages[door]!.opensNight > night ? Infinity : 0) })
     for (const kind of siteKinds) {
       const offered = roomsFor(kind, night)
       expect(offered.length, kind).toBeGreaterThan(1)
@@ -159,7 +159,7 @@ describe('playing an objective', () => {
       team.play(300, () => sim.objectives.current === null)
       expect(outcomes(team.events).at(-1), `seed ${seed}`).toBe('completed')
       expect(sim.deposited).toBeGreaterThan(before)
-      expect(sim.world.doorLocked).toEqual(locksOf(nightOf[kind]))
+      expect(sim.world.doorLocked).toEqual(sim.locks)
       if (size > 1 && splitting.includes(kind)) expect(outcomes(team.events), `seed ${seed}`).toContain('split')
     }
   })
@@ -274,7 +274,7 @@ describe('losing somebody mid-objective', () => {
       if (trouble === 'leaves' || (trouble === 'dies' && kind !== 'shutter')) expect(outcomes(team.events)).toContain('completed')
       team.idle.clear()
       for (const player of sim.standing()) sim.act(player.id, { type: 'unhide' })
-      return winsTheRest(sim, team, nightOf[kind])
+      return winsTheRest(sim, team)
     })
     expect(isWon).toBe(true)
   })
@@ -315,7 +315,7 @@ describe('losing somebody mid-objective', () => {
   })
 
   it('never locks a player into the vault', () => {
-    const { sim } = started('vault', 2)
+    const { sim } = started('vault', 2, 2)
     const [release, safe] = sitesOf(sim)
     const ids = doors.filter((door) => door.floor === safe.floor && door.rooms.includes(safe.room)).map((door) => door.id)
     const locked = () => ids.every((id) => sim.world.doorLocked[id])
@@ -343,12 +343,14 @@ describe('the shutters', () => {
   it('cut the building in two halves that both have their crank', () => {
     let cuts = 0
     for (let seed = 1; seed <= 12; seed++) {
-      const cut = chooseCut(createRng(seed))
+      const locks = chooseLocks(seed, 1 + (seed % 6))
+      const cut = chooseCut(createRng(seed), locks)
       if (!cut) continue
       cuts++
       const shut = new Set(cut.doors)
-      const barriers = { doorPenalty: (door: number) => (shut.has(door) ? Infinity : 0), shutters: cut.shutters }
-      const spots = rooms.flatMap((room) => mountsIn(room).slice(0, 1).map(standAt))
+      const barriers = { doorPenalty: (door: number) => (shut.has(door) || locks[door] ? Infinity : 0), shutters: cut.shutters }
+      const isOpen = regionFrom(START, { doorPenalty: (door) => (locks[door] ? Infinity : 0) })
+      const spots = rooms.flatMap((room) => mountsIn(room).slice(0, 1).map(standAt)).filter(isOpen)
       const west = spots.find((spot) => cut.sideOf(spot) === 0)!
       const east = spots.find((spot) => cut.sideOf(spot) === 1)!
       const [inWest, inEast] = [regionFrom(west, barriers), regionFrom(east, barriers)]
