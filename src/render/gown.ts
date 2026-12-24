@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../shared/math.ts'
 import type { Creature } from './creature.ts'
+import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs } from './drapery.ts'
 import { dress, Tailor } from './garment.ts'
 import { merged, rod } from './oddities/shapes.ts'
 import { emboss, patchMaterial } from './skin.ts'
@@ -15,29 +16,8 @@ const THROAT = 0.018
 const LENS = new THREE.Vector3(0, 1.772, 0.165)
 
 const { lerp, smoothstep } = THREE.MathUtils
-const across = (angle: number) => new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle))
-const upward = new THREE.Vector3(0, 1, 0)
-const ring = (y: number, z = 0) => (angle: number) => ({ origin: new THREE.Vector3(0, y, z), out: across(angle), axis: upward })
-const isTrunk = (part: string) => /Pelvis|Spine|Neck|Clavicle|Thigh/.test(part)
-const isSkull = (_: string, at: THREE.Vector3) => at.y > 1.685 && Math.abs(at.x) < 0.2
 const isFace = (_: string, at: THREE.Vector3) => at.y > 1.535 && at.y < 1.72 && Math.abs(at.x) < 0.2
 const isHead = (_: string, at: THREE.Vector3) => at.y > 1.56 && Math.abs(at.x) < 0.2
-
-function smooth(radii: number[][], rounds: number, isClosed = true) {
-  for (let round = 0; round < rounds; round++) {
-    const before = radii.map((row) => [...row])
-    before.forEach((row, i) => row.forEach((radius, j) => {
-      const left = isClosed ? row.at(j - 1)! : row[Math.max(0, j - 1)]
-      const right = isClosed ? row[(j + 1) % row.length] : row[Math.min(row.length - 1, j + 1)]
-      const above = before[Math.max(0, i - 1)][j]
-      const below = before[Math.min(before.length - 1, i + 1)][j]
-      radii[i][j] = radius * 0.4 + (left + right + above + below) * 0.15
-    }))
-  }
-}
-
-const offset = (radii: number[][], by: (along: number, angle: number) => number) =>
-  radii.forEach((row, i) => row.forEach((_, j) => (row[j] += by(i / (radii.length - 1), (j / row.length) * TAU))))
 
 function drapeTorso(tailor: Tailor) {
   const top = 1.572
@@ -70,39 +50,17 @@ function drapeTorso(tailor: Tailor) {
         })
       })
     },
-    grip: (at, held, index) => {
-      if (at.y > 0.98) return held
-      const legs = smoothstep(0.98 - at.y, 0, 0.3) * 0.8
-      const shin = smoothstep(0.62 - at.y, 0, 0.26) * 0.4
-      const left = smoothstep(at.x, -0.22, 0.22)
-      return new Map([
-        [index('Pelvis'), 1 - legs],
-        [index('L_Thigh'), legs * left * (1 - shin)],
-        [index('R_Thigh'), legs * (1 - left) * (1 - shin)],
-        [index(left > 0.5 ? 'L_Calf' : 'R_Calf'), legs * shin * Math.abs(left * 2 - 1)],
-      ])
-    },
+    grip: swingWithLegs,
   })
 }
 
 function drapeSleeve(tailor: Tailor, joints: THREE.Vector3[], side: 'L' | 'R') {
-  const [shoulder, elbow, wrist] = joints
-  const upper = elbow.clone().sub(shoulder).normalize()
-  const lower = wrist.clone().sub(elbow).normalize()
-  const head = shoulder.clone().addScaledVector(upper, -0.075)
-  const bend = head.distanceTo(elbow) / (head.distanceTo(elbow) + elbow.distanceTo(wrist))
   tailor.drape({
     color: GOWN,
     rows: 28,
     columns: 20,
-    holds: (part) => part === `${side}_UpperArm` || part === `${side}_Forearm` || part === `${side}_Hand` || part === `${side}_Clavicle`,
-    frame: (along, angle) => {
-      const origin = along < bend ? head.clone().lerp(elbow, along / bend) : elbow.clone().lerp(wrist, (along - bend) / (1 - bend))
-      const axis = upper.clone().lerp(lower, smoothstep(along, bend - 0.15, bend + 0.15)).normalize()
-      const first = new THREE.Vector3(0, 0, 1).addScaledVector(axis, -axis.z).normalize()
-      const out = first.clone().multiplyScalar(Math.cos(angle)).addScaledVector(axis.clone().cross(first), Math.sin(angle))
-      return { origin, out, axis }
-    },
+    holds: isArm(side),
+    frame: alongArm(joints),
     reach: 0.02,
     shape: (radii) => {
       smooth(radii, 2)
