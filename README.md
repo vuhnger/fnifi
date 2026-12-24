@@ -32,7 +32,7 @@ Friends on the same team can split up for tasks that pay in bottles, such as hol
 
 ## How to win
 
-Survive five nights. A night is won when at least one of you gets out with the machine fed. The number of bottles grows with every night and every player.
+Survive five nights. A night is won when at least one of you gets out with the machine fed. The number of bottles grows with every player.
 
 On the fifth night he does not let you leave, and you have to beat him: close the switches to blow the lights, keep your flashlights on him together, lure him behind the shutters, and decide what to do with the last bottle.
 
