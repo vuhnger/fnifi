@@ -68,7 +68,11 @@ export class Pantemannen extends Creature {
   protected pose() {
     if (this.shape.reversed) this.tilt(this.bone(''), Math.PI, upward)
     if (this.crawling > 0) this.scuttle()
-    else this.stand()
+    else {
+      this.gesticulation.bendTrunk(this)
+      this.stand()
+      if (!this.hauling) this.gesticulation.raiseHands(this)
+    }
     if (this.hauling) this.gripAnkles()
   }
 

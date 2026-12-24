@@ -1,5 +1,5 @@
 import { clamp } from '../../shared/math.ts'
-import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, RENDER_RATE, SILENCE, traits, voiceLimit } from './blend.ts'
+import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, type Quality, rateOf, SILENCE, traits, voiceLimit } from './blend.ts'
 import { type Finished, Foundry } from './foundry.ts'
 import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, type SoundName, variantCount } from './synth.ts'
 import { type Spot, Voice } from './voicing.ts'
@@ -74,7 +74,7 @@ export class AudioEngine {
     this.preparation ??= new Promise((resolve) => {
       this.finishPreparation = resolve
       const names = new Set<SoundName>([...first, ...oneShotNames, ...loopNames])
-      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: RENDER_RATE })))
+      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: rateOf(name) })))
       const responses = [0, 1].map((variant): Job => ({ name: 'impulse', variant, rate: this.context.sampleRate }))
       this.outstanding = jobs.length + responses.length
       this.foundry.order([...responses, ...jobs])

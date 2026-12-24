@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../shared/building.ts'
+import { gestureAt } from '../../shared/gestures.ts'
 import { wrapAngle } from '../../shared/math.ts'
 import type { Look } from '../../shared/look.ts'
 import type { Shout } from '../../shared/shouts.ts'
@@ -176,7 +177,7 @@ export class Actors {
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
-    this.haunt(dt, snapshot, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
+    this.haunt(dt, snapshot, time, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
     this.imitate(dt, snapshot, eye)
   }
@@ -200,7 +201,7 @@ export class Actors {
     return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera))
   }
 
-  private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, pose: Pose, eye: THREE.Vector3, seen: boolean) {
+  private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, time: number, pose: Pose, eye: THREE.Vector3, seen: boolean) {
     const monster = (this.monster = this.wardrobe.wear(view.form))
     const { bike, lamp } = this
     const gone = view.state === 'absent'
@@ -235,6 +236,7 @@ export class Actors {
     this.height += (Math.max(0, surface) - this.height) * Math.min(1, dt * 9)
     monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height, pose.floor)
     monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
+    monster.gesticulation.follow(gestureAt(time, view), dt)
     if (perform(monster, view, pose, dt, eye, seen) && view.riding) monster.ride(bike)
     monster.headPosition(this.head)
     if (power) {

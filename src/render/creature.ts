@@ -4,6 +4,7 @@ import type { CharacterName } from './assets.ts'
 import { Character } from './character.ts'
 import type { Cast } from './character.ts'
 import { Face } from './face.ts'
+import { Gesticulation } from './gestures.ts'
 import { bindMatrix, patchMaterial, patchSkin } from './skin.ts'
 import type { Chunks } from './skin.ts'
 import { twitch } from './twitch.ts'
@@ -31,6 +32,7 @@ export abstract class Creature extends Character {
   private time = Math.random() * 90
   private owed = 0
   protected watching = 0
+  readonly gesticulation = new Gesticulation()
   frenzy = 0
   protected shape: Shape
 
@@ -100,7 +102,9 @@ export abstract class Creature extends Character {
     this.owed = 0
     this.bone('').position.y += (this.shape.leg - 1) * 0.86
     this.pose()
-    this.face.wear({ ...this.shape.face, jaw: this.shape.face.jaw + this.mouth * 0.7 }, 1 - Math.abs(this.twitch().roll) * 0.4)
+    this.gesticulation.turnHead(this)
+    const face = this.gesticulation.express(this.shape.face)
+    this.face.wear({ ...face, jaw: face.jaw + this.mouth * 0.7 }, 1 - Math.abs(this.twitch().roll) * 0.4)
     this.root.updateMatrixWorld(true)
     if (this.watching) this.face.gaze(this.watched, this.watching)
   }

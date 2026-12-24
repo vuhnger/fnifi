@@ -1,3 +1,4 @@
+import { gestureAt } from '../../shared/gestures.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../shared/state.ts'
 import { Soundscape, type SoundscapeState } from '../audio/ambience.ts'
 import { AreaSounds } from '../audio/areas.ts'
@@ -6,6 +7,7 @@ import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
 import { FormSounds } from '../audio/forms.ts'
 import { Flies } from '../audio/flies.ts'
+import { GestureSounds } from '../audio/gestures.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
 import { DjSounds } from '../audio/dj.ts'
@@ -30,6 +32,7 @@ export class Sounds {
   private readonly bubbling: Bubbling
   private readonly flies: Flies
   private readonly areas: AreaSounds
+  private readonly gestures: GestureSounds
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
@@ -47,6 +50,7 @@ export class Sounds {
     this.bubbling = new Bubbling(this.engine)
     this.flies = new Flies(this.engine)
     this.areas = new AreaSounds(this.engine)
+    this.gestures = new GestureSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
     this.dj = new DjSounds(this.engine)
@@ -96,7 +100,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps, microwave, elapsed }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, traps, microwave, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
@@ -111,6 +115,7 @@ export class Sounds {
     this.surgeon?.update(dt, surgeon, traps, state)
     this.weeping?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)
+    this.gestures.update(gestureAt(time, monster), monster, occluded)
     const { x, y, z } = at(monster, 0.4)
     if (monster.riding && monster.state !== 'absent') {
       this.freewheel ??= this.engine.loop('freewheel', { x, y, z, gain: 0 })
