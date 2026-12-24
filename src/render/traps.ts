@@ -197,7 +197,7 @@ export class Traps {
 
   private spread(dt: number, traps: readonly TrapView[]) {
     const leak = traps.findLast(({ kind, state }) => kind === 'gas' && state === 'sprung')
-    if (leak && this.clouded !== leak.id) this.cloud.start(leak.x, heightAt(leak.floor, leak.x, leak.z), leak.z)
+    if (leak && this.clouded !== leak.id) this.cloud.start(new THREE.Vector3(leak.x, heightAt(leak.floor, leak.x, leak.z), leak.z))
     if (!leak) this.cloud.clear()
     this.clouded = leak?.id ?? 0
     this.cloud.update(dt)

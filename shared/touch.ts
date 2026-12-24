@@ -6,7 +6,7 @@ import { ACTION_REACH, EYE_STANDING, type ItemKind, TOUCH, isBottle } from './ru
 import type { Player, Simulation } from './simulation.ts'
 import type { Body } from './world.ts'
 
-type Fitting = { kind: string; height: number; radius: number; isElectric?: boolean }
+type Fitting = { kind: string; height: number; radius: number }
 type Outcome = { kind: TouchKind; weight: number; seconds: number; noise: number; isSpontaneous?: boolean; isFinal?: boolean }
 
 const fittings = {
@@ -19,6 +19,16 @@ const fittings = {
   monitor: { kind: 'monitor', height: 0.25, radius: 0.22 },
   extinguisher: { kind: 'extinguisher', height: 0.35, radius: 0.3 },
   bookshelf: { kind: 'bookshelf', height: 1.2, radius: 0.7 },
+  whiteboard: { kind: 'whiteboard', height: 0.6, radius: 0.7 },
+  screen: { kind: 'projector', height: 0.8, radius: 0.8 },
+  fridge: { kind: 'fridge', height: 1.2, radius: 0.45 },
+  box: { kind: 'box', height: 0.25, radius: 0.28 },
+  sofa: { kind: 'sofa', height: 0.4, radius: 0.5 },
+  longSofa: { kind: 'sofa', height: 0.4, radius: 0.6 },
+  armChair: { kind: 'sofa', height: 0.4, radius: 0.4 },
+  range: { kind: 'burner', height: 0.9, radius: 0.45 },
+  serverRack: { kind: 'rack', height: 1.2, radius: 0.4 },
+  keg: { kind: 'keg', height: 0.4, radius: 0.28 },
 } as const satisfies Partial<Record<PropModel, Fitting>>
 
 export type TouchKind = (typeof fittings)[keyof typeof fittings]['kind']
@@ -46,6 +56,16 @@ export const outcomes = {
   powder: { kind: 'extinguisher', weight: 1, seconds: 9, noise: 14, isFinal: true },
   openedBook: { kind: 'bookshelf', weight: 2, seconds: 3, noise: 2 },
   fallenBook: { kind: 'bookshelf', weight: 1, seconds: 20, noise: 7, isSpontaneous: true },
+  stainedBoard: { kind: 'whiteboard', weight: 1, seconds: 3, noise: 1 },
+  rewrittenBoard: { kind: 'whiteboard', weight: 2, seconds: 45, noise: 2, isSpontaneous: true },
+  projectedSlide: { kind: 'projector', weight: 1, seconds: 24, noise: 3, isSpontaneous: true },
+  openFridge: { kind: 'fridge', weight: 1, seconds: 7, noise: 4, isSpontaneous: true },
+  emptyBox: { kind: 'box', weight: 3, seconds: 2, noise: 3 },
+  mouseInBox: { kind: 'box', weight: 1, seconds: 4, noise: 4, isSpontaneous: true },
+  warmSeat: { kind: 'sofa', weight: 1, seconds: 3, noise: 1 },
+  litBurner: { kind: 'burner', weight: 1, seconds: 16, noise: 2, isSpontaneous: true },
+  failingRack: { kind: 'rack', weight: 1, seconds: 12, noise: 4, isSpontaneous: true },
+  hissingKeg: { kind: 'keg', weight: 1, seconds: 4, noise: 6, isSpontaneous: true },
 } as const satisfies Record<string, Outcome>
 
 export type TouchOutcome = keyof typeof outcomes
@@ -54,7 +74,7 @@ export type TouchEvent = Body & { type: 'touch'; touch: number; outcome: TouchOu
 const LINES = 5040
 const outcomeNames = Object.keys(outcomes) as TouchOutcome[]
 const planOf = (outcome: TouchOutcome): Outcome => outcomes[outcome]
-const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor'])
+const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor', 'projector', 'rack'])
 const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', batteryFound: 'emptyDrawers' }
 
 const isFitting = (model: PropModel): model is keyof typeof fittings => model in fittings
@@ -68,7 +88,6 @@ export const touchables: readonly Touchable[] = props.flatMap(({ id, model, floo
 const byId = new Map(touchables.map((touchable) => [touchable.id, touchable]))
 const byFloor = Map.groupBy(touchables, ({ floor }) => floor)
 
-export const touchableOf = (id: number) => byId.get(id)
 export const touchablesOn = (floor: Floor) => byFloor.get(floor) ?? []
 export const canAnswer = ({ kind }: Touchable, isPowered: boolean) => isPowered || !electric.has(kind)
 

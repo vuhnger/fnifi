@@ -47,9 +47,9 @@ export class Cloud {
     this.points.visible = false
   }
 
-  start(x: number, y: number, z: number) {
+  start(place: THREE.Vector3) {
     this.uniforms.age.value = 0
-    this.points.position.set(x, y, z)
+    this.points.position.copy(place)
     this.points.visible = true
   }
 

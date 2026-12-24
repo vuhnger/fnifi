@@ -299,7 +299,15 @@
       "printer": "Print a test page",
       "monitor": "Wake the screen",
       "extinguisher": "Set off the extinguisher",
-      "bookshelf": "Pull out a book"
+      "bookshelf": "Pull out a book",
+      "whiteboard": "Wipe the board",
+      "projector": "Switch on the projector",
+      "fridge": "Open the fridge",
+      "box": "Look in the box",
+      "sofa": "Feel between the cushions",
+      "burner": "Light the burner",
+      "rack": "Press the service button",
+      "keg": "Open the tap on the keg"
     }
   },
   "touches": {
@@ -316,7 +324,17 @@
     "paperJam": ["Paper jam. The strip it lets go of is damp."],
     "wokenScreen": ["Locked by: pant. Since: 1989.", "1 new message: do not look up.", "Compiling. 4 errors. 1 visitor.", "last login: tonight, from this chair", "Your session ends when he finds you.", "while (alone) { listen(); }", "Password hint: what does he collect?"],
     "openedBook": ["A chapter on graphs. Every edge leads to the same node.", "The margins say: he counts them when he thinks nobody is listening.", "Borrowed 14 times. Returned 13.", "The last page is glued shut.", "A deposit slip marks page 47.", "Lecture notes, 1989. Half a page, then only lines."],
-    "fallenBook": ["A book falls out on its own."]
+    "fallenBook": ["A book falls out on its own."],
+    "stainedBoard": ["It does not come off. It was written from the other side."],
+    "rewrittenBoard": ["who wiped my board", "you missed a spot", "he reads this too", "lecture moved to the basement. nobody came back up", "do not say his name while I write", "the answer is thirteen. it was always thirteen", "I am still in here. third floor. tell them", "stop"],
+    "projectedSlide": ["Lecture 14: Recursion / Base case: you leave the building. / Otherwise: see Lecture 14.", "Attendance tonight / Expected: 1 / Present: 2", "Learning outcomes / Know where the exits are. / Know that he knows, too.", "Garbage collection / Everything nobody holds on to / will be collected.", "Exam results / A: 0 / B: 0 / Still sitting in the hall: 1", "Course evaluation / What was good? The silence. / What can improve? Longer arms."],
+    "openFridge": ["Rows of lunch boxes. All of them have your name on the lid.", "It is colder than a fridge should be.", "A carton of milk, best before 1989. It has been opened today.", "Something has eaten its way out of the bread bag.", "Behind the ketchup lies a hearing aid. It is on.", "Every bottle in here is empty and rinsed."],
+    "emptyBox": ["Cables. Nobody knows what for.", "Old punch cards. Someone has played noughts and crosses on them.", "Tufts of grey hair, sorted by length.", "Freshers' week T-shirts, never worn.", "Only another box."],
+    "mouseInBox": ["Something small wanted out more than you wanted in."],
+    "warmSeat": ["The cushion is still warm.", "Crumbs, a bent fork and a tooth.", "Two long dents, much too far apart for one person.", "A phone with no battery. It vibrates."],
+    "litBurner": ["It lights before you touch the knob."],
+    "failingRack": ["The fans stop. For a moment you hear breathing.", "All lamps turn red, from the top and down.", "47 services restart. One of them answers."],
+    "hissingKeg": ["Flat, lukewarm and red."]
   },
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",

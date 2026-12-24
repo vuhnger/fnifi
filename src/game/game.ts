@@ -412,7 +412,7 @@ export class Game {
     this.hallucination.draw(dt, snapshot.night, eye)
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
-    this.view.touches.update(dt)
+    this.view.touches.update(dt, eye)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)

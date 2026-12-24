@@ -7,7 +7,7 @@ import { beamLength } from '../../src/render/beam.ts'
 import { Building } from '../../src/render/building.ts'
 import { type QualityName, Stage } from '../../src/render/stage.ts'
 
-type Pose = { x: number; z: number; yaw: number; beam: number }
+type Pose = { floor?: Floor; x: number; z: number; yaw: number; beam: number }
 
 export async function createViewer(home: Floor = 0) {
   const quality = (new URLSearchParams(location.search).get('quality') as QualityName) ?? 'low'
@@ -26,7 +26,8 @@ export async function createViewer(home: Floor = 0) {
   }
 
   function placeCamera(defaults: Pose) {
-    const { query, number, floor } = readView()
+    const { query, number } = readView()
+    const floor = number('floor', defaults.floor ?? home) as Floor
     const isPowered = !query.has('dark')
     const [x, z] = [number('x', defaults.x), number('z', defaults.z)]
     building.setNight(query.has('straight') ? 1 : number('night', 1))

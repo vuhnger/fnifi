@@ -8,7 +8,6 @@ const SOAK_SECONDS = 1.2
 
 const colors = { clearWater: 0x7f8f92, rustyWater: 0x24140a, blackWater: 0x050404 } as const
 export type Water = keyof typeof colors
-export const isWater = (outcome: string): outcome is Water => outcome in colors
 
 function createPuddle() {
   const puddle = new THREE.CircleGeometry(0.075, 28).rotateX(-Math.PI / 2)
