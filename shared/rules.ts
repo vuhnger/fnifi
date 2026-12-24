@@ -25,7 +25,7 @@ export const JUMP = { speed: 3.1, gravity: 9.81, noise: 7 }
 export const JUMP_HEIGHT = JUMP.speed ** 2 / (2 * JUMP.gravity)
 export const LEDGE = 0.35
 export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
-export const STAMINA_SECONDS = 11
+export const STAMINA_SECONDS = 60
 export const BATTERY_SECONDS = 230
 export const DEPOSIT_SECONDS = 0.65
 export const MICROWAVE_SECONDS = 8

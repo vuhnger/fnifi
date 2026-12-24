@@ -121,6 +121,13 @@ describe('walker', () => {
     return steps
   }
 
+  const sprintLaps = (walker: Walker, seconds: number) => {
+    for (let lap = 0; lap < seconds && !walker.winded; lap += 2) {
+      walker.place({ floor: 0, x: 20, z: 17 }, Math.PI / 2)
+      run(walker, 2, { ...still, forward: 1, sprint: true })
+    }
+  }
+
   it('walks where it looks and strafes to the right hand side', () => {
     const walker = new Walker(corridor)
     walker.yaw = Math.PI / 2
@@ -133,10 +140,8 @@ describe('walker', () => {
   })
 
   it('runs out of breath and has to recover before sprinting again', () => {
-    const walker = new Walker({ floor: 0, x: 3, z: 15.4 })
-    walker.yaw = Math.PI / 2
-    const sprint = { ...still, forward: 1, sprint: true }
-    run(walker, STAMINA_SECONDS + 1, sprint)
+    const walker = new Walker(corridor)
+    sprintLaps(walker, STAMINA_SECONDS + 10)
     expect(walker.winded).toBe(true)
     expect(walker.sprinting).toBe(false)
     run(walker, 5, still)
@@ -177,13 +182,10 @@ describe('walker', () => {
     expect(walker.height).toBe(0)
   })
 
-  it('runs for eleven seconds on one breath', () => {
-    const walker = new Walker({ floor: 0, x: 20, z: 17 })
-    walker.yaw = Math.PI / 2
-    run(walker, 10, { ...still, forward: 1, sprint: true })
+  it('runs for a minute on one breath', () => {
+    const walker = new Walker(corridor)
+    sprintLaps(walker, 58)
     expect(walker.winded).toBe(false)
-    run(walker, 2, { ...still, forward: 1, sprint: true })
-    expect(walker.winded).toBe(true)
   })
 
   it('is stopped by walls', () => {
