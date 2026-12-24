@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { type Form, Shifter, forms, formsOn, gaits } from '../shared/forms.ts'
+import { createRng } from '../shared/rng.ts'
+import { EYE_STANDING, SURGEON_NIGHT } from '../shared/rules.ts'
+import { Simulation } from '../shared/simulation.ts'
+import type { MonsterView } from '../shared/state.ts'
+import { WATCH_RANGE, gap } from '../shared/walker.ts'
+import { FormSounds } from '../src/audio/forms.ts'
+import type { OneShotName } from '../src/audio/synth.ts'
+import { Footing } from '../src/render/forms/footing.ts'
+import { teamOf } from './team.ts'
+
+const STEP = 0.05
+const strange = forms.filter((form) => form !== 'man')
+
+function lurk(seed: number, night: number, seconds: number, each: (after: MonsterView, before: MonsterView, sim: Simulation) => boolean | void) {
+  const sim = new Simulation(seed)
+  sim.addPlayer('a', 'Ada')!
+  sim.startNight(night)
+  sim.players.get('a')!.status = 'hidden'
+  let before = sim.monster.view()
+  for (let time = 0; time < seconds && sim.phase === 'playing'; time += STEP) {
+    sim.update(STEP)
+    const after = sim.monster.view()
+    if (each(after, before, sim)) return sim
+    before = after
+  }
+  return sim
+}
+
+const become = (form: Form, night: number) => {
+  for (let seed = 1; seed < 20; seed++) {
+    const sim = lurk(seed, night, 400, (after) => after.form === form && after.cling < 0)
+    if (sim.monster.form === form) return sim
+  }
+  throw new Error(`never became ${form}`)
+}
+
+describe('forms', () => {
+  it('stay a man on the first night and leave the last night to the Surgeon', () => {
+    expect(formsOn(1)).toEqual(['man'])
+    expect(formsOn(2)).toContain('spider')
+    expect(formsOn(SURGEON_NIGHT)).toEqual([])
+    lurk(3, 1, 300, (after) => expect(after.form).toBe('man'))
+  })
+
+  it('are the same for everyone who plays the same seed', () => {
+    const record = () => {
+      const seen: Form[] = []
+      lurk(7, 3, 300, ({ form }) => void (form !== seen.at(-1) && seen.push(form)))
+      return seen
+    }
+    expect(record()).toEqual(record())
+    expect(record().length).toBeGreaterThan(1)
+  })
+
+  it('change only out of sight, never in a chase or while he holds somebody', { timeout: 60_000 }, () => {
+    let changes = 0
+    for (let seed = 1; seed <= 4; seed++) {
+      const { sim, team } = teamOf(3, seed, 3)
+      let before = sim.monster.view()
+      team.play(240, () => {
+        const after = sim.monster.view()
+        if (after.form !== before.form && after.state !== 'absent') {
+          changes++
+          expect(['patrol', 'idle', 'search', 'retreat']).toContain(before.state)
+          for (const { body } of sim.players.values()) expect(gap(body, before) < WATCH_RANGE - 1 && sim.world.clear(before.floor, body, before, EYE_STANDING)).toBe(false)
+        }
+        before = after
+        return false
+      })
+    }
+    expect(changes).toBeGreaterThan(3)
+  })
+
+  it('leave the bicycle to the man', () => {
+    lurk(5, 3, 400, ({ form, riding }) => void (form !== 'man' && expect(riding).toBe(false)))
+  })
+
+  it('turn back into the man for the final fight', () => {
+    const shifter = new Shifter(createRng(4))
+    while (shifter.form === 'man') shifter.update(1, 5, 'patrol', false, () => true)
+    shifter.update(STEP, 5, 'patrol', true, () => false)
+    expect(shifter.form).not.toBe('man')
+    shifter.update(STEP, 5, 'patrol', true, () => true)
+    expect(shifter.form).toBe('man')
+    expect(shifter.update(500, 5, 'patrol', true, () => true)).toBe(false)
+  })
+
+  it.each(strange)('%s keeps close to the pace of a man over time', (form) => {
+    const shifter = new Shifter(createRng(9))
+    shifter.form = form
+    for (const isHunting of [true, false]) {
+      let sum = 0
+      for (let i = 0; i < 20_000; i++) sum += shifter.paceAfter(STEP, isHunting)
+      expect(sum / 20_000 / gaits[form].pace).toBeCloseTo(1, 1)
+    }
+  })
+
+  it.each(strange)('a bottle stuns %s', (form) => {
+    const sim = become(form, 5)
+    const ada = sim.players.get('a')!
+    ada.status = 'active'
+    ada.bag = ['bottle']
+    ada.body = { ...sim.monster.body }
+    for (const angle of [0, 1, 2, 3].map((turn) => (turn * Math.PI) / 2)) {
+      const spot = sim.world.reach(sim.monster.body.floor, sim.monster.body, angle, 3)
+      if (gap({ floor: sim.monster.body.floor, ...spot }, sim.monster.body) < 2.5) continue
+      ada.body = { floor: sim.monster.body.floor, ...spot }
+      sim.act('a', { type: 'throw', yaw: angle + Math.PI, pitch: 0 })
+      break
+    }
+    for (let time = 0; time < 1 && sim.monster.state !== 'stunned'; time += STEP) sim.update(STEP)
+    expect(sim.monster.state).toBe('stunned')
+    expect(sim.monster.form).toBe(form)
+  })
+})
+
+describe('the spider', () => {
+  it('moves in bursts with complete stillness between them', () => {
+    let [still, moving, starts] = [0, 0, 0]
+    lurk(2, 2, 400, (after, before) => {
+      if (after.form !== 'spider' || after.state !== 'patrol') return
+      if (after.speed === 0) still++
+      else moving++
+      if (after.speed > 0 && before.speed === 0) starts++
+    })
+    expect(moving).toBeGreaterThan(100)
+    expect(still).toBeGreaterThan(50)
+    expect(starts).toBeGreaterThan(20)
+  })
+
+  it('climbs the ceiling before the man has learned to', () => {
+    const climbed = [1, 2, 3, 4, 5, 6].some((seed) => {
+      let isAloft = false
+      lurk(seed, 2, 400, ({ form, cling }) => {
+        if (cling > 0) expect(form).toBe('spider')
+        isAloft ||= cling > 3
+        return isAloft
+      })
+      return isAloft
+    })
+    expect(climbed).toBe(true)
+  })
+})
+
+describe('the sounds of a form', () => {
+  const base: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 2, state: 'patrol', riding: false, target: null, cling: -1, form: 'man' }
+  const listen = (view: MonsterView) => {
+    const heard: OneShotName[] = []
+    const sounds = new FormSounds({ play: (name) => void heard.push(name) }, 1)
+    for (let time = 0; time < 12; time += STEP) sounds.update(STEP, view, 0)
+    return new Set(heard)
+  }
+
+  it('tell every form from the man and from each other', () => {
+    expect(listen(base).size).toBe(0)
+    const recipes = strange.map((form) => [...listen({ ...base, form })].join())
+    expect(recipes.every((name) => name !== '')).toBe(true)
+    expect(new Set(recipes).size).toBe(strange.length)
+  })
+
+  it('go on quietly while he stands still and end when he leaves', () => {
+    for (const form of strange) {
+      expect(listen({ ...base, form, speed: 0 }).size).toBe(1)
+      expect(listen({ ...base, form, state: 'absent' }).size).toBe(0)
+    }
+  })
+})
+
+describe('footing', () => {
+  const homes = [{ x: 0.8, z: 0.5, isHand: true }, { x: -0.8, z: 0.5, isHand: true }, { x: 0.8, z: -0.5, isHand: true }, { x: -0.8, z: -0.5, isHand: true }]
+  const body = new THREE.Vector3(97, 0, 8)
+  const holds = (footing: Footing) => homes.map((_, i) => footing.hold(i, 0, 0, 1, new THREE.Vector3()))
+
+  it('keeps every hand planted while the body stands still', () => {
+    const footing = new Footing(homes)
+    footing.update(STEP, 0, body, 0)
+    const before = holds(footing)
+    for (let i = 0; i < 60; i++) footing.update(STEP, 0, body, 0)
+    expect(holds(footing)).toEqual(before)
+  })
+
+  it('steps one hand after another when the body moves', () => {
+    const footing = new Footing(homes)
+    const moved = body.clone()
+    let together = 0
+    let steps = 0
+    footing.update(STEP, 0, moved, 0)
+    for (let i = 0; i < 60; i++) {
+      const before = holds(footing)
+      moved.x += 0.1
+      footing.update(STEP, 0, moved, 0)
+      const changed = holds(footing).filter((hold, index) => hold !== before[index]).length
+      steps += changed
+      together = Math.max(together, changed)
+    }
+    expect(steps).toBeGreaterThan(12)
+    expect(together).toBeLessThan(homes.length)
+  })
+})

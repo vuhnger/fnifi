@@ -10,6 +10,7 @@ import { microwaveDoor, microwaveHum, microwavePing } from './microwave.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from './objects.ts'
 import { surfacing } from './water.ts'
 import { squawk } from './birds.ts'
+import { jointCrack, skitter } from './skitter.ts'
 import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { flies } from './flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
@@ -24,6 +25,7 @@ const oneShots = {
   bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk,
   whisper, mumble, rage, scream, cough, applause,
   wetClicks, inhaledSpeech, bleat, wrongHum,
+  skitter, jointCrack,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
@@ -40,7 +42,7 @@ export const loopNames = Object.keys(loops) as LoopName[]
 const variants: Partial<Record<SoundName, number>> = {
   shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2,
   footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 4, pipeKnock: 3, clatter: 6, chairScrape: 4, drag: 3, crawl: 5, scuttle: 3, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, scream: 3, cough: 3,
-  surfacing: 3, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2,
+  surfacing: 3, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 4, jointCrack: 3, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2,
 }
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1

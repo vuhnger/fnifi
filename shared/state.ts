@@ -1,4 +1,5 @@
 import type { Floor } from './building.ts'
+import type { Form } from './forms.ts'
 import type { Look } from './look.ts'
 import type { MournerTouch, MournerView } from './mourners.ts'
 import type { OddityEvent, OddityView } from './oddity.ts'
@@ -52,7 +53,7 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number }
+export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number; form: Form }
 export type BikeView = Body & { yaw: number }
 
 export type SiteView = Body & {

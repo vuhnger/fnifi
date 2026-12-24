@@ -11,8 +11,8 @@ import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
 import { LookalikeFigure } from './lookalike.ts'
+import { Wardrobe } from './forms/wardrobe.ts'
 import { type Footfall, place, Stride } from './motion.ts'
-import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
 import { variantFor } from './variants.ts'
 import { Wearer } from './wearer.ts'
@@ -104,11 +104,12 @@ export class Friend {
   }
 }
 
-export const treads = ({ riding, cling }: Pick<Snapshot['monster'], 'riding' | 'cling'>) => !riding && cling <= 0
+export const treads = ({ riding, cling, form }: Pick<Snapshot['monster'], 'riding' | 'cling' | 'form'>) => !riding && cling <= 0 && form === 'man'
 
 export class Actors {
   readonly root = new THREE.Group()
-  readonly monster: Pantemannen
+  private readonly wardrobe: Wardrobe
+  private monster: ReturnType<Wardrobe['wear']>
   readonly surgeon: SurgeonActor
   readonly bike: Bike
   readonly head = new THREE.Vector3()
@@ -129,12 +130,13 @@ export class Actors {
 
   constructor(assets: Assets, prototypes: Prototypes, seats: number, onStep: (footfall: Footfall) => void) {
     this.onStep = onStep
-    this.monster = new Pantemannen(assets)
-    this.monster.root.traverse((part) => (part.castShadow = true))
+    this.wardrobe = new Wardrobe(assets)
+    this.monster = this.wardrobe.man
+    for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
-    this.root.add(this.monster.root, this.surgeon.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
@@ -188,13 +190,14 @@ export class Actors {
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, pose: Pose, eye: THREE.Vector3, seen: boolean) {
-    const { monster, bike, lamp } = this
+    const monster = (this.monster = this.wardrobe.wear(view.form))
+    const { bike, lamp } = this
     const gone = view.state === 'absent'
     this.unseen = seen ? 0 : this.unseen + dt
     if ((this.away && !gone) || (night >= 3 && this.unseen > UNSEEN_SECONDS)) {
       this.visit++
       this.unseen = 0
-      monster.become(variantFor(night, this.visit))
+      this.wardrobe.man.become(variantFor(night, this.visit))
     }
     this.away = gone
     monster.root.visible = !gone
@@ -218,7 +221,7 @@ export class Actors {
     const surface = view.cling
     this.clinging += ((surface >= 0 ? 1 : 0) - this.clinging) * Math.min(1, dt * 7)
     this.height += (Math.max(0, surface) - this.height) * Math.min(1, dt * 9)
-    monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height)
+    monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height, pose.floor)
     place(monster.root, pose)
     monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
     const distance = monster.root.position.distanceTo(eye)

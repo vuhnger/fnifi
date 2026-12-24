@@ -20,7 +20,7 @@ const none = new THREE.Quaternion()
 const HANG = 0.5
 const ARCH = 0.58
 
-const cloth = `
+export const cloth = `
 float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey) * vec3(0.9, 0.92, 0.82), 0.72) * 0.34;
 float stain = smoothstep(0.4, 0.62, fbm(vBind * vec3(7.0, 4.0, 7.0) + 3.7));

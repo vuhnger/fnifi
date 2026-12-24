@@ -52,9 +52,10 @@ describe('decoy sounds', () => {
 
 describe('footfalls', () => {
   it('are only heard while he stands on the floor', () => {
-    expect(treads({ riding: false, cling: -1 })).toBe(true)
-    expect(treads({ riding: false, cling: 3.2 })).toBe(false)
-    expect(treads({ riding: true, cling: -1 })).toBe(false)
+    expect(treads({ riding: false, cling: -1, form: 'man' })).toBe(true)
+    expect(treads({ riding: false, cling: 3.2, form: 'man' })).toBe(false)
+    expect(treads({ riding: true, cling: -1, form: 'man' })).toBe(false)
+    expect(treads({ riding: false, cling: -1, form: 'spider' })).toBe(false)
   })
 })
 

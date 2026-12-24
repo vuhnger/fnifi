@@ -1,10 +1,11 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, roomAt, stairAt } from './building.ts'
+import { Shifter, gaits } from './forms.ts'
 import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
-import { between, pick } from './rng.ts'
+import { type Rng, between, createRng, pick } from './rng.ts'
 import { type NightRules, EYE_CROUCHED, EYE_STANDING, LATE, RAGE, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
-import type { Player } from './simulation.ts'
+import type { Player, Simulation } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
 import { DOOR_HEIGHT } from './shapes.ts'
@@ -84,6 +85,16 @@ export class Monster extends Walker {
   private wanted: Body | null = null
   private thief: Player | null = null
   private readonly awareness = new Map<string, number>()
+  private readonly shifter: Shifter
+
+  constructor(sim: Simulation, rng: Rng, seed: number) {
+    super(sim, rng)
+    this.shifter = new Shifter(createRng((seed ^ 0x2f0f5) >>> 0))
+  }
+
+  get form() {
+    return this.shifter.form
+  }
 
   protected get rushing() {
     return this.state === 'chase' || this.lured !== null || this.wanted !== null
@@ -98,7 +109,7 @@ export class Monster extends Walker {
   }
 
   view(): MonsterView {
-    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling }
+    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, form: this.form }
   }
 
   arrive() {
@@ -115,6 +126,7 @@ export class Monster extends Walker {
 
   reset() {
     this.enter('absent')
+    this.shifter.reset()
     this.stand()
     this.grace = 0
     this.slip = 0
@@ -297,11 +309,22 @@ export class Monster extends Walker {
     this.seekPrey(dt)
     this.recoverBike(dt)
     this.track(dt)
+    this.shift(dt)
     this.hold(dt)
     if (this.grip !== 'rise' && this.grip !== 'drop') this.act(dt)
     if (this.grip === 'ceiling') this.cling = Math.min(this.overhead(), this.cling)
     if (this.riding) this.bike = { ...this.body, yaw: this.yaw }
     this.touch()
+  }
+
+  private shift(dt: number) {
+    const isUnseen = () => this.grip === 'none' && !this.present().some((player) => gap(player.body, this.body) < PRESENCE || this.watching(player, this.body))
+    if (this.shifter.update(dt, this.sim.night, this.state, this.sim.finale !== null, isUnseen)) this.dismount()
+  }
+
+  protected override follow(dt: number, speed: number) {
+    const pace = this.shifter.paceAfter(dt, this.state === 'chase')
+    return pace > 0 && super.follow(dt, speed * pace)
   }
 
   private act(dt: number) {
@@ -382,7 +405,7 @@ export class Monster extends Walker {
   }
 
   private considerClimb() {
-    if (this.sim.night < CRAWL_NIGHT || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
+    if ((this.sim.night < CRAWL_NIGHT && this.form !== 'spider') || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
     if (this.rng() < (this.sim.night >= LAST_NIGHT ? 0.55 : 0.4)) this.climb(between(this.rng, 14, 26))
     else this.climbRest = 6
   }
@@ -699,7 +722,7 @@ export class Monster extends Walker {
   }
 
   private reaches(player: Player) {
-    if (player.status !== 'active' || isSafe(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot)) return false
+    if (player.status !== 'active' || isSafe(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot * gaits[this.form].reach)) return false
     return this.state === 'chase' ? this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING) : this.sees(player)
   }
 
@@ -716,7 +739,7 @@ export class Monster extends Walker {
   }
 
   protected considerRiding() {
-    if (this.riding || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
+    if (this.riding || this.form !== 'man' || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
     if (gap(this.body, this.bike) > 2.2) return
     this.riding = true
     this.body = { floor: this.bike.floor, x: this.bike.x, z: this.bike.z }
@@ -730,7 +753,7 @@ export class Monster extends Walker {
   }
 
   private recoverBike(dt: number) {
-    const useful = !this.riding && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
+    const useful = !this.riding && this.form === 'man' && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
     const isWatched = () => this.sim.standing().some((player) => this.watching(player, this.body) || this.watching(player, this.bike))
     this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return

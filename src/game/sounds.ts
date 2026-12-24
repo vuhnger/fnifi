@@ -4,6 +4,7 @@ import { AreaSounds } from '../audio/areas.ts'
 import { Bubbling } from '../audio/bubbling.ts'
 import { Calls } from '../audio/calls.ts'
 import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine.ts'
+import { FormSounds } from '../audio/forms.ts'
 import { Flies } from '../audio/flies.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
@@ -30,6 +31,7 @@ export class Sounds {
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
+  private forms: FormSounds | null = null
   private freewheel: LoopHandle | null = null
   private chain: LoopHandle | null = null
   private monster: SoundOptions = {}
@@ -55,6 +57,7 @@ export class Sounds {
     this.calls = new Calls(this.engine, seed)
     this.surgeon = new SurgeonSounds(this.engine, seed)
     this.weeping = new Weeping(this.engine, seed)
+    this.forms = new FormSounds(this.engine, seed)
   }
 
   end() {
@@ -70,7 +73,7 @@ export class Sounds {
     this.weeping?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
-    this.scape = this.illusions = this.calls = this.surgeon = this.weeping = this.freewheel = this.chain = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.weeping = this.forms = this.freewheel = this.chain = null
   }
 
   step({ monster, speed, ...spot }: Footfall) {
@@ -101,6 +104,7 @@ export class Sounds {
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.weeping?.update(dt, state, monster)
+    this.forms?.update(dt, monster, occluded)
     const { x, y, z } = at(monster, 0.4)
     if (monster.riding && monster.state !== 'absent') {
       this.freewheel ??= this.engine.loop('freewheel', { x, y, z, gain: 0 })
