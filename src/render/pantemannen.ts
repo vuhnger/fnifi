@@ -4,6 +4,8 @@ import type { Cast } from './character.ts'
 import { Creature } from './creature.ts'
 import { limbs, step } from './gait.ts'
 import { bendLimb } from './limb.ts'
+import { wearRags } from './rags.ts'
+import { threadbare } from './threadbare.ts'
 import { shapes } from './variants.ts'
 import type { Variant } from './variants.ts'
 
@@ -20,18 +22,6 @@ const none = new THREE.Quaternion()
 const HANG = 0.5
 const ARCH = 0.58
 
-const cloth = `
-float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey) * vec3(0.9, 0.92, 0.82), 0.72) * 0.34;
-float stain = smoothstep(0.4, 0.62, fbm(vBind * vec3(7.0, 4.0, 7.0) + 3.7));
-float drip = smoothstep(0.5, 0.8, noise3(vec3(vBind.x * 38.0, vBind.y * 3.0, vBind.z * 38.0)));
-float mud = smoothstep(0.75, 0.05, vBind.y + fbm(vBind * 9.0) * 0.45 - 0.2);
-diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.28, 0.2), clamp(stain * 0.75 + drip * 0.3, 0.0, 1.0));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.052, 0.038, 0.024), mud * 0.85);
-float fingers = smoothstep(0.5, 0.62, abs(vBind.x));
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.4, 0.32, 0.26), fingers);
-`
-
 export class Pantemannen extends Creature {
   private readonly bind = new Map<THREE.Object3D, THREE.Quaternion>()
   private readonly posed = new Map<THREE.Object3D, THREE.Quaternion>()
@@ -40,11 +30,12 @@ export class Pantemannen extends Creature {
   private surface = 0
 
   constructor(assets: Cast, variant: Variant = 'stare') {
-    super(assets, 'pantemannen', { color: cloth }, shapes[variant])
+    super(assets, 'pantemannen', threadbare, shapes[variant])
     this.bone('').traverse((bone) => {
       this.bind.set(bone, bone.quaternion.clone())
       this.posed.set(bone, bone.quaternion.clone())
     })
+    wearRags(this)
     this.become(variant)
   }
 

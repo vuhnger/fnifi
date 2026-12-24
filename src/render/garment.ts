@@ -18,6 +18,7 @@ interface Drape {
   reach?: number
   shape: (radii: number[][]) => void
   grip?: (at: THREE.Vector3, held: Grip, index: (bone: string) => number) => Grip
+  weave?: (along: number, angle: number) => [number, number]
 }
 
 const LONG_EDGE = 0.03
@@ -70,10 +71,11 @@ export class Tailor {
     }
   }
 
-  drape({ color, rows, columns, from = 0, to = TAU, holds, frame, reach = 0.03, shape, grip }: Drape) {
+  drape({ color, rows, columns, from = 0, to = TAU, holds, frame, reach = 0.03, shape, grip, weave }: Drape) {
     const body = this.skin.filter(({ part, at }) => holds(part, at))
     const closed = to - from >= TAU
-    const frames = Array.from({ length: rows }, (_, i) => Array.from({ length: columns }, (_, j) => frame(i / (rows - 1), from + ((to - from) * j) / (closed ? columns : columns - 1))))
+    const spread = <T>(place: (along: number, angle: number) => T) => Array.from({ length: rows }, (_, i) => Array.from({ length: columns }, (_, j) => place(i / (rows - 1), from + ((to - from) * j) / (closed ? columns : columns - 1))))
+    const frames = spread(frame)
     const radii = frames.map((row) => pullTaut(row.map(({ out }) => out), row.map(({ origin, out, axis }) => this.support(body, origin, out, axis, reach))))
     shape(radii)
     const points = frames.flatMap((row, i) => row.map(({ origin, out }, j) => origin.clone().addScaledVector(out, radii[i][j])))
@@ -85,14 +87,16 @@ export class Tailor {
     const geometry = new THREE.BufferGeometry().setFromPoints(points)
     geometry.setIndex(indices)
     geometry.computeVertexNormals()
+    if (weave) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(spread(weave).flat(2), 2))
     this.finish(geometry, color, points.map((at) => {
       const held = this.held(body, at)
       return grip ? grip(at, held, this.index) : held
     }))
   }
 
-  pin(geometry: THREE.BufferGeometry, color: number, bone: string) {
+  pin(geometry: THREE.BufferGeometry, color: number, bone: string, weave?: [number, number]) {
     geometry.deleteAttribute('uv')
+    if (weave) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: geometry.attributes.position.count }, () => weave).flat(), 2))
     geometry.setIndex([...Array(geometry.attributes.position.count).keys()])
     this.finish(geometry, color, Array.from({ length: geometry.attributes.position.count }, () => new Map([[this.index(bone), 1]])))
   }
