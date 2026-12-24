@@ -1,0 +1,99 @@
+name: trailer
+
+on:
+  workflow_dispatch:
+    inputs:
+      every:
+        description: Film only every nth frame, for a quick look
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trailer
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      shots: ${{ steps.shots.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - id: shots
+        run: node -e "import('./tools/trailer/shots.ts').then(({ shots }) => console.log('names=' + JSON.stringify(shots.map(({ name }) => name))))" >> "$GITHUB_OUTPUT"
+
+  film:
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        shot: ${{ fromJSON(needs.list.outputs.shots) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+      EVERY: ${{ inputs.every }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: node tools/trailer/capture.ts frames "$SHOT" "$EVERY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frames-${{ matrix.shot }}
+          path: frames
+          retention-days: 7
+          if-no-files-found: error
+
+  cut:
+    needs: [list, film]
+    if: inputs.every == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHOTS: ${{ needs.list.outputs.shots }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg
+      - run: node tools/trailer/score.ts score.wav
+      - run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'frames-*' --dir shots
+      - name: Cut the film
+        run: |
+          mkdir reel
+          for shot in $(jq -r '.[]' <<< "$SHOTS"); do cat <(printf '%s\n' "shots/frames-$shot"/*.jpg); done |
+            awk '{ printf "%s reel/%05d.jpg\n", $0, NR - 1 }' | xargs -n 2 mv
+          ffmpeg -v warning -framerate 24 -i reel/%05d.jpg -i score.wav \
+            -vf 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,pad=1920:1080:0:138,format=yuv420p' \
+            -c:v libx264 -preset slow -crf 23 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+            -c:a aac -b:a 256k -movflags +faststart trailer.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 trailer.mp4
+          ffmpeg -hide_banner -i trailer.mp4 -af ebur128 -vn -f null - 2>&1 | tail -12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trailer
+          path: trailer.mp4
+          retention-days: 30
+          if-no-files-found: error
