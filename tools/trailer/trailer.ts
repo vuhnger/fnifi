@@ -1,5 +1,5 @@
 import '../../src/render/oddities/fonts.ts'
-import { FRAMES_PER_SECOND, type Shot, shots } from './shots.ts'
+import { FRAMES_PER_SECOND, type Shot, type ShotName, shots } from './shots.ts'
 import { stageTake } from './takes.ts'
 
 const FADE = 0.4
@@ -10,7 +10,7 @@ const DETAIL = '400 {}px "Sometype Mono Variable"'
 
 const name = new URLSearchParams(location.search).get('shot')
 const shot: Shot = shots.find((entry) => entry.name === name)!
-const film = await stageTake(shot.name)
+const film = await stageTake(name as ShotName)
 const picture = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight })
 const ink = picture.getContext('2d')!
 

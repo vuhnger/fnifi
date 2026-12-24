@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cues, CUTS, TRAILER_SECONDS } from '../tools/trailer/cues.ts'
+import { cues, TRAILER_SECONDS } from '../tools/trailer/cues.ts'
 import { FRAMES_PER_SECOND, shots, startOf } from '../tools/trailer/shots.ts'
 import { loopNames } from '../src/audio/synth.ts'
 
@@ -19,5 +19,5 @@ test('sounds that loop have a length and the others play once', () => {
 })
 
 test('a single bottle is all that is heard between the chase and the title', () => {
-  expect(cues.filter(({ start }) => start >= CUTS[0] && start < startOf('title')).map(({ sound }) => sound)).toEqual(['clink'])
+  expect(cues.filter(({ start }) => start >= startOf('silence') && start < startOf('title')).map(({ sound }) => sound)).toEqual(['clink'])
 })

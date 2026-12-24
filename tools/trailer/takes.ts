@@ -6,16 +6,22 @@ import { Simulation } from '../../shared/simulation.ts'
 import type { TrapView } from '../../shared/state.ts'
 import { HUB, SPACE_FLOOR } from '../../shared/universe.ts'
 import { Actors } from '../../src/render/actors.ts'
+import { throbAt } from '../../src/audio/ambience.ts'
 import { exposureReach } from '../../src/render/beam.ts'
 import { createBike } from '../../src/render/bike.ts'
+import type { Creature } from '../../src/render/creature.ts'
+import { Dragger } from '../../src/render/forms/dragger.ts'
+import { Giant } from '../../src/render/forms/giant.ts'
+import { Spider } from '../../src/render/forms/spider.ts'
 import { Prototypes } from '../../src/render/items.ts'
 import { MournerField } from '../../src/render/mourners.ts'
 import { OddityField } from '../../src/render/oddities.ts'
 import { Pantemannen } from '../../src/render/pantemannen.ts'
-import { Scares } from '../../src/render/scares.ts'
 import { Space } from '../../src/render/space.ts'
 import { Traps } from '../../src/render/traps.ts'
 import { createViewer } from '../gallery/viewer.ts'
+import { cues } from './cues.ts'
+import { type ShotName, startOf } from './shots.ts'
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>
 type Move = Partial<Record<'ahead' | 'side' | 'rise' | 'turn' | 'tilt' | 'beam' | 'dread' | 'shake', number>> & { isBlack?: boolean }
@@ -26,21 +32,28 @@ const { lerp, smoothstep } = THREE.MathUtils
 const WEST = -Math.PI / 2
 const EAST = Math.PI / 2
 const CORRIDOR = { x: 80, z: 15.5 }
+const FLIGHT = { x: 61, z: 16.2, speed: 4.4 }
+const SETTLING_SECONDS = 2
 const TEAM = { x: 66, z: 15.4 }
 const lectern = sites.lecture.find((site) => site.room === 'smalltalk')!
 
 const isOn = (time: number, ...spans: [number, number][]) => spans.some(([from, to]) => time >= from && time < to)
+const glance = (time: number, from: number, to: number) => smoothstep(time, from, from + 0.3) - smoothstep(time, to - 0.3, to)
+const heartbeats = cues.filter(({ sound }) => sound === 'heartbeat')
+const beatAt = (time: number) => Math.max(0, ...heartbeats.map(({ start, gain }) => Math.min(1, gain) * throbAt(time - start)))
 const flutter = (time: number) => (Math.sin(time * 61) + Math.sin(time * 37) > -0.9 ? 1 : 0.15)
 
-function summon({ assets, stage }: Viewer, x: number, z: number, yaw: number, floor: Floor = 0) {
-  const monster = new Pantemannen(assets)
+function summon(viewer: Viewer, x: number, z: number, yaw: number, floor?: Floor): Pantemannen
+function summon<Body extends Creature>(viewer: Viewer, x: number, z: number, yaw: number, floor: Floor, Body: new (assets: Viewer['assets']) => Body): Body
+function summon({ assets, stage }: Viewer, x: number, z: number, yaw: number, floor: Floor = 0, Body: new (assets: Viewer['assets']) => Creature = Pantemannen) {
+  const monster = new Body(assets)
   monster.root.position.set(x, heightAt(floor, x, z), z)
   monster.root.rotation.y = yaw
   stage.scene.add(monster.root)
   return monster
 }
 
-function lookFrom({ stage }: Viewer, monster: Pantemannen, dt: number, speed = 0) {
+function lookFrom({ stage }: Viewer, monster: Creature, dt: number, speed = 0) {
   monster.watch(stage.camera.position)
   monster.update(dt, speed)
   stage.throw = exposureReach(stage.throw, monster.distanceAhead(stage.camera))
@@ -94,6 +107,11 @@ const takes: Partial<Record<string, Take>> = {
       }
     },
   },
+  onlookers: {
+    view: 'floor=0&x=73&z=18&yaw=0.2&beam=0.4&dark=1&night=5&fill=0.3',
+    fov: 48,
+    prepare: () => (time) => ({ ahead: time * 0.15, dread: smoothstep(time, 1, 4) * 0.7, shake: 0.5 }),
+  },
   archive: {
     view: 'floor=-1&x=54.4&z=11.4&yaw=1.57&beam=1&night=5&players=5',
     fov: 46,
@@ -117,19 +135,36 @@ const takes: Partial<Record<string, Take>> = {
     view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=1&dark=1&night=4`,
     fov: 48,
     prepare: (viewer) => {
-      const monster = summon(viewer, CORRIDOR.x - 15, CORRIDOR.z, EAST)
+      const monster = summon(viewer, CORRIDOR.x - 8, CORRIDOR.z + 0.5, EAST)
       return (time, dt) => {
-        const isDark = isOn(time, [2.3, 2.7], [3.7, 4.1], [4.9, 5.2], [6.1, 9])
-        const step = time < 2.5 ? 0 : time < 3.9 ? 1 : time < 5.05 ? 2 : 3
-        if (time < dt || Math.abs(time - 3.9) < dt / 2 || Math.abs(time - 5.05) < dt / 2) monster.become((['stare', 'stare', 'grin', 'gape'] as const)[step])
-        monster.root.visible = step > 0
-        monster.root.position.x = CORRIDOR.x - [15, 12, 5.5, 1.75][step] + (step === 3 ? (time - 5.2) * 0.5 : 0)
-        monster.mouth = step === 3 ? 1 : 0
+        const isDark = isOn(time, [2.3, 2.7], [3.7, 4.1], [4.9, 5.3])
+        const step = time < 2.5 ? 0 : time < 3.9 ? 1 : time < 5.1 ? 2 : 3
+        if (Math.abs(time - 3.9) < dt / 2) monster.become('grin')
+        monster.root.visible = step === 1 || step === 2
+        monster.root.position.x = CORRIDOR.x - (step === 1 ? 8 : 3.6)
         monster.glint(1)
         monster.play('idle', 0)
         lookFrom(viewer, monster, dt)
         const sweep = Math.sin(Math.min(time, 2.3) * 2.4) * 0.3 * (1 - smoothstep(time, 1.6, 2.3))
-        return { turn: sweep, side: -0.1, rise: step === 3 ? 0.08 : 0, ahead: step === 3 ? (5.2 - time) * 0.3 : 0, beam: isDark ? 0 : flutter(time), shake: step, isBlack: time > 6.15, dread: 0.3 + step * 0.23 }
+        return { turn: sweep, side: -0.7, beam: isDark ? 0 : flutter(time), shake: step, isBlack: time > 6.1, dread: 0.3 + step * 0.15 }
+      }
+    },
+  },
+  chase: {
+    view: `floor=0&x=${FLIGHT.x}&z=${FLIGHT.z}&yaw=1.57&beam=1&dark=1&night=4`,
+    fov: 58,
+    prepare: (viewer) => {
+      const monster = summon(viewer, FLIGHT.x - 7, FLIGHT.z, EAST)
+      monster.become('gape')
+      return (time, dt) => {
+        const back = glance(time, 1.1, 2.7) + glance(time, 4, 5.3)
+        monster.root.position.x = FLIGHT.x + FLIGHT.speed * time - lerp(4.6, 2.3, time / 2.7)
+        monster.root.visible = time < 3.3
+        monster.mouth = 1
+        monster.glint(1)
+        monster.play('run', 0)
+        lookFrom(viewer, monster, dt, FLIGHT.speed)
+        return { ahead: FLIGHT.speed * time, rise: Math.abs(Math.sin(time * 9)) * 0.07, turn: back * -3.08, tilt: back * -0.06, beam: Math.max(back, flutter(time)), shake: 3, dread: 0.7, isBlack: time > 5.8 }
       }
     },
   },
@@ -151,20 +186,18 @@ const takes: Partial<Record<string, Take>> = {
       }
     },
   },
-  rush: {
-    view: 'floor=1&x=90&z=15.4&yaw=1.57&beam=1&night=5',
+  giant: {
+    view: 'floor=1&x=90&z=15.4&yaw=1.57&beam=1&night=5&eye=1.3&pitch=0.12',
     fov: 50,
     prepare: (viewer) => {
-      const monster = summon(viewer, 100.5, 15.4, WEST, 1)
-      monster.become('gape')
+      const monster = summon(viewer, 95.6, 15.4, WEST, 1, Giant)
+      monster.crawl(1, 0, 1)
       return (time, dt) => {
-        if (time % 0.4 < dt) viewer.building.lamps.disturb(1, 94, 15.4, 0.4)
-        monster.root.position.x -= 8 * dt
-        monster.mouth = 1
+        if (time % 0.5 < dt) viewer.building.lamps.disturb(1, 93, 15.4, 0.4)
+        monster.root.position.x -= 1.4 * dt
         monster.glint(1)
-        monster.play('run', 0)
-        lookFrom(viewer, monster, dt, 8)
-        return { ahead: -time * 0.8, shake: 3.5, isBlack: time > 1.35, dread: 1 }
+        lookFrom(viewer, monster, dt, 1.4)
+        return { ahead: -time * 0.5, shake: 2, dread: 0.9 }
       }
     },
   },
@@ -178,6 +211,19 @@ const takes: Partial<Record<string, Take>> = {
       return (time, dt) => {
         show({ kind: 'robot', floor: 0, x: CORRIDOR.x - 3.4 + time * 1.4, z: CORRIDOR.z, yaw: EAST, phase: 'speak', progress: 0.6 }, dt, 11 + time)
         return { tilt: -0.08, dread: 0.5 }
+      }
+    },
+  },
+  dragger: {
+    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=0.8&dark=1&eye=0.8`,
+    fov: 50,
+    prepare: (viewer) => {
+      const monster = summon(viewer, CORRIDOR.x - 4, CORRIDOR.z, EAST, 0, Dragger)
+      return (_time, dt) => {
+        monster.root.position.x += 2.4 * dt
+        monster.glint(1)
+        lookFrom(viewer, monster, dt, 2.4)
+        return { shake: 2, dread: 0.8 }
       }
     },
   },
@@ -220,7 +266,7 @@ const takes: Partial<Record<string, Take>> = {
         monster.glint(1)
         monster.play('run', 0)
         lookFrom(viewer, monster, dt, 6)
-        actors.update(dt, { ...snapshot, time: snapshot.time + time, players }, 'Ada', stage.camera.position, 0, false)
+        actors.update(time ? dt : SETTLING_SECONDS, { ...snapshot, time: snapshot.time + time, players }, 'Ada', stage.camera.position, 0, false)
         return { ahead: -time * 3.2, shake: 2.5, dread: 0.5 }
       }
     },
@@ -277,23 +323,23 @@ const takes: Partial<Record<string, Take>> = {
       }
     },
   },
-  gape: {
-    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=1&dark=1`,
-    fov: 62,
-    prepare: ({ assets, stage, building }) => {
-      const scares = new Scares(assets, new Prototypes(), building)
-      stage.scene.add(scares.root)
+  spider: {
+    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=1&dark=1&night=5`,
+    fov: 50,
+    prepare: (viewer) => {
+      const monster = summon(viewer, CORRIDOR.x - 0.4, CORRIDOR.z + 0.3, WEST, 0, Spider)
+      monster.crawl(1, CEILING_HEIGHT, 0)
       return (time, dt) => {
-        if (time < dt / 2) scares.attack(stage.camera, 'lunge', () => 4, false)
-        scares.update(dt)
-        stage.throw = exposureReach(stage.throw, scares.distanceAhead(stage.camera))
-        return { shake: 4 * scares.shake, dread: 1, isBlack: time > 1.1 }
+        const speed = time > 2.4 ? 1.4 : 0
+        monster.root.position.x -= speed * dt
+        monster.update(dt, speed)
+        return { turn: Math.sin(time * 1.3) * 0.12, tilt: 0.12, side: -0.5, beam: time < 1.5 ? 0 : flutter(time), isBlack: time < 1.5 || time > 4.1, shake: 1.2, dread: 0.6 }
       }
     },
   },
 }
 
-export async function stageTake(name: string) {
+export async function stageTake(name: ShotName) {
   const take = takes[name]
   if (!take) return null
   location.hash = take.view
@@ -307,6 +353,7 @@ export async function stageTake(name: string) {
   const home = camera.position.clone()
   const { x: pitch, y: heading } = camera.rotation
   const [beam, reach, floor] = [stage.beam, stage.throw, readView().floor as Floor]
+  building.update(SETTLING_SECONDS, floor, camera.position)
 
   return (time: number, dt: number, isShown: boolean) => {
     stage.throw = reach
@@ -324,8 +371,10 @@ export async function stageTake(name: string) {
     camera.updateMatrixWorld()
     stage.beam = move.beam ?? beam
     stage.dread = move.dread ?? 0
+    stage.beat = beatAt(startOf(name) + time)
     building.update(dt, floor, camera.position)
     if (!isShown || time === 0) stage.snap()
+    if (time === 0) stage.render(0)
     if (isShown) stage.render(dt)
     return !move.isBlack
   }
