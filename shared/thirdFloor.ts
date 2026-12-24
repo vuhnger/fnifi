@@ -1,16 +1,21 @@
 import { type DoorPlan, type Flight, type Room, alongX, alongZ, flight, room } from './shapes.ts'
 
 const FLOOR = 2
-const STAIR = 'stairD'
+const WEST_STAIR = 'stairD'
+const EAST_STAIR = 'stairE'
 
 export const thirdFloorRooms: Room[] = [
-  room(FLOOR - 1, STAIR, 'Trapp', 'stairs', [[99.9, 17.8, 107, 19.5]]),
-  room(FLOOR, STAIR, 'Trapp', 'stairs', [[99.9, 17.8, 107, 19.5]]),
+  ...[FLOOR - 1, FLOOR].flatMap((floor) => [
+    room(floor, WEST_STAIR, 'Trapp', 'stairs', [[99.9, 17.8, 107, 19.5]]),
+    room(floor, EAST_STAIR, 'Trapp', 'stairs', [[118.8, 17.8, 125.95, 19.5]]),
+  ]),
   room(FLOOR, 'stairhall', 'Trapperom', 'corridor', [[95.7, 17.8, 99.9, 19.5]]),
+  room(FLOOR, 'eastStairhall', 'Trapperom', 'corridor', [[125.95, 17.8, 130.15, 19.5]]),
   room(FLOOR, 'corridor2', 'Korridor', 'corridor', [
     [77.4, 14.4, 138.5, 17.8],
     [77.4, 17.8, 95.7, 19.5],
-    [107, 17.8, 138.5, 19.5],
+    [107, 17.8, 118.8, 19.5],
+    [130.15, 17.8, 138.5, 19.5],
     [77.4, 10, 82.6, 14.4],
     [97.8, 10, 104.3, 14.4],
     [121.1, 10, 130.7, 14.4],
@@ -41,10 +46,14 @@ export const thirdFloorRooms: Room[] = [
   room(FLOOR, 'store3b', 'Materialbod', 'storage', [[138.5, 13.2, 143.7, 19.5]]),
 ]
 
-export const thirdFloorFlights: Flight[] = [flight(FLOOR - 1, STAIR, 'x', 107, 99.9, true)]
+export const thirdFloorFlights: Flight[] = [
+  flight(FLOOR - 1, WEST_STAIR, 'x', 107, 99.9, true),
+  flight(FLOOR - 1, EAST_STAIR, 'x', 118.8, 125.95, true),
+]
 
 export const thirdFloorDoors: DoorPlan[] = [
   alongX(FLOOR, 97.4, 17.8, 'double', { opensNight: 3 }),
+  alongX(FLOOR, 128.4, 17.8, 'double', { opensNight: 3 }),
   alongZ(FLOOR, 77.4, 17, 'double', { opensNight: Infinity }),
   alongX(FLOOR, 78.85, 10),
   alongX(FLOOR, 100, 10),

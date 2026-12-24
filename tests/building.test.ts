@@ -71,6 +71,14 @@ describe('building', () => {
     for (const { id } of exits) expect(findPath(archive, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
   })
 
+  it('leaves a way down from the 3rd floor when either staircase is cut off', () => {
+    const corridor = { floor: 2, x: 114, z: 16 }
+    expect([2, 3].map((night) => isOpenOn(night, corridor))).toEqual([false, true])
+    const halls = doors.filter(({ rooms: sides }) => ['stairhall', 'eastStairhall'].some((hall) => sides.includes(hall)))
+    expect(halls).toHaveLength(2)
+    for (const { id } of halls) expect(findPath(corridor, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
+  })
+
   it('opens the tower a few floors at a time from the third night', () => {
     const halls = rooms.filter(({ id, floor }) => id.startsWith(`towerHall${floor}`))
     const openFloors = (night: number) => [...new Set(halls.filter(({ floor, rects: [{ x0, z0 }] }) => isOpenOn(night, { floor, x: x0 + 1, z: z0 + 1 })).map(({ floor }) => floor))]
