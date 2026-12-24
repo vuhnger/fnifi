@@ -30,7 +30,9 @@ Ordinary JavaScript conventions. Functions are verbs that say what they return o
 | `src/ui/` | Menus and HUD. | `shared`, `game`, `render` |
 | `src/locales/` | Every text a player can read, one JSON file per language. | nothing |
 
-A rule change belongs in `shared/` and nowhere else. The client never decides an outcome: it sends actions and draws the snapshot. Balance numbers live in `shared/rules.ts`. The server validates every message with the schemas in `shared/protocol.ts`.
+Inside those folders, files are grouped by what they are about, with the same names everywhere: `map` (the building, its rooms and what stands outside), `monster`, `player`, `objects` (what players can use), `objectives`, `oddities` (everything strange that is not the monster) and `game` (rules, state and the simulation). `engine` holds the machinery of sound and rendering, `characters` the bodies players and monsters share, `game/fear` what a frightened player imagines and `game/cues` which sound an event makes. `tests/` follows the same names. Put a new file in the folder it is about, never loose next to them.
+
+A rule change belongs in `shared/` and nowhere else. The client never decides an outcome: it sends actions and draws the snapshot. Balance numbers live in `shared/game/rules.ts`. The server validates every message with the schemas in `shared/game/protocol.ts`.
 
 Coordinates are metres with x east, y up and z south. Yaw 0 faces south.
 
