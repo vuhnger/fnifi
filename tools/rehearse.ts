@@ -171,6 +171,7 @@ async function walk(page: Page) {
 }
 
 async function step(page: Page, self: PlayerView, { prompt }: { prompt: string }, turn: number, isRunning: boolean) {
+  if (prompt.includes(strings.prompts.lockerLeave)) return page.keyboard.press('KeyE')
   const bottle = findBottle(self)
   if (bottle) return pickUp(page, self, bottle)
   await stride(page, turn, self.pitch, isRunning)
