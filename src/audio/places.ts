@@ -1,6 +1,7 @@
 import { doors, FLOOR_HEIGHT, floors, walls } from '../../shared/building.ts'
 import { lockers, type PropModel, props } from '../../shared/furniture.ts'
-import { distance } from '../../shared/math.ts'
+import { clamp, distance } from '../../shared/math.ts'
+import type { MonsterView } from '../../shared/state.ts'
 import { type Body, crosses, type Point } from '../../shared/world.ts'
 
 export type Listener = Point & { floor: number }
@@ -28,6 +29,11 @@ export function occlusionBetween(from: Listener, to: Body) {
 }
 
 export const spotAbove = ({ floor, x, z }: Listener, height = 1.2) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
+
+const MONSTER_ROOM = 14
+
+export const roomBesideMonster = (listener: Listener, monster: MonsterView) =>
+  monster.state !== 'absent' && monster.floor === listener.floor ? clamp(distance(listener, monster) / MONSTER_ROOM, 0, 1) : 1
 
 export const placesAround = ({ floor, x, z }: Listener, kind: PlaceKind, near: number, far: number): Body[] =>
   places[kind].filter((place) => {

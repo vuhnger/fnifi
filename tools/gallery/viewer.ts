@@ -3,9 +3,11 @@ import { chooseLocks } from '../../shared/breaches.ts'
 import { type Floor, doors, heightAt } from '../../shared/building.ts'
 import type { PlayerView } from '../../shared/state.ts'
 import { World } from '../../shared/world.ts'
+import { Actors } from '../../src/render/actors.ts'
 import { loadAssets } from '../../src/render/assets.ts'
 import { beamLength } from '../../src/render/beam.ts'
 import { Building } from '../../src/render/building.ts'
+import { Prototypes } from '../../src/render/items.ts'
 import { type QualityName, Stage } from '../../src/render/stage.ts'
 
 type Pose = { floor?: Floor; x: number; z: number; yaw: number; beam: number }
@@ -56,4 +58,15 @@ export async function createViewer(home: Floor = 0) {
   }
 
   return { assets, stage, building, readView, placeCamera }
+}
+
+export async function createActorViewer() {
+  const viewer = await createViewer()
+  const actors = new Actors(viewer.assets, new Prototypes(), 1, () => {})
+  viewer.stage.scene.add(actors.root)
+  const lookDownTheHall = () => {
+    viewer.placeCamera({ x: 97, z: 8, yaw: 0.8, beam: 1 })
+    return viewer.readView()
+  }
+  return { ...viewer, actors, lookDownTheHall }
 }

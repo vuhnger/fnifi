@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Cast } from '../character.ts'
 import { Grafted, draft } from './grafted.ts'
+import { AHEAD, UP } from '../geometry.ts'
+import { supine } from '../pantemannen.ts'
 
 const blueprint = draft(
   {
@@ -31,10 +33,7 @@ const blueprint = draft(
 )
 
 const RIDE = { calm: 0.78, still: 0.6, hang: 0.62, slump: 0.24 }
-const supine = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)))
 const ahead = new THREE.Vector3(0, -0.05, 1).normalize()
-const forward = new THREE.Vector3(0, 0, 1)
-const upward = new THREE.Vector3(0, 1, 0)
 
 export class Spider extends Grafted {
   constructor(assets: Cast) {
@@ -53,7 +52,7 @@ export class Spider extends Grafted {
     this.tilt(this.bone('Neck'), 0.2)
     if (!this.isStunned) this.aimHead(2.7, ahead)
     this.tilt(this.bone('Head'), nod)
-    this.tilt(this.bone('Head'), roll * 2.4, forward)
+    this.tilt(this.bone('Head'), roll * 2.4, AHEAD)
     this.limbs.forEach((_, i) => this.plant(i, above > 0.5 ? -1 : 1))
   }
 
@@ -62,7 +61,7 @@ export class Spider extends Grafted {
     const { towards, isWall } = this.footing.hold(index, this.floor, this.surface, bent, this.target)
     fingers.set(Math.sin(towards), 0, Math.cos(towards))
     normal.set(0, bent, 0)
-    pole.copy(fingers).multiplyScalar(0.3).addScaledVector(upward, bent)
+    pole.copy(fingers).multiplyScalar(0.3).addScaledVector(UP, bent)
     if (isWall) {
       normal.copy(fingers).negate()
       fingers.set(0, bent, 0)

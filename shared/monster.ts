@@ -1,7 +1,7 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt, stairAt } from './building.ts'
 import { Shifter, gaits } from './forms.ts'
 import { lockers } from './furniture.ts'
-import { wrapAngle } from './math.ts'
+import { wrapAngle, distance } from './math.ts'
 import { doorAt } from './nav.ts'
 import { type Rng, between, createRng, pick } from './rng.ts'
 import { type NightRules, DRAG, EYE_CROUCHED, EYE_STANDING, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
@@ -187,12 +187,12 @@ export class Monster extends Walker {
 
   hear(source: Body, radius: number) {
     if (this.isEntranced || this.wanted || this.state === 'absent' || this.state === 'chase' || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat') return
-    const distance = Math.hypot(source.x - this.body.x, source.z - this.body.z)
+    const away = distance(source, this.body)
     const reach = radius * this.rules.hearing * (source.floor === this.body.floor ? 1 : HEARING_THROUGH_FLOOR)
-    if (distance > reach) return
+    if (away > reach) return
     if (this.state === 'investigate' && this.goal && gap(this.goal, source) < 4) return
     this.enter('investigate')
-    const blur = distance * 0.12
+    const blur = away * 0.12
     this.travel({ floor: source.floor, x: source.x + between(this.rng, -blur, blur), z: source.z + between(this.rng, -blur, blur) })
     if (!this.aloft) this.sim.emit({ type: 'voice', line: 'hear' })
   }

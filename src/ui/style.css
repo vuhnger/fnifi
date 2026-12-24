@@ -4,6 +4,7 @@
   --faded: #57534a;
   --red: #a3211a;
   --lit: #d9d6c6;
+  --goal: #f2b84b;
   --edge: max(1.25rem, env(safe-area-inset-left));
   color-scheme: dark;
   font: 400 1rem/1.45 'Sometype Mono Variable', ui-monospace, monospace;
@@ -86,8 +87,8 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .task { text-align: center; text-wrap: balance; display: grid; gap: 0.15rem; opacity: 0; transition: opacity 0.4s; }
 .way { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 0.2rem; font-weight: 700; }
 .way svg { flex: none; width: 1.5rem; height: 1.5rem; stroke-width: 2.6; }
-.way.goal { color: #f2b84b; }
-.way.goal svg { stroke: #f2b84b; }
+.way.goal { color: var(--goal); }
+.way.goal svg { stroke: var(--goal); }
 .plan { position: absolute; right: var(--edge); bottom: max(1.1rem, env(safe-area-inset-bottom)); width: 11rem; height: 11rem; background: #0b0c0acc; mask-image: radial-gradient(closest-side, #000 82%, transparent); }
 .crew { list-style: none; padding: 0; text-align: right; }
 .crew .downed { color: #ff8a7d; font-weight: 700; }

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries as joinGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
 import { cutAtKnots } from './cut.ts'
-import { createOutline, mergeGeometries } from './geometry.ts'
+import { createOutline, mergeGeometries, IN_PLACE } from './geometry.ts'
 import { drawInRanges } from './ranges.ts'
 import { skyAbove } from './structure.ts'
 
@@ -19,7 +19,6 @@ const OPENING_MARGIN = 6
 const CELL_SIZES = { structure: 8, detail: 8, shadow: 2 }
 const MAX_FUSED_VERTICES = 1500
 const LONGEST_STRAIGHT = { structure: 2, detail: 2.4, shadow: Infinity }
-const IN_PLACE = new THREE.Matrix4()
 const shadowMaterial = new THREE.MeshBasicMaterial()
 const holes = floors.map((floor) => ({ floor, spans: skyAbove(floor) }))
 

@@ -4,11 +4,11 @@ import { hall } from '../../src/audio/materials.ts'
 import '../recordings.ts'
 import { render } from '../../src/audio/synth.ts'
 import { type Cue, cues, CUTS, TRAILER_SECONDS } from './cues.ts'
+import { HEADER_BYTES } from '../../src/audio/recordings.ts'
 
 const RATE = 48000
 const BED_FADE = 0.12
 const CUT_FADE = 0.015
-const HEADER_BYTES = 44
 
 const recordings = new Map<string, Float32Array>()
 

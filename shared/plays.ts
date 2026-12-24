@@ -6,6 +6,7 @@ import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { PlannedKind, SiteKind } from './state.ts'
 import { clamp } from './math.ts'
+import { gap } from './walker.ts'
 
 export const CODE_DIGITS = 4
 const SPLIT_SECONDS = 120
@@ -289,7 +290,7 @@ class Call extends Objective {
 
   private alone() {
     const [phone] = this.sites
-    return this.sim.standing().every((player) => player.id === this.called || player.body.floor !== phone.floor || Math.hypot(player.body.x - phone.x, player.body.z - phone.z) > PRIVACY)
+    return this.sim.standing().every((player) => player.id === this.called || gap(player.body, phone) > PRIVACY)
   }
 
   protected advance(dt: number) {

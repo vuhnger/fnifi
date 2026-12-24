@@ -1,5 +1,5 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
-import { CONCUSSED_SECONDS, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours } from '../../shared/rules.ts'
+import { CONCUSSED_SECONDS, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours, LOW_BATTERY } from '../../shared/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Body, World } from '../../shared/world.ts'
@@ -25,7 +25,6 @@ type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: P
 
 const { hud, prompts } = strings
 const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
-const LOW_BATTERY = 0.15
 const WAKING_SECONDS = 3
 
 function formatClock({ night, elapsed }: Snapshot) {

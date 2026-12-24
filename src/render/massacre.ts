@@ -3,12 +3,11 @@ import { FLOOR_HEIGHT, type Rect } from '../../shared/building.ts'
 import { shroud } from './art.ts'
 import type { Cast } from './character.ts'
 import { type CorpsePart, Morgue } from './corpse.ts'
-import { createShadowGeometry } from './geometry.ts'
+import { createShadowGeometry, IN_PLACE } from './geometry.ts'
 import type { Scenery } from './scenery.ts'
 import { drapeSheet } from './sheet.ts'
 import { VICTIM_FLOOR, victims } from './victims.ts'
 
-const IN_PLACE = new THREE.Matrix4()
 const SHADOW_TOLERANCE = 0.05
 
 function uncover(geometry: THREE.BufferGeometry, { x0, z0, x1, z1 }: Rect) {

@@ -1,13 +1,14 @@
 import { SHOUT } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
 import type { Body } from './world.ts'
+import { gap } from './walker.ts'
 
 export const shouts = ['come', 'danger', 'help', 'quiet'] as const
 export type Shout = (typeof shouts)[number]
 
 export const isShout = (word: string): word is Shout => shouts.some((shout) => shout === word)
 
-export const isInEarshot = (from: Body, to: Body) => from.floor === to.floor && Math.hypot(from.x - to.x, from.z - to.z) < SHOUT.reach
+export const isInEarshot = (from: Body, to: Body) => gap(from, to) < SHOUT.reach
 
 export class Shouting {
   private readonly restedAt = new Map<string, number>()

@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, passages, roomAt, rooms, walls } from './building.ts'
+import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, passages, roomAt, rooms, walls, lengthOf } from './building.ts'
 import { lockers, props } from './furniture.ts'
 import { distance, memoize } from './math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
@@ -58,7 +58,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
   const found: Mount[] = []
   for (const wall of walls) {
     if (wall.floor !== room.floor || wall.kind !== 'plaster' || !wall.rooms.includes(room.id)) continue
-    const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1)
+    const length = lengthOf(wall)
     const along = { x: (wall.x2 - wall.x1) / length, z: (wall.z2 - wall.z1) / length }
     for (let at = MARGIN; at <= length - MARGIN; at += SAMPLE) {
       for (const side of [1, -1]) {

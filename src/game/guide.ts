@@ -6,6 +6,7 @@ import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../
 import { type PlanetName, SPACE_GATE, planets } from '../../shared/universe.ts'
 import type { Body, World } from '../../shared/world.ts'
 import { isHunted } from './threat.ts'
+import { distance } from '../../shared/math.ts'
 
 export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
@@ -62,13 +63,12 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
 
 export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Math.atan2(x - from.x, z - from.z)
 
-const flatGap = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
-const separation = (a: Body, b: Body) => flatGap(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
+const separation = (a: Body, b: Body) => distance(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
 function nearestOn(path: readonly Body[], from: Body) {
   let nearest = -1
   for (let i = 0; i < path.length; i++) {
-    if (path[i].floor === from.floor && (nearest < 0 || flatGap(path[i], from) < flatGap(path[nearest], from))) nearest = i
+    if (path[i].floor === from.floor && (nearest < 0 || distance(path[i], from) < distance(path[nearest], from))) nearest = i
   }
   return nearest
 }
@@ -83,24 +83,24 @@ export function followPath(from: Body, path: readonly Body[]): Progress {
   const entry = entryTo(from)
   const start = Math.max(0, nearestOn(path, entry))
   const climb = path.findIndex((cell, i) => i > start && cell.floor !== path[i - 1].floor)
-  const isAtStair = climb > 0 && flatGap(entry, path[climb - 1]) < STAIR_REACH
-  const next = isAtStair ? climb : entry === from ? path.findIndex((cell, i) => i >= start && flatGap(from, cell) > REACHED) : start
+  const isAtStair = climb > 0 && distance(entry, path[climb - 1]) < STAIR_REACH
+  const next = isAtStair ? climb : entry === from ? path.findIndex((cell, i) => i >= start && distance(from, cell) > REACHED) : start
   const upcoming = [path.at(next)!]
-  let distance = flatGap(from, path[start])
+  let walked = distance(from, path[start])
   for (let i = start + 1; i < path.length; i++) {
-    distance += flatGap(path[i], path[i - 1])
-    if (i > next && distance < LOOKAHEAD && path[i].floor === upcoming[0].floor) upcoming.push(path[i])
+    walked += distance(path[i], path[i - 1])
+    if (i > next && walked < LOOKAHEAD && path[i].floor === upcoming[0].floor) upcoming.push(path[i])
   }
   const fewest = Math.max(1, upcoming.length / 2)
   while (upcoming.length > fewest && !walkableLine(from.floor, from, middleOf(upcoming), true)) upcoming.pop()
-  return { distance, ahead: middleOf(upcoming) }
+  return { distance: walked, ahead: middleOf(upcoming) }
 }
 
 export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe']): Guide {
   const open = planets.filter((_, index) => views[index].question !== null)
-  const [nearest] = open.sort((a, b) => flatGap(from, { floor: from.floor, ...a }) - flatGap(from, { floor: from.floor, ...b }))
+  const [nearest] = open.sort((a, b) => distance(from, a) - distance(from, b))
   const goal = nearest ? { floor: from.floor, x: nearest.x, z: nearest.z } : SPACE_GATE
-  return { kind: nearest ? 'planet' : 'home', planet: nearest?.name, room: '', place: goal, path: [goal], distance: flatGap(from, goal), ahead: goal }
+  return { kind: nearest ? 'planet' : 'home', planet: nearest?.name, room: '', place: goal, path: [goal], distance: distance(from, goal), ahead: goal }
 }
 
 function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
@@ -112,12 +112,12 @@ function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
 function isUsablePath(from: Body, path: readonly Body[], world: World) {
   const entry = entryTo(from)
   const nearest = path[nearestOn(path, entry)]
-  if (!nearest || flatGap(nearest, entry) > OFF_PATH || !walkableLine(entry.floor, entry, nearest)) return false
+  if (!nearest || distance(nearest, entry) > OFF_PATH || !walkableLine(entry.floor, entry, nearest)) return false
   return !path.some((cell, i) => i > 0 && world.barred(path[i - 1], cell))
 }
 
 function keepRoute(from: Body, places: readonly Body[], world: World, { place, path }: Route): Route | undefined {
-  const isWanted = places.some((other) => other.floor === place.floor && flatGap(other, place) < SAME_PLACE)
+  const isWanted = places.some((other) => other.floor === place.floor && distance(other, place) < SAME_PLACE)
   if (!isWanted) return undefined
   return isUsablePath(from, path, world) ? { place, path, ...followPath(from, path) } : findRoute(from, place, world)[0]
 }

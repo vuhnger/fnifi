@@ -1,5 +1,5 @@
 import { heightAt } from '../../shared/building.ts'
-import { approach } from '../../shared/math.ts'
+import { approach, distance } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
 import type { Snapshot, SurgeonState } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
@@ -37,7 +37,7 @@ export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Bod
   const chest = { x: place.x, y: heightAt(place.floor, place.x, place.z) + CHEST_HEIGHT, z: place.z }
   return {
     place,
-    distance: Math.hypot(place.x - eye.x, place.z - eye.z) + (place.floor === floor ? 0 : FLOOR_DISTANCE),
+    distance: distance(place, eye) + (place.floor === floor ? 0 : FLOOR_DISTANCE),
     isPresent,
     isVisible,
     isSeen: isVisible && isAhead(chest, eye, facing),

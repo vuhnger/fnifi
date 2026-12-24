@@ -1,10 +1,9 @@
 import { type Floor, roomAt } from './building.ts'
 import { type PropModel, place, props } from './placement.ts'
+import { NORTH, WEST } from './math.ts'
 
 type Spot = [model: PropModel, floor: Floor, x: number, z: number, yaw: number, y?: number]
 
-const WEST = -Math.PI / 2
-const NORTH = Math.PI
 
 const spots: Spot[] = [
   ['vendingMachine', 0, 62.5, 13.87, 0],

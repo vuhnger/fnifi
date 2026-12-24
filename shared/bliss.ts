@@ -1,9 +1,7 @@
 import type { Room } from './building.ts'
 import { place, spot } from './placement.ts'
+import { NORTH, EAST, WEST } from './math.ts'
 
-const NORTH = Math.PI
-const EAST = Math.PI / 2
-const WEST = -Math.PI / 2
 
 export function furnishBliss(room: Room) {
   for (const x of [69.6, 73.2, 76.8]) {

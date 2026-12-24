@@ -1,5 +1,5 @@
 import { distance } from '../../shared/math.ts'
-import { type Floor, type Room, roomAt, walls } from '../../shared/building.ts'
+import { type Floor, type Room, roomAt, walls, lengthOf } from '../../shared/building.ts'
 import { props } from '../../shared/furniture.ts'
 
 export type WallSpot = { floor: Floor; x: number; z: number; nx: number; nz: number; length: number; room: Room }
@@ -18,7 +18,7 @@ export function wallSpots(along: number, clearance: number): WallSpot[] {
   return walls.flatMap((wall) => {
     const alongX = wall.z1 === wall.z2
     if (wall.kind !== 'plaster' || (!alongX && wall.x1 !== wall.x2)) return []
-    const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1)
+    const length = lengthOf(wall)
     if (length < 2.6) return []
     const x = wall.x1 + (wall.x2 - wall.x1) * along
     const z = wall.z1 + (wall.z2 - wall.z1) * along

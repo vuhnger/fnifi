@@ -9,6 +9,7 @@ import { merged } from './oddities/shapes.ts'
 import type { Scenery } from './scenery.ts'
 import { DOOR_GAP, gapsIn, isInGap } from './wallGaps.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
+import { IN_PLACE } from './geometry.ts'
 
 const SEED = 8211
 const FIRST_NIGHT = 2
@@ -17,7 +18,6 @@ const NARROWEST = 0.7
 const PASSAGE_CHANCE = 0.9
 const DRESSED = new Set(['bliss', 'foreningskontoret'])
 const VARIANTS = 3
-const IN_PLACE = new THREE.Matrix4()
 
 const disorders: Partial<Record<Room['kind'], Disorder[]>> = {
   office: [pinNotes, pinNotes, pinPages],

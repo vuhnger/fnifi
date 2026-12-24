@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { TAU } from '../../shared/math.ts'
+import { UP } from './geometry.ts'
 
 const { smoothstep } = THREE.MathUtils
-const upward = new THREE.Vector3(0, 1, 0)
 
 export const across = (angle: number) => new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle))
-export const ring = (y: number, z = 0, x = 0) => (angle: number) => ({ origin: new THREE.Vector3(x, y, z), out: across(angle), axis: upward })
+export const ring = (y: number, z = 0, x = 0) => (angle: number) => ({ origin: new THREE.Vector3(x, y, z), out: across(angle), axis: UP })
 export const isTrunk = (part: string) => /Pelvis|Spine|Neck|Clavicle|Thigh/.test(part)
 export const isSkull = (_: string, at: THREE.Vector3) => at.y > 1.685 && Math.abs(at.x) < 0.2
 export const isArm = (side: 'L' | 'R') => (part: string) => [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`, `${side}_Clavicle`].includes(part)

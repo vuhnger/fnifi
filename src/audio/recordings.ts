@@ -1,5 +1,5 @@
 const RECORDED_RATE = 24000
-const HEADER_BYTES = 44
+export const HEADER_BYTES = 44
 const LOADING_MS = 20000
 
 const cuts = {

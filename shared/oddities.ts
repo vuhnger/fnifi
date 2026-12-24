@@ -1,5 +1,5 @@
 import { roomAt } from './building.ts'
-import { bearing, clamp, distance } from './math.ts'
+import { bearing, clamp, distance, roundToHundredths } from './math.ts'
 import { type Oddity, type OddityCue, type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, type Site, ROBOT_SCARF, ROBOT_TRAIL } from './oddity.ts'
 import { LOOK_EVERY, type Stage, type Surroundings, type Update, behaviours, isFacing } from './oddityBehaviours.ts'
 import { aisles, planRobotRoute, sites } from './odditySites.ts'
@@ -30,7 +30,6 @@ export const oddityNights: NightPlan[] = [
 ]
 
 const isBig = (kind: OddityKind): kind is Big => kind === 'lecture' || kind === 'robot'
-const round = (value: number) => Math.round(value * 100) / 100
 
 export class Oddities {
   private readonly rng: Rng
@@ -66,7 +65,7 @@ export class Oddities {
     return this.active
       .filter(({ oddity }) => oddity.kind !== 'steps')
       .map(({ oddity: { id, kind, floor, x, z, yaw, phase, age, span, variant, line } }) => ({
-        id, kind, floor, x: round(x), z: round(z), yaw: round(yaw), phase, progress: round(Math.min(1, age / span)), variant, ...(line !== undefined && { line }),
+        id, kind, floor, x: roundToHundredths(x), z: roundToHundredths(z), yaw: roundToHundredths(yaw), phase, progress: roundToHundredths(Math.min(1, age / span)), variant, ...(line !== undefined && { line }),
       }))
   }
 
@@ -141,7 +140,7 @@ export class Oddities {
   }
 
   private emit(oddity: Oddity, cue: OddityCue, { floor, x, z }: Body) {
-    this.events.push({ type: 'oddity', kind: oddity.kind, cue, floor, x: round(x), z: round(z), ...(oddity.line !== undefined && { line: oddity.line }) })
+    this.events.push({ type: 'oddity', kind: oddity.kind, cue, floor, x: roundToHundredths(x), z: roundToHundredths(z), ...(oddity.line !== undefined && { line: oddity.line }) })
   }
 
   private isWatched(target: Body & { room?: string }, players: readonly OddityPlayer[]) {

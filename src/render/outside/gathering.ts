@@ -1,4 +1,4 @@
-import { roomAt, type Wall, walls } from '../../../shared/building.ts'
+import { roomAt, type Wall, walls, lengthOf } from '../../../shared/building.ts'
 import { distance } from '../../../shared/math.ts'
 import { type Rng, between, createRng, pick } from '../../../shared/rng.ts'
 import type { Point } from '../../../shared/world.ts'
@@ -25,7 +25,6 @@ const TALLEST = [2, 2.5] as const
 const facades = walls.filter(({ floor, kind, rooms }) => floor === 0 && (kind === 'glass' || kind === 'window') && rooms.includes(''))
 const outerWalls = walls.filter(({ floor, rooms }) => floor === 0 && rooms.includes(''))
 const entrances = walls.filter(({ kind }) => kind === 'entrance')
-const lengthOf = ({ x1, z1, x2, z2 }: Wall) => Math.hypot(x2 - x1, z2 - z1)
 const fronts = facades.flatMap((wall) => Array.from({ length: Math.ceil(lengthOf(wall)) }, () => wall))
 
 const awayFrom = ({ x1, z1, x2, z2 }: Wall, { x, z }: Point) =>

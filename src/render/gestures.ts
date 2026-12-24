@@ -4,13 +4,12 @@ import { clamp, TAU } from '../../shared/math.ts'
 import type { Character } from './character.ts'
 import type { Expression } from './face.ts'
 import { bendLimb } from './limb.ts'
+import { AHEAD, UP } from './geometry.ts'
 
 type Hand = readonly [outward: number, up: number, ahead: number]
 type Motion = Partial<Expression> & { nod?: number; roll?: number; turn?: number; lean?: number; hunch?: number; near?: Hand; far?: Hand; curl?: number }
 
 const RISE_SECONDS = 0.5
-const forward = new THREE.Vector3(0, 0, 1)
-const upward = new THREE.Vector3(0, 1, 0)
 const head = new THREE.Vector3()
 const goal = new THREE.Vector3()
 const pole = new THREE.Vector3()
@@ -95,15 +94,15 @@ export class Gesticulation {
 
   bendTrunk(figure: Character) {
     const lean = (this.motion.lean ?? 0) * this.side * this.strength
-    for (const part of ['Spine1', 'Spine2']) figure.tilt(figure.bone(part), lean / 2, forward)
+    for (const part of ['Spine1', 'Spine2']) figure.tilt(figure.bone(part), lean / 2, AHEAD)
     figure.tilt(figure.bone('Spine1'), (this.motion.hunch ?? 0) * this.strength)
   }
 
   turnHead(figure: Character) {
     const bone = figure.bone('Head')
-    figure.tilt(bone, (this.motion.turn ?? 0) * this.side * this.strength, upward)
+    figure.tilt(bone, (this.motion.turn ?? 0) * this.side * this.strength, UP)
     figure.tilt(bone, (this.motion.nod ?? 0) * this.strength)
-    figure.tilt(bone, (this.motion.roll ?? 0) * this.side * this.strength, forward)
+    figure.tilt(bone, (this.motion.roll ?? 0) * this.side * this.strength, AHEAD)
   }
 
   raiseHands(figure: Character) {

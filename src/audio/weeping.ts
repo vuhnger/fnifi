@@ -4,12 +4,11 @@ import { WEEPING_SPOT } from '../../shared/mourners.ts'
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import type { MonsterView } from '../../shared/state.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
-import { type Listener, occlusionBetween, spotAbove } from './places.ts'
+import { type Listener, occlusionBetween, spotAbove, roomBesideMonster } from './places.ts'
 
 const REACH = 34
 const REACH_UPSTAIRS = 18
 const CLOSE = 7
-const DUCKING_RANGE = 14
 const UPSTAIRS_GAIN = 0.35
 const CLOSE_GAIN = 1.5
 
@@ -28,8 +27,7 @@ function occlusionAlong(listener: Listener, descent: number) {
 
 function loudnessAt(listener: Listener, descent: number, monster: MonsterView) {
   const closeness = clamp(1 - distance(listener, WEEPING_SPOT) / CLOSE, 0, 1) * descent
-  const isMonsterNear = monster.state !== 'absent' && monster.floor === listener.floor
-  const ducked = isMonsterNear ? 0.4 + 0.6 * clamp(distance(listener, monster) / DUCKING_RANGE, 0, 1) : 1
+  const ducked = 0.4 + 0.6 * roomBesideMonster(listener, monster)
   return (mix(UPSTAIRS_GAIN, 1, descent) + (CLOSE_GAIN - 1) * closeness) * ducked
 }
 

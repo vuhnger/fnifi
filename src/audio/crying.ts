@@ -1,17 +1,16 @@
 import { type Room, roomAt, rooms } from '../../shared/building.ts'
-import { clamp, distance } from '../../shared/math.ts'
+import { distance } from '../../shared/math.ts'
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import type { MonsterView } from '../../shared/state.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
 import type { SoundscapeState } from './mood.ts'
-import { type Listener, occlusionBetween, spotAbove } from './places.ts'
+import { type Listener, occlusionBetween, spotAbove, roomBesideMonster } from './places.ts'
 
 export type Hearer = Pick<SoundscapeState, 'floor' | 'x' | 'z' | 'night' | 'chased'>
 
 const NEAREST = 8
 const FARTHEST = 30
 const FRIGHT_RANGE = 4.5
-const DUCKING_RANGE = 14
 const MOUTH_HEIGHT = 0.7
 const RETRY_SECONDS = 5
 
@@ -50,9 +49,8 @@ export class Crying {
     this.untilEnd -= dt
     if (isFoundBy(listener, this.place)) return this.end(0.03)
     if (this.untilEnd <= 0 || listener.floor !== this.place.floor || distance(listener, this.place) > FARTHEST * 1.3) return this.end(1.5)
-    const isMonsterNear = monster.state !== 'absent' && monster.floor === listener.floor
     this.loop.occlude(occlusionBetween(listener, this.place))
-    this.loop.gain(isMonsterNear ? clamp(distance(listener, monster) / DUCKING_RANGE, 0.2, 1) : 1, 0.6)
+    this.loop.gain(Math.max(0.2, roomBesideMonster(listener, monster)), 0.6)
   }
 
   end(seconds = 0.6) {

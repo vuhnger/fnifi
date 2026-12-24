@@ -9,13 +9,12 @@ import { bindMatrix, patchMaterial, patchSkin } from './skin.ts'
 import type { Chunks } from './skin.ts'
 import { twitch } from './twitch.ts'
 import type { Shape } from './variants.ts'
+import { UP, AHEAD } from './geometry.ts'
 
 const IN_VIEW = 0.78
 const target = new THREE.Vector3()
 const wanted = new THREE.Vector3()
 const front = new THREE.Vector3()
-const upward = new THREE.Vector3(0, 1, 0)
-const forward = new THREE.Vector3(0, 0, 1)
 const world = new THREE.Quaternion()
 const swing = new THREE.Quaternion()
 const none = new THREE.Quaternion()
@@ -121,16 +120,16 @@ export abstract class Creature extends Character {
     const { roll, nod } = this.twitch()
     const stoop = this.shape.stoop + this.frenzy * FRENZIED_STOOP
     this.tilt(this.bone('Spine1'), stoop)
-    this.tilt(this.bone('Spine1'), roll * this.frenzy, upward)
+    this.tilt(this.bone('Spine1'), roll * this.frenzy, UP)
     this.tilt(this.bone('Neck'), 0.1 - stoop * 0.4)
     if (this.shape.reversed) {
-      this.tilt(this.bone('Spine1'), 0.45, upward)
-      this.tilt(this.bone('Neck'), 1.15, upward)
-      this.tilt(this.bone('Head'), Math.PI - 1.6, upward)
+      this.tilt(this.bone('Spine1'), 0.45, UP)
+      this.tilt(this.bone('Neck'), 1.15, UP)
+      this.tilt(this.bone('Head'), Math.PI - 1.6, UP)
     }
     this.aimHead(this.shape.reversed ? 0.5 : 1.1)
     this.tilt(this.bone('Head'), nod)
-    this.tilt(this.bone('Head'), roll + this.shape.cock, forward)
+    this.tilt(this.bone('Head'), roll + this.shape.cock, AHEAD)
   }
 
   protected aimHead(limit: number, resting: THREE.Vector3 | null = null) {

@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { passages } from '../../../shared/building.ts'
 import type { Cast } from '../character.ts'
 import { Grafted, draft } from './grafted.ts'
+import { AHEAD } from '../geometry.ts'
+import { distance } from '../../../shared/math.ts'
 
 const blueprint = draft(
   {
@@ -35,7 +37,6 @@ const DANGLE = { rise: 0.42, ahead: 0.62, aside: 0.4, sway: 0.09 }
 const GRASP = { near: 2, far: 5, height: 1.35, short: 0.55 }
 const lie = new THREE.Quaternion()
 const ahead = new THREE.Vector3(0, -0.25, 1).normalize()
-const forward = new THREE.Vector3(0, 0, 1)
 const eye = new THREE.Vector3()
 const { lerp, smoothstep } = THREE.MathUtils
 
@@ -66,14 +67,14 @@ export class Giant extends Grafted {
     this.tilt(this.bone('Neck'), 1.1 - fold * 0.5)
     if (!this.isStunned) this.aimHead(2.4, ahead)
     this.tilt(this.bone('Head'), nod)
-    this.tilt(this.bone('Head'), roll + this.shape.cock, forward)
+    this.tilt(this.bone('Head'), roll + this.shape.cock, AHEAD)
     this.limbs.forEach(({ isHand }, i) => (isHand ? this.dangle(i) : this.tread(i)))
   }
 
   private tread(index: number) {
     const { towards } = this.footing.hold(index, this.floor, this.surface, 1, this.target)
     this.normal.set(0, 1, 0)
-    this.fingers.copy(forward).applyQuaternion(this.heading)
+    this.fingers.copy(AHEAD).applyQuaternion(this.heading)
     this.pole.copy(this.fingers).addScaledVector(eye.set(Math.sin(towards), 0, Math.cos(towards)), 0.2)
     this.grip(index)
   }
@@ -84,12 +85,12 @@ export class Giant extends Grafted {
     const sway = Math.sin(this.breath * 0.8 + index * 2) * DANGLE.sway
     target.set(DANGLE.aside * outward, DANGLE.rise, DANGLE.ahead + sway).applyQuaternion(heading).add(root.position)
     target.y += this.surface
-    const distance = Math.hypot(this.eye.x - root.position.x, this.eye.z - root.position.z)
-    const grasp = this.watching * (1 - smoothstep(distance, GRASP.near, GRASP.far)) * (1 - this.slump) * (index % 2 ? 1 : 0.45)
-    eye.copy(this.eye).sub(root.position).setY(0).multiplyScalar(1 - GRASP.short / Math.max(distance, GRASP.short)).add(root.position)
+    const away = distance(this.eye, root.position)
+    const grasp = this.watching * (1 - smoothstep(away, GRASP.near, GRASP.far)) * (1 - this.slump) * (index % 2 ? 1 : 0.45)
+    eye.copy(this.eye).sub(root.position).setY(0).multiplyScalar(1 - GRASP.short / Math.max(away, GRASP.short)).add(root.position)
     eye.y += GRASP.height
     target.lerp(eye, grasp)
-    fingers.copy(forward).applyQuaternion(heading).multiplyScalar(0.35 + grasp).setY(grasp * 0.5 - 0.8 * (1 - grasp)).normalize()
+    fingers.copy(AHEAD).applyQuaternion(heading).multiplyScalar(0.35 + grasp).setY(grasp * 0.5 - 0.8 * (1 - grasp)).normalize()
     normal.set(0, 1, 0).addScaledVector(fingers, -fingers.y).normalize()
     pole.set(outward, 0.3, -0.6).applyQuaternion(heading)
     this.grip(index)

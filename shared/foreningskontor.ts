@@ -1,9 +1,7 @@
 import type { Room } from './building.ts'
 import { locker, place, spot } from './placement.ts'
+import { NORTH, EAST, WEST } from './math.ts'
 
-const NORTH = Math.PI
-const EAST = Math.PI / 2
-const WEST = -Math.PI / 2
 
 export function furnishForeningskontor(room: Room) {
   place(room, 'longSofa', 136.2, 4.6, EAST)

@@ -7,9 +7,9 @@ import { type Cast, Character } from './character.ts'
 import { Face } from './face.ts'
 import { bendLimb } from './limb.ts'
 import { shapes } from './variants.ts'
+import { UP } from './geometry.ts'
 
 const { lerp } = THREE.MathUtils
-const UP = new THREE.Vector3(0, 1, 0)
 const FORWARD = new THREE.Vector3(0, 0, 1)
 const JERKS_PER_SECOND = 13
 const DECK_DISTANCE = DJ.x - BOOTH_DESK.x1 + 0.2

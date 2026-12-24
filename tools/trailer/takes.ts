@@ -22,6 +22,7 @@ import { Traps } from '../../src/render/traps.ts'
 import { createViewer } from '../gallery/viewer.ts'
 import { cues } from './cues.ts'
 import { type ShotName, startOf } from './shots.ts'
+import { WEST, EAST } from '../../shared/math.ts'
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>
 type Move = Partial<Record<'ahead' | 'side' | 'rise' | 'turn' | 'tilt' | 'beam' | 'dread' | 'shake', number>> & { isBlack?: boolean }
@@ -29,8 +30,6 @@ type Play = (time: number, dt: number) => Move
 type Take = { view: string; fov?: number; prepare: (viewer: Viewer) => Play | Promise<Play> }
 
 const { lerp, smoothstep } = THREE.MathUtils
-const WEST = -Math.PI / 2
-const EAST = Math.PI / 2
 const CORRIDOR = { x: 80, z: 15.5 }
 const FLIGHT = { x: 61, z: 16.2, speed: 4.4 }
 const SETTLING_SECONDS = 2

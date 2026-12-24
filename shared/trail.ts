@@ -1,5 +1,5 @@
 import { Charges } from './charges.ts'
-import { distance } from './math.ts'
+import { distance, roundToHundredths } from './math.ts'
 import { type Rng, createRng } from './rng.ts'
 import { EYE_STANDING, UV_LAMP } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
@@ -8,7 +8,6 @@ import type { Body } from './world.ts'
 export type Mark = Body & { yaw: number; isBare: boolean }
 export type ShineEvent = Body & { type: 'shine'; player: string; left: number; marks: Mark[] }
 
-const round = (value: number) => Math.round(value * 100) / 100
 
 export class Trail {
   private readonly sim: Simulation
@@ -38,7 +37,7 @@ export class Trail {
     const gap = last && last.floor === floor ? distance(last, monster.body) : Infinity
     if (gap < UV_LAMP.stride) return
     const yaw = last && gap < UV_LAMP.stride * 3 ? Math.atan2(x - last.x, z - last.z) : monster.yaw
-    this.steps.push({ floor, x: round(x), z: round(z), yaw: round(yaw), isBare: false, time: this.time })
+    this.steps.push({ floor, x: roundToHundredths(x), z: roundToHundredths(z), yaw: roundToHundredths(yaw), isBare: false, time: this.time })
     this.steps = this.steps.filter((step) => step.time > this.time - UV_LAMP.memorySeconds)
   }
 
@@ -54,7 +53,7 @@ export class Trail {
   private follow({ floor, x, z }: Body, yaw: number): Mark[] {
     const at = (step: number) => {
       const gap = UV_LAMP.heel + step * UV_LAMP.stride
-      return { floor, x: round(x - Math.sin(yaw) * gap), z: round(z - Math.cos(yaw) * gap), yaw: round(yaw), isBare: true }
+      return { floor, x: roundToHundredths(x - Math.sin(yaw) * gap), z: roundToHundredths(z - Math.cos(yaw) * gap), yaw: roundToHundredths(yaw), isBare: true }
     }
     const steps = Array.from({ length: UV_LAMP.followers }, (_, step) => at(step))
     const wall = steps.findIndex((mark) => !this.sim.world.clear(floor, { x, z }, mark, EYE_STANDING))

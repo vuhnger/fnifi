@@ -22,11 +22,6 @@
         "count": 1
       }
     },
-    "shared/nav.ts": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
     "shared/objective.ts": {
       "complexity_moderate": {
         "count": 2
@@ -58,11 +53,6 @@
       }
     },
     "src/render/pantemannen.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/render/signs.ts": {
       "complexity_moderate": {
         "count": 1
       }

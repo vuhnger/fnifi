@@ -8,13 +8,13 @@ import { type Cast, Character } from '../character.ts'
 import { thin } from '../thin.ts'
 import { gather, MOST_ONLOOKERS, type Onlooker } from './gathering.ts'
 import { groundHeight } from './site.ts'
+import { IN_PLACE } from '../geometry.ts'
 
 const GRIDS: Record<string, number> = { head: 0.016, body: 0.042 }
 const STEP_SECONDS = 7
 const PALLOR = new THREE.Color(0.5, 0.56, 0.6)
 const SHADE = { head: 0.26, body: 0.13 }
 const BOWED = 0.36
-const IN_PLACE = new THREE.Matrix4()
 
 function readColors({ image }: THREE.Texture) {
   const { width, height } = image as HTMLCanvasElement

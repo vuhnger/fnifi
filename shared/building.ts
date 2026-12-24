@@ -15,6 +15,8 @@ const BREACH_WIDTH = 1.3
 
 export type WallKind = 'plaster' | 'partition' | 'window' | 'ribbon' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
+
+export const lengthOf = ({ x1, z1, x2, z2 }: Pick<Wall, 'x1' | 'z1' | 'x2' | 'z2'>) => Math.hypot(x2 - x1, z2 - z1)
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
 type Passage = Opening & { id: number; opensNight: number; rooms: [string, string] }
 export type Door = Passage & { kind: 'single' | 'double' | 'lift' }

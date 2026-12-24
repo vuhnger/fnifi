@@ -1,6 +1,6 @@
 import { isWalledUp } from './breaches.ts'
 import { roomAt, roomById } from './building.ts'
-import { bearing, clamp, distance } from './math.ts'
+import { bearing, clamp, distance, roundToHundredths } from './math.ts'
 import { findPath } from './nav.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { type Surroundings, isFacing } from './oddityBehaviours.ts'
@@ -25,7 +25,6 @@ const REVEAL_RANGE = 7
 
 export const revealAt = (away: number) => 1 - clamp((away - MOURNERS.reach) / (REVEAL_RANGE - MOURNERS.reach), 0, 1)
 
-const round = (value: number) => Math.round(value * 100) / 100
 
 export class Mourners {
   private readonly mourners: Mourner[]
@@ -41,7 +40,7 @@ export class Mourners {
   }
 
   view(): MournerView[] {
-    return this.mourners.map(({ floor, x, z, yaw, reveal }) => ({ floor, x: round(x), z: round(z), yaw: round(yaw), reveal: round(reveal) }))
+    return this.mourners.map(({ floor, x, z, yaw, reveal }) => ({ floor, x: roundToHundredths(x), z: roundToHundredths(z), yaw: roundToHundredths(yaw), reveal: roundToHundredths(reveal) }))
   }
 
   drain(): MournerTouch[] {

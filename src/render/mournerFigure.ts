@@ -1,13 +1,12 @@
 import * as THREE from 'three'
 import { type Cast, Character } from './character.ts'
 import { drapeCloth } from './drape.ts'
-import { type PlacedGeometry, createGeometry, mergeGeometries } from './geometry.ts'
+import { type PlacedGeometry, createGeometry, mergeGeometries, IN_PLACE } from './geometry.ts'
 import { bendLimb } from './limb.ts'
 import { bakeSkin, weighVertices } from './bake.ts'
 
 const { lerp, smoothstep } = THREE.MathUtils
 const SIDES = ['L', 'R'] as const
-const IN_PLACE = new THREE.Matrix4()
 const STONE = new THREE.Color(0.1, 0.104, 0.1)
 const SOOT = new THREE.Color(0.006, 0.0065, 0.0065)
 

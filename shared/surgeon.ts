@@ -1,5 +1,5 @@
 import { lockers } from './furniture.ts'
-import { wrapAngle } from './math.ts'
+import { wrapAngle, distance } from './math.ts'
 import { walkableLine } from './nav.ts'
 import { between, pick } from './rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, SURGEON, WOUND_SECONDS, weaponRules, weaponCount } from './rules.ts'
@@ -205,7 +205,7 @@ export class Surgeon extends Walker {
 
   private flankOf({ body, yaw }: Player): Body {
     const spots = FLANK_ANGLES.map((angle) => ({ floor: body.floor, ...this.sim.world.reach(body.floor, body, yaw + angle, SURGEON.flankDistance) }))
-    return spots.sort((a, b) => Math.hypot(b.x - body.x, b.z - body.z) - Math.hypot(a.x - body.x, a.z - body.z))[0]
+    return spots.sort((a, b) => distance(b, body) - distance(a, body))[0]
   }
 
   private hunt() {

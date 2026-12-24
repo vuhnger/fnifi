@@ -8,7 +8,7 @@ import type { Pose } from './track.ts'
 
 const NEAR = 7
 const ANIMATED_DISTANCE = 60
-const RUN_SPEED = 4.2
+const SPRINT_SPEED = 4.2
 const LONG_STRIDE_FROM = 3
 const gape: Partial<Record<MonsterState, number>> = { attack: 1, drag: 1, chase: 0.55 }
 
@@ -17,7 +17,7 @@ function chooseClip(state: MonsterState, isRiding: boolean, speed: number): Clip
   if (state === 'attack') return 'rage'
   if (state === 'stunned') return 'crouch'
   if (speed < 0.12) return state === 'search' || state === 'investigate' ? 'look' : 'idle'
-  if (state === 'chase' || state === 'retreat') return speed < RUN_SPEED ? 'hunt' : 'run'
+  if (state === 'chase' || state === 'retreat') return speed < SPRINT_SPEED ? 'hunt' : 'run'
   return state === 'patrol' ? 'shamble' : 'walk'
 }
 

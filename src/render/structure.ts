@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Opening, type Rect, type Room, type Wall, breaches, doors, floors, heightAt, passages, roomAt, roomById, rooms, stairs, walls } from '../../shared/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Opening, type Rect, type Room, type Wall, breaches, doors, floors, heightAt, passages, roomAt, roomById, rooms, stairs, walls, lengthOf } from '../../shared/building.ts'
 import { Batch, chunkOf } from './batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from './materials.ts'
@@ -245,7 +245,7 @@ export function buildStructure(materials: Materials) {
   }
 
   for (const wall of walls) {
-    const length = Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1)
+    const length = lengthOf(wall)
     if (length < 0.02) continue
     const before = extra(wall, wall.x1, wall.z1)
     const after = extra(wall, wall.x2, wall.z2)

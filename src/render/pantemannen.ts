@@ -8,11 +8,10 @@ import { wearRags } from './rags.ts'
 import { threadbare } from './threadbare.ts'
 import { shapes } from './variants.ts'
 import type { Variant } from './variants.ts'
+import { AHEAD, UP } from './geometry.ts'
 
-const forward = new THREE.Vector3(0, 0, 1)
-const upward = new THREE.Vector3(0, 1, 0)
 const prone = new THREE.Vector3(0, -0.12, 1).normalize()
-const supine = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)))
+export const supine = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)))
 const target = new THREE.Vector3()
 const pole = new THREE.Vector3()
 const wanted = new THREE.Vector3()
@@ -66,7 +65,7 @@ export class Pantemannen extends Creature {
   }
 
   protected pose() {
-    if (this.shape.reversed) this.tilt(this.bone(''), Math.PI, upward)
+    if (this.shape.reversed) this.tilt(this.bone(''), Math.PI, UP)
     if (this.crawling > 0) this.scuttle()
     else {
       this.gesticulation.bendTrunk(this)
@@ -102,7 +101,7 @@ export class Pantemannen extends Creature {
     hips.position.set(sway * 0.03, THREE.MathUtils.lerp(this.surface + ARCH, this.surface - HANG, above) / size, -0.3)
     this.root.updateMatrixWorld(true)
     this.turn(hips, supine)
-    this.tilt(this.bone('Spine'), sway * 0.16, upward)
+    this.tilt(this.bone('Spine'), sway * 0.16, UP)
     this.tilt(this.bone('Spine1'), THREE.MathUtils.lerp(0.35, 0.12, above))
     const bent = THREE.MathUtils.lerp(1, -1, above)
     for (const limb of limbs) {
@@ -117,7 +116,7 @@ export class Pantemannen extends Creature {
       bendLimb(this.bone(`${side}_${upper}`), this.bone(`${side}_${lower}`), this.bone(`${side}_${end}`), target, pole)
     }
     this.aimHead(2.6, prone)
-    this.tilt(this.bone('Head'), roll * 1.5, forward)
+    this.tilt(this.bone('Head'), roll * 1.5, AHEAD)
     if (this.crawling < 1) {
       for (const [bone, quaternion] of this.posed) bone.quaternion.slerpQuaternions(quaternion, none.copy(bone.quaternion), this.crawling)
     }

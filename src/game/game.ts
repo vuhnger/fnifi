@@ -6,7 +6,7 @@ import { approach, distance, wrapAngle } from '../../shared/math.ts'
 import { prepareObjectives } from '../../shared/objectives.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
-import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
+import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY } from '../../shared/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnharmed } from '../../shared/state.ts'
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
@@ -43,7 +43,6 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 
 type Moment = { dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
 
-const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
 const ARROW_RATE = 6

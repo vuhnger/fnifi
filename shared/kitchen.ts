@@ -1,9 +1,7 @@
 import type { Room } from './building.ts'
 import { type PropModel, locker, place, spot } from './placement.ts'
+import { NORTH, EAST, WEST } from './math.ts'
 
-const NORTH = Math.PI
-const EAST = Math.PI / 2
-const WEST = -Math.PI / 2
 const WORKTOP = 0.9
 
 type Placement = [model: PropModel, x: number, z: number, yaw?: number, y?: number]

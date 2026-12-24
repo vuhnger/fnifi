@@ -1,4 +1,4 @@
-import { type Floor, type Rect, type Room, type Stair, passages, roomAt, servesFloor, stairMouth, stairs, walls } from './building.ts'
+import { type Floor, type Rect, type Room, type Stair, passages, roomAt, servesFloor, stairMouth, stairs, walls, lengthOf } from './building.ts'
 import { TABLE_HEIGHT } from './pub.ts'
 
 export type PropModel =
@@ -185,7 +185,7 @@ export const overlaps = (a: Rect, b: Rect, margin: number) => a.x0 < b.x1 + marg
 
 const entrances = walls
   .filter((wall) => wall.kind === 'entrance')
-  .map((wall) => ({ floor: wall.floor, x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2, width: Math.hypot(wall.x2 - wall.x1, wall.z2 - wall.z1), alongX: wall.z1 === wall.z2 }))
+  .map((wall) => ({ floor: wall.floor, x: (wall.x1 + wall.x2) / 2, z: (wall.z1 + wall.z2) / 2, width: lengthOf(wall), alongX: wall.z1 === wall.z2 }))
 const doorways = [...passages, ...entrances]
 
 const LANDING = 2

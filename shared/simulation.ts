@@ -1,50 +1,51 @@
-import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from './building.ts'
-import { chooseLocks } from './breaches.ts'
 import { Abduction } from './abduction.ts'
+import { chooseLocks } from './breaches.ts'
+import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from './building.ts'
+import { Cameras } from './camera.ts'
 import { Director } from './director.ts'
-import { type Spot, lockers } from './furniture.ts'
-import type { Finale } from './finale.ts'
 import { startFight } from './fight.ts'
+import type { Finale } from './finale.ts'
+import { type Spot, lockers } from './furniture.ts'
+import { Laptops } from './laptops.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
-import { Monster } from './monster.ts'
-import { Cameras } from './camera.ts'
-import { Trail } from './trail.ts'
-import { Laptops } from './laptops.ts'
-import { Microwave } from './microwave.ts'
 import { Lookalike } from './lookalike.ts'
+import { distance } from './math.ts'
+import { Microwave } from './microwave.ts'
 import { Mimic } from './mimic.ts'
+import { Mishaps } from './mishaps.ts'
+import { Monster } from './monster.ts'
 import { Mourners } from './mourners.ts'
 import { isOpenOn } from './nav.ts'
-import { startSixthNight } from './sixthNight.ts'
-import { Surgeon } from './surgeon.ts'
-import { Traps } from './traps.ts'
 import { Objectives } from './objectives.ts'
 import { Oddities } from './oddities.ts'
-import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { Penguins } from './penguins.ts'
 import { Pond } from './pond.ts'
+import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import { type Rng, createRng, pick, shuffled } from './rng.ts'
 import {
+  type Item,
+  type ItemKind,
+  ACTION_REACH,
   BATTERY_SECONDS,
   BLEED_SECONDS,
-  CUT_BLEED_SECONDS,
   BREAKER,
   BREAKER_SECONDS,
+  CUT_BLEED_SECONDS,
   DEPOSIT_SECONDS,
   FALSE_ENDING_SECONDS,
   GLIMPSE,
-  type Item,
-  type ItemKind,
+  JUMP,
+  LENIENT_RADIUS,
   MAX_PLAYERS,
+  MAX_STEP,
   MERCY_SECONDS,
   MICROWAVE_LOAD_SECONDS,
-  MOVE_BURST,
   MOURNERS,
+  MOVE_BURST,
   NIGHTS,
   NIGHT_SECONDS,
-  ACTION_REACH,
   REACH,
   REMAINS_AFTER_NIGHT,
   RESPAWN_SECONDS,
@@ -52,28 +53,34 @@ import {
   SHELTER_SECONDS,
   SPARE_BOTTLES,
   SPEED,
-  THEFT,
   SURGEON_NIGHT,
+  THEFT,
   bottleKinds,
+  canWakeAgain,
   gadgetShelves,
   hasRoom,
   isBottle,
   isTowerSpot,
-  nextReturn,
   itemSpots,
+  liftBetween,
+  nextReturn,
   paceOf,
-  rulesFor,
   pantValue,
-  canWakeAgain,
-  quotaFor, LENIENT_RADIUS, MAX_STEP, JUMP, liftBetween } from './rules.ts'
-import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
+  quotaFor,
+  rulesFor,
+} from './rules.ts'
 import { Shouting } from './shouts.ts'
+import { startSixthNight } from './sixthNight.ts'
+import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Stench } from './stench.ts'
+import { Surgeon } from './surgeon.ts'
 import { Theft } from './theft.ts'
-import { Mishaps } from './mishaps.ts'
 import { Touches } from './touch.ts'
+import { Trail } from './trail.ts'
+import { Traps } from './traps.ts'
 import { isInSpace } from './universe.ts'
 import { Universe } from './voyage.ts'
+import { gap } from './walker.ts'
 import { type Body, type Shutter, World, isBeside } from './world.ts'
 
 export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged'> & {
@@ -101,7 +108,7 @@ const homes = {
 }
 
 const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
-const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach
+const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
 
 export class Simulation {
   readonly world = new World()
@@ -370,7 +377,7 @@ export class Simulation {
   }
 
   private freeSpots() {
-    return itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => near(item, spot, 0.1)))
+    return itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => isNear(item, spot, 0.1)))
   }
 
   restock(kind: ItemKind, count: number) {
@@ -457,12 +464,11 @@ export class Simulation {
   }
 
   nearestOpenDoor(body: Body, min: number, max: number): Door | null {
-    const distance = (door: Door) => Math.hypot(door.x - body.x, door.z - body.z)
-    const occupied = (door: Door) => [...this.players.values()].some((player) => near(player.body, door, 1.4)) || near(this.monster.body, door, 1.4)
+    const occupied = (door: Door) => [...this.players.values()].some((player) => isNear(player.body, door, 1.4)) || isNear(this.monster.body, door, 1.4)
     return (
       doors
-        .filter((door) => door.floor === body.floor && this.world.doorOpen[door.id] && distance(door) > min && distance(door) < max && door.kind !== 'lift' && !occupied(door))
-        .sort((a, b) => distance(a) - distance(b))[0] ?? null
+        .filter((door) => door.floor === body.floor && this.world.doorOpen[door.id] && distance(door, body) > min && distance(door, body) < max && door.kind !== 'lift' && !occupied(door))
+        .sort((a, b) => distance(a, body) - distance(b, body))[0] ?? null
     )
   }
 
@@ -478,7 +484,7 @@ export class Simulation {
     const lift = liftBetween(player.height, input.height)
     player.height = canMove ? input.height : 0
     const correct = () => ({ body: { ...player.body }, asked: { floor: input.floor, x: input.x, z: input.z } })
-    if (!canMove) return near(player.body, input, 0.3) ? null : correct()
+    if (!canMove) return isNear(player.body, input, 0.3) ? null : correct()
     const dx = input.x - player.body.x
     const dz = input.z - player.body.z
     const distance = Math.hypot(dx, dz)
@@ -488,7 +494,7 @@ export class Simulation {
     player.allowance -= distance
     player.stride += distance
     if (player.hold && distance > 0.05 && !this.isReviving(player)) player.hold = null
-    return near(player.body, input, 0.35) ? null : correct()
+    return isNear(player.body, input, 0.35) ? null : correct()
   }
 
   act(id: string, action: Action) {
@@ -523,12 +529,12 @@ export class Simulation {
       case 'answer':
         return this.universe.answer(player, action.question, action.choice)
       case 'exit':
-        if (!near(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
+        if (!isNear(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
         player.status = 'left'
         this.emit({ type: 'left', player: player.id })
         return this.settle()
       case 'nest':
-        if (!near(player.body, NEST, ACTION_REACH) || !player.bag.includes('last')) return
+        if (!isNear(player.body, NEST, ACTION_REACH) || !player.bag.includes('last')) return
         player.bag = player.bag.filter((kind) => kind !== 'last')
         return this.finish('home')
       case 'throw':
@@ -545,8 +551,8 @@ export class Simulation {
   }
 
   private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && MACHINES.some((machine) => near(player.body, machine)) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
-    if (action.kind === 'breaker' && near(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
+    if (action.kind === 'machine' && MACHINES.some((machine) => isNear(player.body, machine)) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
@@ -556,7 +562,7 @@ export class Simulation {
 
   private pickUp(player: Player, id: number) {
     const item = this.items.find((entry) => entry.id === id)
-    if (item && near(player.body, item)) this.receive(player, item)
+    if (item && isNear(player.body, item)) this.receive(player, item)
   }
 
   receive(player: Player, item: Item) {
@@ -574,23 +580,23 @@ export class Simulation {
 
   private useDoor(player: Player, id: number) {
     const door = doors[id]
-    if (!door || door.kind === 'lift' || !near(player.body, door)) return
+    if (!door || door.kind === 'lift' || !isNear(player.body, door)) return
     if (this.world.doorLocked[id]) return this.emit({ type: 'locked', player: player.id })
     const open = !this.world.doorOpen[id]
-    if (!open && [...this.players.values()].some((other) => near(other.body, door, 0.45))) return
+    if (!open && [...this.players.values()].some((other) => isNear(other.body, door, 0.45))) return
     this.setDoor(id, open, false)
     this.noise(player.body, player.crouched ? 3 : 8)
   }
 
   private useLift(player: Player, floor: Floor) {
     const door = liftDoorOn(player.body.floor)
-    if (!door || !(isInLift(player.body) || (floor === player.body.floor && near(player.body, door)))) return
+    if (!door || !(isInLift(player.body) || (floor === player.body.floor && isNear(player.body, door)))) return
     if (!this.lift.send(floor)) this.emit({ type: 'locked', player: player.id })
   }
 
   private enterLocker(player: Player, id: number) {
     const locker = lockers[id]
-    if (!locker || !near(player.body, locker)) return
+    if (!locker || !isNear(player.body, locker)) return
     if ([...this.players.values()].some((other) => other.locker === id)) return
     this.monster.sawHide(player, id)
     this.surgeon.sawHide(player)
@@ -674,8 +680,8 @@ export class Simulation {
   }
 
   private strike(flight: Flight) {
-    if (this.surgeon.state !== 'absent' && near(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner)
-    if (this.monster.state === 'absent' || !near(this.monster.body, flight, 0.85)) return false
+    if (this.surgeon.state !== 'absent' && isNear(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner)
+    if (this.monster.state === 'absent' || !isNear(this.monster.body, flight, 0.85)) return false
     this.monster.stun()
     return true
   }
@@ -743,7 +749,7 @@ export class Simulation {
     if (kind === 'last') return this.finish('heir')
     this.deposited++
     if (isBottle(kind)) this.money += pantValue[kind]
-    this.emit({ type: 'deposit', player: player.id, kind, machine: MACHINES.findIndex((machine) => near(player.body, machine, ACTION_REACH)), deposited: this.deposited })
+    this.emit({ type: 'deposit', player: player.id, kind, machine: MACHINES.findIndex((machine) => isNear(player.body, machine, ACTION_REACH)), deposited: this.deposited })
     this.noise(player.body, 22)
     if (this.deposited === this.quota) this.quotaReached()
   }
@@ -840,7 +846,7 @@ export class Simulation {
     if (this.phase !== 'playing' || !this.oddities) return []
     const body = viewer === undefined ? undefined : this.players.get(viewer)?.body
     const views = this.oddities.view()
-    return body ? views.filter((view) => Math.hypot(view.x - body.x, view.z - body.z) < ODDITY_RANGE) : views
+    return body ? views.filter((view) => distance(view, body) < ODDITY_RANGE) : views
   }
 
   private blackout() {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Cast } from '../character.ts'
 import { Grafted, draft } from './grafted.ts'
+import { AHEAD, UP } from '../geometry.ts'
 
 const blueprint = draft(
   {
@@ -33,8 +34,6 @@ const TRAIL = 1.32
 const LIMP = 0.09
 const prone = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1.5)
 const ahead = new THREE.Vector3(0, 0.12, 1).normalize()
-const forward = new THREE.Vector3(0, 0, 1)
-const upward = new THREE.Vector3(0, 1, 0)
 const from = new THREE.Vector3()
 
 export class Dragger extends Grafted {
@@ -53,7 +52,7 @@ export class Dragger extends Grafted {
     this.tilt(this.bone('Neck'), -0.4 * lift)
     if (!this.isStunned) this.aimHead(2.6, ahead)
     this.tilt(this.bone('Head'), nod)
-    this.tilt(this.bone('Head'), roll * 1.6 + this.shape.cock, forward)
+    this.tilt(this.bone('Head'), roll * 1.6 + this.shape.cock, AHEAD)
     this.limbs.forEach(({ isHand }, i) => (isHand ? this.pull(i) : this.trail(i)))
   }
 
@@ -61,7 +60,7 @@ export class Dragger extends Grafted {
     const { fingers, normal, pole } = this
     const { towards } = this.footing.hold(index, this.floor, this.surface, 1, this.target)
     this.target.setY(this.root.position.y + this.surface + (this.target.y - this.root.position.y - this.surface) * 0.7)
-    normal.copy(upward)
+    normal.copy(UP)
     fingers.set(Math.sin(towards), 0, Math.cos(towards))
     pole.set(index % 2 ? -0.45 : 0.45, 1, -0.1).applyQuaternion(this.heading)
     this.grip(index)

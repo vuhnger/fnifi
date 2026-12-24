@@ -6,6 +6,8 @@ export type PlacedGeometry = { geometry: THREE.BufferGeometry; matrix: THREE.Mat
 export type Part = PlacedGeometry & { material: THREE.Material }
 
 export const UP = new THREE.Vector3(0, 1, 0)
+export const AHEAD = new THREE.Vector3(0, 0, 1)
+export const IN_PLACE = new THREE.Matrix4()
 
 export function createGeometry({ positions, normals, uvs, indices }: SurfaceData) {
   const geometry = new THREE.BufferGeometry()

@@ -8,7 +8,7 @@ import type { OneShotName } from './synth.ts'
 type Sound = readonly [name: OneShotName, gain: number, rate: number]
 
 const STRIDE = 1.15
-const RUN_SPEED = 3
+const HEAVY_STEP_SPEED = 3
 const MOUTH_HEIGHT = 1.65
 const HAND_HEIGHT = 1.1
 
@@ -81,7 +81,7 @@ export class SurgeonSounds {
     this.walked += Math.min(STRIDE, distance(surgeon, previous))
     if (this.walked < STRIDE) return
     this.walked -= STRIDE
-    this.engine.play('hardStep', { ...spotAbove(surgeon, 0), gain: surgeon.speed > RUN_SPEED ? 1.2 : 0.5, occluded })
+    this.engine.play('hardStep', { ...spotAbove(surgeon, 0), gain: surgeon.speed > HEAVY_STEP_SPEED ? 1.2 : 0.5, occluded })
   }
 
   private handleInstruments(dt: number, surgeon: SurgeonView, occluded: number) {

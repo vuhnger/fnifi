@@ -1,15 +1,10 @@
 import { Simulation } from '../../shared/simulation.ts'
-import { Actors } from '../../src/render/actors.ts'
-import { Prototypes } from '../../src/render/items.ts'
-import { createViewer } from './viewer.ts'
+import { createActorViewer } from './viewer.ts'
 
-const { assets, stage, readView, placeCamera } = await createViewer()
-const actors = new Actors(assets, new Prototypes(), 1, () => {})
-stage.scene.add(actors.root)
+const { actors, stage, lookDownTheHall } = await createActorViewer()
 
 function show() {
-  placeCamera({ x: 97, z: 8, yaw: 0.8, beam: 1 })
-  const { number, floor } = readView()
+  const { number, floor } = lookDownTheHall()
   const { x, z } = stage.camera.position
   const sim = new Simulation(1)
   for (const name of ['Ada', 'Bo']) sim.addPlayer(name, name)

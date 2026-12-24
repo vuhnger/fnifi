@@ -1,6 +1,6 @@
 import { type Floor, type Opening, type Rect, type Wall, FLOOR_HEIGHT, WALL_THICKNESS, bounds, floorAt, floors, heightAt, passages, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
-import { clamp } from './math.ts'
+import { clamp, distance } from './math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from './rules.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
 
@@ -107,7 +107,7 @@ export function groundAt(floor: Floor, x: number, z: number) {
 }
 
 export const isBeside = (a: Body, b: Body, reach: number) =>
-  Math.hypot(a.x - b.x, a.z - b.z) <= reach && Math.abs(heightAt(a.floor, a.x, a.z) - heightAt(b.floor, b.x, b.z)) < FLOOR_HEIGHT / 2
+  distance(a, b) <= reach && Math.abs(heightAt(a.floor, a.x, a.z) - heightAt(b.floor, b.x, b.z)) < FLOOR_HEIGHT / 2
 
 function pushFromFixed(floor: Floor, point: Point, radius: number, feet: number) {
   const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))
