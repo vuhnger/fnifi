@@ -3,44 +3,25 @@ import { bounds } from '../../shared/building.ts'
 import { clamp } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import type { Assets } from './assets.ts'
-import type { Materials } from './materials.ts'
+import { type Materials, decay } from './materials.ts'
 import { at } from './oddities/shapes.ts'
 import { disturbanceAt, SPELL } from './outside/disturbances.ts'
+import { Forest } from './outside/forest.ts'
 import { createGround } from './outside/ground.ts'
 import { createHalos } from './outside/halos.ts'
 import { createNight } from './outside/night.ts'
 import { Onlookers } from './outside/onlookers.ts'
 import { PondScene } from './outside/pond.ts'
 import { createScenery } from './outside/scenery.ts'
-import { createBareTree, createParkedBike, createSpruce, createWatcher } from './outside/shapes.ts'
+import { distanceTo, scatter, standing } from './outside/placing.ts'
+import { createParkedBike, createWatcher } from './outside/shapes.ts'
 import { groundHeight, LAMP_HEIGHT, type Spot, site, walk } from './outside/site.ts'
-import { createSnowfall } from './outside/snowfall.ts'
+import { createSnowfall, fallSpeed } from './outside/snowfall.ts'
 
 const SEED = 23
 const BIKES = 40
 const TREE_REACH = 156
 const FULL_VIEW = 60
-
-const distanceTo = ([x, z]: Spot) => Math.hypot(x - clamp(x, bounds.x0, bounds.x1), z - clamp(z, bounds.z0, bounds.z1))
-const standing = ([x, z]: Spot, yaw: number, size = 1) =>
-  new THREE.Matrix4().compose(at(x, groundHeight(z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(size, size, size))
-
-function scatter(geometry: THREE.BufferGeometry, material: THREE.Material, places: THREE.Matrix4[]) {
-  const mesh = new THREE.InstancedMesh(geometry, material, places.length)
-  places.forEach((place, index) => mesh.setMatrixAt(index, place))
-  mesh.computeBoundingSphere()
-  return mesh
-}
-
-function plantTrees(material: THREE.Material) {
-  const rng = createRng(SEED)
-  const spots = [...site.trees].sort((a, b) => distanceTo(a) - distanceTo(b))
-  return [createBareTree(), createSpruce()].map((geometry, kind) => {
-    const chosen = spots.filter((_, index) => (index % 5 < 2 ? 1 : 0) === kind)
-    const mesh = scatter(geometry, material, chosen.map((spot) => standing(spot, rng() * 6, 0.75 + rng() * 0.5)))
-    return { mesh, distances: chosen.map(distanceTo) }
-  })
-}
 
 function parkBikes(material: THREE.Material) {
   const rng = createRng(SEED + 1)
@@ -56,7 +37,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const root = new THREE.Group()
   const night = createNight(materials.snow)
   const scenery = createScenery(night.scenery)
-  const trees = plantTrees(night.scenery)
+  const forest = new Forest(night.scenery)
   const bikes = parkBikes(night.scenery)
   const watcher = new THREE.Mesh(createWatcher(), night.scenery)
   const pond = new PondScene(assets, night)
@@ -65,7 +46,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
   const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))
-  root.add(...createGround(night.ground), scenery, ...trees.map(({ mesh }) => mesh), bikes.mesh, watcher, onlookers.mesh, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
+  root.add(...createGround(night.ground), scenery, ...forest.meshes, bikes.mesh, watcher, onlookers.mesh, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
 
   const frustum = new THREE.Frustum()
   const projection = new THREE.Matrix4()
@@ -77,6 +58,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
   let shown = disturbanceAt(SEED, 0, posts.length, BIKES)
   let wanted = shown
   let spell = 0
+  let fallen = 0
   const canChange = () =>
     [shown, wanted].every(({ watcher: post, bike }) => (post < 0 || !isInView(posts[post])) && (bike < 0 || !isInView(bikes.parked[bike].spot)))
 
@@ -104,8 +86,10 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const update = (dt: number, time: number, eye: THREE.Vector3) => {
     pond.update(dt, time)
     onlookers.update(dt, eye, ({ x, z }) => isInView([x, z]))
+    fallen += dt * fallSpeed(decay.value)
     for (const { uniforms } of falls) {
       uniforms.time.value = time
+      uniforms.fallen.value = fallen
       uniforms.near.value = eye.x
     }
     if (Math.floor(time / SPELL) !== spell) {
@@ -117,9 +101,9 @@ export function buildOutside(materials: Materials, assets: Assets) {
 
   const tune = (view: number) => {
     const share = (view / FULL_VIEW) ** 2
-    for (const { mesh, distances } of trees) mesh.count = distances.filter((distance) => distance < share * TREE_REACH).length
+    forest.limit(share * TREE_REACH)
     bikes.mesh.count = Math.round(share * BIKES)
     onlookers.limit(share)
   }
-  return { root, pond, onlookers, update, tune }
+  return { root, pond, onlookers, forest, update, tune }
 }

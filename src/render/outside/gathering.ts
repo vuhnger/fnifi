@@ -1,6 +1,6 @@
 import { roomAt, type Wall, walls } from '../../../shared/building.ts'
 import { distance } from '../../../shared/math.ts'
-import { between, createRng, pick } from '../../../shared/rng.ts'
+import { type Rng, between, createRng, pick } from '../../../shared/rng.ts'
 import type { Point } from '../../../shared/world.ts'
 
 export type Onlooker = Point & { yaw: number; height: number }
@@ -31,23 +31,24 @@ const fronts = facades.flatMap((wall) => Array.from({ length: Math.ceil(lengthOf
 const awayFrom = ({ x1, z1, x2, z2 }: Wall, { x, z }: Point) =>
   Math.hypot(Math.max(Math.min(x1, x2) - x, 0, x - Math.max(x1, x2)), Math.max(Math.min(z1, z2) - z, 0, z - Math.max(z1, z2)))
 
-const isOutdoors = (spot: Point) => !roomAt(0, spot.x, spot.z) && outerWalls.every((wall) => awayFrom(wall, spot) > WALL_ROOM) && entrances.every((wall) => awayFrom(wall, spot) > ENTRANCE_ROOM)
+export const isOutdoors = (spot: Point) => !roomAt(0, spot.x, spot.z) && outerWalls.every((wall) => awayFrom(wall, spot) > WALL_ROOM) && entrances.every((wall) => awayFrom(wall, spot) > ENTRANCE_ROOM)
 
-function chooseSpot(rng: () => number, { gap, tall }: (typeof CROWDS)[number]): Onlooker {
+export function chooseFront(rng: Rng, gap: readonly [near: number, far: number]) {
   const { x1, z1, x2, z2, rooms } = pick(rng, fronts)
   const along = rng()
   const away = between(rng, ...gap) * (rooms[0] ? 1 : -1)
-  const height = rng() < tall ? between(rng, ...TALLEST) : between(rng, 0.94, 1.06)
   const [x, z] = [x1 + (x2 - x1) * along, z1 + (z2 - z1) * along]
-  return z1 === z2 ? { x, z: z + away, yaw: Math.atan2(0, -away), height } : { x: x + away, z, yaw: Math.atan2(-away, 0), height }
+  return z1 === z2 ? { x, z: z + away, yaw: Math.atan2(0, -away) } : { x: x + away, z, yaw: Math.atan2(-away, 0) }
 }
+
+const chooseHeight = (rng: Rng, tall: number) => (rng() < tall ? between(rng, ...TALLEST) : between(rng, 0.94, 1.06))
 
 export function gather(night: number) {
   const crowd = CROWDS[night - 1]!
   const rng = createRng(SEED + night)
   const spots: Onlooker[] = []
   for (let attempt = 0; attempt < crowd.people * TRIES && spots.length < crowd.people * SPOTS_PER_PERSON; attempt++) {
-    const spot = chooseSpot(rng, crowd)
+    const spot = { ...chooseFront(rng, crowd.gap), height: chooseHeight(rng, crowd.tall) }
     if (isOutdoors(spot) && spots.every((other) => distance(other, spot) > ELBOW_ROOM)) spots.push(spot)
   }
   return { people: crowd.people, spots }

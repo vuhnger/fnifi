@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { decay } from '../materials.ts'
 import { noise } from '../noise.ts'
 import { HILL, LAMP_HEIGHT, type Spot, site, WATER_LEVEL } from './site.ts'
 import { canvasOf } from '../canvas.ts'
@@ -55,6 +56,7 @@ const shared = `
   ${noise}
   uniform sampler2D siteMap;
   uniform float disturbed;
+  uniform float decay;
   uniform float time;
   uniform vec3 swimmer;
   varying vec3 vPlace;
@@ -124,10 +126,15 @@ const scenery = `
       float pane = inside.x * inside.y * mix(0.35, 1.0, bar);
       float chance = hash13(vec3(number, 7.0));
       float mood = hash13(vec3(number, 23.0));
-      float lit = step(chance, vFacade.w);
+      float watched = step(hash13(vec3(number, 41.0)), smoothstep(0.2, 0.9, decay) * 0.07);
+      float lit = max(max(step(chance, vFacade.w * (1.0 - smoothstep(0.1, 0.85, decay))), watched), step(chance, (decay - 0.98) * 1.6));
       if (abs(chance - disturbed) < 0.0012) lit = 1.0 - lit;
       float blind = smoothstep(0.0, 0.03, 0.8 - mood * 0.45 - spot.y) * 0.75 + 0.25;
       vec3 lamp = mix(vec3(0.95, 0.56, 0.22), vec3(0.62, 0.72, 0.66), step(0.62, mood)) * (0.3 + 0.5 * smoothstep(0.3, 0.8, spot.y)) * blind;
+      lamp = mix(lamp, vec3(0.24, 0.016, 0.008) * (0.12 + smoothstep(0.1, 1.0, spot.y)) * (0.35 + mood), smoothstep(0.7, 1.0, decay));
+      vec2 person = (spot - vec2(0.35 + mood * 0.3, 0.3)) * vFacade.xy;
+      float body = min(length((person - vec2(0.0, 1.12)) * vec2(1.15, 0.9)) - 0.115, max(abs(person.x) - 0.24 + max(0.0, person.y - 0.75) * 0.7, person.y - 0.95));
+      lamp *= 1.0 - max(watched, step(hash13(vec3(number, 43.0)), (decay - 0.8) * 1.3)) * smoothstep(0.04, -0.02, body) * 0.95;
       float ledge = inside.x * smoothstep(0.05, 0.03, abs(spot.y - 0.28));
       diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.012, 0.015, 0.02), pane), SNOW * 0.5, ledge);
       vec3 look = normalize(cameraPosition - vPlace);
@@ -139,7 +146,7 @@ const ambient = (sky: number, lamps: number) => `
   totalEmissiveRadiance += diffuseColor.rgb * (vec3(0.8, 0.9, 1.1) * ${sky} * (0.65 + 0.35 * facing.y) + lampsOn(facing) * ${lamps});`
 
 export function createNight({ map, normalMap }: THREE.MeshStandardMaterial) {
-  const uniforms = { siteMap: { value: drawSiteMap() }, disturbed: { value: -1 }, time: { value: 0 }, swimmer: { value: new THREE.Vector3() } }
+  const uniforms = { decay, siteMap: { value: drawSiteMap() }, disturbed: { value: -1 }, time: { value: 0 }, swimmer: { value: new THREE.Vector3() } }
   const patch = (material: THREE.MeshLambertMaterial, name: string, surface: string) => {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms)

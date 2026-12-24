@@ -126,6 +126,7 @@ export class Building {
   worsen(progress: number) {
     this.wrongnessGoal = wrongnessOf(progress)
     this.scenery.setNight(progress)
+    this.outside.forest.closeIn(progress)
   }
 
   openPassages(open: readonly boolean[]) {
