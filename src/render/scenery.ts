@@ -1,16 +1,19 @@
 import * as THREE from 'three'
+import { mergeGeometries as joinGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
 import { createOutline, mergeGeometries } from './geometry.ts'
 import { skyAbove } from './structure.ts'
 
 export type Reach = Record<'structure' | 'detail' | 'shadow', number>
-type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean }
-export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
+type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean }
+export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; cell: string; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
 
 type ShadowLight = THREE.SpotLight | THREE.PointLight
 
 const OTHER_FLOOR_REACH = 26
 const OPENING_MARGIN = 6
+const CELL_SIZE = 8
+const MAX_FUSED_VERTICES = 1500
 const IN_PLACE = new THREE.Matrix4()
 const shadowMaterial = new THREE.MeshBasicMaterial()
 const holes = floors.map((floor) => ({ floor, spans: skyAbove(floor) }))
@@ -18,6 +21,20 @@ const holes = floors.map((floor) => ({ floor, spans: skyAbove(floor) }))
 function findViewers(floor: Floor, from: number, to: number): Floor[] {
   const isOpenAbove = (level: Floor) => holes.some((hole) => hole.floor === level && hole.spans.some(({ x0, x1 }) => from < x1 + OPENING_MARGIN && to > x0 - OPENING_MARGIN))
   return [floor, ...(isOpenAbove(floor) ? [floor + 1] : []), ...(isOpenAbove(floor - 1) ? [floor - 1] : [])]
+}
+
+const canFuse = ({ canMove, geometry }: Piece) => !canMove && geometry.attributes.position.count <= MAX_FUSED_VERTICES
+
+function fuse(pieces: Piece[]) {
+  const [loose, small] = [pieces.filter((piece) => !canFuse(piece)), pieces.filter(canFuse)]
+  const cells = Map.groupBy(small, ({ kind, floor, seenFrom, cell }) => [kind, floor, seenFrom, cell].join(':'))
+  return [...loose, ...[...cells.values()].map((members) => (members.length > 1 ? join(members) : members[0]!))]
+}
+
+function join(pieces: Piece[]): Piece {
+  const geometry = joinGeometries(pieces.map((piece) => piece.geometry.clone().applyMatrix4(piece.matrix)))
+  const [from, to] = [Math.min(...pieces.map((piece) => piece.from)), Math.max(...pieces.map((piece) => piece.to))]
+  return { ...pieces[0]!, geometry, matrix: IN_PLACE, from, to }
 }
 
 function measure(pieces: Piece[]): [instances: number, vertices: number, indices: number] {
@@ -49,7 +66,7 @@ function createMesh(pieces: Piece[]) {
 
 export class Scenery {
   readonly root = new THREE.Group()
-  private readonly pieces: Piece[] = []
+  private pieces: Piece[] = []
   private readonly shadowLights: ShadowLight[]
 
   constructor(shadowLights: ShadowLight[]) {
@@ -60,13 +77,14 @@ export class Scenery {
     if (!geometry.index) geometry.setIndex([...Array(geometry.attributes.position.count).keys()])
     const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(matrix)
     const [from, to] = [box.min.x, box.max.x]
-    const piece: Piece = { ...options, geometry, material, matrix, from, to, seenFrom: findViewers(options.floor, from, to), mesh: null, id: 0 }
+    const cell = [from + to, box.min.z + box.max.z].map((sum) => Math.floor(sum / 2 / CELL_SIZE)).join(':')
+    const piece: Piece = { ...options, geometry, material, matrix, from, to, cell, seenFrom: findViewers(options.floor, from, to), mesh: null, id: 0 }
     this.pieces.push(piece)
     return piece
   }
 
-  addShadow(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, floor: number) {
-    return this.add(geometry, shadowMaterial, matrix, { floor, kind: 'shadow', receivesShadow: false })
+  addShadow(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, floor: number, canMove = false) {
+    return this.add(geometry, shadowMaterial, matrix, { floor, kind: 'shadow', receivesShadow: false, canMove })
   }
 
   absorb(root: THREE.Object3D) {
@@ -86,11 +104,14 @@ export class Scenery {
 
   build() {
     const groups = Map.groupBy(this.pieces, ({ material, receivesShadow }) => `${material.uuid}:${receivesShadow}`)
-    for (const pieces of groups.values()) {
+    this.pieces = []
+    for (const members of groups.values()) {
+      const pieces = fuse(members)
       const mesh = pieces[0]!.kind === 'shadow' ? this.createShadowBatch(pieces) : createMesh(pieces)
       mesh.receiveShadow = pieces[0]!.receivesShadow
       mesh.matrixAutoUpdate = false
       for (const piece of pieces) piece.mesh = mesh
+      this.pieces.push(...pieces)
       this.root.add(mesh)
     }
   }

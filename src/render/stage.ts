@@ -7,7 +7,7 @@ import { withDepthMaterials } from './depth.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import type { Photo } from './photo.ts'
-import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
+import { type Build, type Quality, type QualityName, buildOf, pixelRatioFor, qualities } from './quality.ts'
 import { canvasOf, textureOf } from './canvas.ts'
 import './shading.ts'
 
@@ -235,7 +235,7 @@ export class Stage {
 
   resize() {
     const { innerWidth: width, innerHeight: height } = window
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.ratio) * this.scale)
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, width, height, devicePixelRatio) * this.scale)
     if (this.effects && this.composer) this.composer.setSize(width, height)
     else this.renderer.setSize(width, height)
     this.camera.aspect = width / height

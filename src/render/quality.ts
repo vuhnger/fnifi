@@ -8,6 +8,7 @@ export type Quality = {
   clutter: number
   view: number
   ratio: number
+  megapixels: number
   occlusion: boolean
   torch: number
   effects: boolean
@@ -16,10 +17,10 @@ export type Quality = {
 }
 
 export const qualities: Record<QualityName, Quality> = {
-  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, occlusion: false, torch: 0, effects: false, fog: 0.04, fill: 0.3 },
-  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, occlusion: false, torch: 512, effects: true, fog: 0.034, fill: 0 },
-  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 1, occlusion: true, torch: 1024, effects: true, fog: 0.022, fill: 0 },
-  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, occlusion: true, torch: 2048, effects: true, fog: 0.022, fill: 0 },
+  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, megapixels: 0.6, occlusion: false, torch: 0, effects: false, fog: 0.04, fill: 0.3 },
+  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, megapixels: 1.2, occlusion: false, torch: 512, effects: true, fog: 0.034, fill: 0 },
+  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 1, megapixels: 2.1, occlusion: true, torch: 1024, effects: true, fog: 0.022, fill: 0 },
+  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, megapixels: 3.7, occlusion: true, torch: 2048, effects: true, fog: 0.022, fill: 0 },
 }
 
 export const qualityNames = Object.keys(qualities) as QualityName[]
@@ -61,12 +62,13 @@ export const chooseQuality = (choice: QualityChoice): QualityName =>
     memory: (navigator as { deviceMemory?: number }).deviceMemory ?? 8,
   })
 
-const TARGET = 1 / 60
+const PICKED_TARGET = 1 / 60
+const TARGET = 1 / 120
 const SLOW = 1.25
 const FAST = 1.07
 const SLOWEST_CAP = 1 / 30
 const FLOOR = 0.5
-const PICKED_FLOOR = 0.75
+const SHARP_FLOOR = 0.75
 const SETTLING_SECONDS = 2
 
 export async function measureFrameCap(count = 20): Promise<number> {
@@ -90,11 +92,11 @@ export class Pacer {
   private fast = 0
   private patience = 6
   private settling = SETTLING_SECONDS
-  private readonly floor: number
+  private readonly isPicked: boolean
 
-  constructor(frameCap = TARGET, isPicked = false) {
-    this.floor = isPicked ? PICKED_FLOOR : FLOOR
-    this.target = THREE.MathUtils.clamp(frameCap, TARGET, SLOWEST_CAP)
+  constructor(frameCap = PICKED_TARGET, isPicked = false) {
+    this.isPicked = isPicked
+    this.target = THREE.MathUtils.clamp(frameCap, isPicked ? PICKED_TARGET : TARGET, SLOWEST_CAP)
     this.average = this.target
   }
 
@@ -106,11 +108,13 @@ export class Pacer {
     if (this.slow > 1.5) {
       this.slow = 0
       this.patience = Math.min(60, this.patience * 2)
-      if (this.scale <= this.floor) {
-        this.exhausted = true
+      const isStruggling = this.average > PICKED_TARGET * SLOW
+      const floor = this.isPicked || !isStruggling ? SHARP_FLOOR : FLOOR
+      if (this.scale <= floor) {
+        this.exhausted = isStruggling
         return false
       }
-      this.scale = Math.max(this.floor, this.scale * THREE.MathUtils.clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))
+      this.scale = Math.max(floor, this.scale * THREE.MathUtils.clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))
       this.average = this.target
       return true
     }
@@ -122,6 +126,9 @@ export class Pacer {
     return false
   }
 }
+
+export const pixelRatioFor = ({ ratio, megapixels }: Quality, width: number, height: number, screenRatio: number) =>
+  Math.min(screenRatio, ratio, Math.sqrt((megapixels * 1e6) / (width * height)))
 
 export type Build = Pick<Quality, 'lamps' | 'shadows' | 'effects'> & { torch: boolean }
 

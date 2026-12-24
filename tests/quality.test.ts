@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { Lamps } from '../src/render/lamps.ts'
-import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, nameCard, qualities, sameBuild } from '../src/render/quality.ts'
+import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, nameCard, pixelRatioFor, qualities, sameBuild } from '../src/render/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -76,6 +76,21 @@ describe('Pacer', () => {
     const pacer = new Pacer()
     pacer.frame(8)
     expect(run(pacer, 5, 1 / 60)).toBe(0)
+  })
+})
+
+describe('pixels', () => {
+  it('fills a small screen at the picked sharpness and never more than the budget on a big one', () => {
+    expect(pixelRatioFor(qualities.high, 1280, 720, 2)).toBe(1.5)
+    expect(pixelRatioFor(qualities.high, 1920, 1080, 1)).toBe(1)
+    for (const quality of Object.values(qualities)) expect(3840 * 2160 * pixelRatioFor(quality, 3840, 2160, 2) ** 2).toBeCloseTo(quality.megapixels * 1e6)
+  })
+
+  it('stays sharp when a fast screen is out of reach but the game is smooth', () => {
+    const pacer = new Pacer(1 / 144)
+    for (let i = 0; i < 6000; i++) pacer.frame(1 / 70)
+    expect(pacer.scale).toBe(0.75)
+    expect(pacer.exhausted).toBe(false)
   })
 })
 

@@ -11,8 +11,8 @@ function createScenery(places: { x: number; floor: number }[]) {
   const light = new THREE.SpotLight()
   const scenery = new Scenery([light])
   const material = new THREE.MeshStandardMaterial()
-  const pieces = places.map(({ x, floor }) => scenery.add(box, material, at(x), { floor, kind: 'detail', receivesShadow: true }))
-  const shadows = places.map(({ x, floor }) => scenery.addShadow(createOutline(box), at(x), floor))
+  const pieces = places.map(({ x, floor }) => scenery.add(box, material, at(x), { floor, kind: 'detail', receivesShadow: true, canMove: true }))
+  const shadows = places.map(({ x, floor }) => scenery.addShadow(createOutline(box), at(x), floor, true))
   scenery.build()
   return { light, scenery, pieces, shadows }
 }
@@ -25,10 +25,23 @@ describe('scenery', () => {
     expect(scenery.root.children).toHaveLength(2)
   })
 
+  it('fuses fixed neighbours into one draw and keeps far ones apart', () => {
+    const scenery = new Scenery([])
+    const material = new THREE.MeshStandardMaterial()
+    for (const x of [41, 42, 43, 90]) scenery.add(box, material, at(x), { floor: 0, kind: 'detail', receivesShadow: true })
+    scenery.build()
+    const [batch] = scenery.root.children as THREE.BatchedMesh[]
+    expect(batch!.instanceCount).toBe(2)
+    const bounds = [0, 1].map((id) => batch!.getBoundingBoxAt(id, new THREE.Box3())!.applyMatrix4(batch!.getMatrixAt(id, new THREE.Matrix4()))).sort((a, b) => a.min.x - b.min.x)
+    expect(bounds.map(({ min, max }) => [min.x, max.x])).toEqual([[40.5, 43.5], [89.5, 90.5]])
+    scenery.show(0, 42, REACH)
+    expect([0, 1].filter((id) => batch!.getVisibleAt(id))).toHaveLength(1)
+  })
+
   it('batches shapes that come without an index', () => {
     const scenery = new Scenery([])
     const material = new THREE.MeshStandardMaterial()
-    const shapes = [40, 42].map((x) => scenery.add(new THREE.BoxGeometry().toNonIndexed(), material, at(x), { floor: 0, kind: 'detail', receivesShadow: true }))
+    const shapes = [40, 42].map((x) => scenery.add(new THREE.BoxGeometry().toNonIndexed(), material, at(x), { floor: 0, kind: 'detail', receivesShadow: true, canMove: true }))
     scenery.build()
     scenery.show(0, 42, REACH)
     expect(shapes.map(isShown)).toEqual([true, true])

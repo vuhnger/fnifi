@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createRng } from '../../shared/rng.ts'
 import type { Assets, SurfaceName } from './assets.ts'
-import { createNoiseVolume, sampledNoise } from './noise.ts'
+import { createNoiseVolumes, sampledNoise } from './noise.ts'
 import { canvasOf, tilingTextureOf } from './canvas.ts'
 
 export const FINISHES = {
@@ -12,11 +12,11 @@ export const FINISHES = {
 } as const
 export type Finish = keyof typeof FINISHES
 
-const noiseVolume = { value: createNoiseVolume() }
+const noiseVolumes = createNoiseVolumes()
 
 function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) {
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.noiseVolume = noiseVolume
+    Object.assign(shader.uniforms, noiseVolumes)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 place = vec4(position, 1.0);\n#ifdef USE_BATCHING\nplace = batchingMatrix * place;\n#endif\nvPlace = (modelMatrix * place).xyz;')

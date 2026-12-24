@@ -1,0 +1,17 @@
+export const VIEWS = {
+  basement: 'room.html#floor=-1&x=111&z=-3.2&yaw=3.14&beam=1',
+  room: 'room.html#floor=0&x=92&z=8&yaw=0&beam=1',
+  corridor: 'room.html#floor=0&x=40&z=15.4&yaw=1.57&beam=1',
+  canteen: 'room.html#floor=0&x=121.6&z=10.4&yaw=-1.77&beam=1',
+  east: 'room.html#floor=0&x=75&z=15.4&yaw=1.57&beam=1&open=1',
+  upstairs: 'room.html#floor=1&x=55&z=6&yaw=0&beam=1',
+  void: 'room.html#floor=1&x=100&z=15.4&yaw=1.57&beam=1',
+  archive: 'room.html#floor=-1&x=45&z=16&yaw=1.57&beam=1',
+  passage: 'room.html#floor=0&x=-15.2&z=13&yaw=3.14&beam=1',
+  servers: 'room.html#floor=3&x=-18.5&z=-9&yaw=3.5&beam=1',
+  exam: 'room.html#floor=4&x=-18.4&z=-9.5&yaw=3.7&beam=1',
+  universe: 'space.html#crew=1&yaw=2.4',
+  gate: 'space.html#floor=0&x=24.1&z=13.2&yaw=3.14&beam=1',
+  lecture: 'oddities.html#kind=lecture&beam=1',
+  robot: 'oddities.html#kind=robot&beam=1',
+}

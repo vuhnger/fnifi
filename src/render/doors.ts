@@ -49,8 +49,8 @@ export class Doors {
       const hinge = new THREE.Matrix4().makeTranslation(side * (width / 2 - 0.05), 0, 0).premultiply(base)
       const turn = side > 0 ? Math.PI : 0
       const matrix = new THREE.Matrix4().makeRotationY(turn).premultiply(hinge)
-      const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid }))
-      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor)], hinge, turn, swing: kind === 'lift' ? 0 : side * inward, slide: kind === 'lift' ? side * LEAF_WIDTHS.lift : 0 }
+      const pieces = surfaces.map(({ geometry, material, isSolid }) => this.scenery.add(geometry, material, matrix, { floor, kind: 'structure', receivesShadow: isSolid, canMove: true }))
+      return { pieces: [...pieces, this.scenery.addShadow(shadow, matrix, floor, true)], hinge, turn, swing: kind === 'lift' ? 0 : side * inward, slide: kind === 'lift' ? side * LEAF_WIDTHS.lift : 0 }
     })
   }
 

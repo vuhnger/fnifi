@@ -8,3 +8,11 @@ test.each(['basic', 'lambert', 'standard', 'physical'] as const)('a %s surface n
   expect(guarded.indexOf('isnan(gl_FragColor)')).toBeGreaterThan(guarded.indexOf('gl_FragColor = vec4( outgoingLight'))
   expect(guarded.indexOf('isnan(gl_FragColor)')).toBeLessThan(guarded.indexOf('#include <tonemapping_fragment>'))
 })
+
+test('a surface does no work for a light that cannot reach it', () => {
+  const lit = 'directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0'
+  const lines = ShaderChunk.lights_fragment_begin.split('\n')
+  const costly = lines.filter((line) => /RE_Direct\( directLight|get(Point|Sun)?Shadow\(/.test(line))
+  expect(costly.length).toBeGreaterThan(5)
+  for (const line of costly) expect(line).toContain(lit)
+})
