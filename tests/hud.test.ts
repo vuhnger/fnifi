@@ -58,6 +58,15 @@ describe('messages', () => {
     expect([wake(0), wake(0.9)]).toEqual([toasts.mercy, toasts.aired])
   })
 
+  it('tells the thief that he knows and the others who did it, but not before he screams', () => {
+    const theft = (act: 'taken' | 'scream' | 'calm') => ({ type: 'theft', act, player: 'a' }) as const
+    expect([hear(theft('taken')), hear(theft('taken'), 'b')]).toEqual([null, null])
+    expect(hear(theft('scream'))?.text).toBe(toasts.thief)
+    expect(hear(theft('scream'), 'b')?.text).toContain('Ada')
+    expect(hear(theft('calm'))?.text).toBe(toasts.escaped)
+    expect(hear(theft('calm'), 'b')).toBeNull()
+  })
+
   it('has nothing to say about a door', () => expect(hear({ type: 'door', door: 0, slam: false, open: true } as GameEvent)).toBeNull())
 })
 

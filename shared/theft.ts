@@ -1,8 +1,12 @@
 import { type Rng, pick } from './rng.ts'
 import { BAG_SIZE, REACH, THEFT, bottleKinds } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
-import { isUnharmed } from './state.ts'
+import { type MonsterView, type PlayerView, type Snapshot, isUnharmed } from './state.ts'
 import { gap } from './walker.ts'
+
+type Scene = { bike: Pick<Snapshot['bike'], 'isLooted'>; monster: Pick<MonsterView, 'state' | 'riding'>; finale?: unknown }
+
+export const canLoot = ({ bag }: Pick<PlayerView, 'bag'>, { bike, monster, finale }: Scene) => !finale && !bike.isLooted && monster.state !== 'absent' && !monster.riding && bag.length < BAG_SIZE
 
 export class Theft {
   isLooted = false
@@ -23,7 +27,7 @@ export class Theft {
 
   accepts(player: Player) {
     const { monster, finale } = this.sim
-    return !finale && !this.isLooted && monster.state !== 'absent' && !monster.riding && player.bag.length < BAG_SIZE && gap(player.body, monster.bike) <= REACH
+    return canLoot(player, { bike: this, monster, finale }) && gap(player.body, monster.bike) <= REACH
   }
 
   rob(player: Player) {

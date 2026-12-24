@@ -50,6 +50,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'machine': return describeMachine(target, bag)
     case 'microwave': return describeMicrowave(target)
     case 'breaker': return hold(prompts.breaker)
+    case 'bike': return hold(prompts.bike)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
     case 'trap': return hold(describeTrap(target))
     case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked

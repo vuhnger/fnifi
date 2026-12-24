@@ -33,6 +33,14 @@ describe('the sounds of an event', () => {
     expect(cuesFor(cough, { ...ears, self: 'b' })[0][1]).toMatchObject({ x: 70, z: 3 })
   })
 
+  it('lets everyone hear him scream over the theft, and only the thief hear the bottles', () => {
+    const [scream, mine] = [{ type: 'theft', act: 'scream', player: 'a' }, { type: 'theft', act: 'taken', player: 'a' }] as const
+    expect(namesFor(scream, ears)).toEqual(['scream', 'stingerCluster'])
+    expect(cuesFor(scream, { ...ears, self: 'b' })).toEqual([['scream', { gain: 1.2, rate: 0.8 }]])
+    expect(namesFor(mine, ears)).toContain('clink')
+    expect(namesFor(mine, { ...ears, self: 'b' })).toEqual([])
+  })
+
   it('rings the bicycle bell from where he is', () => {
     expect(cuesFor({ type: 'arrival' }, ears)).toEqual([['bikeBell', { ...ears.monster, gain: 0.9 }]])
   })

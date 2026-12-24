@@ -266,6 +266,7 @@
       "empty": "The microwave is empty",
       "full": "Your bag is too full for the socks"
     },
+    "bike": "Take bottles from his bike",
     "doorLocked": "The door is locked",
     "doorClose": "Close the door",
     "doorOpen": "Open the door",
@@ -314,6 +315,8 @@
     "powerOn": "The power is back.",
     "powerOff": "The power is out. The fuse box is by the cloakroom.",
     "escaped": "He lost your trail.",
+    "thief": "He knows you took his bottles. Run, and do not stop.",
+    "robbed": "{name} took bottles from his bike. He wants nobody else now.",
     "fatal": "{name} is gone.",
     "downed": "{name} is down.",
     "mourner": "Stone fingers closed around your torch. Back away, it will light again.",
