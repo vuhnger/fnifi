@@ -12,7 +12,7 @@ const settings = z
   })
   .parse(process.env)
 
-prepareObjectives()
+while (!prepareObjectives()) continue
 
 const server = await startServer({
   host: settings.HOST,

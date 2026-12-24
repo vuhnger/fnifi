@@ -4,7 +4,7 @@ import { distance, memoize } from './math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from './nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from './pub.ts'
 import { type Rng, pick, shuffled } from './rng.ts'
-import { BREAKER, REACH } from './rules.ts'
+import { BREAKER, NIGHTS, REACH } from './rules.ts'
 import type { SiteKind } from './state.ts'
 import { BLISS } from './stench.ts'
 import type { Body } from './world.ts'
@@ -16,7 +16,7 @@ const STAND = 0.75
 const SAMPLE = 0.5
 const MARGIN = 0.6
 const MOUNTS_PER_ROOM = 3
-const CELLS_PER_STEP = 2000
+const CELLS_PER_STEP = 8000
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
@@ -82,10 +82,6 @@ const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)
 const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
 
 export const walkFrom = (site: { floor: Floor; room: string }, to: Body) => distancesOf(roomOf(site)).to(to)
-export const roomMeasurements = (night: number) =>
-  roomsOn(night)
-    .filter((room) => Object.values(siteRooms).some((kinds) => kinds.includes(room.kind)))
-    .map((room) => () => distancesOf(room).settle(CELLS_PER_STEP))
 export const walkBetween = (a: Mount, b: Mount) => walkFrom(a, standAt(b))
 
 export const doorsOf = (site: { floor: Floor; room: string }): Door[] => doors.filter((door) => door.floor === site.floor && door.rooms.includes(site.room))
@@ -96,6 +92,16 @@ const sealable = memoize((room: Room) => {
   const outside = regionFrom(START, { doorPenalty: (door) => (own.has(door) ? Infinity : 0) })
   return rooms.every((other) => mountsIn(other).every((mount) => outside(standAt(mount)) === (other !== room)))
 })
+
+export function* prepareSites() {
+  for (const room of rooms) yield mountsIn(room)
+  for (let night = 1; night <= NIGHTS; night++) yield roomsOn(night)
+  for (const room of roomsOn(NIGHTS)) {
+    if (siteRooms.safe.includes(room.kind)) yield sealable(room)
+    if (!Object.values(siteRooms).some((kinds) => kinds.includes(room.kind))) continue
+    while (!distancesOf(room).settle(CELLS_PER_STEP)) yield room
+  }
+}
 
 export function place(rng: Rng, kind: SiteKind, night: number, fits: (mount: Mount) => boolean): Placement | null {
   for (const room of shuffled(rng, roomsFor(kind, night))) {

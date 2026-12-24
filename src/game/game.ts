@@ -3,6 +3,7 @@ import { roomAt } from '../../shared/building.ts'
 import type { SnapEvent } from '../../shared/camera.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, distance, wrapAngle } from '../../shared/math.ts'
+import { prepareObjectives } from '../../shared/objectives.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
@@ -129,6 +130,7 @@ export class Game {
       const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
       if (cadence === 'playing') this.view.pace(elapsed)
+      if (cadence === 'menu') prepareObjectives()
       this.frame(Math.min(elapsed, MAX_STEP))
     }
     requestAnimationFrame(loop)
