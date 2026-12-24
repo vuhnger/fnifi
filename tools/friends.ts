@@ -1,5 +1,6 @@
 import type { Browser, Page } from 'playwright'
 import type { Rooms } from '../server/rooms.ts'
+import type { Simulation } from '../shared/simulation.ts'
 import type { NetSession } from '../src/game/session.ts'
 import { readInvite } from '../src/ui/invite.ts'
 import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
@@ -28,6 +29,11 @@ const seen = (page: Page) => page.evaluate(() => {
   const { floor, x, z, status } = session.snapshot.players.find(({ id }) => id === session.id)!
   return { id: session.id, phase: session.snapshot.phase, status, place: [floor, x.toFixed(1), z.toFixed(1)].join() }
 })
+
+function loseNight(sim: Simulation) {
+  sim.mercy = true
+  for (const player of sim.standing()) sim.capture(player)
+}
 
 const waitForFriend = (page: Page, status: string) => page.waitForFunction((wanted) => {
   const { session } = (window as unknown as Probe).fnifi
@@ -66,7 +72,7 @@ export async function playWithFriend(browser: Browser, rooms: Rooms, base: strin
     }, lost, { timeout: STEP_MS })
     await waitForFriend(host, 'active')
     step = 'try again after the host gave up'
-    rooms.find(readInvite(new URL(host.url()).search)!)!.sim.elapsed = 1e6
+    loseNight(rooms.find(readInvite(new URL(host.url()).search)!)!.sim)
     await host.getByRole('button', { name: strings.result.giveUp }).click({ timeout: STEP_MS })
     await friend.getByRole('button', { name: strings.result.retry }).click({ timeout: STEP_MS })
     await friend.waitForFunction(() => (window as unknown as Probe).fnifi.session.snapshot.phase === 'playing', null, { timeout: STEP_MS })
