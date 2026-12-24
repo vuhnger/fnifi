@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { expect, it } from 'vitest'
 import { doors, roomAt, walls } from '../shared/building.ts'
 import { distance } from '../shared/math.ts'
@@ -5,6 +6,8 @@ import { type MishapEvent, mishapPlans } from '../shared/mishaps.ts'
 import { MISHAPS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { clingable } from '../shared/monster.ts'
+import { CeilingArm } from '../src/render/mishaps/ceilingArm.ts'
+import { RisingBlood, Roaches } from '../src/render/mishaps/swarms.ts'
 import { tick } from './bot.ts'
 
 const SPOTS = [[0, 40, 15.5], [0, 90, 16], [1, 24, 16], [1, 0, 8], [2, 100, 15], [1, 66, 5]] as const
@@ -51,6 +54,19 @@ it('happens where the player can see it and where it belongs', () => {
       expect(doors.some((door) => door.floor === event.floor && distance(door, event) < door.width / 2)).toBe(false)
       expect(roomAt(event.floor, event.x + Math.sin(event.yaw) * 0.3, event.z + Math.cos(event.yaw) * 0.3)).not.toBeNull()
       expect(walls.some(({ floor, x1, z1, x2, z2 }) => floor === event.floor && Math.abs((event.x - x1) * (z2 - z1) - (event.z - z1) * (x2 - x1)) < 0.01)).toBe(true)
+    }
+  }
+})
+
+it('moves the new ones without leaving the room between the floor and the ceiling', () => {
+  for (const [effect, seconds] of [[new Roaches(1), 9], [new RisingBlood(1), 14], [new CeilingArm(), 9]] as const) {
+    effect.start(new THREE.Matrix4(), Infinity)
+    for (let age = 0; age < seconds; age += 0.25) {
+      effect.update(0.25)
+      effect.root.updateMatrixWorld(true)
+      const { min } = new THREE.Box3().setFromObject(effect.root, true)
+      expect(min.y).toBeGreaterThan(-0.02)
+      expect(Math.max(-min.x, -min.z)).toBeLessThan(3.2)
     }
   }
 })

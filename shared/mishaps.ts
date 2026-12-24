@@ -19,6 +19,9 @@ export const mishapPlans = {
   struckWindow: { fromNight: 1, finds: 'window' },
   wetFeet: { fromNight: 2, finds: 'floor' },
   wetHands: { fromNight: 2, finds: 'wall' },
+  roaches: { fromNight: 2, finds: 'floor' },
+  ceilingArm: { fromNight: 3, finds: 'ceiling' },
+  risingBlood: { fromNight: 4, finds: 'floor' },
 } as const
 
 export type Mishap = keyof typeof mishapPlans

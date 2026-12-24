@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../shared/building.ts'
 import type { Mishap, MishapEvent } from '../../shared/mishaps.ts'
 import { Cloud } from './cloud.ts'
+import { CeilingArm } from './mishaps/ceilingArm.ts'
 import { BrokenPipe, FallingTile, RollingPaper, TILE_LANDS } from './mishaps/objects.ts'
 import { Imprint, Prints } from './mishaps/prints.ts'
+import { RisingBlood, Roaches } from './mishaps/swarms.ts'
 import type { PlacedEffect } from './touches/placed.ts'
 
 const LAST = Infinity
@@ -25,6 +27,9 @@ export class MishapField {
     struckWindow: this.pool(() => new Imprint()),
     wetFeet: this.pool((seed) => new Prints('feet', seed)),
     wetHands: this.pool((seed) => new Prints('hands', seed)),
+    roaches: this.pool((seed) => new Roaches(seed)),
+    ceilingArm: this.pool(() => new CeilingArm()),
+    risingBlood: this.pool((seed) => new RisingBlood(seed)),
   }
 
   constructor() {
