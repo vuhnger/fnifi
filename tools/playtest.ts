@@ -1,7 +1,7 @@
 import { type Browser, devices, type Page } from 'playwright'
 import { SPEED } from '../shared/rules.ts'
 import type { LocalSession } from '../src/game/session.ts'
-import { waitUntilReady } from './lobby.ts'
+import { strings, waitUntilReady } from './lobby.ts'
 import { openBrowser } from './browser.ts'
 import { playWithFriend } from './friends.ts'
 
@@ -21,12 +21,12 @@ const walks: Expect[] = [
 const DOOR_SECONDS = 10
 
 async function followArrow(page: Page) {
-  const read = () => page.evaluate(() => {
+  const read = (seen = -1) => page.evaluate(([doorOpen, turnedAt]) => {
     const { time, walker, guide } = (window as unknown as Probe).fnifi
     const arrow = document.querySelector<SVGElement>('.way svg')!
-    walker.yaw -= parseFloat(arrow.style.rotate)
-    return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', prompted: document.querySelector('.prompt.on kbd:not([hidden])') !== null }
-  })
+    if (time > turnedAt) walker.yaw -= parseFloat(arrow.style.rotate)
+    return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', isAtDoor: document.querySelector('.prompt.on')?.textContent?.includes(doorOpen) ?? false }
+  }, [strings.prompts.doorOpen, seen] as const)
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
   const start = await read()
   const deadline = start.time + start.distance / SPEED.walk + DOOR_SECONDS
@@ -34,9 +34,9 @@ async function followArrow(page: Page) {
   await page.keyboard.down('KeyW')
   for (let now = start; now.time < deadline && distance > 2;) {
     await page.waitForTimeout(100)
-    now = await read()
+    now = await read(now.time)
     distance = now.distance
-    if (now.prompted) await page.keyboard.press('KeyE')
+    if (now.isAtDoor) await page.keyboard.press('KeyE')
   }
   await page.keyboard.up('KeyW')
   const ok = start.shown !== '' && distance <= 2
