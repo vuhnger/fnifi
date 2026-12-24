@@ -47,8 +47,10 @@ function aimAtFace(figure: Pantemannen, head: THREE.Vector3) {
 
 function aimAtBody(head: THREE.Vector3) {
   camera.fov = Number(query.get('fov') ?? 52)
-  camera.lookAt(0, pose.aim, 0)
-  torch.target.position.copy(head).lerp(new THREE.Vector3(0, head.y, 0), 0.5)
+  const aim = query.get('aim')
+  camera.lookAt(0, Number(aim ?? pose.aim), 0)
+  if (aim) torch.target.position.set(0, Number(aim), 0)
+  else torch.target.position.copy(head).lerp(new THREE.Vector3(0, head.y, 0), 0.5)
 }
 
 views.forEach(({ variant, turn }, index) => {

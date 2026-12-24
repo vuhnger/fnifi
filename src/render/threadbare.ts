@@ -58,11 +58,11 @@ float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 vec3 bare = mix(diffuseColor.rgb, vec3(grey) * vec3(0.9, 0.92, 0.82), 0.72) * 0.34;
 bare *= mix(vec3(1.0), vec3(0.4, 0.32, 0.26), smoothstep(0.5, 0.62, abs(vBind.x)));
 float isShoe = smoothstep(0.16, 0.15, vBind.y);
-float scuff = smoothstep(0.45, 0.65, noise3(vBind * vec3(60.0, 90.0, 60.0)));
-vec3 leather = mix(vec3(0.045, 0.028, 0.017), vec3(0.13, 0.095, 0.06), scuff * smoothstep(0.02, 0.1, vBind.z)) * (0.5 + grain);
+float scuff = smoothstep(0.3, 0.8, fbm(vBind * vec3(48.0, 95.0, 30.0)));
+vec3 leather = mix(vec3(0.045, 0.028, 0.017), vec3(0.105, 0.08, 0.055), scuff * smoothstep(0.02, 0.1, vBind.z)) * (0.5 + grain);
 float split = length((vBind - vec3(-0.15, 0.03, 0.17)) / vec3(0.034, 0.02, 0.05)) + (grain - 0.47) * 0.8;
 leather = mix(leather, vec3(0.006), smoothstep(1.15, 1.0, split));
-leather = mix(leather, vec3(0.2, 0.15, 0.115), smoothstep(0.8, 0.65, split));
+leather = mix(leather, vec3(0.13, 0.095, 0.075), smoothstep(0.8, 0.65, split));
 bare = mix(bare, leather, isShoe);
 diffuseColor.rgb = mix(bare, worn / dye, isCloth);
 `
