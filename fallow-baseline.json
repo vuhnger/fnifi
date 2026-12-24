@@ -1,12 +1,12 @@
 {
   "kind": "health",
   "finding_counts": {
-    "shared/building.ts": {
+    "shared/map/building.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "shared/furniture.ts": {
+    "shared/map/furniture/furniture.ts": {
       "complexity_critical": {
         "count": 1
       },
@@ -17,47 +17,47 @@
         "count": 2
       }
     },
-    "shared/monster.ts": {
+    "shared/monster/monster.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "shared/objective.ts": {
+    "shared/objectives/objective.ts": {
       "complexity_moderate": {
         "count": 2
       }
     },
-    "shared/oddities.ts": {
+    "shared/oddities/oddities.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "shared/simulation.ts": {
+    "shared/game/simulation.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "shared/walker.ts": {
+    "shared/monster/walker.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "src/game/targets.ts": {
+    "src/game/player/targets.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "src/render/actors.ts": {
+    "src/render/player/actors.ts": {
       "complexity_high": {
         "count": 2
       }
     },
-    "src/render/pantemannen.ts": {
+    "src/render/monster/pantemannen.ts": {
       "complexity_moderate": {
         "count": 1
       }
     },
-    "src/render/structure.ts": {
+    "src/render/map/shell/structure.ts": {
       "complexity_critical": {
         "count": 1
       }

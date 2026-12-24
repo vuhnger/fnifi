@@ -1,4 +1,4 @@
-import type { SnapEvent } from '../../shared/camera.ts'
+import type { SnapEvent } from '../../shared/player/camera.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
 

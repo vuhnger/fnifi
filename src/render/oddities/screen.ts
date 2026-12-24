@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { noise } from '../noise.ts'
-import { canvasOf, textureOf } from '../canvas.ts'
-import { displaceShader } from '../displacement.ts'
+import { noise } from '../engine/noise.ts'
+import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { displaceShader } from '../engine/displacement.ts'
 
 const WIDTH = 1024
 const HEIGHT = 410

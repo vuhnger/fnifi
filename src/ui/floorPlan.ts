@@ -1,9 +1,9 @@
-import { isWalledUp } from '../../shared/breaches.ts'
-import { type Floor, passages, walls } from '../../shared/building.ts'
-import { wrongnessOf } from '../../shared/distortion.ts'
-import type { SiteView } from '../../shared/state.ts'
-import type { Body, World } from '../../shared/world.ts'
-import type { Guide } from '../game/guide.ts'
+import { isWalledUp } from '../../shared/map/breaches.ts'
+import { type Floor, passages, walls } from '../../shared/map/building.ts'
+import { wrongnessOf } from '../../shared/oddities/distortion.ts'
+import type { SiteView } from '../../shared/game/state.ts'
+import type { Body, World } from '../../shared/map/world.ts'
+import type { Guide } from '../game/player/guide.ts'
 import { h } from './dom.ts'
 
 type PlanView = { night: number; world: World; body: Body; yaw: number; guide: Guide | null; sites: readonly Pick<SiteView, 'floor' | 'x' | 'z' | 'state'>[] }

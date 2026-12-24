@@ -1,0 +1,60 @@
+import * as THREE from 'three'
+import type { Look } from '../../../shared/player/look.ts'
+import { type Torso, createBackpack } from './backpack.ts'
+import { Character, type Cast } from '../characters/character.ts'
+import { mergeByMaterial, mergeGeometries } from '../engine/geometry.ts'
+import { type Skull, createBeanie, createCap, createHood } from './headwear.ts'
+import { type Box, CAP, clothColor, repaintFigure } from './repaint.ts'
+import { withoutParts } from './trim.ts'
+
+const male: Torso = { shoulder: 1.5, front: 0.142, back: -0.135, width: 0.17 }
+const female: Torso = { shoulder: 1.45, front: 0.1, back: -0.145, width: 0.15 }
+const builds: { torso: Torso; skull: Skull }[] = [
+  { torso: male, skull: { width: 0.106, depth: 0.124, top: 0.24, middle: -0.003 } },
+  { torso: female, skull: { width: 0.092, depth: 0.115, top: 0.217, middle: 0.004 } },
+  { torso: male, skull: { width: 0.096, depth: 0.112, top: 0.225, middle: 0.016 } },
+  { torso: female, skull: { width: 0.1, depth: 0.114, top: 0.214, middle: 0.019 } },
+]
+
+const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1]]
+const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
+const identity = new THREE.Matrix4()
+
+export class Wearer extends Character {
+  private readonly owned: { dispose(): void }[]
+
+  constructor(assets: Cast, look: Look) {
+    super(assets, `student${look.figure + 1}` as 'student1')
+    this.owned = [...repaintFigure(this.materials, look), ...this.materials]
+    const boxes = hidden[`${look.figure}/${look.headwear}`]
+    if (boxes) this.hide(boxes)
+    const { torso, skull } = builds[look.figure]
+    this.root.updateMatrixWorld(true)
+    const cloth = (part: 'jacket' | 'trousers') => new THREE.MeshStandardMaterial({ color: clothColor(part, look), roughness: 0.95, side: THREE.DoubleSide })
+    if (look.headwear === 1) this.fasten('Head', createBeanie(skull), cloth('trousers'), true)
+    if (look.headwear === 2) this.fasten('Head', mergeGeometries(createCap(skull).map((geometry) => ({ geometry, matrix: identity }))), cloth('trousers'), true)
+    if (look.headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
+    if (look.bag) for (const { geometry, material } of mergeByMaterial(createBackpack(torso))) this.fasten('Spine2', geometry, material, false)
+  }
+
+  dispose() {
+    for (const part of this.owned) part.dispose()
+  }
+
+  private hide(boxes: Box[]) {
+    this.root.traverse((object) => {
+      if (object instanceof THREE.SkinnedMesh && (object.material as THREE.Material).name === 'head') object.geometry = withoutParts(object.geometry, boxes)
+    })
+  }
+
+  private fasten(boneName: string, geometry: THREE.BufferGeometry, material: THREE.Material, isFromBone: boolean) {
+    const bone = this.bone(boneName)
+    const mesh = new THREE.Mesh(geometry, material)
+    if (isFromBone) mesh.position.copy(this.root.worldToLocal(bone.getWorldPosition(new THREE.Vector3())))
+    mesh.castShadow = mesh.receiveShadow = true
+    this.root.add(mesh)
+    mesh.updateMatrixWorld()
+    bone.attach(mesh)
+    this.owned.push(geometry, material)
+  }
+}

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { loadCast } from '../../src/render/assets.ts'
-import { Dragger } from '../../src/render/forms/dragger.ts'
-import { Giant } from '../../src/render/forms/giant.ts'
-import { Spider } from '../../src/render/forms/spider.ts'
+import { loadCast } from '../../src/render/engine/assets.ts'
+import { Dragger } from '../../src/render/monster/forms/dragger.ts'
+import { Giant } from '../../src/render/monster/forms/giant.ts'
+import { Spider } from '../../src/render/monster/forms/spider.ts'
 import { createStudio } from './studio.ts'
 
 const STEP = 0.05

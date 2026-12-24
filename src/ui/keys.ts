@@ -1,4 +1,4 @@
-import { type KeyAction, type Bindings, nameKey } from '../game/bindings.ts'
+import { type KeyAction, type Bindings, nameKey } from '../game/player/bindings.ts'
 import { strings } from '../locales/strings.ts'
 
 const { controls } = strings

@@ -1,0 +1,121 @@
+import type { Objective, Setting } from './objective.ts'
+import { launchers, planFor } from './plays.ts'
+import { type Rng, between } from '../common/rng.ts'
+import { FAILURE_NOISE } from '../game/rules.ts'
+import type { Simulation } from '../game/simulation.ts'
+import { cutPreparations } from './shutters.ts'
+import { prepareSites } from './sites.ts'
+import type { GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
+
+export const FIRST_CALM: [number, number] = [40, 55]
+const CALM: [number, number] = [50, 75]
+const RETRY_SECONDS = 5
+const LAUNCH_ATTEMPTS = 6
+const CREDIT_SHARE = 0.2
+
+type Ending = Exclude<Extract<GameEvent, { type: 'objective' }>['state'], 'started' | 'split'>
+
+function* prepare() {
+  yield* prepareSites()
+  for (const prepareCut of cutPreparations) yield prepareCut()
+}
+
+const preparation = prepare()
+
+export const prepareObjectives = () => preparation.next().done === true
+
+export class Objectives {
+  current: Objective | null = null
+  plan: PlannedKind[] = []
+  tally: ObjectiveTally = { completed: 0, failed: 0, planned: 0 }
+  private readonly sim: Simulation
+  private readonly rng: Rng
+  private calm = 0
+  private attempts = 0
+  private nextId = 1
+
+  constructor(sim: Simulation, rng: Rng) {
+    this.sim = sim
+    this.rng = rng
+  }
+
+  reset() {
+    this.current = null
+    this.plan = planFor(this.rng, this.sim.night)
+    this.tally = { completed: 0, failed: 0, planned: this.plan.length }
+    this.calm = between(this.rng, ...FIRST_CALM)
+    this.attempts = 0
+  }
+
+  update(dt: number) {
+    prepareObjectives()
+    if (!this.current) {
+      this.calm -= dt
+      if (this.calm <= 0 && this.plan.length > 0 && this.sim.deposited < this.sim.quota) this.launch(this.plan[0])
+      return
+    }
+    if (this.sim.deposited >= this.sim.quota) this.lapse()
+    this.advance(dt)
+  }
+
+  launch(kind: PlannedKind): boolean {
+    const everyoneUp = [...this.sim.players.values()].every((player) => player.status !== 'downed')
+    if (this.current || !everyoneUp || this.sim.standing().length === 0) return this.postpone()
+    const objective = launchers[kind](this.setting())
+    if (!objective) return this.postpone()
+    this.attempts = 0
+    this.plan.shift()
+    this.start(objective)
+    return true
+  }
+
+  setting(): Setting {
+    return { sim: this.sim, rng: this.rng, id: this.nextId++ }
+  }
+
+  start(objective: Objective) {
+    this.current = objective
+    this.report(objective, 'started', 0)
+  }
+
+  advance(dt: number) {
+    if (!this.current) return null
+    const objective = this.current
+    objective.update(dt)
+    if (objective.outcome) this.finish(objective, objective.outcome)
+    return objective.outcome
+  }
+
+  lapse() {
+    if (this.current) this.finish(this.current, 'lapsed')
+  }
+
+  private postpone() {
+    this.calm = RETRY_SECONDS
+    if (++this.attempts < LAUNCH_ATTEMPTS) return false
+    this.attempts = 0
+    this.plan.shift()
+    return false
+  }
+
+  private finish(objective: Objective, state: Ending) {
+    this.current = null
+    this.calm = between(this.rng, ...CALM)
+    objective.letGo()
+    objective.cleanup()
+    const credit = state === 'completed' ? Math.min(Math.ceil(this.sim.quota * CREDIT_SHARE), this.sim.quota - this.sim.deposited) : 0
+    if (state === 'completed') this.tally.completed++
+    if (state === 'failed') this.tally.failed++
+    this.report(objective, state, credit)
+    if (credit > 0) this.sim.credit(credit)
+    if (state === 'failed') this.sim.noise(objective.sites[0], FAILURE_NOISE)
+  }
+
+  private report(objective: Objective, state: Ending | 'started', credit: number) {
+    this.sim.emit({ type: 'objective', id: objective.id, kind: objective.kind, state, credit })
+  }
+
+  view(viewer?: string): ObjectiveView | null {
+    return this.current?.view(viewer) ?? null
+  }
+}

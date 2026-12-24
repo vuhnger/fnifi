@@ -1,0 +1,189 @@
+import { Vector3 } from 'three'
+import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
+import { isWalledUp } from '../../../shared/map/breaches.ts'
+import { lockers } from '../../../shared/map/furniture/furniture.ts'
+import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
+import { BREAKER, type Item, hasRoom, REACH, nextReturn } from '../../../shared/game/rules.ts'
+import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
+import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
+import { distance } from '../../../shared/common/math.ts'
+import { canUse } from '../../../shared/objectives/sites.ts'
+import { canLoot } from '../../../shared/player/theft.ts'
+import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
+import { type World, groundAt, isBeside } from '../../../shared/map/world.ts'
+import { displacementAt } from '../../render/engine/displacement.ts'
+
+const LYING_RADIUS = 0.95
+const BIKE_RADIUS = 0.8
+
+type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
+type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
+
+export type Target =
+  | { kind: 'item'; item: Item; action: Action }
+  | { kind: 'door'; open: boolean; locked: boolean; action: Action }
+  | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
+  | { kind: 'locker'; action: Action }
+  | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
+  | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
+  | { kind: 'breaker'; action: Action }
+  | { kind: 'bike'; action: Action }
+  | { kind: 'revive'; name: string; action: Action }
+  | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
+  | { kind: 'trap'; use: 'free'; name: string; action: Action }
+  | { kind: 'exit'; open: boolean; action: Action }
+  | { kind: 'nest'; action: Action }
+  | { kind: 'gate'; ready: GateReady; action: Action }
+  | { kind: 'station'; planet: PlanetView; action: Extract<Action, { type: 'answer' }> }
+  | { kind: 'touch'; touch: TouchKind; action: Action }
+  | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
+  | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
+
+export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
+
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
+export const isHold = (target: Target) => holds.has(target.kind)
+
+function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
+  if (site.kind === 'keypad') return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
+  const free = site.holder === null || site.holder === self.id
+  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id), action: { type: 'hold', kind: 'objective', site: site.id } }
+}
+
+function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: boolean): MicrowaveReady {
+  if (stage === 'done') return hasRoom(bag, 'socks') ? 'take' : 'full'
+  if (!powered) return 'dark'
+  if (stage === 'running') return 'running'
+  return bag.includes('socks') ? 'load' : 'empty'
+}
+
+function liftTarget(floor: Floor, { world, powered, lift }: Surroundings, free: 'call' | 'ride'): Target {
+  const isLocked = world.doorLocked[liftDoorOn(floor)!.id]
+  const state = isLocked ? 'locked' : !powered ? 'dark' : lift.stops.includes(floor) ? 'coming' : free
+  return { kind: 'lift', floor, state, action: { type: 'lift', floor } }
+}
+
+function trapTarget({ id, held }: TrapView, self: PlayerView, players: readonly PlayerView[]): Target {
+  const action: Action = { type: 'hold', kind: 'trap', trap: id }
+  if (held === null) return { kind: 'trap', use: 'disarm', action }
+  if (held === self.id) return { kind: 'trap', use: 'struggle', action }
+  return { kind: 'trap', use: 'free', name: players.find((player) => player.id === held)?.name ?? '', action }
+}
+
+function gateTarget({ universe, finale }: Surroundings): Target {
+  return { kind: 'gate', ready: universe.isOpen ? 'enter' : finale ? 'shut' : 'closed', action: { type: 'gate' } }
+}
+
+function findSpaceTarget(view: View, { universe }: Surroundings): Target | null {
+  if (aimScore(view, { ...SPACE_GATE, y: 0 }, 1.1, { upright: true }) < Infinity) return { kind: 'gate', ready: 'leave', action: { type: 'gate' } }
+  const planet = universe.planets.find((_, index) => distance(planets[index], view) <= REACH)
+  return planet ? { kind: 'station', planet, action: { type: 'answer', question: planet.question?.id ?? 0, choice: 0 } } : null
+}
+
+type Point = { floor: number; x: number; y: number; z: number }
+
+type Aim = { upright?: boolean; reach?: number }
+type Consider = (at: Point, radius: number, target: () => Target, aim?: Aim & { blocked?: boolean }) => void
+
+const [eyeShift, targetShift] = [new Vector3(), new Vector3()]
+
+function aimScore(view: View, at: Point, radius: number, { upright = false, reach = REACH }: Aim) {
+  const dx = at.x - view.x
+  const dz = at.z - view.z
+  if (at.floor !== view.floor || Math.hypot(dx, dz) > reach) return Infinity
+  const eye = displacementAt({ x: view.x, y: view.eye, z: view.z }, eyeShift)
+  const shift = displacementAt(upright ? { x: at.x, y: view.eye, z: at.z } : at, targetShift).sub(eye)
+  const [aimX, aimZ] = [dx + shift.x, dz + shift.z]
+  const dy = upright ? 0 : at.y - view.eye + shift.y
+  const pitch = upright ? 0 : view.pitch
+  const ray = { x: Math.sin(view.yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(view.yaw) * Math.cos(pitch) }
+  const along = Math.max(0, aimX * ray.x + dy * ray.y + aimZ * ray.z)
+  const miss = Math.hypot(aimX - ray.x * along, dy - ray.y * along, aimZ - ray.z * along) / radius
+  return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
+}
+
+function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave }: Surroundings) {
+  const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
+  for (const machine of MACHINES) consider({ ...machine, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
+  if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
+  consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
+  if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
+}
+
+function considerBike(consider: Consider, surroundings: Surroundings) {
+  if (canLoot(surroundings.self, surroundings)) consider({ ...surroundings.bike, y: 0 }, BIKE_RADIUS, () => ({ kind: 'bike', action: { type: 'hold', kind: 'bike' } }), { upright: true })
+}
+
+function considerFriends(consider: Consider, view: View, { self, players }: Surroundings) {
+  for (const player of players) {
+    if (player.id === self.id || player.status !== 'downed') continue
+    if (!isBeside(view, player, REACH)) continue
+    consider({ ...player, floor: view.floor, y: groundAt(player.floor, player.x, player.z) + 0.3 }, LYING_RADIUS, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
+  }
+}
+
+function considerItems(consider: Consider, items: Surroundings['items']) {
+  for (const item of items) {
+    consider({ floor: item.floor, x: item.x, y: item.floor * FLOOR_HEIGHT + item.y + 0.1, z: item.z }, 0.28, () => ({ kind: 'item', item, action: { type: 'item', id: item.id } }))
+  }
+}
+
+function considerTouchables(consider: Consider, { floor }: View, { powered, answering }: Surroundings) {
+  for (const touchable of touchablesOn(floor)) {
+    if (answering?.has(touchable.id) || !canAnswer(touchable, powered)) continue
+    const { id, kind, x, y, z, radius } = touchable
+    consider({ floor, x, y: floor * FLOOR_HEIGHT + y, z }, radius, () => ({ kind: 'touch', touch: kind, action: { type: 'touch', id } }), { blocked: false })
+  }
+}
+
+export function findTarget(view: View, surroundings: Surroundings): Target | null {
+  if (isInSpace(view)) return findSpaceTarget(view, surroundings)
+  const { world, items, players, self, traps, objective } = surroundings
+  const snare = traps.find(({ held }) => held === self.id)
+  if (snare) return trapTarget(snare, self, players)
+  let best: Target | null = null
+  let lowest = Infinity
+
+  const consider: Consider = (at, radius, target, { blocked = true, ...aim } = {}) => {
+    const score = aimScore(view, at, radius, aim)
+    if (score >= lowest) return
+    if (blocked && !world.clear(view.floor, view, at, 1.5)) return
+    lowest = score
+    best = target()
+  }
+
+  considerFriends(consider, view, surroundings)
+  if (lowest === Infinity) considerItems(consider, items)
+  if (isInLift(view)) {
+    const { x, y, z } = LIFT_PANEL
+    for (const { floor, right, up } of liftButtons) {
+      consider({ floor: view.floor, x: x - right, y: view.floor * FLOOR_HEIGHT + y + up, z }, 0.09, () => liftTarget(floor, surroundings, 'ride'), { blocked: false })
+    }
+    return best
+  }
+  for (const door of doors) {
+    if (isWalledUp(world, door.id)) continue
+    const open = world.doorOpen[door.id]
+    if (door.kind === 'lift' && open) continue
+    consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })
+  }
+  for (const locker of lockers) {
+    const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }
+    consider(front, 0.45, () => ({ kind: 'locker', action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
+  }
+  for (const trap of traps) {
+    if (trap.state !== 'armed' && trap.held === null) continue
+    consider({ ...trap, y: heightAt(trap.floor, trap.x, trap.z) + 0.1 }, 0.6, () => trapTarget(trap, self, players))
+  }
+  for (const site of objective?.sites ?? []) {
+    if (site.state === 'done' || !canUse(view, site)) continue
+    consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
+  }
+  consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
+  considerFixtures(consider, surroundings)
+  considerBike(consider, surroundings)
+  if (lowest === Infinity) considerTouchables(consider, view, surroundings)
+  return best
+}

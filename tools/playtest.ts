@@ -1,6 +1,6 @@
 import { type Browser, devices, type Page } from 'playwright'
-import { SPEED } from '../shared/rules.ts'
-import type { LocalSession } from '../src/game/session.ts'
+import { SPEED } from '../shared/game/rules.ts'
+import type { LocalSession } from '../src/game/session/session.ts'
 import { strings, waitUntilReady } from './lobby.ts'
 import { openBrowser } from './browser.ts'
 import { playWithFriend } from './friends.ts'

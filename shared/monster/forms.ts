@@ -1,0 +1,68 @@
+import { type Rng, between, pick } from '../common/rng.ts'
+import { NIGHTS } from '../game/rules.ts'
+import type { MonsterState } from '../game/state.ts'
+
+export const forms = ['man', 'spider', 'giant', 'dragger'] as const
+export type Form = (typeof forms)[number]
+
+type Gait = { climbs: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
+type Beat = { moving: boolean; left: number }
+
+const steady: Gait = { climbs: true, pace: 1, reach: 1, burst: [1, 1], still: [0, 0] }
+export const gaits: Record<Form, Gait> = {
+  man: steady,
+  spider: { ...steady, pace: 1.05, burst: [0.45, 0.9], still: [0.25, 0.6] },
+  giant: { ...steady, climbs: false, pace: 0.88, reach: 1.45 },
+  dragger: { climbs: false, pace: 1.12, reach: 0.85, burst: [0.3, 0.45], still: [0.12, 0.22] },
+}
+
+const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3, dragger: 4 }
+const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
+const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90], other: [40, 65] }
+export const ROAMING_HASTE = 1.3
+const HUNTING_STILLNESS = 0.45
+
+export const formsOn = (night: number) => (night > NIGHTS ? [] : forms.filter((form) => fromNight[form] <= night))
+
+export class Shifter {
+  form: Form = 'man'
+  private left = 0
+  private beat: Beat = { moving: true, left: 0 }
+  private readonly rng: Rng
+
+  constructor(rng: Rng) {
+    this.rng = rng
+    this.reset()
+  }
+
+  reset() {
+    this.form = 'man'
+    this.left = between(this.rng, ...KEEP_SECONDS.man) / 2
+    this.beat = { moving: true, left: 0 }
+  }
+
+  update(dt: number, night: number, state: MonsterState, isFinale: boolean, isUnseen: () => boolean) {
+    this.left -= dt
+    const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : formsOn(night).filter((form) => form !== 'man')
+    if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
+    this.form = pick(this.rng, others)
+    this.left = between(this.rng, ...KEEP_SECONDS[this.form === 'man' ? 'man' : 'other'])
+    this.beat = { moving: true, left: 0 }
+    return true
+  }
+
+  paceAfter(dt: number, isHunting: boolean) {
+    const { burst, still } = gaits[this.form]
+    const pace = gaits[this.form].pace * (isHunting || this.form === 'man' ? 1 : ROAMING_HASTE)
+    if (still[1] === 0) return pace
+    this.beat.left -= dt
+    const calm = isHunting ? HUNTING_STILLNESS : 1
+    if (this.beat.left <= 0) {
+      const moving = !this.beat.moving
+      this.beat = { moving, left: moving ? between(this.rng, ...burst) : between(this.rng, ...still) * calm }
+    }
+    if (!this.beat.moving) return 0
+    const [moved, rested] = [burst[0] + burst[1], (still[0] + still[1]) * calm]
+    return pace * (1 + rested / moved)
+  }
+}

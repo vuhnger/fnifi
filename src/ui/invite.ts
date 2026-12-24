@@ -1,4 +1,4 @@
-import { CODE_ALPHABET, CODE_LENGTH } from '../../shared/protocol.ts'
+import { CODE_ALPHABET, CODE_LENGTH } from '../../shared/game/protocol.ts'
 
 const ROOM_KEY = 'room'
 

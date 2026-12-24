@@ -1,7 +1,7 @@
 import type { Browser, Page } from 'playwright'
 import type { Rooms } from '../server/rooms.ts'
-import type { Simulation } from '../shared/simulation.ts'
-import type { NetSession } from '../src/game/session.ts'
+import type { Simulation } from '../shared/game/simulation.ts'
+import type { NetSession } from '../src/game/session/session.ts'
 import { readInvite } from '../src/ui/invite.ts'
 import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
 

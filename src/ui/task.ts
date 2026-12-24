@@ -1,5 +1,5 @@
-import { type Foe, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../shared/state.ts'
-import type { Guide } from '../game/guide.ts'
+import { type Foe, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
+import type { Guide } from '../game/player/guide.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { objectiveBrief, siteText } from './objectives.ts'
 import { nameGoal } from './universe.ts'

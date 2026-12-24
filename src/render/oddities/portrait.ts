@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import type { Assets } from '../assets.ts'
-import { noise } from '../noise.ts'
-import { Pantemannen } from '../pantemannen.ts'
-import { UP } from '../geometry.ts'
-import { displaceShader } from '../displacement.ts'
+import type { Assets } from '../engine/assets.ts'
+import { noise } from '../engine/noise.ts'
+import { Pantemannen } from '../monster/pantemannen.ts'
+import { UP } from '../engine/geometry.ts'
+import { displaceShader } from '../engine/displacement.ts'
 
 const SIZE = 256
 

@@ -1,5 +1,5 @@
-import { isBottle, type ItemKind } from '../../shared/rules.ts'
-import type { Target } from '../game/targets.ts'
+import { isBottle, type ItemKind } from '../../shared/game/rules.ts'
+import type { Target } from '../game/player/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { siteText } from './objectives.ts'
 

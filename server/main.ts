@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { prepareObjectives } from '../shared/objectives.ts'
+import { prepareObjectives } from '../shared/objectives/objectives.ts'
 import { startServer } from './app.ts'
 
 const settings = z

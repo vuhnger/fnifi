@@ -1,10 +1,10 @@
 import { writeFileSync } from 'node:fs'
-import { echo, level, saturate } from '../../src/audio/dsp.ts'
-import { hall } from '../../src/audio/materials.ts'
+import { echo, level, saturate } from '../../src/audio/engine/dsp.ts'
+import { hall } from '../../src/audio/engine/materials.ts'
 import '../recordings.ts'
-import { render } from '../../src/audio/synth.ts'
+import { render } from '../../src/audio/engine/synth.ts'
 import { type Cue, cues, CUTS, TRAILER_SECONDS } from './cues.ts'
-import { HEADER_BYTES } from '../../src/audio/recordings.ts'
+import { HEADER_BYTES } from '../../src/audio/engine/recordings.ts'
 
 const RATE = 48000
 const BED_FADE = 0.12

@@ -1,0 +1,84 @@
+import type { Objective, Setting } from './objective.ts'
+import type { Simulation } from '../game/simulation.ts'
+import type { FinaleView, Foe } from '../game/state.ts'
+
+const RELAUNCH_SECONDS = 2
+
+export abstract class Stage {
+  progress = 0
+  isVulnerable = false
+  readonly opensExit: boolean = false
+  protected readonly sim: Simulation
+
+  constructor(sim: Simulation) {
+    this.sim = sim
+  }
+
+  abstract update(dt: number): boolean
+
+  end() {}
+}
+
+export class TaskStage extends Stage {
+  private readonly launch: (setting: Setting) => Objective | null
+  private wait = 0
+
+  constructor(sim: Simulation, launch: (setting: Setting) => Objective | null) {
+    super(sim)
+    this.launch = launch
+  }
+
+  update(dt: number) {
+    const { objectives } = this.sim
+    this.progress = objectives.current?.completion ?? 0
+    if (objectives.current) return objectives.advance(dt) === 'completed'
+    this.wait -= dt
+    if (this.wait > 0 || this.sim.standing().length === 0) return false
+    this.wait = RELAUNCH_SECONDS
+    const objective = this.launch(objectives.setting())
+    if (objective) objectives.start(objective)
+    return false
+  }
+
+  end() {
+    this.sim.objectives.lapse()
+  }
+}
+
+export class Finale {
+  readonly foe: Foe
+  private readonly sim: Simulation
+  private readonly plan: (() => Stage)[]
+  private index = 0
+  private stage: Stage
+
+  constructor(sim: Simulation, foe: Foe, plan: (() => Stage)[]) {
+    this.sim = sim
+    this.foe = foe
+    this.plan = plan
+    this.stage = this.open()
+  }
+
+  private open() {
+    this.sim.emit({ type: 'stage', foe: this.foe, stage: this.index })
+    return this.plan[this.index]()
+  }
+
+  next() {
+    this.stage.end()
+    this.index++
+    this.stage = this.open()
+  }
+
+  update(dt: number) {
+    if (this.stage.update(dt)) this.next()
+  }
+
+  get opensExit() {
+    return this.stage.opensExit
+  }
+
+  view(): FinaleView {
+    return { foe: this.foe, stage: this.index, stages: this.plan.length, progress: this.stage.progress, vulnerable: this.stage.isVulnerable }
+  }
+}

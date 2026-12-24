@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { type Gesture, gestureSeconds } from '../../shared/gestures.ts'
-import { loadCast } from '../../src/render/assets.ts'
-import { Wardrobe } from '../../src/render/forms/wardrobe.ts'
-import type { Form } from '../../shared/forms.ts'
-import type { Variant } from '../../src/render/variants.ts'
+import { type Gesture, gestureSeconds } from '../../shared/monster/gestures.ts'
+import { loadCast } from '../../src/render/engine/assets.ts'
+import { Wardrobe } from '../../src/render/monster/forms/wardrobe.ts'
+import type { Form } from '../../shared/monster/forms.ts'
+import type { Variant } from '../../src/render/monster/variants.ts'
 import { createStudio } from './studio.ts'
 
 const STEP = 0.05

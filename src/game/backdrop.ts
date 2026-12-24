@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { MACHINE } from '../../shared/building.ts'
+import { MACHINE } from '../../shared/map/building.ts'
 import type { View } from '../render/view.ts'
 
 const NIGHT = 2

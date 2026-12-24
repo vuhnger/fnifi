@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import type { SurgeonState, SurgeonWeapon } from '../../shared/state.ts'
-import { loadCast } from '../../src/render/assets.ts'
-import { Surgeon } from '../../src/render/surgeon.ts'
+import type { SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
+import { loadCast } from '../../src/render/engine/assets.ts'
+import { Surgeon } from '../../src/render/monster/surgeon.ts'
 import { createStudio } from './studio.ts'
 
 const STEP = 0.05

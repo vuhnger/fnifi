@@ -1,4 +1,4 @@
-import type { ObjectiveView, SiteKind, SiteView } from '../../shared/state.ts'
+import type { ObjectiveView, SiteKind, SiteView } from '../../shared/game/state.ts'
 import { fill, strings } from '../locales/strings.ts'
 
 type Brief = { alone: string; together: string; holding?: string }

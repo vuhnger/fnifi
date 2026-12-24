@@ -1,10 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { diff, settle } from '../shared/delta.ts'
-import type { Look } from '../shared/look.ts'
-import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/protocol.ts'
-import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/rules.ts'
-import { Simulation } from '../shared/simulation.ts'
-import type { Action, GameEvent, Input, Snapshot } from '../shared/state.ts'
+import { diff, settle } from '../shared/common/delta.ts'
+import type { Look } from '../shared/player/look.ts'
+import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/game/protocol.ts'
+import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/game/rules.ts'
+import { Simulation } from '../shared/game/simulation.ts'
+import type { Action, GameEvent, Input, Snapshot } from '../shared/game/state.ts'
 
 export type Send = (message: ServerMessage) => void
 

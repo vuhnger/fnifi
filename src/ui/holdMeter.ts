@@ -1,5 +1,5 @@
-import { clamp } from '../../shared/math.ts'
-import type { PlayerView } from '../../shared/state.ts'
+import { clamp } from '../../shared/common/math.ts'
+import type { PlayerView } from '../../shared/game/state.ts'
 
 export class HoldMeter {
   private shown = 0

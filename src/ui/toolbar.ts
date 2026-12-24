@@ -1,5 +1,5 @@
-import { BAG_SIZE, type ItemKind, isBottle } from '../../shared/rules.ts'
-import { type Tool, isCarried, tools } from '../game/tools.ts'
+import { BAG_SIZE, type ItemKind, isBottle } from '../../shared/game/rules.ts'
+import { type Tool, isCarried, tools } from '../game/player/tools.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
 

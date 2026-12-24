@@ -1,0 +1,109 @@
+import * as THREE from 'three'
+import { bounds } from '../../../../shared/map/building.ts'
+import { clamp } from '../../../../shared/common/math.ts'
+import { createRng } from '../../../../shared/common/rng.ts'
+import type { Assets } from '../../engine/assets.ts'
+import { type Materials, decay } from '../../engine/materials.ts'
+import { at } from '../../oddities/shapes.ts'
+import { disturbanceAt, SPELL } from './disturbances.ts'
+import { Forest } from './forest.ts'
+import { createGround } from './ground.ts'
+import { createHalos } from './halos.ts'
+import { createNight } from './night.ts'
+import { Onlookers } from './onlookers.ts'
+import { PondScene } from './pond.ts'
+import { createScenery } from './scenery.ts'
+import { distanceTo, scatter, standing } from './placing.ts'
+import { createParkedBike, createWatcher } from './shapes.ts'
+import { groundHeight, LAMP_HEIGHT, type Spot, site, walk } from './site.ts'
+import { createSnowfall, fallSpeed } from './snowfall.ts'
+
+const SEED = 23
+const BIKES = 40
+const TREE_REACH = 156
+const FULL_VIEW = 60
+
+function parkBikes(material: THREE.Material) {
+  const rng = createRng(SEED + 1)
+  const slots = site.racks.flatMap(([from, to]) => {
+    const yaw = Math.atan2(to[0] - from[0], to[1] - from[1]) + Math.PI / 2
+    return walk([from, to], 0.7).map((spot) => ({ spot, yaw: yaw + (rng() - 0.5) * 0.3, order: distanceTo(spot) + rng() * 40 }))
+  })
+  const parked = slots.sort((a, b) => a.order - b.order).slice(0, BIKES)
+  return { parked, mesh: scatter(createParkedBike(), material, parked.map(({ spot, yaw }) => standing(spot, yaw))) }
+}
+
+export function buildOutside(materials: Materials, assets: Assets) {
+  const root = new THREE.Group()
+  const night = createNight(materials.snow)
+  const scenery = createScenery(night.scenery)
+  const forest = new Forest(night.scenery)
+  const bikes = parkBikes(night.scenery)
+  const watcher = new THREE.Mesh(createWatcher(), night.scenery)
+  const pond = new PondScene(assets, night)
+  const onlookers = new Onlookers(assets, night.scenery)
+  const posts = site.lamps.filter((spot) => distanceTo(spot) > 3 && distanceTo(spot) < 34)
+  const falls = [createSnowfall(33), createSnowfall(-26)]
+  watcher.visible = false
+  const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))
+  root.add(...createGround(night.ground), scenery, ...forest.meshes, bikes.mesh, watcher, onlookers.mesh, pond.root, createHalos(lampHeads, 5, new THREE.Color(1, 0.6, 0.27)), ...falls.map(({ points }) => points))
+
+  const frustum = new THREE.Frustum()
+  const projection = new THREE.Matrix4()
+  scenery.frustumCulled = false
+  scenery.onBeforeRender = (_renderer, _scene, camera) => frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+  const area = new THREE.Sphere(new THREE.Vector3(), 2.5)
+  const isInView = ([x, z]: Spot) => frustum.intersectsSphere(area.set(area.center.set(x, groundHeight(z) + 1, z), area.radius))
+
+  let shown = disturbanceAt(SEED, 0, posts.length, BIKES)
+  let wanted = shown
+  let spell = 0
+  let fallen = 0
+  const canChange = () =>
+    [shown, wanted].every(({ watcher: post, bike }) => (post < 0 || !isInView(posts[post])) && (bike < 0 || !isInView(bikes.parked[bike].spot)))
+
+  const moveBike = (index: number, isMoved: boolean) => {
+    if (index < 0) return
+    const { spot, yaw } = bikes.parked[index]
+    bikes.mesh.setMatrixAt(index, isMoved ? standing([spot[0] + Math.sin(yaw) * 2.4, spot[1] + Math.cos(yaw) * 2.4], yaw + 2) : standing(spot, yaw))
+    bikes.mesh.instanceMatrix.needsUpdate = true
+  }
+
+  const disturb = () => {
+    moveBike(shown.bike, false)
+    moveBike(wanted.bike, true)
+    night.uniforms.disturbed.value = wanted.window
+    watcher.visible = wanted.watcher >= 0
+    if (watcher.visible) {
+      const [x, z] = posts[wanted.watcher]
+      const yaw = Math.atan2(clamp(x, bounds.x0, bounds.x1) - x, clamp(z, bounds.z0, bounds.z1) - z)
+      watcher.position.set(x + Math.sin(yaw + 1), groundHeight(z), z + Math.cos(yaw + 1))
+      watcher.rotation.y = yaw
+    }
+    shown = wanted
+  }
+
+  const update = (dt: number, time: number, eye: THREE.Vector3) => {
+    pond.update(dt, time)
+    onlookers.update(dt, eye, ({ x, z }) => isInView([x, z]))
+    fallen += dt * fallSpeed(decay.value)
+    for (const { uniforms } of falls) {
+      uniforms.time.value = time
+      uniforms.fallen.value = fallen
+      uniforms.near.value = eye.x
+    }
+    if (Math.floor(time / SPELL) !== spell) {
+      spell = Math.floor(time / SPELL)
+      wanted = disturbanceAt(SEED, time, posts.length, BIKES)
+    }
+    if (wanted !== shown && canChange()) disturb()
+  }
+
+  const tune = (view: number) => {
+    const share = (view / FULL_VIEW) ** 2
+    forest.limit(share * TREE_REACH)
+    bikes.mesh.count = Math.round(share * BIKES)
+    onlookers.limit(share)
+  }
+  return { root, pond, onlookers, forest, update, tune }
+}

@@ -1,7 +1,7 @@
-import type { Mishap } from '../../shared/mishaps.ts'
-import { GlowTrail } from '../../src/render/glowTrail.ts'
-import { MishapField } from '../../src/render/mishaps.ts'
-import { MournerField } from '../../src/render/mourners.ts'
+import type { Mishap } from '../../shared/oddities/mishaps.ts'
+import { GlowTrail } from '../../src/render/player/glowTrail.ts'
+import { MishapField } from '../../src/render/oddities/mishaps/mishaps.ts'
+import { MournerField } from '../../src/render/oddities/mourners.ts'
 import { createViewer } from './viewer.ts'
 
 const STEP = 0.05

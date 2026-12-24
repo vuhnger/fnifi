@@ -1,4 +1,4 @@
-import { Simulation } from '../../shared/simulation.ts'
+import { Simulation } from '../../shared/game/simulation.ts'
 import { createActorViewer } from './viewer.ts'
 
 const { actors, stage, lookDownTheHall } = await createActorViewer()

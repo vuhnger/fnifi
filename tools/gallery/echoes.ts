@@ -1,5 +1,5 @@
-import { Simulation } from '../../shared/simulation.ts'
-import { Echoes } from '../../src/render/echoes.ts'
+import { Simulation } from '../../shared/game/simulation.ts'
+import { Echoes } from '../../src/render/oddities/echoes.ts'
 import { createViewer } from './viewer.ts'
 
 const { assets, stage, readView, placeCamera } = await createViewer()

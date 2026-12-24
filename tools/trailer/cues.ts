@@ -1,4 +1,4 @@
-import type { LoopName, OneShotName } from '../../src/audio/synth.ts'
+import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 import { framesOf, FRAMES_PER_SECOND, type ShotName, shots, startOf } from './shots.ts'
 
 type Mood = { pan?: number; speed?: number; variant?: number }

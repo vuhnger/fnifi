@@ -1,8 +1,8 @@
-import type { PlanetName } from '../../shared/universe.ts'
-import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
-import { inputPairs } from '../../shared/questions.ts'
-import type { GameEvent, PlanetView, PlayerView, QuestionView, Snapshot } from '../../shared/state.ts'
-import type { Guide } from '../game/guide.ts'
+import type { PlanetName } from '../../shared/map/universe.ts'
+import { QUESTIONS_PER_PLANET } from '../../shared/objectives/voyage.ts'
+import { inputPairs } from '../../shared/objectives/questions.ts'
+import type { GameEvent, PlanetView, PlayerView, QuestionView, Snapshot } from '../../shared/game/state.ts'
+import type { Guide } from '../game/player/guide.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, text } from './dom.ts'
 

@@ -1,7 +1,7 @@
 import { type IncomingMessage, type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
-import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/protocol.ts'
+import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/game/protocol.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
 import { type Room, Rooms, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'

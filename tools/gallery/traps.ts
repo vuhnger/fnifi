@@ -1,5 +1,5 @@
-import type { TrapView } from '../../shared/state.ts'
-import { Traps } from '../../src/render/traps.ts'
+import type { TrapView } from '../../shared/game/state.ts'
+import { Traps } from '../../src/render/objects/traps.ts'
 import { createStudio } from './studio.ts'
 
 const query = new URLSearchParams(location.search)

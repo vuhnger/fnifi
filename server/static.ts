@@ -5,7 +5,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
-import { TRACKING_ORIGIN } from '../shared/protocol.ts'
+import { TRACKING_ORIGIN } from '../shared/game/protocol.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

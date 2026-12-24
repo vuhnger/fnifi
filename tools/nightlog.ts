@@ -1,6 +1,6 @@
-import { patch } from '../shared/delta.ts'
-import type { ServerMessage } from '../shared/protocol.ts'
-import type { GameEvent, PlayerView, Snapshot, WorldState } from '../shared/state.ts'
+import { patch } from '../shared/common/delta.ts'
+import type { ServerMessage } from '../shared/game/protocol.ts'
+import type { GameEvent, PlayerView, Snapshot, WorldState } from '../shared/game/state.ts'
 import { share } from './stats.ts'
 
 const LONG_GAP_MS = 250

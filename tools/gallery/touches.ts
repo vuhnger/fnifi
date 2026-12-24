@@ -1,5 +1,5 @@
-import { type TouchOutcome, outcomes, touchables } from '../../shared/touch.ts'
-import { TouchField } from '../../src/render/touches.ts'
+import { type TouchOutcome, outcomes, touchables } from '../../shared/objects/touch.ts'
+import { TouchField } from '../../src/render/objects/touches/touches.ts'
 import { createViewer } from './viewer.ts'
 
 const { stage, readView, placeCamera } = await createViewer()
