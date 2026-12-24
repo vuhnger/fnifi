@@ -3,6 +3,7 @@ import { emboss } from './skin.ts'
 export const FABRIC = { tweed: 1, knit: 2, twill: 3, plastic: 4 }
 export const FABRIC_STEP = 10
 export const WHOLE = 1
+export const threadAt = (fabric: number, angle: number, edge: number): [number, number] => [fabric * FABRIC_STEP + 1 + angle * 0.17, edge]
 
 const color = `
 float fabric = floor(vMapUv.x / ${FABRIC_STEP.toFixed(1)});

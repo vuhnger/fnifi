@@ -15,4 +15,8 @@ export const VIEWS = {
   gate: 'space.html#floor=0&x=24.1&z=13.2&yaw=3.14&beam=1',
   lecture: 'oddities.html#kind=lecture&beam=1',
   robot: 'oddities.html#kind=robot&beam=1',
+  man: 'haunt.html#form=man&beam=1',
+  spider: 'haunt.html#form=spider&beam=1',
+  giant: 'haunt.html#form=giant&beam=1',
+  dragger: 'haunt.html#form=dragger&beam=1',
 }

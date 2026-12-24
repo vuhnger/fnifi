@@ -35,7 +35,11 @@ const COUNT = `(() => {
 
 async function countViews(browser: Browser, base: string, quality: keyof typeof BUDGETS, file: string) {
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } })
-  const failure = new Promise<never>((_, reject) => page.on('pageerror', reject))
+  const failure = new Promise<never>((_, reject) => {
+    page.on('pageerror', reject)
+    page.on('console', (message) => message.type() === 'error' && message.text().includes('Shader Error') && reject(new Error(message.text())))
+  })
+  failure.catch(() => undefined)
   await page.addInitScript(skipPixels)
   const lines: { line: string; isOver: boolean }[] = []
   for (const [name, path] of Object.entries(VIEWS)) {
@@ -48,7 +52,7 @@ async function countViews(browser: Browser, base: string, quality: keyof typeof 
       }, hash)
     } else await page.goto(new URL(`tools/gallery/${file}?quality=${quality}#${hash}`, base).href, { waitUntil: 'commit' })
     await Promise.race([page.waitForSelector('body[data-ready]', { timeout: LOAD_TIMEOUT_MS }), failure])
-    const census = await page.evaluate<Census>(COUNT)
+    const census = await Promise.race([page.evaluate<Census>(COUNT), failure])
     const budget = BUDGETS[quality]
     const over = (Object.keys(budget) as (keyof Census)[]).filter((key) => census[key] > budget[key])
     const counts = (Object.keys(budget) as (keyof Census)[]).map((key) => `${key} ${census[key]}/${budget[key]}`).join('  ')

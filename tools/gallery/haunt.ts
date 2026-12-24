@@ -1,0 +1,40 @@
+import type { Form } from '../../shared/forms.ts'
+import { Simulation } from '../../shared/simulation.ts'
+import type { MonsterView } from '../../shared/state.ts'
+import { Actors } from '../../src/render/actors.ts'
+import { Prototypes } from '../../src/render/items.ts'
+import { createViewer } from './viewer.ts'
+
+const STEP = 0.05
+const WARM_SECONDS = 1
+
+const viewer = await createViewer()
+const { camera, scene, renderer } = viewer.stage
+const actors = new Actors(viewer.assets, new Prototypes(), 1, () => {})
+scene.add(actors.root)
+
+function show() {
+  viewer.placeCamera({ x: 75, z: 15.4, yaw: Math.PI / 2, beam: 1 })
+  const { query, number, floor } = viewer.readView()
+  const sim = new Simulation(1)
+  sim.addPlayer('Ada', 'Ada')
+  sim.startNight(5)
+  const snapshot = sim.snapshot('Ada')
+  const monster: MonsterView = {
+    ...snapshot.monster,
+    floor,
+    x: number('atX', 79),
+    z: number('atZ', 15.4),
+    yaw: number('facing', -Math.PI / 2),
+    speed: number('speed', 0),
+    cling: number('cling', -1),
+    state: (query.get('state') ?? 'chase') as MonsterView['state'],
+    form: (query.get('form') ?? 'man') as Form,
+  }
+  const bike = { ...snapshot.bike, floor: 4 as const }
+  for (let time = 0; time < WARM_SECONDS; time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, bike }, 'Ada', camera.position, 0, true)
+  viewer.stage.render(0.016)
+  document.body.dataset.ready = `calls ${renderer.info.render.calls}`
+}
+addEventListener('hashchange', show)
+show()

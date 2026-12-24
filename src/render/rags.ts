@@ -6,16 +6,16 @@ import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingW
 import { Tailor } from './garment.ts'
 import { merged, rod } from './oddities/shapes.ts'
 import { bindMatrix } from './skin.ts'
-import { FABRIC, FABRIC_STEP, WHOLE } from './threadbare.ts'
+import { FABRIC, FABRIC_STEP, WHOLE, threadAt } from './threadbare.ts'
 
 type Side = 'L' | 'R'
 type Joints = THREE.Vector3[]
 
-const BLAZER = 0x4b4438
+export const BLAZER = 0x4b4438
 const LINING = 0x6b6252
 const JUMPER = 0x343b31
 const HOODIE = 0x3b3e40
-const TROUSERS = 0x3f3d39
+export const TROUSERS = 0x3f3d39
 const BEANIE = 0x39352f
 const STRING = 0x5c5445
 const CARRIER = 0x8d8f86
@@ -28,7 +28,7 @@ const { lerp, smoothstep } = THREE.MathUtils
 const lefts = { L: 1, R: -1 }
 
 const weave = (fabric: number, edge: (along: number, angle: number) => number = () => WHOLE) =>
-  (along: number, angle: number): [number, number] => [fabric * FABRIC_STEP + 1 + angle * 0.17, edge(along, angle)]
+  (along: number, angle: number): [number, number] => threadAt(fabric, angle, edge(along, angle))
 
 const hemOf = (angle: number) => 0.735 + 0.035 * Math.sin(angle + 0.5) - 0.03 * Math.cos(angle * 2 + 0.7) + 0.012 * Math.sin(angle * 5)
 

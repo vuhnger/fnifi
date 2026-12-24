@@ -57,6 +57,9 @@ export abstract class Grafted extends Creature {
 
   constructor(assets: Cast, { shape, homes, limbs, stride, castOf }: Blueprint) {
     super(castOf(assets), 'pantemannen', threadbare, shape)
+    this.root.traverse((mesh) => {
+      if (mesh instanceof THREE.SkinnedMesh && mesh.material.name === 'body') Object.assign(mesh.material, { vertexColors: true, side: THREE.DoubleSide })
+    })
     this.limbs = limbs
     this.footing = new Footing(homes, stride)
     this.chains = limbs.map(({ name }) => ['Upper', 'Lower', 'End'].map((joint) => this.bone(`${name}${joint}`)))
