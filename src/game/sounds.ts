@@ -12,8 +12,10 @@ import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
 import { Weeping } from '../audio/weeping.ts'
+import { type DeathName, deathOf } from '../render/deaths.ts'
 import type { Footfall } from '../render/motion.ts'
 import { cuesFor } from './cues.ts'
+import { deathSounds } from './deaths.ts'
 import { Haunts } from './haunts.ts'
 
 export class Sounds {
@@ -120,9 +122,13 @@ export class Sounds {
     this.ringing -= dt
   }
 
-  attack() {
-    this.engine.play('stingerDrop', { gain: 1.1 })
-    this.engine.play('scream', { gain: 1.1 })
+  attack(death: DeathName | null) {
+    const { before, scream } = death ? deathSounds[death] : { scream: 'scream' as const }
+    const wait = death ? deathOf(death).hit : 0
+    this.engine.hush(wait)
+    if (before) this.engine.play(before, { gain: 0.7 })
+    this.shots.add('stingerDrop', { gain: 1.1 }, wait)
+    this.shots.add(scream, { gain: 1.1 }, wait)
   }
 
   hear(event: GameEvent, self: string) {

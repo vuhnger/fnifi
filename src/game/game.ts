@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
-import { approach, wrapAngle } from '../../shared/math.ts'
+import { approach, distance, wrapAngle } from '../../shared/math.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
@@ -13,12 +13,12 @@ import type { Assets } from '../render/assets.ts'
 import { beamLength, exposureReach } from '../render/beam.ts'
 import { type QualityChoice } from '../render/quality.ts'
 import { FACE_SECONDS } from '../render/scares.ts'
-import { variantFor } from '../render/variants.ts'
 import { View } from '../render/view.ts'
 import type { Hud } from '../ui/hud.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
 import { type Cadence, isFrameDue } from './cadence.ts'
 import { type Command, Controls } from './controls.ts'
+import { DeathDeck } from './deaths.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
 import { Head, watchedPlayer } from './head.ts'
@@ -41,6 +41,7 @@ const ARROW_RATE = 6
 const ARROW_REST = 0.6
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
+const DEATH_ROOM = 4
 
 const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
@@ -72,6 +73,7 @@ export class Game {
   private time = 0
   private last = 0
   private curtain = 0
+  private readonly deaths = new DeathDeck(Math.random)
   private night = 0
   private readonly head = new Head()
   private readonly reactions: EventHandlers<Snapshot> = {
@@ -86,8 +88,9 @@ export class Game {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
     },
     shout: ({ player, call }) => this.view.actors.shout(player, call),
-    caught: ({ player }, { night }) => {
-      if (player === this.session?.id) this.startAttack(night)
+    caught: ({ player }, { night, players }) => {
+      const self = players.find(({ id }) => id === player)
+      if (self && player === this.session?.id) this.startAttack(night, self)
     },
   }
 
@@ -238,10 +241,13 @@ export class Game {
     if (!this.settings.calm) this.view.building.lamps.disturb(floor, x, z, seconds)
   }
 
-  private startAttack(night: number) {
+  private startAttack(night: number, self: PlayerView) {
     this.attack = FACE_SECONDS
-    this.view.scares.attack(this.view.stage.camera, night === SURGEON_NIGHT ? null : variantFor(night, 1), this.settings.calm)
-    this.sounds.attack()
+    const { scares, stage: { camera } } = this.view
+    const death = night === SURGEON_NIGHT ? null : this.deaths.draw()
+    if (death) scares.attack(camera, death, (yaw) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM)), this.settings.calm)
+    else scares.stab(camera, this.settings.calm)
+    this.sounds.attack(death)
   }
 
   private absorb({ world }: Session) {
