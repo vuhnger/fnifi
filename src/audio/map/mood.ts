@@ -10,7 +10,7 @@ export type Mood = { gains: Record<Layer, number>; breathRate: number; humRate: 
 
 export const MIN_GAP_SECONDS = 6
 const HUSH_CHANCE = 0.22
-const CLOSE_HEART = { from: 0.4, to: 0.65, gain: 0.45, restBpm: 56, bpm: 90 }
+const CLOSE_HEART = { from: 0.4, to: 0.65, gain: 0.45, hiddenGain: 0.18, restBpm: 56, bpm: 90 }
 const CHASED_HEART = { gain: 1, bpm: 165 }
 
 const smooth = (from: number, to: number, value: number) => {
@@ -25,11 +25,11 @@ const buzzing: Record<string, number> = { corridor: 0.8, stairs: 1, kitchen: 0.9
 
 export const windExposure = (z: number, room: string) => (0.12 + 0.88 * smooth(-4, 15, z)) * (enclosed.has(room) ? 0.3 : 1)
 
-function heartFor(tension: number, chased: boolean) {
+function heartFor(tension: number, chased: boolean, hidden: boolean) {
   if (chased) return CHASED_HEART
-  const { from, to, gain, restBpm, bpm } = CLOSE_HEART
+  const { from, to, gain, hiddenGain, restBpm, bpm } = CLOSE_HEART
   const closeness = smooth(from, to, tension)
-  return { gain: gain * closeness, bpm: mixed(restBpm, bpm, closeness) }
+  return { gain: gain * closeness + (hidden ? hiddenGain : 0), bpm: mixed(restBpm, bpm, closeness) }
 }
 
 export function moodFor(state: SoundscapeState, hush: number): Mood {
@@ -38,7 +38,7 @@ export function moodFor(state: SoundscapeState, hush: number): Mood {
   const spent = 1 - clamp(state.stamina, 0, 1)
   const age = clamp((night - 1) / 4, 0, 1)
   const quiet = 1 - 0.85 * clamp(hush, 0, 1)
-  const heart = heartFor(tension, chased)
+  const heart = heartFor(tension, chased, hidden)
   const fear = chased ? Math.max(tension, 0.75) : tension
   return {
     gains: {

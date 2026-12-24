@@ -75,7 +75,7 @@ describe('mood', () => {
     expect(windExposure(16, 'office')).toBeLessThan(windExposure(16, 'canteen'))
   })
 
-  test('the heart is silent until he is close and only pounds in a chase', () => {
+  test('the heart is silent until he is close except in a locker, and only pounds in a chase', () => {
     const heartAt = (distance: number, state: Partial<SoundscapeState> = {}) => {
       const place = { floor: 0, x: 0, z: 0 } as const
       const threat: Threat = { place, distance, isPresent: true, isVisible: false, isSeen: false, isChasing: false, occlusion: 0.65 }
@@ -84,7 +84,8 @@ describe('mood', () => {
       return moodFor({ ...calm, tension, ...state }, 0)
     }
     for (const distance of [9, 14, 30]) expect(heartAt(distance).heartGain).toBe(0)
-    expect(heartAt(30, { hidden: true }).heartGain).toBe(0)
+    expect(heartAt(30, { hidden: true }).heartGain).toBeGreaterThan(0.1)
+    expect(heartAt(30, { hidden: true }).heartGain).toBeLessThan(heartAt(3).heartGain)
     expect(heartAt(6).heartGain).toBeGreaterThan(0.05)
     expect(heartAt(3).heartGain).toBeGreaterThan(0.35)
     const chase = heartAt(9, { chased: true })
