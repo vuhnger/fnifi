@@ -57,7 +57,7 @@ describe('forms', () => {
 
   it('change only out of sight, never in a chase or while he holds somebody', { timeout: 60_000 }, () => {
     let changes = 0
-    for (let seed = 1; seed <= 4; seed++) {
+    for (let seed = 5; seed <= 8; seed++) {
       const { sim, team } = teamOf(3, seed, 3)
       let before = sim.monster.view()
       team.play(240, () => {
