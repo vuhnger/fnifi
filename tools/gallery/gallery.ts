@@ -96,6 +96,22 @@ if (view === 'monster') {
 } else if (view === 'bike') {
   ride(0)
   look(0, 1.5, 4.6, 0, 0.85, 0)
+} else if (view === 'theft') {
+  ;[false, true].forEach((isLooted, index) => {
+    const bike = createBike(createItem)
+    bike.root.position.x = index * 1.9 - 0.95
+    bike.root.rotation.set(0, 2.2, 0.13)
+    bike.loot(isLooted)
+    scene.add(bike.root)
+  })
+  look(0, 1.7, 4.2, 0, 0.6, 0)
+} else if (view === 'berserk') {
+  stand('pantemannen', 'run', -1, 4.4, 0.5)
+  for (const x of [0.4, 1.8]) {
+    const figure = stand('pantemannen', 'run', x, 4.9, 0.5) as Pantemannen
+    figure.frenzy = figure.mouth = 1
+  }
+  look(0.4, 1.4, 5.6, 0.4, 0.95, 0)
 } else if (view === 'cast') {
   ride(-2.7)
   stand('pantemannen', 'shamble', -0.9, 0.8, 0.3)

@@ -19,6 +19,9 @@ const world = new THREE.Quaternion()
 const swing = new THREE.Quaternion()
 const none = new THREE.Quaternion()
 
+const FRENZIED_NERVES = 2.5
+const FRENZIED_STOOP = 0.45
+
 export abstract class Creature extends Character {
   private readonly dials = { shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 } }
   private readonly rest = new Map<THREE.Object3D, THREE.Vector3>()
@@ -28,6 +31,7 @@ export abstract class Creature extends Character {
   private time = Math.random() * 90
   private owed = 0
   protected watching = 0
+  frenzy = 0
   protected shape: Shape
 
   constructor(assets: Cast, name: CharacterName, cloth: Chunks, shape: Shape) {
@@ -89,7 +93,7 @@ export abstract class Creature extends Character {
   protected abstract pose(): void
 
   override update(dt: number, speed = 0) {
-    this.time += dt
+    this.time += dt * (1 + this.frenzy * FRENZIED_NERVES)
     this.owed += dt
     if (this.owed < this.shape.stutter * Math.min(1, speed)) return
     super.update(this.owed, speed)
@@ -111,8 +115,10 @@ export abstract class Creature extends Character {
 
   protected stand() {
     const { roll, nod } = this.twitch()
-    this.tilt(this.bone('Spine1'), this.shape.stoop)
-    this.tilt(this.bone('Neck'), 0.1 - this.shape.stoop * 0.4)
+    const stoop = this.shape.stoop + this.frenzy * FRENZIED_STOOP
+    this.tilt(this.bone('Spine1'), stoop)
+    this.tilt(this.bone('Spine1'), roll * this.frenzy, upward)
+    this.tilt(this.bone('Neck'), 0.1 - stoop * 0.4)
     if (this.shape.reversed) {
       this.tilt(this.bone('Spine1'), 0.45, upward)
       this.tilt(this.bone('Neck'), 1.15, upward)

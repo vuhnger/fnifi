@@ -210,6 +210,7 @@ export class Actors {
       bike.root.rotation.set(0, parked.yaw, 0.13)
       bike.steer(0.4)
     }
+    bike.loot(parked.isLooted)
     bike.root.visible = bike.root.position.distanceTo(eye) < 60 && Math.abs(bike.root.position.y - eye.y) < FLOOR_HEIGHT + 1.4
     const power = view.riding && !gone ? HEAD_BEAM : 0
     lamp.intensity = power
@@ -225,7 +226,8 @@ export class Actors {
     monster.play(this.clip(view.state, view.riding, pose.speed))
     monster.glint(view.state === 'chase' || view.state === 'attack' ? 1 : 0.45)
     monster.watch(seen || distance < 7 ? eye : null)
-    monster.mouth += ((view.state === 'attack' ? 1 : view.state === 'chase' ? 0.55 : 0) - monster.mouth) * Math.min(1, dt * 5)
+    monster.frenzy += ((view.berserk ? 1 : 0) - monster.frenzy) * Math.min(1, dt * 5)
+    monster.mouth += ((view.state === 'attack' || view.berserk ? 1 : view.state === 'chase' ? 0.55 : 0) - monster.mouth) * Math.min(1, dt * 5)
     if (distance < 60) {
       monster.update(dt, pose.speed)
       if (view.riding) monster.ride(bike)
