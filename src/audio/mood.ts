@@ -3,7 +3,7 @@ import { clamp } from '../../shared/math.ts'
 
 export type SoundscapeState = { night: number; powered: boolean; tension: number; chased: boolean; floor: number; x: number; z: number; room: string; stamina: number; hidden: boolean }
 
-export const layers = ['hvac', 'lampBuzz', 'wind', 'dread', 'chase', 'breathing'] as const
+export const layers = ['hvac', 'lampBuzz', 'wind', 'dread', 'chase', 'breathing', 'blood'] as const
 export type Layer = (typeof layers)[number]
 export type Mood = { gains: Record<Layer, number>; breathRate: number; heartGain: number; heartBpm: number }
 
@@ -37,15 +37,16 @@ export function moodFor(state: SoundscapeState, hush: number): Mood {
       dread: clamp(mixed(0.06, 0.26, age) * quiet + (powered ? 0 : 0.16) + 0.75 * smooth(0.12, 0.9, tension), 0, 1),
       chase: chased ? mixed(0.7, 1, tension) : 0,
       breathing: clamp(smooth(0.25, 0.95, spent) + (hidden ? mixed(0.3, 0.12, smooth(0.55, 0.95, tension)) : 0), 0, 1),
+      blood: smooth(0.45, 1, fear),
     },
     breathRate: mixed(0.82, 1.4, Math.max(spent, hidden ? tension * 0.5 : 0)),
-    heartGain: clamp(smooth(0.22, 0.95, fear) + (hidden ? 0.18 : 0), 0, 1),
-    heartBpm: mixed(56, 148, fear),
+    heartGain: clamp(smooth(0.12, 0.7, fear) + (hidden ? 0.18 : 0), 0, 1),
+    heartBpm: mixed(56, 165, fear),
   }
 }
 
-const riseSeconds: Record<Layer, number> = { hvac: 2.5, lampBuzz: 0.6, wind: 1.6, dread: 1.8, chase: 0.25, breathing: 0.7 }
-const fallSeconds: Record<Layer, number> = { hvac: 0.8, lampBuzz: 0.12, wind: 2.2, dread: 6, chase: 2.6, breathing: 2.4 }
+const riseSeconds: Record<Layer, number> = { hvac: 2.5, lampBuzz: 0.6, wind: 1.6, dread: 1.8, chase: 0.25, breathing: 0.7, blood: 1.2 }
+const fallSeconds: Record<Layer, number> = { hvac: 0.8, lampBuzz: 0.12, wind: 2.2, dread: 6, chase: 2.6, breathing: 2.4, blood: 5 }
 
 export function ease(layer: Layer, current: number, target: number, dt: number) {
   const seconds = target > current ? riseSeconds[layer] : fallSeconds[layer]

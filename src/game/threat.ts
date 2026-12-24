@@ -48,8 +48,8 @@ export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Bod
 
 function tensionGoal({ distance, isSeen, isChasing }: Threat) {
   if (isChasing) return 1
-  if (isSeen) return Math.max(0.35, 0.95 - distance / 28)
-  return Math.max(0, 0.45 - distance / 40)
+  if (isSeen) return Math.max(0.5, 1 - distance / 30)
+  return Math.max(0, 0.75 - distance / 24)
 }
 
 export const worstOf = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)

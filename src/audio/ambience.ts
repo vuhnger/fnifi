@@ -4,6 +4,7 @@ import { createRng, type Rng } from '../../shared/rng.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
 import { chooseDistant } from './distant.ts'
 import { ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
+import { SECOND_THUMP } from './score.ts'
 import type { OneShotName } from './synth.ts'
 
 export type { SoundscapeState } from './mood.ts'
@@ -13,21 +14,34 @@ const FACADE_Z = 18
 const CALM_LIMIT = 0.6
 const AUDIBLE_HEART = 0.03
 
+type Speaker = Pick<AudioEngine, 'play' | 'loop' | 'throb'>
+
+export const throbAt = (seconds: number) => {
+  const thump = (since: number) => (since < 0 ? 0 : Math.min(1, since / 0.03) * Math.exp(-since * 9))
+  return Math.min(1, 1.3 * Math.max(thump(seconds), 0.75 * thump(seconds - SECOND_THUMP)))
+}
+
 export class Soundscape {
-  private readonly engine: Pick<AudioEngine, 'play' | 'loop'>
+  private readonly engine: Speaker
   private readonly rng: Rng
   private readonly handles = new Map<Layer, LoopHandle>()
-  private readonly gains: Record<Layer, number> = { hvac: 0, lampBuzz: 0, wind: 0, dread: 0, chase: 0, breathing: 0 }
+  private readonly gains: Record<Layer, number> = { hvac: 0, lampBuzz: 0, wind: 0, dread: 0, chase: 0, breathing: 0, blood: 0 }
   private sinceMix = MIX_INTERVAL
   private beat = 0
+  private sinceBeat = Infinity
+  private force = 0
   private wait = MIN_GAP_SECONDS * 2
   private hushed = false
   private hush = 0
   private previous: OneShotName | null = null
 
-  constructor(engine: Pick<AudioEngine, 'play' | 'loop'>, seed: number) {
+  constructor(engine: Speaker, seed: number) {
     this.engine = engine
     this.rng = createRng(seed)
+  }
+
+  get throb() {
+    return this.force * throbAt(this.sinceBeat)
   }
 
   update(dt: number, state: SoundscapeState) {
@@ -59,10 +73,15 @@ export class Soundscape {
   }
 
   private pulse(dt: number, bpm: number, gain: number) {
+    this.sinceBeat += dt
     this.beat += (dt * bpm) / 60
     if (this.beat < 1) return
     this.beat %= 1
-    if (gain > AUDIBLE_HEART) this.engine.play('heartbeat', { gain, rate: 0.9 + bpm / 700 })
+    this.force = gain > AUDIBLE_HEART ? gain : 0
+    if (this.force === 0) return
+    this.sinceBeat = 0
+    this.engine.play('heartbeat', { gain, rate: 0.9 + bpm / 700 })
+    this.engine.throb(gain)
   }
 
   private haunt(dt: number, state: SoundscapeState) {

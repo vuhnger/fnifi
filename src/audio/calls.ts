@@ -11,19 +11,19 @@ type Call = readonly [name: OneShotName, rate: number]
 
 const calls: Record<VoiceLine | Temper, { human: readonly Call[]; animal: readonly Call[] }> = {
   mutter: { human: [['mumble', 1], ['wrongHum', 1]], animal: [['wetClicks', 0.9]] },
-  spot: { human: [['rage', 0.9]], animal: [['bleat', 1.1]] },
-  lost: { human: [['mumble', 0.8], ['inhaledSpeech', 0.8]], animal: [['bleat', 0.72]] },
+  spot: { human: [['scream', 1], ['shriek', 0.9], ['bellow', 1], ['rage', 0.9]], animal: [['bleat', 1.1]] },
+  lost: { human: [['mumble', 0.8], ['shriek', 0.75], ['bellow', 0.7]], animal: [['bleat', 0.72]] },
   hear: { human: [['cough', 1], ['inhaledSpeech', 1.1]], animal: [['wetClicks', 1.2]] },
-  rage: { human: [['rage', 1]], animal: [['bleat', 0.85]] },
+  rage: { human: [['rage', 1], ['bellow', 0.9], ['shriek', 1]], animal: [['bleat', 0.85]] },
   steal: { human: [['mumble', 1.15]], animal: [['wetClicks', 1.05]] },
-  roaming: { human: [['wrongHum', 1], ['mumble', 0.95], ['whisper', 0.75]], animal: [['wetClicks', 0.85], ['bleat', 0.8]] },
-  searching: { human: [['inhaledSpeech', 1], ['wrongHum', 1.12], ['whisper', 0.7]], animal: [['wetClicks', 1.1], ['bleat', 0.95]] },
+  roaming: { human: [['wrongHum', 1], ['mumble', 0.95], ['whisper', 0.75], ['inhaledScream', 0.7]], animal: [['wetClicks', 0.85], ['bleat', 0.8]] },
+  searching: { human: [['inhaledSpeech', 1], ['wrongHum', 1.12], ['whisper', 0.7], ['chokedScream', 0.8]], animal: [['wetClicks', 1.1], ['bleat', 0.95]] },
   stalking: { human: [['inhaledSpeech', 0.85]], animal: [['wetClicks', 0.75]] },
-  hunting: { human: [['rage', 1.1], ['inhaledSpeech', 1.35]], animal: [['bleat', 1.2], ['wetClicks', 1.4]] },
+  hunting: { human: [['scream', 0.92], ['shriek', 1], ['bellow', 1.05], ['rage', 1.1], ['inhaledScream', 1.1], ['chokedScream', 1]], animal: [['bleat', 1.2], ['shriek', 0.8], ['bellow', 0.8], ['wetClicks', 1.4]] },
   dragging: { human: [['scream', 0.82], ['rage', 1.05], ['scream', 0.95]], animal: [['bleat', 0.9]] },
 }
 
-const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [14, 30], searching: [7, 14], stalking: [9, 18], hunting: [4, 8], dragging: [1.3, 2] }
+const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [11, 22], searching: [5, 10], stalking: [6, 12], hunting: [1.6, 3.4], dragging: [1.3, 2] }
 
 const MIMIC_CHANCE = 0.25
 

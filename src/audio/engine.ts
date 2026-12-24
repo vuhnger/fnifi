@@ -22,6 +22,8 @@ type LoopState = Sound & { name: LoopName; voice: Voice | null }
 type Playing = { voice: Voice; claim: Claim; owner: LoopState | null }
 
 const REBALANCE_SECONDS = 0.25
+const CLEAR_HZ = 20000
+const DEAFENED_HZ = 600
 const first: SoundName[] = ['footstep', 'hvac', 'dread', 'heartbeat', 'pickup', 'clink', 'crinkle', 'lampBuzz', 'wind', 'breathing', 'doorCreak', 'doorLocked', 'monsterStep', 'freewheel', 'chain', 'chase', 'stingerCluster', 'scream']
 
 export class AudioEngine {
@@ -29,6 +31,7 @@ export class AudioEngine {
   private readonly master: GainNode
   private readonly buses: Record<BusName, GainNode>
   private readonly mixed: DynamicsCompressorNode
+  private readonly ears: BiquadFilterNode
   private readonly foundry: Foundry
   private readonly buffers = new Map<SoundName, AudioBuffer[]>()
   private readonly lastVariant = new Map<SoundName, number>()
@@ -48,12 +51,14 @@ export class AudioEngine {
     this.master = new GainNode(context, { gain: volume })
     this.mixed = new DynamicsCompressorNode(context, { threshold: -9, knee: 5, ratio: 14, attack: 0.003, release: 0.22 })
     this.mixed.connect(this.master).connect(context.destination)
-    const bus = () => {
+    this.ears = new BiquadFilterNode(context, { type: 'lowpass', frequency: CLEAR_HZ })
+    this.ears.connect(this.mixed)
+    const bus = (target: AudioNode) => {
       const node = new GainNode(context)
-      node.connect(this.mixed)
+      node.connect(target)
       return node
     }
-    this.buses = { effects: bus(), ambience: bus(), score: bus() }
+    this.buses = { effects: bus(this.ears), ambience: bus(this.ears), score: bus(this.mixed) }
     this.foundry = new Foundry((finished) => this.store(finished))
   }
 
@@ -87,6 +92,14 @@ export class AudioEngine {
       gain.setTargetAtTime(0, currentTime, 0.05)
       gain.setTargetAtTime(1, currentTime + seconds, 0.02)
     }
+  }
+
+  throb(strength: number) {
+    const { currentTime } = this.context
+    const { frequency } = this.ears
+    frequency.cancelScheduledValues(currentTime)
+    frequency.setTargetAtTime(CLEAR_HZ * (DEAFENED_HZ / CLEAR_HZ) ** strength, currentTime, 0.015)
+    frequency.setTargetAtTime(CLEAR_HZ, currentTime + 0.16, 0.14)
   }
 
   setQuality(quality: Quality) {

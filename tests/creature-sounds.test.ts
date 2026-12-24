@@ -161,6 +161,15 @@ describe('calls', () => {
     for (let i = 0; i < 200; i++) expect(chooseCall(rng, 'searching', 3, 'wetClicks')[0]).not.toBe('wetClicks')
   })
 
+  it('are screams for most of a hunt, at least one every few seconds', () => {
+    const studio = createStudio()
+    const calls = new Calls(studio.engine, 3)
+    run(300, (_, dt) => calls.update(dt, { ...monster, state: 'chase' }, 1, 0))
+    const screams = studio.names().filter((name) => /scream|shriek|bellow/i.test(name))
+    expect(screams.length).toBeGreaterThan(60)
+    expect(screams.length).toBeGreaterThan(studio.names().length / 2)
+  })
+
   it('come faster in a hunt, copy the player only when calm and never sound while he is gone', () => {
     const listen = (state: MonsterView['state']) => {
       const studio = createStudio()

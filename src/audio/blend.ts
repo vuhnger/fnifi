@@ -25,12 +25,12 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   wetClicks: effect(0.85, 2, 2.6), inhaledSpeech: effect(0.9, 2, 2.6), bleat: effect(1, 3, 4.5), wrongHum: effect(0.8, 2, 2.8),
   skitter: effect(1, 3, 3.2), jointCrack: effect(0.8, 2, 2.2), longStep: effect(1, 3, 4), knuckles: effect(0.8, 2, 2.8), haul: effect(1, 3, 3.4), rattle: effect(0.8, 2, 2.4),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
-  stingerCluster: scored(0.95), stingerDrop: scored(0.9), stingerScrape: scored(0.85), heartbeat: scored(0.8, 2),
+  stingerCluster: scored(0.95), stingerDrop: scored(0.9), stingerScrape: scored(0.85), heartbeat: scored(1.7, 4),
 }
 
 const loopTraits: Record<LoopName, Trait> = {
   freewheel: effect(0.75, 3, 2.4), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
-  breathing: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
+  breathing: scored(0.6, 2), blood: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
   maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6), microwaveHum: effect(0.55, 1, 2.4), djSet: effect(0.5, 1, 2.4), flies: effect(0.55, 2, 2.6),
   weeping: effect(0.7, 1, 3),
   fridges: ambient(0.4), fans: ambient(0.34), clocks: ambient(0.3), panes: ambient(0.42), pages: ambient(0.3), ballast: ambient(0.36), pipes: ambient(0.46),

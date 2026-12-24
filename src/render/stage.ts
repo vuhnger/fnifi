@@ -59,6 +59,8 @@ function dust() {
   return { points: createParticles(DUST_MOTES, material), uniforms }
 }
 
+const plainLook = (beat: number) => `saturate(0.55) contrast(1.06) brightness(${(1 - beat * 0.15).toFixed(2)})`
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
@@ -85,6 +87,7 @@ export class Stage {
   throw = 12
   private iris = 210
   dread = 0
+  beat = 0
 
   constructor(canvas: HTMLCanvasElement, assets: Assets, name: QualityName) {
     this.quality = qualities[name]
@@ -137,7 +140,7 @@ export class Stage {
     this.effects = effects
     if (effects) this.occlude(this.getComposer())
     this.renderer.autoClear = !effects
-    this.renderer.domElement.style.filter = effects ? '' : 'saturate(0.55) contrast(1.06)'
+    this.renderer.domElement.style.filter = effects ? '' : plainLook(0)
     this.resize()
   }
 
@@ -242,6 +245,14 @@ export class Stage {
     this.camera.updateProjectionMatrix()
   }
 
+  private squeeze() {
+    const zoom = 1 + this.beat * 0.045
+    if (Math.abs(zoom - this.camera.zoom) < 0.0005) return
+    this.camera.zoom = zoom
+    this.camera.updateProjectionMatrix()
+    if (!this.effects) this.renderer.domElement.style.filter = plainLook(this.beat)
+  }
+
   render(dt: number) {
     this.time += dt
     this.renderer.info.reset()
@@ -257,10 +268,12 @@ export class Stage {
     this.dust.uniforms.time.value = this.time
     this.dust.uniforms.eye.value.copy(this.camera.position)
     this.dust.uniforms.beam.value = this.beam
-    this.vignette.darkness = 0.78 + this.dread * 0.25
+    this.vignette.darkness = 0.78 + this.dread * 0.25 + this.beat * 0.3
     this.noise.blendMode.opacity.value = 0.13 + this.dread * 0.25
-    this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035)
+    this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035 + this.beat * 0.012)
     this.grade.dread = this.dread
+    this.grade.beat = this.beat
+    this.squeeze()
     if (this.effects && this.composer) this.composer.render(dt)
     else this.renderer.render(this.scene, this.camera)
   }

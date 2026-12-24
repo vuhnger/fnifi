@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { createRng } from '../shared/rng.ts'
 import { FLOOR_HEIGHT } from '../shared/building.ts'
 import { hotTub } from '../shared/furniture.ts'
-import { type SoundscapeState, Soundscape } from '../src/audio/ambience.ts'
+import { type SoundscapeState, Soundscape, throbAt } from '../src/audio/ambience.ts'
+import { SECOND_THUMP } from '../src/audio/score.ts'
 import { admission, attenuation, muffle, nextVariant, outranks, roomShare, SILENCE, traits, voiceLimit, weakest } from '../src/audio/blend.ts'
 import type { LoopHandle, SoundOptions } from '../src/audio/engine.ts'
 import { Bubbling } from '../src/audio/bubbling.ts'
@@ -144,17 +145,23 @@ describe('soundscape', () => {
   function record(seconds: number, stateAt: (time: number) => SoundscapeState) {
     let time = 0
     const played: { name: OneShotName; time: number; options: SoundOptions }[] = []
+    const throbs: number[] = []
     const gains = new Map<LoopName, number>()
     let stopped = 0
     const engine = {
       play: (name: OneShotName, options: SoundOptions = {}) => void played.push({ name, time, options }),
+      throb: (strength: number) => void throbs.push(strength),
       loop: (name: LoopName): LoopHandle => ({ move() {}, rate() {}, occlude() {}, gain: (value) => void gains.set(name, value), stop: () => void stopped++ }),
     }
     const soundscape = new Soundscape(engine, 12)
-    for (; time < seconds; time += 1 / 30) soundscape.update(1 / 30, stateAt(time))
+    let fiercest = 0
+    for (; time < seconds; time += 1 / 30) {
+      soundscape.update(1 / 30, stateAt(time))
+      fiercest = Math.max(fiercest, soundscape.throb)
+    }
     const heard = new Map(gains)
     soundscape.dispose()
-    return { played, heard, stopped, loops: gains.size }
+    return { played, heard, stopped, loops: gains.size, throbs, fiercest }
   }
 
   test('distant sounds keep their distance in time over a whole night', () => {
@@ -166,9 +173,26 @@ describe('soundscape', () => {
   test('a chase drives the heart and the chase layer and stops the distant sounds', () => {
     const { played, heard } = record(60, () => ({ ...calm, chased: true, tension: 1 }))
     expect(played.every(({ name }) => name === 'heartbeat')).toBe(true)
-    expect(played.length).toBeGreaterThan(140)
-    expect(played.length).toBeLessThan(152)
+    expect(played.length).toBeGreaterThan(157)
+    expect(played.length).toBeLessThan(169)
     expect(heard.get('chase')).toBeGreaterThan(0.95)
+  })
+
+  test('every heartbeat of a chase deafens the ears and squeezes the view, and a calm heart does neither', () => {
+    const { played, throbs, fiercest } = record(20, () => ({ ...calm, chased: true, tension: 1 }))
+    expect(throbs).toHaveLength(played.length)
+    expect(Math.min(...throbs)).toBe(1)
+    expect(fiercest).toBeGreaterThan(0.8)
+    const rest = record(20, () => calm)
+    expect(rest.throbs).toEqual([])
+    expect(rest.fiercest).toBe(0)
+  })
+
+  test('the view is squeezed by both thumps and let go before the next beat', () => {
+    expect(throbAt(0.04)).toBeGreaterThan(0.8)
+    expect(throbAt(SECOND_THUMP + 0.04)).toBeGreaterThan(throbAt(SECOND_THUMP - 0.01) * 2)
+    expect(throbAt(1)).toBeLessThan(0.05)
+    expect(throbAt(Infinity)).toBe(0)
   })
 
   test('the chase layer fades after an escape and every loop is released', () => {

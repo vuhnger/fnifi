@@ -72,17 +72,30 @@ export const stingerScrape: Recipe = (rate, seed) => {
   return finish(saturate(echo(out, rate, nave), 2.2), rate, 0.95)
 }
 
+export const SECOND_THUMP = 0.215
+
 export const heartbeat: Recipe = (rate, seed) => {
   const rng = createRng(seed)
-  const out = tape(rate, 0.6)
+  const out = tape(rate, 0.75)
   const thump = (time: number, frequency: number, gain: number) => {
-    const beat = hum(tape(rate, 0.2), rate, (t) => frequency * (1 + 0.8 * Math.exp(-t * 60)), [1, 0.5, 0.22])
-    mix(out, shape(beat, rate, (t) => Math.min(1, t / 0.008) * Math.exp(-t * 24)), gain, Math.round(time * rate))
-    puff(out, rate, rng, time, 0.05, gain * 0.7, 130)
+    const beat = hum(tape(rate, 0.4), rate, (t) => frequency * (1 + 1.6 * Math.exp(-t * 45)), [1, 0.6, 0.35, 0.2])
+    mix(out, shape(beat, rate, (t) => Math.min(1, t / 0.005) * Math.exp(-t * 13)), gain, Math.round(time * rate))
+    puff(out, rate, rng, time, 0.06, gain, 130)
+    puff(out, rate, rng, time + 0.02, 0.05, gain * 0.35, 900, 2)
   }
-  thump(0.004, 47, 1)
-  thump(0.215, 58, 0.66)
-  return finish(filter(saturate(out, 2), rate, 'low', 420), rate, 0.9)
+  thump(0.004, 43, 1)
+  thump(SECOND_THUMP, 55, 0.8)
+  return finish(filter(saturate(out, 4.5), rate, 'low', 900), rate, 0.95)
+}
+
+export const blood: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const seconds = 5
+  const surge = drift(rng, seconds, 7)
+  const out = filter(whiteNoise(rate, seconds, rng), rate, 'band', 420, { q: 1.1, loop: true })
+  shape(out, rate, (t) => 0.7 + surge(t) * 0.5)
+  for (const [pitch, gain] of [[5210, 0.05], [5216, 0.05], [6140, 0.03]]) hum(out, rate, cyclic(pitch, seconds), [gain])
+  return finishLoop(out, rate, 0.7)
 }
 
 export const bell: Recipe = (rate, seed) => {

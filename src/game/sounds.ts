@@ -52,6 +52,10 @@ export class Sounds {
     this.dj = new DjSounds(this.engine)
   }
 
+  get throb() {
+    return this.scape?.throb ?? 0
+  }
+
   begin(seed: number) {
     this.end()
     this.scape = new Soundscape(this.engine, seed)

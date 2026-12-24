@@ -13,7 +13,7 @@ import { squawk } from './birds.ts'
 import { haul, rattle } from './dragger.ts'
 import { knuckles, longStep } from './giant.ts'
 import { jointCrack, skitter } from './skitter.ts'
-import { bell, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
+import { bell, blood, chase, dread, heartbeat, impulse, stingerCluster, stingerDrop, stingerScrape, wind } from './score.ts'
 import { flies } from './flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet } from './shouts.ts'
 import { weeping } from './sobs.ts'
@@ -34,7 +34,7 @@ const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, djSet, flies, weeping, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, djSet, flies, weeping, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

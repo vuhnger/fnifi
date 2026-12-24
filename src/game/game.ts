@@ -387,6 +387,7 @@ export class Game {
     const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
+    stage.beat = this.settings.calm ? 0 : this.sounds.throb
     stage.beam = this.beamStrength(moment)
     building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
