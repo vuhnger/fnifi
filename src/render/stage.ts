@@ -152,7 +152,7 @@ export class Stage {
       this.occlusion.configuration.distanceFalloff = 0.8
       this.occlusion.configuration.intensity = 2.6
       this.occlusion.configuration.gammaCorrection = false
-      this.occlusion.autoDetectTransparency = false
+      this.occlusion.configuration.transparencyAware = false
       this.occlusion.configuration.halfRes = true
       composer.addPass(this.occlusion, 1)
     }
@@ -167,9 +167,8 @@ export class Stage {
     composer.addPass(new RenderPass(this.scene, this.camera))
     this.noise.blendMode.opacity.value = 0.13
     const bloom = new BloomEffect({ mipmapBlur: true, intensity: 0.5, luminanceThreshold: 0.85, luminanceSmoothing: 0.3, radius: 0.66 })
-    composer.addPass(new EffectPass(this.camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
+    composer.addPass(new EffectPass(this.camera, this.fringe, bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })))
     composer.addPass(new EffectPass(this.camera, new SMAAEffect(), this.grade, this.vignette, this.noise))
-    composer.addPass(new EffectPass(this.camera, this.fringe))
     this.renderer.autoClear = !this.effects
     return composer
   }
