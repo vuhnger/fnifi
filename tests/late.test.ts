@@ -7,6 +7,7 @@ import { Simulation } from '../shared/simulation.ts'
 import { tick, walkTo } from './bot.ts'
 
 const FAR = { floor: 0, x: 104, z: 15 } as const
+const WATCHED_SECONDS = 60
 const HALL = { floor: 0, x: 70, z: 15 } as const
 
 function late(seconds: number, seed = 7) {
@@ -21,14 +22,18 @@ function late(seconds: number, seed = 7) {
   return { sim, ada }
 }
 
-function closestApproach(seconds: number, seed: number) {
+function approach(seconds: number, seed: number) {
   const { sim, ada } = late(seconds, seed)
   sim.capture = () => undefined
+  const start = sim.elapsed
   let closest = Infinity
-  tick(sim, 60, () => {
-    if (sim.monster.body.floor === ada.body.floor) closest = Math.min(closest, distance(sim.monster.body, ada.body))
+  let reachedAfter = WATCHED_SECONDS
+  tick(sim, WATCHED_SECONDS, () => {
+    if (sim.monster.body.floor !== ada.body.floor) return
+    closest = Math.min(closest, distance(sim.monster.body, ada.body))
+    if (closest < 1.5) reachedAfter = Math.min(reachedAfter, sim.elapsed - start)
   })
-  return closest
+  return { closest, reachedAfter }
 }
 
 describe('after six', () => {
@@ -47,9 +52,11 @@ describe('after six', () => {
 
   it('brings him to a player who stands still', () => {
     const seeds = [1, 2, 3, 4, 5]
-    const average = (seconds: number) => seeds.reduce((sum, seed) => sum + closestApproach(seconds, seed), 0) / seeds.length
-    expect(average(LATE.worstAfter)).toBeLessThan(6)
-    expect(average(-NIGHT_SECONDS + 60)).toBeGreaterThan(average(LATE.worstAfter))
+    const average = (seconds: number, measure: 'closest' | 'reachedAfter') => (
+      seeds.reduce((sum, seed) => sum + approach(seconds, seed)[measure], 0) / seeds.length
+    )
+    expect(average(LATE.worstAfter, 'closest')).toBeLessThan(6)
+    expect(average(-NIGHT_SECONDS + 60, 'reachedAfter')).toBeGreaterThan(average(LATE.worstAfter, 'reachedAfter') + 5)
   })
 
   it('never makes him faster on foot than a player who runs', () => {
