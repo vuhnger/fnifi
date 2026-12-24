@@ -15,6 +15,7 @@ import { DjSounds } from '../audio/dj.ts'
 import { MicrowaveSounds } from '../audio/microwave.ts'
 import { ShotQueue } from '../audio/queue.ts'
 import { SurgeonSounds } from '../audio/surgeon.ts'
+import { Crying } from '../audio/crying.ts'
 import { Weeping } from '../audio/weeping.ts'
 import { type DeathName, deathOf } from '../render/deaths.ts'
 import type { Footfall } from '../render/motion.ts'
@@ -38,6 +39,7 @@ export class Sounds {
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
+  private crying: Crying | null = null
   private forms: FormSounds | null = null
   private freewheel: LoopHandle | null = null
   private chain: LoopHandle | null = null
@@ -70,6 +72,7 @@ export class Sounds {
     this.calls = new Calls(this.engine, seed)
     this.surgeon = new SurgeonSounds(this.engine, seed)
     this.weeping = new Weeping(this.engine, seed)
+    this.crying = new Crying(this.engine, seed)
     this.forms = new FormSounds(this.engine, seed)
   }
 
@@ -84,9 +87,10 @@ export class Sounds {
     this.microwave.end()
     this.dj.end()
     this.weeping?.end()
+    this.crying?.end()
     this.freewheel?.stop(0.1)
     this.chain?.stop(0.1)
-    this.scape = this.illusions = this.calls = this.surgeon = this.weeping = this.forms = this.freewheel = this.chain = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.weeping = this.crying = this.forms = this.freewheel = this.chain = null
   }
 
   step({ monster, speed, ...spot }: Footfall) {
@@ -118,6 +122,7 @@ export class Sounds {
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.weeping?.update(dt, state, monster)
+    this.crying?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)
     this.gestures.update(gestureAt(time, monster), monster, occluded)
     const { x, y, z } = at(monster, 0.4)

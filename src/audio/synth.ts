@@ -1,5 +1,6 @@
 import type { Recipe } from './dsp.ts'
 import { bleat, inhaledSpeech, wetClicks, wrongHum } from './creature.ts'
+import { childCrying, dollCrying } from './children.ts'
 import { doorCreak, doorLocked, doorSlam, liftDoors, lockerClose, lockerOpen } from './doors.ts'
 import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash } from './impacts.ts'
 import { gasHiss, hardStep, instruments, maskBreath, ratchet, saw, sawStart, springSnap, wireTwang } from './instruments.ts'
@@ -40,7 +41,7 @@ const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, djSet, flies, weeping, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, djSet, flies, weeping, childCrying, dollCrying, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

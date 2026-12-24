@@ -2,7 +2,10 @@ import { between, createRng, type Rng } from '../../shared/rng.ts'
 import { echo, filter, finishLoop, mix, ramp, type Recipe, shape, swell, tape, wander } from './dsp.ts'
 import { pause, type Phone, speak, vibrato, vowel } from './voice.ts'
 
-type Clip = (rate: number, rng: Rng) => Float32Array
+export type Clip = (rate: number, rng: Rng) => Float32Array
+
+type Order = readonly (readonly [clip: Clip, gain: number, silence: number])[]
+type Echoes = Parameters<typeof echo>[2]
 
 const SECONDS = 19
 const archive = [[0.053, 0.3], [0.097, 0.24], [0.171, 0.17], [0.263, 0.11]] as const
@@ -41,19 +44,20 @@ const sniff: Clip = (rate, rng) => {
   return shape(speak(rate, rng, [{ ...pause(seconds), breath: 0.7, hiss: 0.35, tone: 2600, formants: [300, 1500, 2700] }], { pitch: () => 200, voicing: 0, air: 1, rough: 0, size: 1.1, slur: 0.02 }), rate, (t) => swell(t, 0, seconds * 0.7, seconds + 0.03))
 }
 
-const order: readonly (readonly [clip: Clip, gain: number, silence: number])[] = [
+const order: Order = [
   [gasp, 0.5, 0.05], [sob, 1, 0.12], [gasp, 0.4, 0.05], [sob, 0.8, 0.7], [sniff, 0.5, 0.9], [moan, 0.7, 0.25], [gasp, 0.55, 0.04], [sob, 0.95, 1.4], [sniff, 0.45, 0.3], [moan, 0.45, 0.6], [gasp, 0.45, 0.1], [sob, 0.65, 0.4],
 ]
 
-export const weeping: Recipe = (rate, seed) => {
-  const rng = createRng(seed)
-  const out = tape(rate, SECONDS)
+export function joinClips(rate: number, rng: Rng, seconds: number, echoes: Echoes, clips: Order) {
+  const out = tape(rate, seconds)
   let start = 0
-  for (const [clip, gain, silence] of order) {
+  for (const [clip, gain, silence] of clips) {
     const layer = clip(rate, rng)
     mix(out, layer, gain, Math.round(start * rate), true)
     start += layer.length / rate + silence * between(rng, 0.8, 1.25)
   }
   filter(out, rate, 'high', 170, { loop: true })
-  return finishLoop(echo(out, rate, archive, true), rate, 0.8)
+  return echo(out, rate, echoes, true)
 }
+
+export const weeping: Recipe = (rate, seed) => finishLoop(joinClips(rate, createRng(seed), SECONDS, archive, order), rate)
