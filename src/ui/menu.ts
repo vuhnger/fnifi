@@ -29,6 +29,7 @@ type Part = Node | string | null | false
 
 const row = (label: string, act: () => void, value = '') => h('button', { type: 'button', class: 'row', click: act }, h('span', {}, label), value && h('span', {}, value))
 const line = (label: string, value: string) => h('div', { class: 'line' }, h('dt', {}, label), h('dd', {}, value))
+const verdict = (text: string) => h('h1', { tabindex: -1 }, text)
 const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
 
 export class Menu {
@@ -102,13 +103,14 @@ export class Menu {
 
   private print(name: string, ...parts: Part[]) {
     const isNew = this.root.dataset.screen !== name
-    const chosen = isNew ? 0 : Math.max(0, [...this.paper.querySelectorAll('input, button')].indexOf(document.activeElement!))
+    const focusable = 'input, button, [tabindex]'
+    const chosen = isNew ? 0 : Math.max(0, [...this.paper.querySelectorAll(focusable)].indexOf(document.activeElement!))
     this.root.hidden = false
     this.root.dataset.screen = name
     this.root.replaceChildren(this.paper)
     this.paper.className = `receipt ${name}`
     this.paper.replaceChildren(...parts.filter((part): part is Node | string => Boolean(part)))
-    const controls = this.paper.querySelectorAll<HTMLElement>('input, button')
+    const controls = this.paper.querySelectorAll<HTMLElement>(focusable)
     ;(controls[chosen] ?? controls[0])?.focus({ preventScroll: true })
     if (!isNew) return
     this.paper.scrollTop = 0
@@ -232,14 +234,14 @@ export class Menu {
   }
 
   private won(snapshot: Snapshot, seat: Seat) {
-    this.print('won', h('h1', {}, fill(result.won, { night: snapshot.night })),
+    this.print('won', verdict(fill(result.won, { night: snapshot.night })),
       h('dl', {}, line(result.nightsLeft, String(NIGHTS - snapshot.night)), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
       h('p', {}, strings.nights[snapshot.night - 1].won),
       this.onward(snapshot, seat, fill(result.next, { night: snapshot.night + 1 })), row(result.giveUp, this.actions.quit))
   }
 
   private lost(snapshot: Snapshot, seat: Seat) {
-    this.print('lost', h('h1', {}, result[snapshot.loss ?? 'caught']),
+    this.print('lost', verdict(result[snapshot.loss ?? 'caught']),
       h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : snapshot.loss === 'fainted' ? result.faintedLine : pick(strings.caught)),
       h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: Math.max(NIGHTS, snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
@@ -247,7 +249,7 @@ export class Menu {
 
   private ending(snapshot: Snapshot, seat: Seat) {
     const ending = strings.endings[snapshot.ending ?? 'heir']
-    this.print(snapshot.ending === 'morning' ? 'ending' : 'ending false', h('h1', {}, ending.title), ...ending.lines.map((text) => h('p', {}, text)),
+    this.print(snapshot.ending === 'morning' ? 'ending' : 'ending false', verdict(ending.title), ...ending.lines.map((text) => h('p', {}, text)),
       h('dl', {}, line(result.payout, fill(result.money, { money: snapshot.money }))),
       seat.code !== null && this.onward(snapshot, seat, result.toRoom), row(result.toMenu, this.actions.quit))
   }

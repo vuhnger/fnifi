@@ -50,6 +50,7 @@ button { border: 0; background: none; cursor: pointer; }
 .receipt .address { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
 .receipt .stamp:empty { display: none; }
 .receipt .warning { color: var(--faded); font-size: 0.875rem; margin: 1.5rem 0 0; }
+.receipt h1:focus { outline: 0; }
 .receipt.lost h1 { color: var(--red); rotate: -3deg; font-size: 4rem; }
 .receipt.lobby .code { letter-spacing: 0.08em; user-select: all; }
 .receipt ol { list-style: none; padding: 0; border-block: 1px dashed var(--ink); }

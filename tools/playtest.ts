@@ -1,5 +1,6 @@
 import { type Browser, devices, type Page } from 'playwright'
-import { SPEED } from '../shared/rules.ts'
+import { NIGHT_SECONDS, SPEED } from '../shared/rules.ts'
+import type { LocalSession } from '../src/game/session.ts'
 import { openBrowser } from './browser.ts'
 import { playWithFriend } from './friends.ts'
 
@@ -40,6 +41,20 @@ async function followArrow(page: Page) {
   const ok = start.shown !== '' && distance <= 2
   console.log(ok ? 'ok  ' : 'FAIL', 'arrow', `"${start.shown}"`, `${start.distance.toFixed(1)} m to ${distance.toFixed(1)} m`)
   return ok ? [] : [`the arrow left the player ${distance.toFixed(1)} m from the goal`]
+}
+
+async function endNight(page: Page) {
+  await page.keyboard.down('Space')
+  await page.evaluate((end) => {
+    (window as unknown as { fnifi: { session: LocalSession } }).fnifi.session.sim.elapsed = end
+  }, NIGHT_SECONDS)
+  await page.locator('[data-screen="lost"]').waitFor({ timeout: 60000 })
+  await page.keyboard.down('Space')
+  await page.keyboard.up('Space')
+  await page.waitForTimeout(1000)
+  const ok = await page.locator('[data-screen="lost"]').isVisible()
+  console.log(ok ? 'ok  ' : 'FAIL', 'held Space on the result')
+  return ok ? [] : ['a held Space pressed a button on the result']
 }
 
 async function walk(browser: Browser, base: string, hijacked: boolean) {
@@ -91,7 +106,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   const ok = await jumped
   console.log(ok ? 'ok  ' : 'FAIL', name, 'Space')
   if (!ok) faults.push(`${name}: Space did not jump`)
-  if (!hijacked) faults.push(...await followArrow(page))
+  if (!hijacked) faults.push(...await followArrow(page), ...await endNight(page))
   await page.close()
   return faults
 }
