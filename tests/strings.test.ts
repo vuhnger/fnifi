@@ -42,6 +42,10 @@ describe('the texts', () => {
     expect(texts.filter((text, index) => texts.indexOf(text) !== index)).toEqual([])
   })
 
+  it('do not say hold twice at a place, where the key already says it', () => {
+    expect(Object.values(strings.sites).filter(({ prompt }) => /^hold/i.test(prompt))).toEqual([])
+  })
+
   it('cover every whiteboard', () => {
     expect(strings.whiteboards.length).toBeGreaterThanOrEqual(props.filter(({ model }) => model === 'whiteboard').length)
   })

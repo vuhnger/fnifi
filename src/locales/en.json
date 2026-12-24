@@ -453,11 +453,11 @@
     "someone": "one of you"
   },
   "sites": {
-    "switch": { "name": "Switch", "prompt": "Hold the switch", "busy": "Someone is already holding it" },
+    "switch": { "name": "Switch", "prompt": "Keep the switch on", "busy": "Someone is already holding it" },
     "clock": { "name": "Watch clock", "prompt": "Stamp", "busy": "Someone is stamping" },
     "terminal": { "name": "Screen", "prompt": "Read the code", "busy": "Someone is reading" },
     "keypad": { "name": "Keypad", "prompt": "Enter the code", "busy": "Wait" },
-    "release": { "name": "Door release", "prompt": "Hold the door open", "busy": "Someone is holding the door" },
+    "release": { "name": "Door release", "prompt": "Keep the door open", "busy": "Someone is holding the door" },
     "safe": { "name": "Safe", "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
     "crank": { "name": "Crank", "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
     "phone": { "name": "Telephone", "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" }
