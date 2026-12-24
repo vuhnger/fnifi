@@ -1,7 +1,7 @@
 import { type ItemKind, isBottle } from '../../shared/rules.ts'
 import { type Action, type PlayerView, canDrink } from '../../shared/state.ts'
 
-export const tools = ['bottle', 'drink', 'laptop', 'camera'] as const
+export const tools = ['bottle', 'drink', 'laptop', 'camera', 'uvLamp'] as const
 export type Tool = (typeof tools)[number]
 type Bag = readonly ItemKind[]
 
@@ -17,5 +17,6 @@ export function useTool(tool: Tool, self: Pick<PlayerView, 'status' | 'recoverin
   if (canDrink(self)) return { type: 'drink' }
   if (!isCarried(tool, self.bag) || tool === 'drink') return null
   if (tool === 'camera') return { type: 'snap', yaw }
+  if (tool === 'uvLamp') return { type: 'shine', yaw }
   return tool === 'laptop' ? { type: 'place', yaw } : { type: 'throw', yaw, pitch }
 }

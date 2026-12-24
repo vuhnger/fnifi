@@ -9,6 +9,7 @@ import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
 import { Monster } from './monster.ts'
 import { Cameras } from './camera.ts'
+import { Trail } from './trail.ts'
 import { Laptops } from './laptops.ts'
 import { Microwave } from './microwave.ts'
 import { Lookalike } from './lookalike.ts'
@@ -117,6 +118,7 @@ export class Simulation {
   private readonly shouting = new Shouting(this)
   private readonly touches = new Touches(this)
   private readonly cameras = new Cameras(this)
+  private readonly trail = new Trail(this)
   private readonly mishaps = new Mishaps(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
@@ -304,6 +306,7 @@ export class Simulation {
     this.touches.reset((this.seed ^ (this.night * 0x2545f491)) >>> 0)
     this.cameras.reset((this.seed ^ (this.night * 0x1b873593)) >>> 0)
     this.mishaps.reset((this.seed ^ (this.night * 0x38b34ae5)) >>> 0)
+    this.trail.reset((this.seed ^ (this.night * 0x5bd1e995)) >>> 0)
     this.scatter()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
@@ -531,6 +534,8 @@ export class Simulation {
         return this.placeLaptop(player, action.yaw)
       case 'snap':
         return this.cameras.snap(player, action.yaw)
+      case 'shine':
+        return this.trail.shine(player, action.yaw)
       case 'touch':
         return this.touches.touch(player, action.id)
     }
@@ -824,6 +829,7 @@ export class Simulation {
     this.lookalike.update(dt, players)
     this.touches.update(dt)
     this.cameras.update(dt)
+    this.trail.update(dt)
     this.mishaps.update(dt, players)
   }
 

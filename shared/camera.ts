@@ -1,3 +1,4 @@
+import { Charges } from './charges.ts'
 import { distance, wrapAngle } from './math.ts'
 import { type Rng, createRng, shuffled } from './rng.ts'
 import { CAMERA } from './rules.ts'
@@ -13,7 +14,7 @@ export class Cameras {
   private rng: Rng = createRng(0)
   private deck: Trick[] = []
   private prints = 0
-  private readonly films = new Map<string, { left: number; wait: number }>()
+  private readonly film = new Charges('camera', CAMERA)
 
   constructor(sim: Simulation) {
     this.sim = sim
@@ -23,23 +24,17 @@ export class Cameras {
     this.rng = createRng(seed)
     this.deck = []
     this.prints = 0
-    this.films.clear()
+    this.film.reset()
   }
 
   update(dt: number) {
-    for (const film of this.films.values()) film.wait -= dt
+    this.film.update(dt)
   }
 
   snap(player: Player, yaw: number) {
     const { sim } = this
-    const film = this.films.get(player.id) ?? { left: CAMERA.film, wait: 0 }
-    if (!player.bag.includes('camera') || film.wait > 0) return
-    const left = film.left - 1
-    if (left > 0) this.films.set(player.id, { left, wait: CAMERA.seconds })
-    else {
-      this.films.delete(player.id)
-      player.bag = player.bag.filter((kind) => kind !== 'camera')
-    }
+    const left = this.film.spend(player)
+    if (left === null) return
     const him = this.find(player.body, yaw)
     sim.emit({ type: 'snap', player: player.id, ...player.body, yaw, left, him, trick: this.draw(), line: this.prints++ })
     sim.noise(player.body, CAMERA.noise)

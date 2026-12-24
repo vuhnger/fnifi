@@ -7,6 +7,7 @@ import type { PenguinsView } from './penguins.ts'
 import type { LookalikeView } from './lookalike.ts'
 import type { PondView } from './pond.ts'
 import type { SnapEvent } from './camera.ts'
+import type { ShineEvent } from './trail.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { Shout } from './shouts.ts'
 import type { Question } from './questions.ts'
@@ -188,6 +189,7 @@ export type GameEvent =
   | { type: 'laptop'; state: 'placed' | 'calling' | 'smashed' | 'dead'; floor: Floor; x: number; z: number }
   | { type: 'drink'; player: string }
   | SnapEvent
+  | ShineEvent
   | { type: 'theft'; act: 'taken' | 'scream' | 'calm'; player: string }
   | { type: 'radio'; digits: string; player: string }
   | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
@@ -221,6 +223,7 @@ export type Action =
   | { type: 'throw'; yaw: number; pitch: number }
   | { type: 'drink' }
   | { type: 'snap'; yaw: number }
+  | { type: 'shine'; yaw: number }
   | { type: 'place'; yaw: number }
   | { type: 'touch'; id: number }
 

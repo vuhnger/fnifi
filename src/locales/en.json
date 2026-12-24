@@ -137,7 +137,8 @@
       "bottle": "Throw it at him",
       "drink": "Gets you up when you are down",
       "laptop": "Put it down and he comes to it",
-      "camera": "Take a picture"
+      "camera": "Take a picture",
+      "uvLamp": "Light up his footprints"
     },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
@@ -258,7 +259,8 @@
       "note": "Read the note",
       "drink": "Take the energy drink",
       "laptop": "Take the MacBook",
-      "camera": "Take the camera"
+      "camera": "Take the camera",
+      "uvLamp": "Take the UV lamp"
     },
     "microwave": {
       "load": "Heat the socks",
@@ -355,6 +357,7 @@
     "drink": "Still cold. It gets you back on your feet, once, without anyone's help.",
     "laptop": "A master's student never went home. Their last recording is still open. Play it and he comes looking for them.",
     "camera": "Four pictures left. If he is where you point it, the print shows him through every wall, with the distance on it.",
+    "uvLamp": "Three flashes left in it. It makes his shoe prints glow, and the toes point where he went. The bare feet are not his.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
     "socksReturned": "He has his socks back. He is leaving.",
@@ -844,6 +847,11 @@
       "It moved. You did not.",
       "The film remembers someone else."
     ]
+  },
+  "trail": {
+    "found": "His shoes. The toes point the way he went.",
+    "nothing": "Clean floor. He has not been here lately.",
+    "followed": "Bare feet. They stop right behind you."
   },
   "plateScrawls": [
     "he is in here",

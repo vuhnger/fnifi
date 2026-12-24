@@ -1,4 +1,5 @@
 import type { Mishap } from '../../shared/mishaps.ts'
+import { GlowTrail } from '../../src/render/glowTrail.ts'
 import { MishapField } from '../../src/render/mishaps.ts'
 import { MournerField } from '../../src/render/mourners.ts'
 import { createViewer } from './viewer.ts'
@@ -7,7 +8,8 @@ const STEP = 0.05
 const { assets, stage, building, readView, placeCamera } = await createViewer()
 const field = new MournerField(assets)
 const mishaps = new MishapField()
-stage.scene.add(field.root, mishaps.root)
+const trail = new GlowTrail()
+stage.scene.add(field.root, mishaps.root, trail.mesh)
 
 function show() {
   placeCamera({ x: 92, z: 8, yaw: 0, beam: 1 })
@@ -23,6 +25,10 @@ function show() {
     mishaps.play({ type: 'mishap', kind: kind as Mishap, floor, x, z, yaw })
     for (let age = 0; age < seconds; age += STEP) mishaps.update(STEP)
   }
+  trail.play(query.getAll('mark').map((entry) => {
+    const [x, z, yaw, bare] = entry.split(',').map(Number)
+    return { floor, x: x!, z: z!, yaw: yaw!, isBare: bare === 1 }
+  }))
   building.shoot(stage)
   stage.render(0.016)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls}`

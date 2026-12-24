@@ -4,6 +4,7 @@ import { canvasOf, textureOf } from './canvas.ts'
 import { createInstantCamera } from './instantCamera.ts'
 import { createLaptop } from './laptops.ts'
 import { createSocks } from './socks.ts'
+import { createUvLamp } from './uvLamp.ts'
 
 type Shape = { profile: [number, number][]; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number }
 
@@ -112,6 +113,7 @@ export function createItem(kind: ItemKind): THREE.Group {
   if (kind === 'socks') return createSocks()
   if (kind === 'laptop') return createLaptop(false)
   if (kind === 'camera') return createInstantCamera()
+  if (kind === 'uvLamp') return createUvLamp()
   shapes ??= build()
   const group = new THREE.Group()
   const shape = shapes[kind]

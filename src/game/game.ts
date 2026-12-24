@@ -106,6 +106,7 @@ export class Game {
     shout: ({ player, call }) => this.view.actors.shout(player, call),
     touch: (event) => this.view.touches.play(event),
     mishap: (event) => this.view.mishaps.play(event),
+    shine: ({ marks }) => this.view.trail.play(marks),
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
     caught: ({ player }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
@@ -246,6 +247,7 @@ export class Game {
     }
     this.view.touches.clear()
     this.view.mishaps.clear()
+    this.view.trail.clear()
     building.isCalm = this.settings.calm
     const progress = progressOf(snapshot.night, snapshot.elapsed)
     building.setNight(snapshot.night)
@@ -432,6 +434,7 @@ export class Game {
     laptops.sync(snapshot.laptops, this.time, eye)
     this.view.touches.update(dt, eye)
     this.view.mishaps.update(dt)
+    this.view.trail.update(dt)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)

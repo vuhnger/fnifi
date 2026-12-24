@@ -4,6 +4,7 @@ import type { Assets } from './assets.ts'
 import { Actors } from './actors.ts'
 import { Echoes } from './echoes.ts'
 import { Building } from './building.ts'
+import { GlowTrail } from './glowTrail.ts'
 import { Items, Prototypes } from './items.ts'
 import type { Footfall } from './motion.ts'
 import { OddityField } from './oddities.ts'
@@ -36,6 +37,7 @@ export class View {
   readonly laptops = new Laptops()
   readonly touches = new TouchField()
   readonly mishaps = new MishapField()
+  readonly trail = new GlowTrail()
   readonly mourners: MournerField
   readonly echoes: Echoes
   readonly phantom: Phantom
@@ -74,7 +76,7 @@ export class View {
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.touches.root, this.mishaps.root, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

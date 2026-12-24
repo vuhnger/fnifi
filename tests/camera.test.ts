@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe('the instant camera', () => {
   it('takes as many pictures as there is film, one at a time', () => {
-    for (let left = CAMERA.film - 1; left >= 0; left--) {
+    for (let left = CAMERA.uses - 1; left >= 0; left--) {
       expect(snap()?.left).toBe(left)
       expect(snap()).toBeUndefined()
       tick(sim, CAMERA.seconds + 0.1)

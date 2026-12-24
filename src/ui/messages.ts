@@ -5,6 +5,7 @@ import { isInEarshot } from '../../shared/shouts.ts'
 import { isInBliss } from '../../shared/stench.ts'
 import type { GameEvent, Snapshot } from '../../shared/state.ts'
 import type { TouchEvent, TouchOutcome } from '../../shared/touch.ts'
+import type { Mark } from '../../shared/trail.ts'
 import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { describeAnswer } from './universe.ts'
@@ -12,7 +13,7 @@ import { describeAnswer } from './universe.ts'
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale' | 'monster'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
+const { trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -34,6 +35,11 @@ function describeTouch({ outcome, line, player }: TouchEvent, { self, snapshot: 
   if (player !== self || !lines) return null
   const text = lines[line % lines.length]
   return { text: place ? fill(text, { room: place.name, floor: place.floor + 1 }) : text, seconds: 4.5, isCaption: true }
+}
+
+function describeTrail(marks: Mark[]) {
+  if (marks.some(({ isBare }) => isBare)) return trail.followed
+  return marks.length > 0 ? trail.found : trail.nothing
 }
 
 const messages: EventHandlers<Audience, Message | null> = {
@@ -72,6 +78,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(player, audience) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => (player === null || player === self ? { text: universe.gate[state], seconds: 7 } : null),
   answer: (event, { self }) => describeAnswer(event, self),
+  shine: ({ player, marks }, { self }) => (player === self ? { text: describeTrail(marks), seconds: 5, isCaption: true } : null),
   touch: describeTouch,
   objective: ({ kind, state }) => (state === 'started' ? null : { text: objectives[kind][state], seconds: 6 }),
 }
