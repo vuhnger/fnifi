@@ -1,8 +1,7 @@
-import { heightAt } from '../../shared/building.ts'
 import { approach } from '../../shared/math.ts'
-import { EYE_CROUCHED, EYE_STANDING, JUMP, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../shared/rules.ts'
+import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../shared/rules.ts'
 import type { Correction } from '../../shared/state.ts'
-import type { Body, World } from '../../shared/world.ts'
+import { type Body, type World, groundAt } from '../../shared/world.ts'
 
 export type Intent = { forward: number; strafe: number; sprint: boolean; crouch: boolean }
 
@@ -47,14 +46,12 @@ export class Walker {
     const x = this.body.x - asked.x
     const z = this.body.z - asked.z
     if (asked.floor !== this.body.floor || Math.hypot(x, z) > MAX_LEAD) return this.place(body)
-    this.body = world.move(body, x, z, PLAYER_RADIUS)
+    this.body = world.move(body, x, z, PLAYER_RADIUS, JUMP_HEIGHT)
   }
 
   jump() {
-    if (this.height > 0 || this.crouched || this.winded) return
+    if (this.height > 0 || this.crouched) return
     this.rise = JUMP.speed
-    this.stamina = Math.max(0, this.stamina - JUMP.stamina)
-    this.rested = 0
   }
 
   look(dx: number, dy: number) {
@@ -69,7 +66,7 @@ export class Walker {
     this.steer(dt, intent, SPEED[gait] * (this.winded && gait === 'walk' ? WINDED_PACE : 1) * share)
     const before = this.body
     this.body = world.move(before, this.vx * dt, this.vz * dt, PLAYER_RADIUS, this.height)
-    const drop = heightAt(before.floor, before.x, before.z) - heightAt(this.body.floor, this.body.x, this.body.z)
+    const drop = groundAt(before.floor, before.x, before.z) - groundAt(this.body.floor, this.body.x, this.body.z)
     if (Math.abs(drop) > LEDGE) this.height = Math.max(0, this.height + drop)
     const travelled = Math.hypot(this.body.x - before.x, this.body.z - before.z)
     this.speed = dt > 0 ? travelled / dt : 0

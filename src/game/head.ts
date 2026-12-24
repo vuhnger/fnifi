@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import { headroomAt, heightAt } from '../../shared/building.ts'
+import { headroomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { approach, clamp, TAU, wrapAngle } from '../../shared/math.ts'
 import { EYE_STANDING } from '../../shared/rules.ts'
 import { type PlayerStatus, type PlayerView, type Snapshot, isUnharmed } from '../../shared/state.ts'
+import { groundAt } from '../../shared/world.ts'
 import type { Walker } from './walker.ts'
 
 type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; lean: number }
@@ -47,7 +48,7 @@ export class Head {
     this.time += dt
     const stagger = isOwn && !isCalm ? Math.sin(this.time * TAU * DIZZY.swaysPerSecond) * DIZZY.lean * self.stench ** 2 : 0
     this.roll += (pose.lean + stagger - this.roll) * approach(dt, 9)
-    position.set(pose.x, heightAt(watched.floor, pose.x, pose.z) + Math.min(pose.height, headroomAt(watched.floor, pose.x, pose.z) - HEAD_SIZE), pose.z)
+    position.set(pose.x, groundAt(watched.floor, pose.x, pose.z) + Math.min(pose.height, headroomAt(watched.floor, pose.x, pose.z) - HEAD_SIZE), pose.z)
     const heading = pose.yaw + Math.PI
     if (isOwn) camera.position.copy(position)
     else camera.position.lerp(position, camera.position.distanceTo(position) > JUMP_CUT_DISTANCE ? 1 : approach(dt, 12))

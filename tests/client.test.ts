@@ -141,7 +141,7 @@ describe('walker', () => {
     expect(walker.winded).toBe(false)
   })
 
-  it('jumps, lands once and pays for it', () => {
+  it('jumps for free and lands once', () => {
     const walker = new Walker(corridor)
     walker.jump()
     const heights: number[] = []
@@ -150,30 +150,38 @@ describe('walker', () => {
       walker.step(1 / 60, still, new World())
       heights.push(walker.height)
       if (walker.hasLanded) landings++
-      if (i === 5) expect(walker.stamina).toBeLessThan(1)
+      expect(walker.stamina).toBe(1)
     }
     expect(Math.max(...heights)).toBeCloseTo(0.49, 1)
     expect(walker.height).toBe(0)
     expect(landings).toBe(1)
   })
 
-  it('cannot jump again in the air, while crouching or out of breath', () => {
+  it('jumps out of breath, but neither in the air nor while crouching', () => {
     const walker = new Walker(corridor)
+    walker.winded = true
+    walker.stamina = 0
     walker.jump()
     run(walker, 0.2, still)
-    const { stamina } = walker
+    const rising = walker.height
+    expect(rising).toBeGreaterThan(0.3)
+    run(walker, 0.15, still)
     walker.jump()
-    expect(walker.stamina).toBe(stamina)
+    run(walker, 0.2, still)
+    expect(walker.height).toBeLessThan(rising)
     run(walker, 2, { ...still, crouch: true })
     walker.jump()
     run(walker, 0.1, { ...still, crouch: true })
     expect(walker.height).toBe(0)
-    run(walker, 0.1, still)
-    walker.winded = true
-    walker.stamina = 0
-    walker.jump()
-    run(walker, 0.1, still)
-    expect(walker.height).toBe(0)
+  })
+
+  it('runs for eleven seconds on one breath', () => {
+    const walker = new Walker({ floor: 0, x: 20, z: 17 })
+    walker.yaw = Math.PI / 2
+    run(walker, 10, { ...still, forward: 1, sprint: true })
+    expect(walker.winded).toBe(false)
+    run(walker, 2, { ...still, forward: 1, sprint: true })
+    expect(walker.winded).toBe(true)
   })
 
   it('is stopped by walls', () => {

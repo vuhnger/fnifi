@@ -1,7 +1,7 @@
 import { type Door, type Floor, type Rect, type Wall, WALL_THICKNESS, bounds, doors, floorAt, floors, heightAt, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture.ts'
 import { clamp } from './math.ts'
-import { LEDGE } from './rules.ts'
+import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from './rules.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
@@ -96,9 +96,18 @@ function pushFromRect(point: Point, area: Rect, radius: number) {
 
 export type Body = { floor: Floor; x: number; z: number }
 
+const isClimbable = ({ height }: Prop) => height > 0 && height <= JUMP_HEIGHT
+const topOf = ({ floor, x, z, height }: Prop) => heightAt(floor, x, z) + height
+const climbable = obstacles.flatMap(({ prop, area }) => (isClimbable(prop) ? [{ floor: prop.floor, area, top: topOf(prop) }] : []))
+
+export function groundAt(floor: Floor, x: number, z: number) {
+  const isOver = ({ x0, z0, x1, z1 }: Rect) => Math.hypot(x - clamp(x, x0, x1), z - clamp(z, z0, z1)) < LENIENT_RADIUS
+  return climbable.reduce((ground, prop) => (prop.floor === floor && isOver(prop.area) ? Math.max(ground, prop.top) : ground), heightAt(floor, x, z))
+}
+
 function stopAtLedge(floor: Floor, point: Point, from: Point, limit: number) {
-  const ground = heightAt(floor, from.x, from.z)
-  const isTooHigh = (x: number, z: number) => heightAt(floor, x, z) - ground > limit
+  const ground = groundAt(floor, from.x, from.z)
+  const isTooHigh = (x: number, z: number) => groundAt(floor, x, z) - ground > limit
   if (!isTooHigh(point.x, point.z)) return
   if (isTooHigh(point.x, from.z)) point.x = from.x
   else point.z = from.z
@@ -126,10 +135,10 @@ export class World {
     )
   }
 
-  private resolve(floor: Floor, point: Point, radius: number) {
+  private resolve(floor: Floor, point: Point, radius: number, feet: number) {
     const near = buckets.get(bucketKey(floor, Math.floor((point.x - bounds.x0) / CELL), Math.floor((point.z - bounds.z0) / CELL)))
     if (near) {
-      for (const prop of near.props) pushFromRect(point, prop.collider!, radius)
+      for (const prop of near.props) if (!isClimbable(prop) || topOf(prop) > feet) pushFromRect(point, prop.collider!, radius)
       for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)
     }
     for (let i = 0; i < doors.length; i++) {
@@ -139,17 +148,19 @@ export class World {
     for (const shutter of this.shutters) if (shutter.floor === floor) pushFromSegment(point, shutter, radius + 0.04)
   }
 
-  move(body: Body, dx: number, dz: number, radius: number, lift = Infinity): Body {
+  move(body: Body, dx: number, dz: number, radius: number, lift?: number): Body {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12))
     const point = { x: body.x, z: body.z }
+    const limit = lift === undefined ? Infinity : Math.max(LEDGE, lift + TOE)
     let floor = body.floor
     for (let step = 0; step < steps; step++) {
       const { x, z } = point
+      const feet = groundAt(floor, x, z) + (lift ? lift + TOE : 0)
       point.x += dx / steps
       point.z += dz / steps
       if (isInSpace({ floor })) keepInSpace(point, radius)
-      else for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius)
-      stopAtLedge(floor, point, { x, z }, Math.max(LEDGE, lift + TOE))
+      else for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius, feet)
+      stopAtLedge(floor, point, { x, z }, limit)
       floor = floorAt(floor, point.x, point.z)
     }
     return { floor, x: point.x, z: point.z }

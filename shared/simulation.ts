@@ -40,7 +40,6 @@ import {
   MOURNERS,
   NIGHTS,
   NIGHT_SECONDS,
-  PLAYER_RADIUS,
   REACH,
   REMAINS_AFTER_NIGHT,
   RESPAWN_SECONDS,
@@ -57,7 +56,7 @@ import {
   rulesFor,
   pantValue,
   canWakeAgain,
-  quotaFor, MAX_STEP, JUMP, liftBetween } from './rules.ts'
+  quotaFor, LENIENT_RADIUS, MAX_STEP, JUMP, liftBetween } from './rules.ts'
 import { type Action, type Correction, type Ending, type GameEvent, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, isUnharmed } from './state.ts'
 import { Shouting } from './shouts.ts'
 import { Stench } from './stench.ts'
@@ -444,7 +443,7 @@ export class Simulation {
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-4 && input.floor === player.body.floor) return null
     if (distance > player.allowance) return correct()
-    player.body = this.world.move(player.body, dx, dz, PLAYER_RADIUS - 0.03, lift)
+    player.body = this.world.move(player.body, dx, dz, LENIENT_RADIUS, lift)
     player.allowance -= distance
     player.stride += distance
     if (player.hold && distance > 0.05) player.hold = null
