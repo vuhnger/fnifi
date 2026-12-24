@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
+import { approach, wrapAngle } from '../../shared/math.ts'
 import { CODE_DIGITS } from '../../shared/plays.ts'
 import { INPUT_RATE } from '../../shared/protocol.ts'
 import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../shared/rules.ts'
@@ -18,7 +19,7 @@ import type { Hud } from '../ui/hud.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
 import { type Command, Controls } from './controls.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
-import { type Guide, findGuide, findSpaceGuide, goalsFor, turnTowards } from './guide.ts'
+import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
 import { Head, watchedPlayer } from './head.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
@@ -35,6 +36,7 @@ type Moment = { dt: number; session: Session; snapshot: Snapshot; self: PlayerVi
 const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
+const ARROW_RATE = 6
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
 
@@ -62,6 +64,7 @@ export class Game {
   private aired: string | null = null
   private guide: Guide | null = null
   private guideIn = 0
+  private arrow = 0
   private attack = 0
   private tension = 0
   private time = 0
@@ -291,14 +294,19 @@ export class Game {
 
   private updateGuide({ dt, session, snapshot, self, isActive }: Moment) {
     this.guideIn -= dt
-    if (this.guideIn > 0 && isActive) return
-    this.guideIn = GUIDE_SECONDS
-    this.guide = isActive ? this.chooseGuide(snapshot, self, session.world.items) : null
+    if (!isActive || this.guideIn <= 0) {
+      this.guideIn = isActive ? GUIDE_SECONDS : 0
+      this.guide = isActive ? this.chooseGuide(snapshot, self, session.world.items) : null
+    }
+    if (!this.guide) return
+    const { body } = this.walker
+    this.guide = { ...this.guide, ...followPath(body, this.guide.path) }
+    this.arrow += wrapAngle(turnTowards(body, 0, this.guide.ahead) - this.arrow) * approach(dt, ARROW_RATE)
   }
 
   private chooseGuide(snapshot: Snapshot, self: PlayerView, items: WorldState['items']) {
     const { body } = this.walker
-    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe, snapshot.elapsed) : findGuide(body, goalsFor(snapshot, self, items), this.world)
+    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe, snapshot.elapsed) : findGuide(body, goalsFor(snapshot, self, items), this.world, this.guide)
   }
 
   private report({ dt, session, self, watched, isActive }: Moment) {
@@ -372,7 +380,7 @@ export class Game {
     const { guide, walker } = this
     this.hud.update(dt, {
       snapshot, self, target, guide,
-      turn: guide ? turnTowards(walker.body, walker.yaw, guide.ahead) : 0,
+      turn: walker.yaw + this.arrow,
       digits: this.controls.digits,
       relay: relaySite(snapshot, self.id, this.aired) !== null,
       stamina: walker.stamina,

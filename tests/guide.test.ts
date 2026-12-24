@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
+import { wrapAngle } from '../shared/math.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../shared/state.ts'
 import { type Body, World } from '../shared/world.ts'
-import { type Goal, findGuide, goalsFor, turnTowards } from '../src/game/guide.ts'
+import { type Goal, findGuide, followPath, goalsFor, turnTowards } from '../src/game/guide.ts'
 
 function firstNight(name = 'a') {
   const sim = new Simulation(3)
@@ -24,6 +25,27 @@ const { quota } = firstNight().snapshot
 const chasing = { ...firstNight().snapshot.monster, state: 'chase' as const, target: 'a' }
 const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, latch: 0, assigned: null, holder: null }
 const objective = { id: 1, kind: 'switches', stage: 'split', left: 60, limit: 60, progress: 0, latching: false, named: null, code: null, sites: [site] } as unknown as Snapshot['objective']
+
+const gapTo = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.hypot(from.x - to.x, from.z - to.z)
+
+function walkToNearest(world: World, start: Body, places: Goal['places']) {
+  const goals: Goal[] = [{ kind: 'collect', places }]
+  const step = SPEED.walk / 60
+  let body = start
+  let guide = findGuide(body, goals, world)!
+  let heading = turnTowards(body, 0, guide.ahead)
+  let sharpestTurn = 0
+  const chosen = new Set([JSON.stringify(guide.place)])
+  for (let frame = 1; frame < 60 * 100 && (body.floor !== guide.place.floor || gapTo(body, guide.place) >= 1.2); frame++) {
+    guide = frame % 60 === 0 ? findGuide(body, goals, world, guide)! : { ...guide, ...followPath(body, guide.path) }
+    chosen.add(JSON.stringify(guide.place))
+    const next = turnTowards(body, 0, guide.ahead)
+    sharpestTurn = Math.max(sharpestTurn, Math.abs(wrapAngle(next - heading)))
+    heading = next
+    body = world.move(body, Math.sin(-heading) * step, Math.cos(-heading) * step, PLAYER_RADIUS)
+  }
+  return { body, place: guide.place, chosen, sharpestTurn }
+}
 
 describe('the next goal', () => {
   it('sends an empty-handed player to bottles', () => expect(firstGoal({})?.kind).toBe('collect'))
@@ -77,6 +99,21 @@ describe('the way', () => {
         for (let i = 0; i < 12; i++, frames--) body = world.move(body, Math.sin(heading) * step, Math.cos(heading) * step, PLAYER_RADIUS)
       }
       expect(wayTo().distance).toBeLessThanOrEqual(1.6)
+    }
+  })
+
+  it.each([START, itemSpots.find(({ floor }) => floor === 1)!])('never turns back while a player walks towards the nearest of many bottles', (start) => {
+    const world = new World()
+    world.doorOpen.fill(true)
+    let body: Body = start
+    let left = itemSpots.filter((spot) => gapTo(start, spot) > 12)
+    for (let collected = 0; collected < 5; collected++) {
+      const walk = walkToNearest(world, body, left)
+      expect(walk.chosen.size).toBe(1)
+      expect(walk.sharpestTurn).toBeLessThan(2.2)
+      expect(gapTo(walk.body, walk.place)).toBeLessThan(1.2)
+      body = walk.body
+      left = left.filter((spot) => spot.floor !== walk.place.floor || gapTo(spot, walk.place) > 1)
     }
   })
 

@@ -147,7 +147,7 @@ describe('the task card', () => {
   })
 
   it('puts an urgent goal before the stage', () => {
-    expect(describeTask(finale(1), 'a', { kind: 'hide', floor: 0, room: '', distance: 4, ahead: { floor: 0, x: 0, z: 0 } })).toBe(strings.guide.hide)
+    expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toBe(strings.guide.hide)
   })
 
   it('announces the stage that begins', () => {

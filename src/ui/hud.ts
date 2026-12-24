@@ -205,7 +205,7 @@ export class Hud {
     this.way.hidden = guide === null || guide.kind === 'trapped'
     if (!guide) return
     const { way, above, below } = strings.guide
-    text(this.wayText, fill(guide.floor === self.floor ? way : guide.floor > self.floor ? above : below, { room: nameGoal(guide), distance: Math.ceil(guide.distance) }))
+    text(this.wayText, fill(guide.place.floor === self.floor ? way : guide.place.floor > self.floor ? above : below, { room: nameGoal(guide), distance: Math.ceil(guide.distance) }))
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`
   }
 
