@@ -54,6 +54,7 @@ import {
   paceOf,
   rulesFor,
   pantValue,
+  canWakeAgain,
   quotaFor, MAX_STEP, JUMP } from './rules.ts'
 import type { Action, Correction, Ending, GameEvent, HoldKind, Input, LossReason, Phase, PlayerStatus, PlayerView, Snapshot, WorldState } from './state.ts'
 import { Shouting } from './shouts.ts'
@@ -771,7 +772,7 @@ export class Simulation {
       if (!helped) player.bleed -= dt
       if (player.bleed <= 0 && player.recovering) this.recover(player)
       else if (player.bleed <= 0) Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS })
-    } else if (player.status === 'dead') {
+    } else if (player.status === 'dead' && canWakeAgain(this.night)) {
       player.bleed -= dt
       if (player.bleed <= 0) this.respawn(player)
     }

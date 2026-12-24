@@ -29,6 +29,7 @@ export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
 export const RESPAWN_SECONDS = 60
+export const canWakeAgain = (night: number) => night !== SURGEON_NIGHT
 export const SHELTER_SECONDS = 6
 export const WARNING_SECONDS = 0.8
 export const MERCY_SECONDS = 7

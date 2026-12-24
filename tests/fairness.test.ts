@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START } from '../shared/building.ts'
-import { BLEED_SECONDS, NIGHTS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../shared/rules.ts'
+import { BLEED_SECONDS, NIGHTS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../shared/rules.ts'
 import type { GameEvent } from '../shared/state.ts'
 import { tick } from './bot.ts'
 import { teamOf } from './team.ts'
@@ -72,9 +72,10 @@ describe('a catch', () => {
 })
 
 describe('a dead player', () => {
-  const dying = () => {
-    const { sim } = teamOf(2, 1, 1)
+  const dying = (night = 1) => {
+    const { sim } = teamOf(2, 1, night)
     sim.monster.arrive = () => undefined
+    sim.surgeon.comeIn(Infinity)
     const [player, friend] = sim.standing()
     player.body = { ...hall }
     sim.capture(player)
@@ -89,6 +90,12 @@ describe('a dead player', () => {
     expect(player.status).toBe('dead')
     tick(sim, 3)
     expect(player).toMatchObject({ status: 'active', bag: [], body: { floor: START.floor, z: START.z } })
+  })
+
+  it('stays dead on the night of the Surgeon', () => {
+    const { sim, player } = dying(SURGEON_NIGHT)
+    tick(sim, RESPAWN_SECONDS + 2)
+    expect(player.status).toBe('dead')
   })
 
   it('does not save a team that has nobody left standing', () => {

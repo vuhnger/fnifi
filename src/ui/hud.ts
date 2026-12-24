@@ -1,5 +1,5 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
-import { BAG_SIZE, NIGHTS, clockHours, type ItemKind } from '../../shared/rules.ts'
+import { BAG_SIZE, NIGHTS, canWakeAgain, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Guide } from '../game/guide.ts'
@@ -35,11 +35,11 @@ function formatClock({ night, elapsed }: Snapshot) {
   return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
 }
 
-function describeCondition({ snapshot: { mercy }, self: { status, bleed }, spectating, isReconnecting }: HudState) {
+function describeCondition({ snapshot: { mercy, night }, self: { status, bleed }, spectating, isReconnecting }: HudState) {
   if (isReconnecting) return hud.reconnecting
   if (status === 'downed') return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
-  if (spectating) return fill(hud.spectating, { name: spectating, seconds: Math.ceil(bleed) })
+  if (spectating) return fill(canWakeAgain(night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
 
