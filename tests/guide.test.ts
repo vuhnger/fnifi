@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { wrapAngle } from '../shared/math.ts'
+import { findPath, isWalkable } from '../shared/nav.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../shared/state.ts'
@@ -122,6 +123,17 @@ describe('the way', () => {
     doors.forEach((_, door) => (world.doorLocked[door] = true))
     const guide = findGuide(START, [{ kind: 'last', places: [NEST] }, { kind: 'leave', places: [EXIT] }], world)
     expect(guide?.kind).toBe('leave')
+  })
+
+  it('points steadily through a doorway while the player wanders sideways', () => {
+    const path = findPath(START, MACHINE) ?? []
+    const turns = path.slice(0, -12).flatMap((cell) => [-0.35, 0.35].map((aside) => {
+      const from = { ...cell, x: cell.x + aside }
+      return isWalkable(from) ? turnTowards(from, 0, followPath(from, path).ahead) : null
+    }))
+    const steps = turns.flatMap((turn, i) => (i > 0 && turn !== null && turns[i - 1] !== null ? [Math.abs(wrapAngle(turn - turns[i - 1]!))] : []))
+    expect(steps.length).toBeGreaterThan(50)
+    expect(steps.filter((step) => step > Math.PI / 3).length / steps.length).toBeLessThan(0.05)
   })
 
   it('turns the arrow right for something on the right', () => {

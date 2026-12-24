@@ -1,7 +1,8 @@
-import { type Foe, type PlayerView, type Snapshot, isUnharmed } from '../../shared/state.ts'
+import { type Foe, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../shared/state.ts'
 import type { Guide } from '../game/guide.ts'
 import { fill, strings } from '../locales/strings.ts'
-import { objectiveBrief } from './objectives.ts'
+import { objectiveBrief, siteText } from './objectives.ts'
+import { nameGoal } from './universe.ts'
 
 type Task = { title: string; text: string; status?: string }
 
@@ -11,6 +12,15 @@ function describeStage(stage: (typeof strings.finale)[Foe][number], players: rea
   if ('alone' in stage && stage.alone && players.filter(isUnharmed).length === 1) return stage.alone
   if ('carried' in stage && stage.carried && players.some(({ bag }) => bag.includes('last'))) return stage.carried
   return stage.text
+}
+
+export function describeWay(guide: Guide, floor: number, objective: { sites: readonly Pick<SiteView, 'kind' | 'x' | 'z'>[] } | null) {
+  const { way, above, below } = strings.guide
+  const { kind, place, distance } = guide
+  const line = place.floor === floor ? way : place.floor > floor ? above : below
+  const site = kind === 'objective' && objective?.sites.find(({ x, z }) => x === place.x && z === place.z)
+  const names = [site && siteText[site.kind].name, nameGoal(guide)]
+  return fill(line, { place: names.filter(Boolean).join(', '), distance: Math.ceil(distance) })
 }
 
 export function describeTask({ objective, finale, players }: Pick<Snapshot, 'objective' | 'finale' | 'players'>, self: string, guide: Guide | null): Task | null {

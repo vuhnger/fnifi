@@ -2,20 +2,22 @@ import { CODE_DIGITS } from '../../shared/plays.ts'
 import { BAG_SIZE, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
+import type { Body } from '../../shared/world.ts'
 import type { Guide } from '../game/guide.ts'
 import { nameKey } from '../game/bindings.ts'
 import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
+import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from './keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
-import { describeTask } from './task.ts'
-import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
+import { describeTask, describeWay } from './task.ts'
+import { QuestionPanel, describeTrace } from './universe.ts'
 
-export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+export type HudState = { snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
 type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'mercy' | 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed'> }
 
 const shapes: Record<ItemKind, string> = {
@@ -94,6 +96,7 @@ export class Hud {
   private readonly way: HTMLElement
   private readonly wayText = h('span')
   private readonly arrow = svg('0 0 24 24', 'M12 3v18M5 10l7-7 7 7')
+  private readonly plan = new FloorPlan()
   private readonly crew = h('ul', { class: 'crew' })
   private readonly card = h('div', { class: 'night' })
   private readonly paper = h('article', { class: 'note' })
@@ -119,6 +122,7 @@ export class Hud {
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view,
       h('div', { class: 'low' }, this.bag, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
+      this.plan.root,
       this.question.root, this.card, this.paper)
     this.show(false)
   }
@@ -168,6 +172,7 @@ export class Hud {
     this.root.classList.toggle('wounded', self.wounded)
     this.root.classList.toggle('drugged', self.drugged)
     this.radio.classList.toggle('on', relay)
+    this.plan.update(dt, { ...state, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
     text(this.view, describeCondition(state, nameKey(bindings.help)))
@@ -211,8 +216,8 @@ export class Hud {
     text(this.taskTime, task?.status ?? '')
     this.way.hidden = guide === null || guide.kind === 'trapped'
     if (!guide) return
-    const { way, above, below } = strings.guide
-    text(this.wayText, fill(guide.place.floor === self.floor ? way : guide.place.floor > self.floor ? above : below, { room: nameGoal(guide), distance: Math.ceil(guide.distance) }))
+    text(this.wayText, describeWay(guide, self.floor, snapshot.objective))
+    this.way.classList.toggle('goal', guide.kind === 'objective')
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`
   }
 

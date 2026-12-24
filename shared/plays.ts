@@ -8,7 +8,7 @@ import type { PlannedKind, SiteKind } from './state.ts'
 import { clamp } from './math.ts'
 
 export const CODE_DIGITS = 4
-const SPLIT_SECONDS = 90
+const SPLIT_SECONDS = 120
 const CRANK_SECONDS = 5
 const PRIVACY = 12
 const APPROACH = 170
@@ -179,7 +179,7 @@ class ShutterDrop extends Objective {
   private spread = 0
 
   constructor(setting: Setting, sites: readonly Placement[], cut: Cut) {
-    super(setting, sites, [0.8, 0.8], Math.min(110, limitFor(setting.sim, sites)))
+    super(setting, sites, [0.8, 0.8], limitFor(setting.sim, sites))
     this.hands = 2
     this.cut = cut
     this.stage = 'gather'
@@ -263,7 +263,7 @@ class Call extends Objective {
   private ring = 0
 
   constructor(setting: Setting, sites: readonly Placement[], called: Player) {
-    super(setting, sites, [6], clamp(45 + walkFrom(sites[0], called.body) / 2, 75, 120))
+    super(setting, sites, [6], clamp(75 + walkFrom(sites[0], called.body) / 2, 120, 180))
     this.called = called.id
   }
 

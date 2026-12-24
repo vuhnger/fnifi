@@ -8,7 +8,7 @@ import { EYE_STANDING, isBottle, MAX_STEP, paceOf, SURGEON_NIGHT } from '../../s
 import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnharmed } from '../../shared/state.ts'
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
-import { World } from '../../shared/world.ts'
+import { World, isBeside } from '../../shared/world.ts'
 import type { Assets } from '../render/assets.ts'
 import { beamLength, exposureReach } from '../render/beam.ts'
 import { type QualityChoice } from '../render/quality.ts'
@@ -38,6 +38,7 @@ const LOW_BATTERY = 0.15
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
 const ARROW_RATE = 6
+const ARROW_REST = 0.6
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
 
@@ -314,6 +315,7 @@ export class Game {
     if (!this.guide) return
     const { body } = this.walker
     this.guide = { ...this.guide, ...followPath(body, this.guide.path) }
+    if (isBeside(body, this.guide.ahead, ARROW_REST)) return
     this.arrow += wrapAngle(turnTowards(body, 0, this.guide.ahead) - this.arrow) * approach(dt, ARROW_RATE)
   }
 
@@ -393,6 +395,8 @@ export class Game {
     const { guide, walker } = this
     this.hud.update(dt, {
       snapshot, self, target, guide,
+      body: walker.body,
+      yaw: walker.yaw,
       turn: walker.yaw + this.arrow,
       digits: this.controls.digits,
       relay: relaySite(snapshot, self.id, this.aired) !== null,

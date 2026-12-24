@@ -165,9 +165,9 @@
     "deposit": { "title": "Return your bottles", "text": "Feed them to the machine in the canteen." },
     "socks": { "title": "He wants his socks", "text": "He finds you in any locker. Put them back in the microwave, or lead him away from the others." },
     "collect": { "title": "Find bottles", "text": "The arrow points to the nearest one." },
-    "way": "{room}, {distance} m",
-    "above": "{room}, upstairs, {distance} m",
-    "below": "{room}, downstairs, {distance} m"
+    "way": "{place}, {distance} m",
+    "above": "{place}, upstairs, {distance} m",
+    "below": "{place}, downstairs, {distance} m"
   },
   "universe": {
     "planets": {
@@ -384,8 +384,9 @@
   "objectives": {
     "switches": {
       "title": "Emergency power",
-      "together": "Hold every switch at the same time. You have to split up.",
-      "alone": "Turn on every switch before the first one trips again.",
+      "together": "Split up and hold {key} at one switch each until all of them are held at once.",
+      "holding": "Keep holding {key}. The others are on their way to theirs.",
+      "alone": "Hold {key} at each switch, then run to the next before the first one trips again.",
       "split": "Do not let go. The others are far away.",
       "completed": "The walls are humming. The machine gives you something back.",
       "failed": "The power died. Someone heard it.",
@@ -393,8 +394,8 @@
     },
     "rounds": {
       "title": "The night round",
-      "together": "Stamp every watch clock before time runs out. Share them between you.",
-      "alone": "Stamp every watch clock before time runs out.",
+      "together": "Split up and hold {key} at every watch clock before time runs out.",
+      "alone": "Hold {key} at every watch clock before time runs out.",
       "split": "The watchman always walked alone.",
       "completed": "The round is done. Someone has signed for you.",
       "failed": "The round was never finished. It never will be.",
@@ -402,8 +403,9 @@
     },
     "code": {
       "title": "The code",
-      "together": "One of you reads the code on the screen. Another enters it far away.",
-      "alone": "Read the code, remember it, and enter it before the screen goes dark.",
+      "together": "One of you holds {key} at the screen to read a code. Another waits at the keypad to type it in.",
+      "holding": "Keep holding {key} and tell the others the numbers.",
+      "alone": "Hold {key} at the screen, remember the code, then type it in at the keypad.",
       "split": "Say the numbers out loud. He is listening too.",
       "completed": "Correct code. Something came loose down in the canteen.",
       "failed": "The screen is black. Your reflection stayed.",
@@ -411,8 +413,9 @@
     },
     "vault": {
       "title": "The locked room",
-      "together": "One of you holds the door release while another empties the safe in the locked room.",
-      "alone": "Press the door release and reach the safe before the lock closes again.",
+      "together": "One of you holds {key} at the door release. Another goes into the locked room and holds {key} at the safe.",
+      "holding": "Keep holding {key}. Let go early and the door locks again.",
+      "alone": "Hold {key} at the door release, then run to the safe before the door locks again.",
       "split": "The door stays open as long as someone holds on.",
       "completed": "The safe is empty. It was warm in there.",
       "failed": "The lock opened by itself. The safe is gone.",
@@ -420,8 +423,8 @@
     },
     "shutter": {
       "title": "The fire shutter",
-      "together": "Stand on opposite sides of the shutter. When it falls, crank at the same time.",
-      "alone": "The shutter is coming down. Find the crank on your side.",
+      "together": "Go to one crank each. When the shutter falls between you, hold {key} at both.",
+      "alone": "Go to a crank and wait for the shutter to fall, then hold {key}.",
       "split": "The shutter is down. He is on one of the sides.",
       "completed": "The shutter is going up. Count how many you are.",
       "failed": "The shutter went up without you.",
@@ -429,8 +432,8 @@
     },
     "call": {
       "title": "The telephone",
-      "together": "The phone is ringing for {name}. {name} has to answer alone.",
-      "alone": "The phone is ringing for you. Answer it.",
+      "together": "Only {name} can answer the phone. Stay 12 metres away from it until the call is over.",
+      "alone": "Go to the phone without the others and hold {key} until the voice stops.",
       "split": "Stay back. Whoever is calling can hear you.",
       "completed": "The call is over. The voice was your own.",
       "failed": "It stopped ringing. Someone else answered.",
@@ -438,8 +441,8 @@
     },
     "cage": {
       "title": "The cage",
-      "together": "One of you rings the phone. Get out before he comes, and let the others hold the cranks until the shutters fall.",
-      "alone": "Wind the crank first. Then ring the phone and get out before he comes.",
+      "together": "One of you holds {key} at the phone, then gets out before he comes. The others hold {key} at the cranks until the shutters fall.",
+      "alone": "Hold {key} at the crank first. Then hold {key} at the phone and get out before he comes.",
       "split": "Hold the crank until he is inside.",
       "completed": "The shutters are down. He is behind them.",
       "failed": "The phone went dead. He is still out here.",
@@ -462,7 +465,7 @@
   },
   "brief": {
     "code": "The code is {code}",
-    "crank": "Crank both sides at the same time.",
+    "crank": "Hold {key} at the cranks on both sides at the same time.",
     "someone": "one of you"
   },
   "sites": {

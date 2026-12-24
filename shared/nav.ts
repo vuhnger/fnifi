@@ -388,12 +388,12 @@ function trace(goal: number) {
   return path.reverse()
 }
 
-export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: number; z: number }) {
+export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: number; z: number }, throughDoors = false) {
   const steps = Math.ceil(distance(a, b) / 0.2)
   for (let step = 1; step <= steps; step++) {
     const t = step / steps
     const index = cellAt(floor, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)
-    if (!walkable[index] || doorOfCell[index] >= 0) return false
+    if (!walkable[index] || (doorOfCell[index] >= 0 && !throughDoors)) return false
   }
   return true
 }

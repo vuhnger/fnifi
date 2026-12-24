@@ -73,22 +73,27 @@ function nearestOn(path: readonly Body[], from: Body) {
   return nearest
 }
 
+const middleOf = (cells: readonly Body[]): Body => ({
+  floor: cells[0].floor,
+  x: cells.reduce((sum, { x }) => sum + x, 0) / cells.length,
+  z: cells.reduce((sum, { z }) => sum + z, 0) / cells.length,
+})
+
 export function followPath(from: Body, path: readonly Body[]): Progress {
   const entry = entryTo(from)
   const start = Math.max(0, nearestOn(path, entry))
   const climb = path.findIndex((cell, i) => i > start && cell.floor !== path[i - 1].floor)
   const isAtStair = climb > 0 && flatGap(entry, path[climb - 1]) < STAIR_REACH
   const next = isAtStair ? climb : entry === from ? path.findIndex((cell, i) => i >= start && flatGap(from, cell) > REACHED) : start
-  let ahead = path.at(next)!
+  const upcoming = [path.at(next)!]
   let distance = flatGap(from, path[start])
-  let isStraight = true
   for (let i = start + 1; i < path.length; i++) {
     distance += flatGap(path[i], path[i - 1])
-    if (i <= next) continue
-    isStraight &&= distance < LOOKAHEAD && path[i].floor === from.floor && walkableLine(from.floor, from, path[i])
-    if (isStraight) ahead = path[i]
+    if (i > next && distance < LOOKAHEAD && path[i].floor === upcoming[0].floor) upcoming.push(path[i])
   }
-  return { distance, ahead }
+  const fewest = Math.max(1, upcoming.length / 2)
+  while (upcoming.length > fewest && !walkableLine(from.floor, from, middleOf(upcoming), true)) upcoming.pop()
+  return { distance, ahead: middleOf(upcoming) }
 }
 
 export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe']): Guide {
