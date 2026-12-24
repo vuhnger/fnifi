@@ -195,5 +195,5 @@ function crossesRect(a: Point, b: Point, area: Rect) {
   )
 }
 
-const rideable = new Set(rooms.filter((entry) => ['corridor', 'canteen'].includes(entry.kind)).map((entry) => `${entry.floor}${entry.id}`))
+const rideable = new Set(rooms.filter((entry) => ['corridor', 'canteen', 'library', 'lounge', 'dining', 'wardrobe', 'void'].includes(entry.kind)).map((entry) => `${entry.floor}${entry.id}`))
 export const canRide = (body: Body) => rideable.has(`${body.floor}${roomAt(body.floor, body.x, body.z)?.id}`)

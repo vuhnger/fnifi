@@ -14,7 +14,9 @@ import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
 const HEARING_THROUGH_FLOOR = 0.45
-const OFFSCREEN_BIKE_SECONDS = 7
+const OFFSCREEN_BIKE_SECONDS = 2
+const RIDE_STEPS = { calm: 12, chase: 34 }
+const RIDE_STATES = ['patrol', 'investigate', 'retreat', 'chase']
 export const CRAWL_NIGHT = 4
 const LAST_NIGHT = 5
 const DOOR_EASE = 0.6
@@ -688,8 +690,12 @@ export class Monster extends Walker {
     this.sim.capture(player)
   }
 
+  private get rideSteps() {
+    return this.state === 'chase' ? RIDE_STEPS.chase : RIDE_STEPS.calm
+  }
+
   protected considerRiding() {
-    if (this.riding || this.grip !== 'none' || this.path.length < 34 || !canRide(this.body)) return
+    if (this.riding || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
     if (gap(this.body, this.bike) > 2.2) return
     this.riding = true
     this.body = { floor: this.bike.floor, x: this.bike.x, z: this.bike.z }
@@ -703,7 +709,7 @@ export class Monster extends Walker {
   }
 
   private recoverBike(dt: number) {
-    const useful = !this.riding && this.grip === 'none' && ['patrol', 'chase'].includes(this.state) && canRide(this.body) && this.path.length - this.step > 40 && gap(this.body, this.bike) > 2.2
+    const useful = !this.riding && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
     const isWatched = () => this.sim.standing().some((player) => this.watching(player, this.body) || this.watching(player, this.bike))
     this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return
