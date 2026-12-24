@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { MACHINE } from '../../shared/map/building.ts'
-import { BURN } from '../../shared/game/rules.ts'
+import { MACHINE, START } from '../../shared/map/building.ts'
 import { finaleStages } from '../../shared/game/state.ts'
+import { BURN, LURE_SECONDS } from '../../shared/game/rules.ts'
+import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
 const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
@@ -50,5 +51,26 @@ describe('the fight with Pantemannen', () => {
       expect(sim.monster.drag).toBeLessThan(1)
     }
     expect(BURN.beams).toBe(2)
+  })
+
+  it.each(['downed', 'away'] as const)('never locks a %s player in the cell with him', (status) => {
+    const { sim } = fightOf(3, 1, stageOf('cage'))
+    while (sim.objectives.current?.kind !== 'cage') sim.finale!.update(0.1)
+    const [phone, ...cranks] = sim.objectives.current.sites
+    const [fallen, ...others] = sim.standing()
+    const isLocked = () => doorsOf(phone).every((door) => sim.world.doorLocked[door.id])
+    const spring = () => {
+      for (const crank of cranks) Object.assign(crank, { charge: 1, engaged: true, latch: LURE_SECONDS })
+      sim.monster.place(standAt(phone), false)
+      sim.objectives.current!.update(0.05)
+    }
+    for (const other of others) other.body = { ...START }
+    Object.assign(fallen, { status, body: standAt(phone), bleed: 60 })
+    Object.assign(sim.objectives.current!, { ringing: LURE_SECONDS })
+    spring()
+    expect(isLocked()).toBe(false)
+    fallen.body = { ...START }
+    spring()
+    expect(isLocked()).toBe(true)
   })
 })

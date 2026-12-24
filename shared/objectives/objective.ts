@@ -46,8 +46,10 @@ export function limitFor(sim: Simulation, sites: readonly Placement[], share = 0
   return clamp(70 + approach / PACE + (tourOf(sites) / PACE) * (standing.length === 1 ? 1.3 : share), 120, 240)
 }
 
+export const playerBodies = (sim: Simulation): Body[] => [...sim.players.values()].filter((player) => player.status !== 'dead' && player.status !== 'left').map((player) => player.body)
+
 export const presentBodies = (sim: Simulation): Body[] => [
-  ...[...sim.players.values()].filter((player) => player.status !== 'dead' && player.status !== 'left').map((player) => player.body),
+  ...playerBodies(sim),
   ...(sim.monster.state === 'absent' ? [] : [sim.monster.body]),
 ]
 
