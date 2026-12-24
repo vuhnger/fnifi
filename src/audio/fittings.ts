@@ -4,14 +4,14 @@ import { room, sheetMetal } from './materials.ts'
 
 export const tapRun: Recipe = (rate, seed) => {
   const rng = createRng(seed)
-  const seconds = 5.2
+  const seconds = 3.6
   const out = tape(rate, seconds + 0.4)
   const pressure = wander(rng, seconds, 7)
   const flow = (t: number) => ramp(t, 0.05, 0.4) * (1 - ramp(t, seconds - 0.5, seconds)) * (0.75 + pressure(t) * 0.2)
   const jet = shape(whiteNoise(rate, seconds, rng), rate, flow)
   mix(out, filter(jet.slice(), rate, 'band', 1900, { q: 0.6 }), 0.7)
   mix(out, filter(jet, rate, 'band', 430, { q: 1.4 }), 0.5)
-  for (let drop = 0; drop < 90; drop++) {
+  for (let drop = 0; drop < 62; drop++) {
     const time = 0.3 + rng() * (seconds - 0.7)
     const size = rng()
     strike(out, rate, time, between(rng, 0.05, 0.16), [[2100 - size * 1500, 0.01 + size * 0.02, 1]])
@@ -23,15 +23,15 @@ export const tapRun: Recipe = (rate, seed) => {
 
 export const flush: Recipe = (rate, seed) => {
   const rng = createRng(seed)
-  const seconds = 6.4
+  const seconds = 4.6
   const out = tape(rate, seconds)
   strike(out, rate, 0.01, 0.8, [[260, 0.03, 1], [720, 0.02, 0.6]])
-  const rush = shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0.06, 0.5) * Math.exp(-Math.max(0, t - 1.6) * 1.5))
+  const rush = shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0.06, 0.5) * Math.exp(-Math.max(0, t - 1.2) * 1.9))
   mix(out, filter(rush, rate, 'low', (t) => 500 + 1500 * swell(t, 0, 0.9, 3)), 1.1)
   const throat = wander(rng, seconds, 9)
-  const drain = shape(whiteNoise(rate, seconds, rng), rate, (t) => swell(t, 1.8, 2.6, 3.8) * (0.4 + Math.max(0, throat(t))))
+  const drain = shape(whiteNoise(rate, seconds, rng), rate, (t) => swell(t, 1.4, 2.1, 3.2) * (0.4 + Math.max(0, throat(t))))
   mix(out, filter(drain, rate, 'band', (t) => 240 + throat(t) * 120, { q: 5 }), 2.2)
-  const refill = shape(whiteNoise(rate, seconds, rng), rate, (t) => swell(t, 2.4, 3.6, seconds) * 0.4)
+  const refill = shape(whiteNoise(rate, seconds, rng), rate, (t) => swell(t, 2, 2.9, seconds) * 0.4)
   mix(out, filter(refill, rate, 'band', 3100, { q: 1.6 }), 0.4)
   return finish(echo(out, rate, room), rate, 0.75)
 }

@@ -8,7 +8,7 @@ const HEAD_HEIGHT = 1.6
 const sounds: Partial<Record<Gesture, { name: OneShotName; at: number }>> = {
   sniff: { name: 'sniff', at: 0 },
   laugh: { name: 'chuckle', at: 0.1 },
-  chatter: { name: 'teeth', at: 0.1 },
+  chatter: { name: 'rattle', at: 0.1 },
   unhinge: { name: 'jointCrack', at: 2.7 },
   peer: { name: 'knuckles', at: 0.3 },
 }

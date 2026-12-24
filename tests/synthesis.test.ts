@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dullSounds, rateOf, RENDER_RATE } from '../src/audio/blend.ts'
-import { filter } from '../src/audio/dsp.ts'
+import { RENDER_RATE } from '../src/audio/blend.ts'
 import { loopNames, oneShotNames, render, variantCount } from '../src/audio/synth.ts'
 
 const RATE = 8000
@@ -40,15 +39,8 @@ describe('recipes', () => {
   })
 
   test('all rendered sounds fit in the memory of a weak laptop', () => {
-    const samples = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE) * rateOf(name), 0)
-    expect(samples * 4).toBeLessThan(48e6)
-  })
-
-  test.each([...dullSounds])('%s loses nothing audible at half the rate', (name) => {
-    const energyOf = (samples: Float32Array) => samples.reduce((sum, value) => sum + value * value, 0)
-    const samples = render({ name, variant: 0, rate: RENDER_RATE })
-    const lost = filter(filter(samples.slice(), RENDER_RATE, 'high', RENDER_RATE / 4), RENDER_RATE, 'high', RENDER_RATE / 4)
-    expect(energyOf(lost) / energyOf(samples)).toBeLessThan(1e-3)
+    const seconds = [...oneShotNames, ...loopNames].reduce((sum, name) => sum + variantCount(name) * (render({ name, variant: 0, rate: RATE }).length / RATE), 0)
+    expect(seconds * RENDER_RATE * 4).toBeLessThan(48e6)
   })
 
   test('the reverb response decays and differs between the ears', () => {

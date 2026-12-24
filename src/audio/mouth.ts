@@ -1,5 +1,5 @@
 import { between, createRng } from '../../shared/rng.ts'
-import { echo, filter, finish, mix, type Recipe, saturate, shape, strike, swell, tape, whiteNoise } from './dsp.ts'
+import { echo, filter, finish, mix, type Recipe, saturate, shape, swell, tape, whiteNoise } from './dsp.ts'
 import { room } from './materials.ts'
 import { pause, type Phone, speak, vowel } from './voice.ts'
 
@@ -32,14 +32,4 @@ export const chuckle: Recipe = (rate, seed) => {
   mix(out, dry)
   mix(out, filter(dry.slice(), rate, 'low', 240), 0.6)
   return finish(echo(saturate(out, 1.1), rate, room), rate, 0.85)
-}
-
-export const teeth: Recipe = (rate, seed) => {
-  const rng = createRng(seed)
-  const out = tape(rate, 2.5)
-  for (let time = 0.02; time < 2.1; time += between(rng, 0.075, 0.105)) {
-    const bone = between(rng, 1900, 2700)
-    strike(out, rate, time, between(rng, 0.4, 1), [[bone, 0.006, 1], [bone * 1.83, 0.004, 0.6], [410, 0.009, 0.5]])
-  }
-  return finish(echo(out, rate, room), rate, 0.8)
 }
