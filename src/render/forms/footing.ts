@@ -21,13 +21,15 @@ const turned = ({ x, z }: { x: number; z: number }, yaw: number) => ({ x: x * Ma
 
 export class Footing {
   private readonly homes: readonly Home[]
+  private readonly stride: number
   private feet: Foot[] = []
   private last: THREE.Vector3 | null = null
   private readonly velocity = new THREE.Vector3()
   private turn = 0
 
-  constructor(homes: readonly Home[]) {
+  constructor(homes: readonly Home[], stride = 1) {
     this.homes = homes
+    this.stride = stride
   }
 
   private grasp(floor: Floor, body: THREE.Vector3, yaw: number, { x, z }: Home, lead: number): Hold {
@@ -58,10 +60,10 @@ export class Footing {
       const home = turned(this.homes[i], yaw)
       const stray = Math.hypot(body.x + home.x - foot.hold.x, body.z + home.z - foot.hold.z) - (foot.hold.isWall ? WALL_GAP * 2 : 0)
       const beside = [i - 2, i + 2, i ^ 1].some((other) => (this.feet[other]?.swing ?? 1) < 0.6)
-      if (stray < (beside ? STRAY.hasty : STRAY.patient) + (i % 3) * 0.05) return
+      if (stray < (beside ? STRAY.hasty : STRAY.patient) * this.stride + (i % 3) * 0.05 * this.stride) return
       foot.from = foot.hold
-      foot.hold = this.grasp(floor, body, yaw, this.homes[i], LEAD_SECONDS)
-      foot.seconds = THREE.MathUtils.lerp(SWING_SECONDS.slow, SWING_SECONDS.fast, pace)
+      foot.hold = this.grasp(floor, body, yaw, this.homes[i], LEAD_SECONDS * this.stride)
+      foot.seconds = THREE.MathUtils.lerp(SWING_SECONDS.slow, SWING_SECONDS.fast, pace) * this.stride
       foot.swing = 0
     })
   }

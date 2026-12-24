@@ -2,19 +2,20 @@ import { type Rng, between, pick } from './rng.ts'
 import { NIGHTS } from './rules.ts'
 import type { MonsterState } from './state.ts'
 
-export const forms = ['man', 'spider'] as const
+export const forms = ['man', 'spider', 'giant'] as const
 export type Form = (typeof forms)[number]
 
-type Gait = { pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
+type Gait = { climbs: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
 type Beat = { moving: boolean; left: number }
 
-const steady: Gait = { pace: 1, reach: 1, burst: [1, 1], still: [0, 0] }
+const steady: Gait = { climbs: true, pace: 1, reach: 1, burst: [1, 1], still: [0, 0] }
 export const gaits: Record<Form, Gait> = {
   man: steady,
-  spider: { pace: 1.05, reach: 1, burst: [0.45, 0.9], still: [0.25, 0.6] },
+  spider: { ...steady, pace: 1.05, burst: [0.45, 0.9], still: [0.25, 0.6] },
+  giant: { ...steady, climbs: false, pace: 0.88, reach: 1.45 },
 }
 
-const fromNight: Record<Form, number> = { man: 1, spider: 2 }
+const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3 }
 const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
 const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90], other: [40, 65] }
 const HUNTING_STILLNESS = 0.45
@@ -40,7 +41,7 @@ export class Shifter {
 
   update(dt: number, night: number, state: MonsterState, isFinale: boolean, isUnseen: () => boolean) {
     this.left -= dt
-    const others = isFinale ? (['man'] as const).filter((form) => form !== this.form) : formsOn(night).filter((form) => form !== this.form)
+    const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : formsOn(night).filter((form) => form !== 'man')
     if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
     this.form = pick(this.rng, others)
     this.left = between(this.rng, ...KEEP_SECONDS[this.form === 'man' ? 'man' : 'other'])

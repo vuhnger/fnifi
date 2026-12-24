@@ -404,8 +404,12 @@ export class Monster extends Walker {
     return DOOR_HEIGHT + (CEILING_HEIGHT - DOOR_HEIGHT) * Math.max(0, distance / DOOR_EASE - 1)
   }
 
+  private get canClimb() {
+    return this.sim.night >= CRAWL_NIGHT && gaits[this.form].climbs
+  }
+
   private considerClimb() {
-    if (this.sim.night < CRAWL_NIGHT || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
+    if (!this.canClimb || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
     if (this.rng() < (this.sim.night >= LAST_NIGHT ? 0.55 : 0.4)) this.climb(between(this.rng, 14, 26))
     else this.climbRest = 6
   }
@@ -434,7 +438,7 @@ export class Monster extends Walker {
     this.warpRest = this.sim.night >= LAST_NIGHT ? between(this.rng, 28, 50) : between(this.rng, 45, 75)
     const nearest = this.nearestTo(point)
     if (nearest) this.yaw = Math.atan2(nearest.body.x - point.x, nearest.body.z - point.z)
-    if (clingable(point) && this.overhead() === CEILING_HEIGHT && this.rng() < 0.5) {
+    if (this.canClimb && clingable(point) && this.overhead() === CEILING_HEIGHT && this.rng() < 0.5) {
       this.take('ceiling', between(this.rng, 8, 16))
       this.cling = CEILING_HEIGHT
     }
@@ -692,7 +696,7 @@ export class Monster extends Walker {
   private considerSlip(player: Player) {
     const distance = gap(this.body, player.body)
     if (this.wanted || this.sim.night < LAST_NIGHT || this.drag < 1 || this.riding || this.slipRest > 0 || this.stateTime < 2.5 || this.unseen > 0 || distance < 6 || distance > 14) return false
-    if (!clingable(this.body) || this.overhead() < CEILING_HEIGHT) return false
+    if (!this.canClimb || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return false
     this.slipRest = 5
     if (this.rng() > 0.35) return false
     const refuge = this.hideout(distance + 8)

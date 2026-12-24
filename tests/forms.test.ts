@@ -78,6 +78,14 @@ describe('forms', () => {
     lurk(5, 3, 400, ({ form, riding }) => void (form !== 'man' && expect(riding).toBe(false)))
   })
 
+  it('always pass through the man on the way to another form', () => {
+    const shifter = new Shifter(createRng(6))
+    const seen: Form[] = []
+    for (let i = 0; i < 4000; i++) if (shifter.update(1, 5, 'patrol', false, () => true)) seen.push(shifter.form)
+    expect(new Set(seen)).toEqual(new Set(forms))
+    seen.forEach((form, i) => expect(form === 'man').toBe(i % 2 === 1))
+  })
+
   it('turn back into the man for the final fight', () => {
     const shifter = new Shifter(createRng(4))
     while (shifter.form === 'man') shifter.update(1, 5, 'patrol', false, () => true)
@@ -141,6 +149,39 @@ describe('the spider', () => {
       return isAloft
     })
     expect(climbed).toBe(true)
+  })
+})
+
+describe('the giant', () => {
+  it('comes from the third night and never climbs', { timeout: 60_000 }, () => {
+    expect(formsOn(2)).not.toContain('giant')
+    let seen = 0
+    for (const seed of [1, 2, 3, 4]) {
+      lurk(seed, 5, 400, ({ form, cling }) => {
+        if (form !== 'giant') return
+        seen++
+        expect(cling).toBeLessThanOrEqual(0)
+      })
+    }
+    expect(seen).toBeGreaterThan(200)
+  })
+
+  it('catches from further away than the man', () => {
+    const isCaughtBy = (form: Form) => {
+      const sim = form === 'man' ? lurk(1, 5, 1, () => true) : become(form, 5)
+      const ada = sim.players.get('a')!
+      sim.monster.place({ floor: 0, x: 97, z: 8 }, false)
+      ada.status = 'active'
+      for (let time = 0; time < 5 && ada.status === 'active'; time += STEP) {
+        ada.body = { floor: sim.monster.body.floor, x: sim.monster.body.x + 1.2, z: sim.monster.body.z }
+        if (sim.monster.state !== 'chase') sim.monster.alert(ada)
+        sim.monster.update(STEP)
+        if (sim.monster.state === 'attack') return true
+      }
+      return false
+    }
+    expect(isCaughtBy('giant')).toBe(true)
+    expect(isCaughtBy('man')).toBe(false)
   })
 })
 

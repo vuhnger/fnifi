@@ -70,7 +70,7 @@ class Sheet {
   }
 }
 
-export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
+export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], hasRags: boolean) {
   const root = clone(figure) as THREE.Group
   root.updateMatrixWorld(true)
   const meshes: THREE.SkinnedMesh[] = []
@@ -102,7 +102,7 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[]) {
     })
   })
 
-  hangRags(cloth, body.corners)
+  if (hasRags) hangRags(cloth, body.corners)
   limbs.forEach(({ isHand, side, anchor, lengths, girth }, index) => {
     const chain = CHAINS[isHand ? 'hand' : 'foot'].map((name) => `${side}_${name}`)
     const [first, second, third] = chain.map(at)
