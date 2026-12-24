@@ -8,8 +8,45 @@ const LOAD_TIMEOUT_MS = 110_000
 
 const fastest = (values: number[]) => +Math.min(...values).toFixed(1)
 
+type Counts = Record<'draws' | 'subdraws' | 'uniforms' | 'programs' | 'textures', number>
+type Sample = { script: number; total: number }
+
+function countCalls() {
+  const counts: Counts = { draws: 0, subdraws: 0, uniforms: 0, programs: 0, textures: 0 }
+  Object.assign(window, { counts })
+  const watch = (owner: object, name: string, count: (values: unknown[]) => void) => {
+    const target = owner as Record<string, (...values: unknown[]) => unknown>
+    const run = target[name]
+    Object.defineProperty(owner, name, {
+      value(...values: unknown[]) {
+        count(values)
+        return Reflect.apply(run, this, values)
+      },
+    })
+  }
+  const add = (key: keyof Counts, amount = 1) => void (counts[key] += amount)
+  const context = WebGL2RenderingContext.prototype
+  for (const name of Object.getOwnPropertyNames(context)) {
+    if (/^uniform(\d|Matrix)/.test(name)) watch(context, name, () => add('uniforms'))
+    if (/^draw(Elements|Arrays)/.test(name)) watch(context, name, () => [add('draws'), add('subdraws')])
+  }
+  watch(context, 'useProgram', () => add('programs'))
+  watch(context, 'bindTexture', () => add('textures'))
+  const getExtension = context.getExtension
+  const watched = new WeakSet()
+  Object.defineProperty(context, 'getExtension', {
+    value(this: WebGL2RenderingContext, name: string) {
+      const extension = Reflect.apply(getExtension, this, [name]) as object | null
+      if (name !== 'WEBGL_multi_draw' || !extension || watched.has(extension)) return extension
+      watched.add(extension)
+      watch(extension, 'multiDrawElementsWEBGL', (values) => [add('draws'), add('subdraws', values.at(-1) as number)])
+      return extension
+    },
+  })
+}
+
 const MEASURE = `(async ([frames, ablation]) => {
-  const { stage, building } = window
+  const { stage, building, counts } = window
   const { renderer, scene } = stage
   const gl = renderer.getContext()
   const pixel = new Uint8Array(4)
@@ -25,12 +62,14 @@ const MEASURE = `(async ([frames, ablation]) => {
   draw()
   draw()
   const samples = Array.from({ length: frames }, draw)
-  const { calls, triangles } = renderer.info.render
-  return { samples, calls, triangles }
+  for (const key in counts) counts[key] = 0
+  draw()
+  return { samples, triangles: renderer.info.render.triangles, counts: { ...counts } }
 })`
 
 async function measure(browser: Browser, base: string, quality: string) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } })
+  await page.addInitScript(countCalls)
   const rows: Record<string, string | number>[] = []
   let file = ''
   for (const [name, path] of Object.entries(VIEWS).filter(([name]) => !only || only.split(',').includes(name))) {
@@ -43,17 +82,20 @@ async function measure(browser: Browser, base: string, quality: string) {
     } else await page.goto(new URL(`tools/gallery/${next}?quality=${quality}#${hash}`, base).href, { waitUntil: 'commit' })
     file = next
     await page.waitForSelector('body[data-ready]', { timeout: LOAD_TIMEOUT_MS })
-    const { samples, calls, triangles } = await page.evaluate(`${MEASURE}(${JSON.stringify([FRAMES, ablation])})`) as { samples: { script: number; total: number }[]; calls: number; triangles: number }
-    rows.push({ quality, name, ms: fastest(samples.map(({ total }) => total)), script: fastest(samples.map(({ script }) => script)), calls, triangles })
+    const { samples, triangles, counts } = await page.evaluate(`${MEASURE}(${JSON.stringify([FRAMES, ablation])})`) as { samples: Sample[]; triangles: number; counts: Counts }
+    rows.push({ quality, name, ms: fastest(samples.map(({ total }) => total)), script: fastest(samples.map(({ script }) => script)), triangles, ...counts })
   }
   await page.close()
   const mean = (key: string) => +(rows.reduce((sum, row) => sum + Number(row[key]), 0) / rows.length).toFixed(1)
-  return [...rows, { quality, name: 'mean', ms: mean('ms'), script: mean('script'), calls: mean('calls'), triangles: mean('triangles') }]
+  return [...rows, { quality, name: 'mean', ...Object.fromEntries(Object.keys(rows[0]).slice(2).map((key) => [key, mean(key)])) }]
 }
 
 const { browser, base, close } = await openBrowser()
 try {
-  for (const quality of names.split(',')) for (const row of await measure(browser, base, quality)) console.log(Object.values(row).join('\t'))
+  for (const quality of names.split(',')) {
+    const rows = await measure(browser, base, quality)
+    console.log([Object.keys(rows[0]), ...rows.map(Object.values)].map((cells) => cells.join('\t')).join('\n'))
+  }
 } finally {
   await close()
 }
