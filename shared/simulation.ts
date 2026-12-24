@@ -265,7 +265,7 @@ export class Simulation {
     }
     this.lift.reset()
     this.universe.reset()
-    for (const player of this.players.values()) rejoin(player, this.fresh(player.color))
+    this.gather()
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
     this.mourners = new Mourners(this.seed, this.night, this.world)
@@ -280,7 +280,12 @@ export class Simulation {
 
   toLobby() {
     this.phase = 'lobby'
+    this.gather()
     this.clearThreats()
+  }
+
+  private gather() {
+    for (const player of this.players.values()) rejoin(player, this.fresh(player.color))
   }
 
   private clearThreats() {

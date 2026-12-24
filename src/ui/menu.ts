@@ -160,7 +160,7 @@ export class Menu {
 
   private lobby(snapshot: Snapshot, seat: Seat) {
     if (this.root.dataset.screen === 'look') return
-    const players = snapshot.players.filter(({ status }) => status !== 'left')
+    const { players } = snapshot
     const key = JSON.stringify(players.map(({ id, name, host, status, look }) => [id, name, host, status, look]))
     if (key === this.seatKey) return
     this.seatKey = key

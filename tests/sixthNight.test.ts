@@ -79,6 +79,18 @@ describe('the sixth night', () => {
     expect(sim.phase).toBe('lobby')
   })
 
+  it('brings everyone who got out back to the room, ready to play again', () => {
+    const { sim } = teamOf(3, 1, SURGEON_NIGHT)
+    for (let stage = 0; stage < 3; stage++) sim.finale!.next()
+    for (const player of [...sim.standing()]) {
+      player.body = { ...EXIT }
+      sim.act(player.id, { type: 'exit' })
+    }
+    expect(sim.snapshot().players.map(({ status }) => status)).toEqual(['left', 'left', 'left'])
+    sim.proceed('p0')
+    expect(sim.snapshot()).toMatchObject({ phase: 'lobby', players: [{ status: 'active', host: true }, { status: 'active' }, { status: 'active' }] })
+  })
+
   it('starts again from the sixth night after a loss', () => {
     const { sim, team } = teamOf(1, 1, SURGEON_NIGHT)
     team.idle.add('p0')
