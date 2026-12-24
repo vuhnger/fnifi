@@ -1,6 +1,6 @@
 import { between, createRng, type Rng } from '../../shared/rng.ts'
 import { type Curve, finish, mix, type Recipe, tape } from './dsp.ts'
-import { hall } from './throats.ts'
+import { hugeHall } from './throats.ts'
 import { consonant, type Phone, speak, vowel } from './voice.ts'
 
 const breathe = (next: Phone): Phone => ({ ...next, seconds: 0.07, voice: 0, breath: 1.3 })
@@ -10,7 +10,7 @@ const say = (words: (rng: Rng) => Phone[], pitch: Curve, seconds: number): Recip
   const voice = between(rng, 0.85, 1.2)
   const out = tape(rate, seconds)
   mix(out, speak(rate, rng, words(rng), { pitch: (time) => pitch(time) * voice, voicing: 1, air: 0.35, rough: 0.2, size: between(rng, 0.94, 1.1), slur: 0.028 }), 1, Math.round(0.01 * rate))
-  hall(out, rate)
+  hugeHall(out, rate)
   return finish(out, rate, 0.85)
 }
 

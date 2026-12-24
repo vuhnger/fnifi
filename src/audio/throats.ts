@@ -73,11 +73,11 @@ export const lecture: Recipe = (rate, seed) => {
   mix(out, spoken)
   filter(filter(out, rate, 'high', 280, { loop: true }), rate, 'low', 2700, { q: 1.3, loop: true })
   saturate(out, 1.5)
-  hall(out, rate)
+  hugeHall(out, rate)
   return finishLoop(out, rate, 0.75)
 }
 
-export const hall = (out: Float32Array, rate: number) => echo(out, rate, [[0.061, 0.4], [0.113, 0.33], [0.187, 0.25], [0.271, 0.19], [0.397, 0.12]], true)
+export const hugeHall = (out: Float32Array, rate: number) => echo(out, rate, [[0.061, 0.4], [0.113, 0.33], [0.187, 0.25], [0.271, 0.19], [0.397, 0.12]], true)
 
 export const cough: Recipe = (rate, seed) => {
   const rng = createRng(seed)
@@ -92,7 +92,7 @@ export const cough: Recipe = (rate, seed) => {
     puff(out, rate, rng, time, 0.03, 0.5, 1100, 0.8)
     time += length + between(rng, 0.09, 0.2)
   }
-  hall(out, rate)
+  hugeHall(out, rate)
   return finish(out, rate, 0.75)
 }
 
@@ -115,6 +115,6 @@ export const applause: Recipe = (rate, seed) => {
     }
   }
   mix(out, filter(shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0, 1.4)), rate, 'band', 1300, { q: 0.6 }), 0.06)
-  hall(out, rate)
+  hugeHall(out, rate)
   return finish(out, rate, 0.75)
 }
