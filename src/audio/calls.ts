@@ -23,7 +23,7 @@ const calls: Record<VoiceLine | Temper, { human: readonly Call[]; animal: readon
   dragging: { human: [['scream', 0.82], ['rage', 1.05], ['scream', 0.95]], animal: [['bleat', 0.9]] },
 }
 
-const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [11, 22], searching: [5, 10], stalking: [6, 12], hunting: [1.6, 3.4], dragging: [1.3, 2] }
+const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [40, 80], searching: [5, 10], stalking: [6, 12], hunting: [1.6, 3.4], dragging: [1.3, 2] }
 
 const MIMIC_CHANCE = 0.25
 

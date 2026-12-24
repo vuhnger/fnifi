@@ -9,6 +9,7 @@ const hints: ScareKind[] = ['flicker', 'slam', 'whisper', 'bell', 'monitors', 'r
 const peaks: ScareKind[] = ['phantom', 'window', 'behind', 'ceiling']
 
 export class Director {
+  isQuiet = false
   private wait = 25
   private last: ScareKind | null = null
   private rushed = false
@@ -28,6 +29,7 @@ export class Director {
     this.last = null
     this.rushed = false
     this.escalated = false
+    this.isQuiet = false
     this.pacing.reset()
   }
 
@@ -38,7 +40,8 @@ export class Director {
     if (!this.escalated && !isChasing && state !== 'absent' && this.sim.deposited >= this.sim.quota * SCARE.escalateAt) return this.escalate()
     this.wait -= dt
     if (this.wait > 0) return
-    this.wait = between(this.rng, ...this.sim.rules.scareGap) * (this.escalated ? SCARE.escalatedGap : 1)
+    this.isQuiet = !this.isQuiet && this.rng() < SCARE.lull.chance
+    this.wait = between(this.rng, ...this.sim.rules.scareGap) * (this.escalated ? SCARE.escalatedGap : 1) * (this.isQuiet ? SCARE.lull.stretch : 1)
     if (isChasing) return
     const player = this.choosePlayer()
     if (player) this.scare(player)
@@ -46,6 +49,7 @@ export class Director {
 
   private escalate() {
     this.escalated = true
+    this.isQuiet = false
     this.wait = this.sim.rules.scareGap[0]
     for (const player of this.sim.standing()) this.present('uproar', player)
   }
@@ -79,6 +83,7 @@ export class Director {
   }
 
   private availablePeaks(): ScareKind[] {
+    if (this.sim.night < SCARE.facesFrom) return []
     return this.sim.rules.rush && !this.rushed ? [...peaks, 'rush', 'rush'] : peaks
   }
 }

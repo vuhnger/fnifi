@@ -60,9 +60,10 @@ export const LOOKALIKE = {
   unseenSeconds: { before: 30, after: 4 },
 } as const
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
+export const INTRUSION = { night: NIGHTS, stench: { from: 0.1, to: 0.35 }, waitSeconds: 2.5, lookSeconds: 5, doorway: 1.6 } as const
 export const TOUCH = { findsPerNight: 2, findsFrom: 14, washes: 0.3, powderReach: 3.2, restlessSeconds: [45, 110], restlessFrom: 3.5, restlessTo: 13, rings: 4, ringSeconds: 4.2, unansweredNoise: 16 } as const
 export const CAMERA = { uses: 4, seconds: 3, noise: 14, range: 60, halfView: 0.52 } as const
-export const MISHAPS = { firstSeconds: [22, 45], restSeconds: [50, 90], retrySeconds: 3, spread: 0.65, ceilingReach: [2.4, 6], floorReach: [4, 6.5], wallReach: [1.2, 7], handsWidth: 3, markWidth: 1.4 } as const
+export const MISHAPS = { firstSeconds: [45, 90], restSeconds: [100, 180], retrySeconds: 3, spread: 0.65, ceilingReach: [2.4, 6], floorReach: [4, 6.5], wallReach: [1.2, 7], handsWidth: 3, markWidth: 1.4 } as const
 export const UV_LAMP = { uses: 3, seconds: 12, range: 24, stride: 0.74, memorySeconds: 90, heel: 0.45, followers: 9, fromNight: 2, followedChance: 0.4 } as const
 export const RELAY_NOISE = 14
 export const FAILURE_NOISE = 30
@@ -175,14 +176,14 @@ export type NightRules = {
 }
 
 export const nightRules: NightRules[] = [
-  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
-  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
-  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
-  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
-  { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
+  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackoutAt: null, rush: false, thief: false },
+  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackoutAt: null, rush: false, thief: true },
+  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackoutAt: 170, rush: true, thief: true },
+  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackoutAt: 130, rush: true, thief: true },
+  { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackoutAt: 100, rush: true, thief: true },
 ]
 
-const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
+const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], arrival: Infinity, scareGap: [60, 100], blackoutAt: null, rush: false, thief: false }
 
 const EASE = [
   [1, 1, 1.2, 1.2, 1.1],
@@ -242,6 +243,8 @@ export const SCARE = {
   aloneWeight: 3,
   escalateAt: 0.6,
   escalatedGap: 0.7,
+  facesFrom: 3,
+  lull: { chance: 0.25, stretch: 2 },
   behind: 2.6,
   flight: 4,
 }

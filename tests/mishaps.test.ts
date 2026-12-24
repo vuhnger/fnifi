@@ -25,7 +25,7 @@ function watch(night: number, seed: number) {
     ada.body = { floor, x, z }
     ada.yaw = (turn / TURNS) * Math.PI * 2
     sim.drain()
-    tick(sim, 10)
+    tick(sim, 20)
     for (const event of sim.drain()) if (event.type === 'mishap') seen.push({ event, from: { ...ada.body } })
   }
   return seen

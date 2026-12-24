@@ -6,6 +6,7 @@ import { Director } from './director.ts'
 import { startFight } from './fight.ts'
 import type { Finale } from './finale.ts'
 import { type Spot, lockers } from './furniture.ts'
+import { Intrusion } from './intrusion.ts'
 import { Laptops } from './laptops.ts'
 import { Lift, isInLift, liftDoorOn } from './lift.ts'
 import { type Look, seatLook } from './look.ts'
@@ -127,6 +128,7 @@ export class Simulation {
   private readonly cameras = new Cameras(this)
   private readonly trail = new Trail(this)
   private readonly mishaps = new Mishaps(this)
+  private readonly intrusion = new Intrusion(this)
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -296,6 +298,7 @@ export class Simulation {
     this.flights = []
     this.clearThreats()
     this.director.reset()
+    this.intrusion.reset()
     this.world.shutters = []
     this.locks = chooseLocks(this.seed, this.night)
     this.locks.forEach((isLocked, id) => {
@@ -796,6 +799,7 @@ export class Simulation {
     this.laptops.update(dt)
     this.theft.update(dt)
     this.stench.update(dt)
+    this.intrusion.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
     this.abduction.update(dt)
@@ -839,7 +843,7 @@ export class Simulation {
     this.touches.update(dt)
     this.cameras.update(dt)
     this.trail.update(dt)
-    this.mishaps.update(dt, players)
+    if (!this.director.isQuiet) this.mishaps.update(dt, players)
   }
 
   private odditiesNear(viewer?: string) {

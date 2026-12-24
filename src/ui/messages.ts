@@ -43,7 +43,10 @@ function describeTrail(marks: Mark[]) {
 }
 
 const messages: EventHandlers<Audience, Message | null> = {
-  voice: ({ line }) => ({ text: pick(Math.random, captions[line]), seconds: 3, isCaption: true }),
+  voice: ({ line }, { self, snapshot: { monster, players } }) => {
+    const listener = players.find(({ id }) => id === self)
+    return listener && isInEarshot(monster, listener) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null
+  },
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
   pickup: ({ kind, player }, { self }) => (player === self && (kind === 'last' || kind === 'socks' || isGadget(kind)) ? { text: toasts[kind], seconds: 7 } : null),
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
@@ -56,7 +59,6 @@ const messages: EventHandlers<Audience, Message | null> = {
   surgeon: ({ act }) => (act === 'disarmed' ? { text: toasts.disarmed, seconds: 4 } : null),
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
-  escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   dragged: ({ player }, audience) => (player === audience.self ? null : { text: fill(toasts.dragged, { name: nameOf(player, audience) }), seconds: 6 }),
   woke: ({ player }, { self }) => (player === self ? { text: toasts.woke, seconds: 7 } : null),

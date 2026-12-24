@@ -75,6 +75,17 @@ describe('messages', () => {
     expect(hear(theft('calm'), 'b')).toBeNull()
   })
 
+  it('captions him only for those close enough to hear him', () => {
+    const { monster } = new Simulation(1).snapshot('a')
+    const voice = { type: 'voice', line: 'mutter' } as const
+    const at = (x: number, floor = START.floor) => hear(voice, 'a', { monster: { ...monster, ...START, state: 'patrol', x: START.x + x, floor } })
+    expect(at(5)?.isCaption).toBe(true)
+    expect(at(60)).toBeNull()
+    expect(at(0, 2)).toBeNull()
+  })
+
+  it('does not tell anyone that he has given up', () => expect(hear({ type: 'escaped' })).toBeNull())
+
   it('has nothing to say about a door', () => expect(hear({ type: 'door', door: 0, slam: false, open: true } as GameEvent)).toBeNull())
 })
 

@@ -32,6 +32,7 @@ const PRESENCE = 6
 const SATED_SECONDS = 30
 const SCENT_SECONDS = 2
 const REPATH_SECONDS = 0.3
+const MUTTER_SECONDS = [45, 90] as const
 const DECOY_REACH = 24
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
@@ -59,6 +60,7 @@ export class Monster extends Walker {
   target: string | null = null
   menace = 0
   cling = -1
+  isPeering = false
 
   private grip: Grip = 'none'
   private gripTime = 0
@@ -105,7 +107,7 @@ export class Monster extends Walker {
   }
 
   private get isEntranced() {
-    return this.captive || this.lured !== null || this.hunted !== null || this.state === 'drag'
+    return this.captive || this.isPeering || this.lured !== null || this.hunted !== null || this.state === 'drag'
   }
 
   private get stunSeconds() {
@@ -176,6 +178,7 @@ export class Monster extends Walker {
 
   private enter(state: MonsterState) {
     this.state = state
+    this.isPeering = false
     this.stateTime = 0
     this.path = []
     this.step = 0
@@ -268,6 +271,26 @@ export class Monster extends Walker {
     if (this.state !== 'attack' && this.state !== 'stunned') this.retreat()
   }
 
+  isUnseenAt(spot: Body, players: readonly Player[]) {
+    return !players.some((player) => this.watching(player, spot))
+  }
+
+  canPeer() {
+    return !this.isEntranced && !this.wanted && this.form === 'man' && this.grip === 'none' && ['patrol', 'idle', 'investigate', 'search'].includes(this.state)
+  }
+
+  peer(spot: Body, yaw: number) {
+    this.dismount()
+    this.enter('idle')
+    this.body = { ...spot }
+    this.yaw = yaw
+    this.target = null
+    this.awareness.clear()
+    this.stuck = 0
+    this.grace = 0
+    this.isPeering = true
+  }
+
   isBikeWatched() {
     return this.sim.standing().some((player) => this.watching(player, this.bike))
   }
@@ -334,6 +357,7 @@ export class Monster extends Walker {
     this.speed = 0
     if (this.state === 'absent') return
     if (this.captive) return this.paceCell(dt)
+    if (this.isPeering) return this.touch()
     this.stateTime += dt
     if (this.state === 'drag') return this.haul(dt)
     this.fury = Math.max(0, this.fury - dt)
@@ -496,7 +520,7 @@ export class Monster extends Walker {
   private mutter(dt: number) {
     this.muttering -= dt
     if (this.muttering > 0 || this.aloft || !['patrol', 'idle', 'search'].includes(this.state)) return
-    this.muttering = between(this.rng, 9, 20)
+    this.muttering = between(this.rng, ...MUTTER_SECONDS)
     this.sim.emit({ type: 'voice', line: 'mutter' })
   }
 

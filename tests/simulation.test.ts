@@ -338,15 +338,17 @@ describe('Pantemannen', () => {
 })
 
 describe('events', () => {
-  it('stages a variety of scares through a night', () => {
-    const { sim, ada } = solo(3, 5)
-    quiet(sim)
-    ada.body = { floor: 0, x: 80, z: 15.5 }
-    ada.yaw = -Math.PI / 2
+  it('stages a variety of scares through two nights', () => {
     const kinds = new Set<string>()
-    for (let i = 0; i < 460; i++) {
-      sim.update(1)
-      for (const event of sim.drain()) if (event.type === 'scare') kinds.add(event.kind)
+    for (const seed of [5, 6]) {
+      const { sim, ada } = solo(3, seed)
+      quiet(sim)
+      ada.body = { floor: 0, x: 80, z: 15.5 }
+      ada.yaw = -Math.PI / 2
+      for (let i = 0; i < 460; i++) {
+        sim.update(1)
+        for (const event of sim.drain()) if (event.type === 'scare') kinds.add(event.kind)
+      }
     }
     expect(kinds.size).toBeGreaterThanOrEqual(6)
   })

@@ -106,6 +106,33 @@ describe('the director', () => {
     expect(strong).toBeGreaterThanOrEqual(6)
   })
 
+  it('shows no figure on the first two nights, however long they last', () => {
+    for (const night of [1, 2]) for (let seed = 1; seed <= 3; seed++) {
+      const heard = listen(start(night, seed, ['a']).sim, 900)
+      expect(heard.length).toBeGreaterThan(3)
+      expect(heard.some(isPeak)).toBe(false)
+    }
+  })
+
+  it('goes quiet for a long while now and then, and nothing else goes wrong meanwhile', () => {
+    let longest = 0
+    let disturbed = 0
+    for (let seed = 1; seed <= 4; seed++) {
+      const { sim } = start(3, seed, ['a'])
+      let quiet = 0
+      for (let i = 0; i < 900; i++) {
+        const wasQuiet = sim.director.isQuiet
+        sim.update(1)
+        const events = sim.drain()
+        quiet = events.some(({ type }) => type === 'scare') ? 0 : quiet + 1
+        longest = Math.max(longest, quiet)
+        if (wasQuiet && sim.director.isQuiet && events.some(({ type }) => type === 'mishap')) disturbed++
+      }
+    }
+    expect(longest).toBeGreaterThan(nightRules[2].scareGap[1])
+    expect(disturbed).toBe(0)
+  })
+
   it('goes for whoever has left the others', () => {
     const counts = new Map<string, number>()
     for (let seed = 1; seed <= 6; seed++) {
