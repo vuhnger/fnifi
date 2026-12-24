@@ -8,6 +8,7 @@ import { AudioEngine, type LoopHandle, type SoundOptions } from '../audio/engine
 import { FormSounds } from '../audio/forms.ts'
 import { Flies } from '../audio/flies.ts'
 import { GestureSounds } from '../audio/gestures.ts'
+import { Groans } from '../audio/groans.ts'
 import { Illusions } from '../audio/illusions.ts'
 import { spotAbove as at } from '../audio/places.ts'
 import { DjSounds } from '../audio/dj.ts'
@@ -33,6 +34,7 @@ export class Sounds {
   private readonly flies: Flies
   private readonly areas: AreaSounds
   private readonly gestures: GestureSounds
+  private readonly groans: Groans
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
@@ -51,6 +53,7 @@ export class Sounds {
     this.flies = new Flies(this.engine)
     this.areas = new AreaSounds(this.engine)
     this.gestures = new GestureSounds(this.engine)
+    this.groans = new Groans(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
     this.dj = new DjSounds(this.engine)
@@ -106,6 +109,7 @@ export class Sounds {
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)
     this.illusions?.update(dt, state, monster, occluded)
+    this.groans.update(state.night, elapsed)
     this.bubbling.update(state)
     this.flies.update(state, state.stench)
     this.areas.update(state, state.isHushed)

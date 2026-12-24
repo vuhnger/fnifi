@@ -6,6 +6,7 @@ import { Batch } from './batch.ts'
 import { createParticles } from './geometry.ts'
 import { FINISHES, type Materials } from './materials.ts'
 import { noise } from './noise.ts'
+import { displaceShader } from './displacement.ts'
 
 const HALF = 1.1
 const DECK = 0.78
@@ -58,7 +59,7 @@ function createSurround(materials: Materials) {
 }
 
 const createWater = () =>
-  new THREE.ShaderMaterial({
+  displaceShader(new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, glow: { value: 1 }, head: { value: new THREE.Vector2() } },
     vertexShader: `
       varying vec3 spot; varying vec3 sight;
@@ -105,10 +106,10 @@ const createWater = () =>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  })
+  }))
 
 const createSteam = () =>
-  new THREE.ShaderMaterial({
+  displaceShader(new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: { time: { value: 0 }, glow: { value: 1 } },
@@ -133,7 +134,7 @@ const createSteam = () =>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  })
+  }), 'place')
 
 export class HotTub {
   readonly root = new THREE.Group()

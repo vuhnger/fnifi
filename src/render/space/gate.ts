@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../shared/building.ts'
 import { GATE, SPACE_GATE } from '../../../shared/universe.ts'
 import { noise, output, starlight, time } from './glsl.ts'
+import { displaceShader } from '../displacement.ts'
 
 const RADIUS = 1.12
 const CENTER = 1.32
@@ -19,7 +20,7 @@ const vertexShader = `
     gl_Position = projectionMatrix * viewMatrix * point;
   }`
 
-const createDisc = (isExit: boolean) => new THREE.ShaderMaterial({
+const createDisc = (isExit: boolean) => displaceShader(new THREE.ShaderMaterial({
   side: THREE.DoubleSide, uniforms: { time, power: { value: 1 }, isExit: { value: isExit } }, vertexShader,
   fragmentShader: `
     uniform float time;
@@ -39,7 +40,7 @@ const createDisc = (isExit: boolean) => new THREE.ShaderMaterial({
       gl_FragColor = vec4(inside * mix(0.12, 1.0, power) + vec3(0.32, 0.55, 1.3) * rim * mix(0.1, 1.4, power), 1.0);
       ${output}
     }`,
-})
+}))
 
 function createGate(isExit: boolean) {
   const root = new THREE.Group()

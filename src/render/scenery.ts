@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { mergeGeometries as joinGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT, type Floor, floors } from '../../shared/building.ts'
+import { cutAtKnots } from './cut.ts'
 import { createOutline, mergeGeometries } from './geometry.ts'
 import { drawInRanges } from './ranges.ts'
 import { skyAbove } from './structure.ts'
 
 export type Reach = Record<'structure' | 'detail' | 'shadow', number>
-type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean }
+type PieceOptions = { floor: number; kind: keyof Reach; receivesShadow: boolean; canMove?: boolean; fromNight?: number }
 export type Piece = PieceOptions & { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4; from: number; to: number; cell: [x: number, z: number]; seenFrom: Floor[]; mesh: THREE.Mesh | null; id: number }
 
 type ShadowLight = THREE.SpotLight | THREE.PointLight
@@ -16,6 +17,7 @@ const SHOW_STEP = 1
 const OPENING_MARGIN = 6
 const CELL_SIZES = { structure: 8, detail: 8, shadow: 2 }
 const MAX_FUSED_VERTICES = 1500
+const LONGEST_STRAIGHT = { structure: 2, detail: 2.4, shadow: Infinity }
 const IN_PLACE = new THREE.Matrix4()
 const shadowMaterial = new THREE.MeshBasicMaterial()
 const holes = floors.map((floor) => ({ floor, spans: skyAbove(floor) }))
@@ -29,7 +31,7 @@ const canFuse = ({ canMove, geometry }: Piece) => !canMove && geometry.attribute
 
 function fuse(pieces: Piece[]) {
   const [loose, small] = [pieces.filter((piece) => !canFuse(piece)), pieces.filter(canFuse)]
-  const cells = Map.groupBy(small, ({ kind, floor, seenFrom, cell }) => [kind, floor, seenFrom, cell].join(':'))
+  const cells = Map.groupBy(small, ({ kind, floor, seenFrom, cell, fromNight }) => [kind, floor, seenFrom, cell, fromNight].join(':'))
   return [...loose, ...[...cells.values()].map((members) => (members.length > 1 ? join(members) : members[0]!))]
 }
 
@@ -41,6 +43,12 @@ function join(pieces: Piece[]): Piece {
   return { ...pieces[0]!, geometry, matrix: IN_PLACE, from, to }
 }
 
+function settle(piece: Piece): Piece {
+  if (piece.canMove) return piece
+  const placed = join([piece])
+  return { ...placed, geometry: cutAtKnots(placed.geometry, LONGEST_STRAIGHT[piece.kind]) }
+}
+
 function measure(pieces: Piece[]): [instances: number, vertices: number, indices: number] {
   const geometries = [...new Set(pieces.map(({ geometry }) => geometry))]
   const sum = (count: (geometry: THREE.BufferGeometry) => number) => geometries.reduce((total, geometry) => total + count(geometry), 0)
@@ -50,7 +58,7 @@ function measure(pieces: Piece[]): [instances: number, vertices: number, indices
 function createBatch(members: Piece[]) {
   const { material } = members[0]!
   const fixed = members.filter(({ canMove }) => !canMove && !material.transparent).sort(comparePlaces)
-  const pieces = [...fixed.map((piece) => Object.assign(piece, join([piece]))), ...members.filter((piece) => !fixed.includes(piece))]
+  const pieces = [...fixed, ...members.filter((piece) => !fixed.includes(piece))]
   const batch = new THREE.BatchedMesh(...measure(pieces), material)
   const ids = new Map<THREE.BufferGeometry, number>()
   for (const piece of pieces) {
@@ -77,6 +85,7 @@ export class Scenery {
   private pieces: Piece[] = []
   private shown: { floor: number; x: number; reach: Reach } | null = null
   private readonly shadowLights: ShadowLight[]
+  private night = 1
 
   constructor(shadowLights: ShadowLight[]) {
     this.shadowLights = shadowLights
@@ -115,7 +124,7 @@ export class Scenery {
     const groups = Map.groupBy(this.pieces, ({ material, receivesShadow }) => `${material.uuid}:${receivesShadow}`)
     this.pieces = []
     for (const members of groups.values()) {
-      const pieces = fuse(members)
+      const pieces = fuse(members).map(settle)
       const mesh = pieces[0]!.kind === 'shadow' ? this.createShadowBatch(pieces) : createMesh(pieces)
       mesh.receiveShadow = pieces[0]!.receivesShadow
       mesh.matrixAutoUpdate = false
@@ -123,6 +132,11 @@ export class Scenery {
       this.pieces.push(...pieces)
       this.root.add(mesh)
     }
+  }
+
+  setNight(night: number) {
+    this.night = night
+    this.shown = null
   }
 
   move({ mesh, id }: Piece, matrix: THREE.Matrix4) {
@@ -135,7 +149,7 @@ export class Scenery {
     for (const mesh of this.root.children) mesh.visible = false
     for (const piece of this.pieces) {
       const range = piece.floor === floor ? reach[piece.kind] : Math.min(reach[piece.kind], OTHER_FLOOR_REACH)
-      const isVisible = piece.seenFrom.includes(floor) && piece.from - x < range && x - piece.to < range
+      const isVisible = (piece.fromNight ?? 1) <= this.night && piece.seenFrom.includes(floor) && piece.from - x < range && x - piece.to < range
       if (isVisible) piece.mesh!.visible = true
       if (piece.mesh instanceof THREE.BatchedMesh) piece.mesh.setVisibleAt(piece.id, isVisible)
     }

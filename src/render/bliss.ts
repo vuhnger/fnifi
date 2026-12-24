@@ -9,6 +9,7 @@ import { type Pen, fillArea, fillDisc, stainPaper, writeText } from './memes/pen
 import { HAND } from './oddities/fonts.ts'
 import { levelOf } from './oddities/shapes.ts'
 import { plate } from './signs.ts'
+import { displaceShader } from './displacement.ts'
 
 const SHEET = 512
 const NOTE = { x: 0, y: 0, width: 256, height: 340 }
@@ -63,7 +64,7 @@ export function buildBliss() {
 }
 
 const createMiasma = () =>
-  new THREE.ShaderMaterial({
+  displaceShader(new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: { time: { value: 0 }, glow: { value: 1 } },
@@ -92,7 +93,7 @@ const createMiasma = () =>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  })
+  }), 'place')
 
 export class Miasma {
   private readonly material = createMiasma()

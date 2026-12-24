@@ -55,6 +55,8 @@ export class Soundscape {
     this.sinceMix = 0
     for (const layer of layers) this.handle(layer).gain(this.gains[layer], MIX_INTERVAL * 3)
     this.handle('breathing').rate(mood.breathRate)
+    this.handle('hvac').rate(mood.humRate)
+    this.handle('lampBuzz').rate(mood.humRate)
     this.handle('wind').move(state.x, state.floor * FLOOR_HEIGHT + 2.5, FACADE_Z)
   }
 

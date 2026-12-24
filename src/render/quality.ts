@@ -140,11 +140,15 @@ const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transp
   return plain
 }
 
+const CLEAN = new THREE.Color(1, 1, 1)
+const DECAYED = new THREE.Color(0.62, 0.42, 0.36)
+
 export class Finish {
   private readonly root: THREE.Object3D
   private readonly plain = new Map<THREE.Material, THREE.Material>()
   private readonly rich = new Map<THREE.Material, THREE.Material>()
   private flat = false
+  private stained = 0
 
   constructor(root: THREE.Object3D) {
     this.root = root
@@ -157,6 +161,14 @@ export class Finish {
     this.root.traverse((object) => {
       if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
     })
+    this.stain(this.stained)
+  }
+
+  stain(share: number) {
+    this.stained = share
+    for (const [rich, plain] of this.plain) {
+      if (rich.customProgramCacheKey().startsWith('weather')) (plain as THREE.MeshLambertMaterial).color.copy((rich as THREE.MeshStandardMaterial).color).multiply(DECAYED.clone().lerp(CLEAN, 1 - Math.min(1, share)))
+    }
   }
 
   private flatten(material: THREE.Material) {

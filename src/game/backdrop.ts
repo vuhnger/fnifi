@@ -8,8 +8,7 @@ const DREAD = 0.12
 const focus = new THREE.Vector3()
 
 export function showBackdrop({ building, items, sites, actors, oddities, mourners, traps, stage }: View) {
-  building.lamps.setNight(NIGHT)
-  building.landmarks.setNight(NIGHT)
+  building.setNight(NIGHT)
   building.lamps.setPower(true)
   building.landmarks.setPower(true)
   building.machines.show('PANT', true)

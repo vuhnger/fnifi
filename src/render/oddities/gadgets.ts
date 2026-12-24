@@ -13,6 +13,7 @@ import { DOTS, HAND, MONO, typefaces } from './fonts.ts'
 import { screenFor } from './lecture.ts'
 import { Beam, Screen } from './screen.ts'
 import { type Act, type Glow, at, ease, flicker, levelOf, merged, rod, slab } from './shapes.ts'
+import { displaceShader } from '../displacement.ts'
 
 const PAGES = 44
 const PAGE_RATE = 2.6
@@ -193,7 +194,7 @@ export class Coffee implements Act {
 }
 
 const cabin = () =>
-  new THREE.ShaderMaterial({
+  displaceShader(new THREE.ShaderMaterial({
     uniforms: { power: { value: 0 }, time: { value: 0 }, box: { value: at(DOOR_WIDE + 0.5, DOOR_TALL + 0.12, LIFT_DEEP) } },
     vertexShader: `
       varying vec3 spot;
@@ -234,7 +235,7 @@ const cabin = () =>
         float corner = smoothstep(0.0, 0.35, hit.y) * 0.4 + 0.6;
         gl_FragColor = vec4(base * brushed * lamp * corner * power * vec3(0.95, 1.0, 0.9), 1.0);
       }`,
-  })
+  }))
 
 export class Lift implements Act {
   readonly root = new THREE.Group()

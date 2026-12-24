@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { createParticles } from './geometry.ts'
+import { displaceShader } from './displacement.ts'
 
 const PUFFS = 70
 const FADE_SECONDS = 1.5
@@ -42,7 +43,7 @@ export class Cloud {
   constructor({ color, density, radius, seconds, height, haste }: CloudLook) {
     this.seconds = seconds
     this.uniforms = { age: { value: 0 }, color: { value: new THREE.Color(...color) }, density: { value: density }, radius: { value: radius }, seconds: { value: seconds }, height: { value: height }, haste: { value: haste } }
-    this.points = createParticles(PUFFS, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.uniforms, vertexShader, fragmentShader }))
+    this.points = createParticles(PUFFS, displaceShader(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.uniforms, vertexShader, fragmentShader }), 'place'))
     this.points.visible = false
   }
 

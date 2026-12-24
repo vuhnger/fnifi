@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { noise } from '../noise.ts'
 import { canvasOf, textureOf } from '../canvas.ts'
+import { displaceShader } from '../displacement.ts'
 
 const WIDTH = 1024
 const HEIGHT = 410
@@ -26,7 +27,7 @@ export class Screen {
       chalk: { value: 0 },
       tear: { value: 0 },
     }
-    const material = new THREE.ShaderMaterial({
+    const material = displaceShader(new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       fog: true,
       transparent: true,
@@ -66,7 +67,7 @@ export class Screen {
           gl_FragColor = vec4(light / max(cover, 0.001), cover);
           #include <fog_fragment>
         }`,
-    })
+    }))
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material)
   }
 
@@ -99,7 +100,7 @@ export class Beam {
   private readonly uniforms = { power: { value: 0 }, time: { value: 0 } }
 
   constructor() {
-    const material = new THREE.ShaderMaterial({
+    const material = displaceShader(new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       transparent: true,
       depthWrite: false,
@@ -127,7 +128,7 @@ export class Beam {
           float smoke = noise3(spot * 2.6 + vec3(time * 0.12, -time * 0.05, time * 0.07));
           gl_FragColor = vec4(vec3(0.55, 0.68, 0.76) * power * (0.3 + smoke) * mix(0.05, 0.0, smoothstep(0.0, 0.85, along)) * smoothstep(0.0, 0.45, graze), 1.0);
         }`,
-    })
+    }))
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
     this.mesh.frustumCulled = false
   }

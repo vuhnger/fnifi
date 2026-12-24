@@ -9,6 +9,7 @@ import { PUB_WINDOW } from '../../shared/pub.ts'
 import { DOOR_HEIGHT } from '../../shared/shapes.ts'
 import { isInTower } from '../../shared/tower.ts'
 
+const PIPE_SIDES = 8
 const BANDS = [0.12, 0.72, 1.32, 1.92, 2.52]
 const CUBES = new Set(['simula', 'smalltalk', 'foyer', 'shell', 'sed', 'reception', 'wardrobe'])
 
@@ -376,8 +377,8 @@ export function buildStructure(materials: Materials) {
       batch.box('frame', chunk, part.x0, y - 0.22, z + 0.9, part.x1, y - 0.2, z + 1.15)
       batch.box('frame', chunk, part.x0, y - 0.22, z + 0.9, part.x1, y - 0.14, z + 0.915)
       batch.box('frame', chunk, part.x0, y - 0.22, z + 1.135, part.x1, y - 0.14, z + 1.15)
-      for (let i = 0; i < 10; i++) {
-        const [a0, a1] = [(i / 10) * Math.PI * 2, ((i + 1) / 10) * Math.PI * 2]
+      for (let i = 0; i < PIPE_SIDES; i++) {
+        const [a0, a1] = [i, i + 1].map((side) => (side / PIPE_SIDES) * Math.PI * 2) as [number, number]
         const at = (angle: number): [number, number] => [y - 0.24 + Math.sin(angle) * 0.17, z + 0.42 + Math.cos(angle) * 0.17]
         const [ya, za] = at(a0)
         const [yb, zb] = at(a1)
@@ -385,7 +386,7 @@ export function buildStructure(materials: Materials) {
       }
       for (let x = Math.ceil(part.x0 / 2.5) * 2.5; x < part.x1; x += 2.5) {
         batch.box('frame', chunk, x, y - 0.43, z + 0.24, x + 0.03, y, z + 0.6)
-        batch.box('frame', chunk, x, y - 0.24, z + 0.88, x + 0.03, y, z + 0.9)
+        batch.quad('frame', chunk, [x, y - 0.24, z + 0.89], [x + 0.03, y - 0.24, z + 0.89], [x + 0.03, y, z + 0.89], [x, y, z + 0.89])
       }
     }
   }

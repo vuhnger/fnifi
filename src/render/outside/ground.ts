@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT } from '../../../shared/building.ts'
 import { Batch } from '../batch.ts'
+import { cutAtKnots } from '../cut.ts'
+import { KNOT_SPACING, SLANT } from '../displacement.ts'
 import { merged } from '../oddities/shapes.ts'
 import { holesAbove } from '../structure.ts'
 import { groundHeight, HILL, type Spot, site, WATER_LEVEL } from './site.ts'
@@ -18,10 +20,37 @@ function spread(shape: THREE.Shape, height: number) {
   return geometry
 }
 
+function measureCells({ index, attributes: { position } }: THREE.BufferGeometry, height: number) {
+  const triangle = new THREE.Triangle()
+  const center = new THREE.Vector3()
+  return Map.groupBy(Array.from({ length: index!.count / 3 }, (_, first) => {
+    const corners = [0, 1, 2].map((corner) => index!.getX(first * 3 + corner)) as [number, number, number]
+    triangle.setFromAttributeAndIndices(position!, ...corners).getMidpoint(center)
+    const [column, row] = [center.x, center.z].map((at) => Math.floor((at + SLANT * height) / KNOT_SPACING)) as [number, number]
+    return { corners, area: triangle.getArea(), column, row }
+  }), ({ column, row }) => `${column} ${row}`)
+}
+
+function tile(shape: THREE.Shape, height: number) {
+  const geometry = cutAtKnots(spread(shape, height), 1)
+  const whole = new Batch<'snow'>(() => TILE)
+  const loose: number[] = []
+  for (const pieces of measureCells(geometry, height).values()) {
+    const area = pieces.reduce((sum, piece) => sum + piece.area, 0)
+    if (Math.abs(area - KNOT_SPACING ** 2) > 0.1) {
+      loose.push(...pieces.flatMap(({ corners }) => corners))
+      continue
+    }
+    const [x, z] = [pieces[0]!.column, pieces[0]!.row].map((cell) => cell * KNOT_SPACING - SLANT * height) as [number, number]
+    whole.quad('snow', 'ground', [x, height, z + KNOT_SPACING], [x + KNOT_SPACING, height, z + KNOT_SPACING], [x + KNOT_SPACING, height, z], [x, height, z])
+  }
+  return [geometry.setIndex(loose), ...whole.meshes({ snow: new THREE.Material() }).map(({ mesh }) => mesh.geometry)]
+}
+
 function layFlat() {
   const field = outline(new THREE.Shape(), cornersOf({ ...EDGE, z0: HILL.foot }))
   field.holes.push(...[site.water, ...holesAbove(-1).map(cornersOf)].map((points) => outline(new THREE.Path(), points)))
-  return merged([spread(field, -SUNK), spread(outline(new THREE.Shape(), site.water), WATER_LEVEL)])
+  return merged([...tile(field, -SUNK), ...tile(outline(new THREE.Shape(), site.water), WATER_LEVEL)])
 }
 
 function raiseSlopes(material: THREE.Material) {

@@ -3,6 +3,7 @@ import type { Assets } from '../assets.ts'
 import { noise } from '../noise.ts'
 import { Pantemannen } from '../pantemannen.ts'
 import { UP } from '../geometry.ts'
+import { displaceShader } from '../displacement.ts'
 
 const SIZE = 256
 
@@ -13,7 +14,7 @@ export class Portrait {
 
   constructor(width: number, height: number) {
     this.uniforms = { face: { value: this.target.texture }, power: { value: 0 }, time: { value: 0 }, near: { value: 0 }, look: { value: 0 } }
-    const material = new THREE.ShaderMaterial({
+    const material = displaceShader(new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: `
         varying vec2 place;
@@ -40,7 +41,7 @@ export class Portrait {
           float lit = max(0.0, grey + grain * (0.09 + grey * 0.12) + 0.02) * lines * corner;
           gl_FragColor = vec4(lit * vec3(0.78, 0.9, 0.84) * power, 1.0);
         }`,
-    })
+    }))
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material)
     this.mesh.visible = false
   }

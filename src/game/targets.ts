@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../shared/lift.ts'
@@ -9,6 +10,7 @@ import { canUse } from '../../shared/sites.ts'
 import { canLoot } from '../../shared/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../shared/touch.ts'
 import { type World, groundAt, isBeside } from '../../shared/world.ts'
+import { displacementAt } from '../render/displacement.ts'
 
 const LYING_RADIUS = 0.95
 const BIKE_RADIUS = 0.8
@@ -83,15 +85,20 @@ type Point = { floor: number; x: number; y: number; z: number }
 type Aim = { upright?: boolean; reach?: number }
 type Consider = (at: Point, radius: number, target: () => Target, aim?: Aim & { blocked?: boolean }) => void
 
+const [eyeShift, targetShift] = [new Vector3(), new Vector3()]
+
 function aimScore(view: View, at: Point, radius: number, { upright = false, reach = REACH }: Aim) {
   const dx = at.x - view.x
   const dz = at.z - view.z
   if (at.floor !== view.floor || Math.hypot(dx, dz) > reach) return Infinity
-  const dy = upright ? 0 : at.y - view.eye
+  const eye = displacementAt({ x: view.x, y: view.eye, z: view.z }, eyeShift)
+  const shift = displacementAt(upright ? { x: at.x, y: view.eye, z: at.z } : at, targetShift).sub(eye)
+  const [aimX, aimZ] = [dx + shift.x, dz + shift.z]
+  const dy = upright ? 0 : at.y - view.eye + shift.y
   const pitch = upright ? 0 : view.pitch
   const ray = { x: Math.sin(view.yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(view.yaw) * Math.cos(pitch) }
-  const along = Math.max(0, dx * ray.x + dy * ray.y + dz * ray.z)
-  const miss = Math.hypot(dx - ray.x * along, dy - ray.y * along, dz - ray.z * along) / radius
+  const along = Math.max(0, aimX * ray.x + dy * ray.y + aimZ * ray.z)
+  const miss = Math.hypot(aimX - ray.x * along, dy - ray.y * along, aimZ - ray.z * along) / radius
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 

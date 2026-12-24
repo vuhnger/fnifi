@@ -2,9 +2,12 @@ import * as THREE from 'three'
 import type { Floor } from '../../shared/building.ts'
 import type { PenguinsView } from '../../shared/penguins.ts'
 import type { PondView } from '../../shared/pond.ts'
+import { wrongnessOf } from '../../shared/distortion.ts'
 import type { MicrowaveView, PlayerView } from '../../shared/state.ts'
 import { Areas } from './areas.ts'
 import type { Assets } from './assets.ts'
+import { cutStatic } from './cut.ts'
+import { bend } from './displacement.ts'
 import { Doors } from './doors.ts'
 import { buildDressing } from './dressing.ts'
 import { BreakerBox, MachineFaces } from './fixtures.ts'
@@ -16,7 +19,7 @@ import { LiftPanels } from './lift.ts'
 import { MainRoof } from './mainRoof.ts'
 import { Memes } from './memes.ts'
 import { addMassacre } from './massacre.ts'
-import { type Materials, createMaterials } from './materials.ts'
+import { type Materials, createMaterials, decay } from './materials.ts'
 import { createParts } from './models.ts'
 import { MicrowaveOven } from './microwave.ts'
 import { buildBliss } from './bliss.ts'
@@ -27,6 +30,7 @@ import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
+import { addStrays } from './strays.ts'
 import { buildStructure } from './structure.ts'
 import { createTowerShell } from './tower.ts'
 
@@ -51,6 +55,9 @@ export class Building {
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
   private readonly outside: ReturnType<typeof buildOutside>
   private time = 0
+  private wrongness = 0
+  isCalm = false
+  swell = 0
 
   constructor(assets: Assets, quality: Quality, torch: THREE.SpotLight) {
     this.materials = createMaterials(assets)
@@ -65,6 +72,7 @@ export class Building {
       if (isSolid) this.scenery.addShadow(createOutline(mesh.geometry), mesh.matrix, floor)
     }
     addProps(this.scenery, parts)
+    addStrays(this.scenery, parts, this.materials)
     for (const { mesh, chunk } of buildDressing()) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
     addMassacre(this.scenery, assets)
     this.doors = new Doors(this.materials, this.scenery)
@@ -81,8 +89,19 @@ export class Building {
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
     this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.lift.root)
+    cutStatic([this.roof.root], 3)
+    cutStatic([this.outside.root], 40)
     this.tune(quality)
     this.wear(buildOf(quality))
+  }
+
+  setNight(night: number) {
+    this.wrongness = decay.value = wrongnessOf(night)
+    this.finish.stain(this.wrongness)
+    this.scenery.setNight(night)
+    this.lamps.setNight(night)
+    this.landmarks.setNight(night)
+    this.memes.setNight(night)
   }
 
   tune({ view, clutter, fill }: Quality) {
@@ -111,6 +130,7 @@ export class Building {
 
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
+    bend(this.wrongness, this.time, this.isCalm, this.swell)
     this.scenery.show(floor, eye.x, this.reach)
     this.roof.show(floor)
     this.doors.update(dt)

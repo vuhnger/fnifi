@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type Door, FLOOR_HEIGHT, type Floor } from '../../shared/building.ts'
+import { wrongnessOf } from '../../shared/distortion.ts'
 import { approach } from '../../shared/math.ts'
 import { createRng } from '../../shared/rng.ts'
 import { hotTubGlow } from './hotTub.ts'
@@ -47,7 +48,7 @@ function createPanels(spots: LampSpot[]) {
 }
 
 function createWires(spots: LampSpot[]) {
-  const wires = new THREE.InstancedMesh(new THREE.BoxGeometry(0.008, 1, 0.008), new THREE.MeshBasicMaterial({ color: 0x050505 }), spots.length * 2)
+  const wires = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 3, 1, true), new THREE.MeshBasicMaterial({ color: 0x050505 }), spots.length * 2)
   const matrix = new THREE.Matrix4()
   spots.forEach(({ x, y, z }, index) => {
     for (const side of [0, 1]) wires.setMatrixAt(index * 2 + side, matrix.makeScale(1, WIRE_LENGTH, 1).setPosition(x + side * 1.3 - 0.65, y + WIRE_LENGTH / 2, z))
@@ -112,8 +113,14 @@ export class Lamps {
     const rng = createRng(night * 977)
     const share = LIT_SHARE[night - 1] ?? 0.5
     for (const lamp of this.ceiling) {
+      Object.assign(lamp, toneOf(lamp.area, wrongnessOf(night)), { shown: -1 })
       lamp.mood = lamp.area === 'archive' ? drawMood(rng(), 0, COLD_SHARE) : drawMood(rng(), 0.78, lamp.bright ? share : share * 0.42)
     }
+    this.recolor()
+  }
+
+  private recolor() {
+    for (const { light, lamp } of this.slots) if (lamp) light.color.set(lamp.color)
   }
 
   setPower(on: boolean) {

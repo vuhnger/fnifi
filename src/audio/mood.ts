@@ -1,3 +1,4 @@
+import { wrongnessOf } from '../../shared/distortion.ts'
 import { between, type Rng } from '../../shared/rng.ts'
 import { clamp } from '../../shared/math.ts'
 
@@ -5,7 +6,7 @@ export type SoundscapeState = { night: number; powered: boolean; tension: number
 
 export const layers = ['hvac', 'lampBuzz', 'wind', 'dread', 'chase', 'breathing', 'blood'] as const
 export type Layer = (typeof layers)[number]
-export type Mood = { gains: Record<Layer, number>; breathRate: number; heartGain: number; heartBpm: number }
+export type Mood = { gains: Record<Layer, number>; breathRate: number; humRate: number; heartGain: number; heartBpm: number }
 
 export const MIN_GAP_SECONDS = 6
 const HUSH_CHANCE = 0.22
@@ -40,6 +41,7 @@ export function moodFor(state: SoundscapeState, hush: number): Mood {
       blood: smooth(0.45, 1, fear),
     },
     breathRate: mixed(0.82, 1.4, Math.max(spent, hidden ? tension * 0.5 : 0)),
+    humRate: 1 - 0.28 * wrongnessOf(night),
     heartGain: clamp(smooth(0.12, 0.7, fear) + (hidden ? 0.18 : 0), 0, 1),
     heartBpm: mixed(56, 165, fear),
   }

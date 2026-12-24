@@ -29,11 +29,9 @@ export async function createViewer(home: Floor = 0) {
     const { query, number, floor } = readView()
     const isPowered = !query.has('dark')
     const [x, z] = [number('x', defaults.x), number('z', defaults.z)]
-    for (const part of [building.lamps, building.landmarks]) {
-      part.setNight(number('night', 1))
-      part.setPower(isPowered)
-    }
-    building.memes.setNight(number('night', 1))
+    building.setNight(query.has('straight') ? 1 : number('night', 1))
+    building.lamps.setNight(number('night', 1))
+    for (const part of [building.lamps, building.landmarks]) part.setPower(isPowered)
     building.breaker.set(isPowered)
     building.showMicrowave({ stage: query.has('cook') ? 'running' : 'empty', left: number('cook', 0), wanted: false }, isPowered, 1.5)
     const viewers = [{ id: 'viewer', x, z } as PlayerView]

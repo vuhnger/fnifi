@@ -14,7 +14,7 @@ const LEAF_WIDTHS = { single: 0.95, double: 0.9, lift: 0.54 }
 
 const kindOf = (id: string) => rooms.find((room) => room.id === id)?.kind
 
-function createLeaf(kind: LeafKind, width: number, materials: Materials) {
+export function createLeaf(kind: LeafKind, width: number, materials: Materials) {
   const batch = new Batch<Finish>((finish) => FINISHES[finish])
   drawLeaf(batch, kind, width)
   const surfaces = batch.meshes(materials).map(({ mesh, key }) => ({ geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrix, isSolid: key !== 'glass' && key !== 'frosted' }))

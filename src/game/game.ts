@@ -9,6 +9,7 @@ import { type Correction, type PlayerView, type Snapshot, type WorldState, isUnh
 import { isShout } from '../../shared/shouts.ts'
 import { isInSpace } from '../../shared/universe.ts'
 import { World, isBeside } from '../../shared/world.ts'
+import { swellAt } from '../audio/groans.ts'
 import type { Assets } from '../render/assets.ts'
 import { beamLength, exposureReach } from '../render/beam.ts'
 import { type QualityChoice } from '../render/quality.ts'
@@ -233,9 +234,8 @@ export class Game {
       this.walker.yaw = self.yaw
     }
     this.view.touches.clear()
-    building.lamps.setNight(snapshot.night)
-    building.landmarks.setNight(snapshot.night)
-    building.memes.setNight(snapshot.night)
+    building.isCalm = this.settings.calm
+    building.setNight(snapshot.night)
     building.areas.setNight(snapshot.night, snapshot.players.length)
     this.setPower(snapshot.powered)
     this.controls.enable(true)
@@ -401,6 +401,7 @@ export class Game {
     const watchers = snapshot.players.filter(isUnharmed)
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
+    building.swell = swellAt(snapshot.night, snapshot.elapsed)
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
