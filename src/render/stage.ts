@@ -159,7 +159,7 @@ export class Stage {
     if (!this.occlusion) return
     this.occlusion.enabled = this.quality.occlusion
     if (!this.quality.occlusion) return
-    this.occlusion.setQualityMode(this.quality === qualities.high ? 'Medium' : 'Low')
+    this.occlusion.setQualityMode(this.quality === qualities.high ? 'Low' : 'Performance')
   }
 
   private compose() {
