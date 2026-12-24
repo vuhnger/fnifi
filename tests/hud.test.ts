@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { START } from '../shared/building.ts'
+import { START, roomAt } from '../shared/building.ts'
 import { NIGHTS } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { DOORSTEP } from '../shared/stench.ts'
@@ -33,6 +33,14 @@ describe('messages', () => {
   it('names the teammate who was caught and stays silent about yourself', () => {
     expect(hear({ type: 'caught', player: 'b', fatal: false })?.text).toContain('Bo')
     expect(hear({ type: 'caught', player: 'a', fatal: false })).toBeNull()
+  })
+
+  it('passes on over the phone where he is, and something else while he is away', () => {
+    const answer: GameEvent = { type: 'touch', touch: 1, outcome: 'answeredPhone', line: 0, player: 'a', ...START }
+    const { monster } = new Simulation(1).snapshot('a')
+    expect(hear(answer, 'a', { monster: { ...monster, ...START, state: 'patrol' } })?.text).toContain(`${roomAt(START.floor, START.x, START.z)!.name}, floor ${START.floor + 1}`)
+    expect(hear(answer, 'a', { monster: { ...monster, state: 'absent' } })?.text).toBe(strings.touches.strangeVoice[0])
+    expect(hear(answer, 'b')).toBeNull()
   })
 
   it('says something else when the last quota is reached', () => {

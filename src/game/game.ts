@@ -249,6 +249,7 @@ export class Game {
     lamps.setPower(isOn)
     landmarks.setPower(isOn)
     breaker.set(isOn)
+    this.view.touches.setPower(isOn)
   }
 
   private disturbLamps(floor: PlayerView['floor'], x: number, z: number, seconds: number) {

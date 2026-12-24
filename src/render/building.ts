@@ -31,6 +31,7 @@ import { type Build, Finish, type Quality, buildOf } from './quality.ts'
 import { RevolvingDoors } from './revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs.ts'
+import { SiftingDust } from './siftingDust.ts'
 import type { Stage } from './stage.ts'
 import { addStrays } from './strays.ts'
 import { buildStructure } from './structure.ts'
@@ -54,6 +55,7 @@ export class Building {
   private readonly microwave = new MicrowaveOven()
   readonly lift = new LiftPanels()
   private readonly scenery: Scenery
+  private readonly dust = new SiftingDust()
   private readonly finish = new Finish(this.root)
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
   private readonly outside: ReturnType<typeof buildOutside>
@@ -92,7 +94,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.lift.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.lift.root, this.dust.root)
     cutStatic([this.roof.root], 3)
     cutStatic([this.outside.root], 40)
     this.tune(quality)
@@ -145,6 +147,7 @@ export class Building {
   update(dt: number, floor: Floor, eye: THREE.Vector3) {
     this.time += dt
     bend(this.wrongness, this.time, this.isCalm, this.swell)
+    this.dust.update(dt, this.swell, floor, eye)
     this.scenery.show(floor, eye.x, this.reach)
     this.roof.show(floor)
     this.doors.update(dt)

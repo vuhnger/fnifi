@@ -307,7 +307,10 @@
       "sofa": "Feel between the cushions",
       "burner": "Light the burner",
       "rack": "Press the service button",
-      "keg": "Open the tap on the keg"
+      "keg": "Open the tap on the keg",
+      "phone": "Pick up the phone",
+      "vending": "Put a coin in the machine",
+      "dryer": "Dry your hands"
     }
   },
   "touches": {
@@ -334,7 +337,14 @@
     "warmSeat": ["The cushion is still warm.", "Crumbs, a bent fork and a tooth.", "Two long dents, much too far apart for one person.", "A phone with no battery. It vibrates."],
     "litBurner": ["It lights before you touch the knob."],
     "failingRack": ["The fans stop. For a moment you hear breathing.", "All lamps turn red, from the top and down.", "47 services restart. One of them answers."],
-    "hissingKeg": ["Flat, lukewarm and red."]
+    "hissingKeg": ["Flat, lukewarm and red."],
+    "deadLine": ["Dead. The cable ends in the air.", "The dial tone. It stops when you breathe in.", "A recording: “All our students are busy.”"],
+    "strangeVoice": ["“Who is that behind you?”", "“You have a collect call from room 47.” There is no room 47.", "Someone counts, slowly, in your own voice.", "“Did you rinse them?”", "Breathing. When you hold your breath, it holds too.", "“Thank you. That was all he needed to know.”"],
+    "answeredPhone": ["“Listen. He is in {room}, floor {floor}.”", "A tired guard: “I can see him. {room}, floor {floor}. Go the other way.”", "“{room}, floor {floor}. I hear him through the wall.”"],
+    "stuckSnack": ["The spiral turns. The bag hangs on by one corner.", "It keeps the coin and says nothing.", "“CHOOSE ANOTHER ITEM.” You had not chosen yet.", "B4 turns. B4 is where the fingers are."],
+    "vendedCan": ["A can drops. Empty, but the deposit is still good."],
+    "turningSpirals": ["Every spiral turns at once. Nothing falls."],
+    "roaringDryer": ["Cold air. It smells of wet wool.", "It roars. Under the roar, somebody laughs.", "Warm, damp and much too much like breath."]
   },
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",

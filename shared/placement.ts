@@ -73,6 +73,9 @@ export type PropModel =
   | 'wallShelf'
   | 'pot'
   | 'floorDrain'
+  | 'phone'
+  | 'vendingMachine'
+  | 'handDryer'
 
 export type Prop = {
   id: number
@@ -161,6 +164,9 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   wallShelf: [2.4, 0.36, 0.5, false],
   pot: [0.36, 0.36, 0.3, false],
   floorDrain: [2.4, 0.3, 0.01, false],
+  phone: [0.24, 0.22, 0.12, false],
+  vendingMachine: [0.9, 0.8, 1.9, true],
+  handDryer: [0.27, 0.2, 0.32, false],
 }
 
 export const props: Prop[] = []

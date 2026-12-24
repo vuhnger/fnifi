@@ -1,3 +1,4 @@
+import { roomAt } from '../../shared/building.ts'
 import { pick } from '../../shared/rng.ts'
 import { NIGHTS, isGadget } from '../../shared/rules.ts'
 import { isInEarshot } from '../../shared/shouts.ts'
@@ -8,7 +9,7 @@ import { type EventHandlers, handleEvent } from '../game/events.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { describeAnswer } from './universe.ts'
 
-type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale'> }
+type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale' | 'monster'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
 const { touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
@@ -27,9 +28,12 @@ const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 
 
 const touchLines: Partial<Record<TouchOutcome, string[]>> = touches
 
-function describeTouch({ outcome, line, player }: TouchEvent, { self }: Audience): Message | null {
-  const lines = touchLines[outcome]
-  return player === self && lines ? { text: lines[line % lines.length], seconds: 4.5, isCaption: true } : null
+function describeTouch({ outcome, line, player }: TouchEvent, { self, snapshot: { monster } }: Audience): Message | null {
+  const place = outcome === 'answeredPhone' && monster.state !== 'absent' ? roomAt(monster.floor, monster.x, monster.z) : null
+  const lines = outcome === 'answeredPhone' && !place ? touches.strangeVoice : touchLines[outcome]
+  if (player !== self || !lines) return null
+  const text = lines[line % lines.length]
+  return { text: place ? fill(text, { room: place.name, floor: place.floor + 1 }) : text, seconds: 4.5, isCaption: true }
 }
 
 const messages: EventHandlers<Audience, Message | null> = {

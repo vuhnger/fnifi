@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NIGHT_SECONDS, TOUCH, isBottle } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type TouchEvent, type TouchKind, Touches, outcomes, touchables } from '../shared/touch.ts'
@@ -53,7 +53,7 @@ describe('touching the building', () => {
 
   it('shows every outcome of a thing before it starts over', () => {
     for (const kind of new Set(touchables.map((touchable) => touchable.kind))) {
-      const own = Object.entries(outcomes).filter(([, outcome]) => outcome.kind === kind)
+      const own = Object.entries(outcomes).filter(([, { kind: own, weight }]) => own === kind && weight > 0)
       if (own.some(([, outcome]) => 'isFinal' in outcome)) continue
       const { sim, touch } = startAt(kind)
       const seen = new Set<string>()
@@ -96,6 +96,46 @@ describe('touching the building', () => {
     expect(sim.monster.state).toBe('stunned')
     sim.time += 500
     expect(touch()).toEqual([])
+  })
+})
+
+describe('a ringing phone', () => {
+  function ringAt() {
+    const { sim, player, touchable } = startAt('phone')
+    const touches = new Touches(sim)
+    const near = player.body
+    player.body = { ...near, x: near.x + 6 }
+    for (let game = 1; game < 400; game++) {
+      touches.reset(game)
+      for (let second = 0; second < NIGHT_SECONDS; second++) {
+        sim.time++
+        touches.update(1)
+        if (!touchesIn(sim).some(({ outcome, touch }) => outcome === 'ringingPhone' && touch === touchable.id)) continue
+        player.body = near
+        return { sim, touchable, touches, player }
+      }
+    }
+    throw new Error('it never rang')
+  }
+
+  it('is answered at once by whoever picks it up, and then stays quiet', () => {
+    const { sim, touchable, touches, player } = ringAt()
+    touches.touch(player, touchable.id)
+    expect(touchesIn(sim)).toMatchObject([{ outcome: 'answeredPhone', player: 'a' }])
+    sim.time += TOUCH.ringSeconds * 2
+    touches.update(0)
+    expect(touchesIn(sim)).toEqual([])
+  })
+
+  it('calls him to the phone when nobody answers', () => {
+    const { sim, touchable, touches } = ringAt()
+    const heard = vi.spyOn(sim, 'noise')
+    for (let ring = 0; ring < TOUCH.rings; ring++) {
+      expect(heard).not.toHaveBeenCalled()
+      sim.time += TOUCH.ringSeconds
+      touches.update(0)
+    }
+    expect(heard).toHaveBeenCalledWith(touchable, TOUCH.unansweredNoise)
   })
 })
 

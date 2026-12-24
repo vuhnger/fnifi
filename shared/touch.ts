@@ -29,6 +29,9 @@ const fittings = {
   range: { kind: 'burner', height: 0.9, radius: 0.45 },
   serverRack: { kind: 'rack', height: 1.2, radius: 0.4 },
   keg: { kind: 'keg', height: 0.4, radius: 0.28 },
+  phone: { kind: 'phone', height: 0.06, radius: 0.18 },
+  vendingMachine: { kind: 'vending', height: 1.1, radius: 0.5 },
+  handDryer: { kind: 'dryer', height: 0.16, radius: 0.22 },
 } as const satisfies Partial<Record<PropModel, Fitting>>
 
 export type TouchKind = (typeof fittings)[keyof typeof fittings]['kind']
@@ -66,6 +69,14 @@ export const outcomes = {
   litBurner: { kind: 'burner', weight: 1, seconds: 16, noise: 2, isSpontaneous: true },
   failingRack: { kind: 'rack', weight: 1, seconds: 12, noise: 4, isSpontaneous: true },
   hissingKeg: { kind: 'keg', weight: 1, seconds: 4, noise: 6, isSpontaneous: true },
+  deadLine: { kind: 'phone', weight: 2, seconds: 3, noise: 1 },
+  strangeVoice: { kind: 'phone', weight: 2, seconds: 6, noise: 2 },
+  ringingPhone: { kind: 'phone', weight: 0, seconds: TOUCH.ringSeconds, noise: 0, isSpontaneous: true },
+  answeredPhone: { kind: 'phone', weight: 0, seconds: 6, noise: 2 },
+  stuckSnack: { kind: 'vending', weight: 3, seconds: 4, noise: 7 },
+  vendedCan: { kind: 'vending', weight: 1, seconds: 4, noise: 9 },
+  turningSpirals: { kind: 'vending', weight: 1, seconds: 6, noise: 5, isSpontaneous: true },
+  roaringDryer: { kind: 'dryer', weight: 1, seconds: 7, noise: 13, isSpontaneous: true },
 } as const satisfies Record<string, Outcome>
 
 export type TouchOutcome = keyof typeof outcomes
@@ -74,8 +85,8 @@ export type TouchEvent = Body & { type: 'touch'; touch: number; outcome: TouchOu
 const LINES = 5040
 const outcomeNames = Object.keys(outcomes) as TouchOutcome[]
 const planOf = (outcome: TouchOutcome): Outcome => outcomes[outcome]
-const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor', 'projector', 'rack'])
-const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', batteryFound: 'emptyDrawers' }
+const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor', 'projector', 'rack', 'vending', 'dryer'])
+const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', vendedCan: 'stuckSnack', batteryFound: 'emptyDrawers' }
 
 const isFitting = (model: PropModel): model is keyof typeof fittings => model in fittings
 
@@ -98,6 +109,7 @@ export class Touches {
   private readonly busyUntil = new Map<number, number>()
   private finds = 0
   private restlessIn = 0
+  private ringing: { phone: Touchable; rings: number; nextAt: number } | null = null
 
   constructor(sim: Simulation) {
     this.sim = sim
@@ -109,12 +121,16 @@ export class Touches {
     this.busyUntil.clear()
     this.finds = TOUCH.findsPerNight
     this.restlessIn = this.restlessGap()
+    this.ringing = null
   }
 
   touch(player: Player, id: number) {
     const touchable = byId.get(id)
-    if (!touchable || touchable.floor !== player.body.floor || distance(touchable, player.body) > ACTION_REACH || !this.isReady(touchable)) return
-    const outcome = this.settle(this.draw(touchable.kind), player)
+    if (!touchable || touchable.floor !== player.body.floor || distance(touchable, player.body) > ACTION_REACH) return
+    const isRinging = this.ringing?.phone === touchable
+    if (!isRinging && !this.isReady(touchable)) return
+    if (isRinging) this.ringing = null
+    const outcome = isRinging ? 'answeredPhone' : this.settle(this.draw(touchable.kind), player)
     this.play(touchable, outcome, player.id)
     this.sim.noise(player.body, planOf(outcome).noise)
     if (outcome === 'clearWater') player.stench = Math.max(0, player.stench - TOUCH.washes)
@@ -122,6 +138,7 @@ export class Touches {
   }
 
   update(dt: number) {
+    this.ring()
     this.restlessIn -= dt
     if (this.restlessIn > 0) return
     this.restlessIn = this.restlessGap()
@@ -139,7 +156,20 @@ export class Touches {
     if (near.length === 0) return
     const kind = pick(this.rng, [...new Set(near.map((touchable) => touchable.kind))])
     const touchable = pick(this.rng, near.filter((other) => other.kind === kind))
-    this.play(touchable, pick(this.rng, this.restlessOutcomes(touchable)), null)
+    const outcome = pick(this.rng, this.restlessOutcomes(touchable))
+    if (outcome === 'ringingPhone') this.ringing = { phone: touchable, rings: TOUCH.rings, nextAt: 0 }
+    else this.play(touchable, outcome, null)
+  }
+
+  private ring() {
+    const { ringing, sim } = this
+    if (!ringing || sim.time < ringing.nextAt) return
+    if (ringing.rings === 0) {
+      this.ringing = null
+      return sim.noise(ringing.phone, TOUCH.unansweredNoise)
+    }
+    this.ringing = { ...ringing, rings: ringing.rings - 1, nextAt: sim.time + TOUCH.ringSeconds }
+    this.play(ringing.phone, 'ringingPhone', null)
   }
 
   private restlessOutcomes({ kind }: Touchable) {
@@ -163,7 +193,7 @@ export class Touches {
 
   private settle(outcome: TouchOutcome, player: Player) {
     const fallback = plain[outcome]
-    return fallback && !this.find(player, outcome === 'bottleFound' ? isBottle : (kind) => kind === 'battery') ? fallback : outcome
+    return fallback && !this.find(player, outcome === 'batteryFound' ? (kind) => kind === 'battery' : isBottle) ? fallback : outcome
   }
 
   private find(player: Player, isWanted: (kind: ItemKind) => boolean) {

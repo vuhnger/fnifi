@@ -6,6 +6,7 @@ import { isInTower } from './tower.ts'
 import { furnishBliss } from './bliss.ts'
 import { furnishForeningskontor } from './foreningskontor.ts'
 import { furnishKitchen } from './kitchen.ts'
+import { furnishLate } from './lateFurniture.ts'
 import { furnishTower } from './towerFurniture.ts'
 
 export { type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
@@ -431,6 +432,7 @@ function furnish(room: Room) {
 }
 
 rooms.forEach(furnish)
+furnishLate()
 
 const inside = (value: number, a: number, b: number, margin: number) => value > Math.min(a, b) - margin && value < Math.max(a, b) + margin
 

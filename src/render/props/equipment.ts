@@ -99,4 +99,27 @@ export const equipment = {
     box('steel', -0.29, 1.15, -0.24, 0.29, 1.95, -0.225)
     box('steel', -0.03, 0, -0.2, 0.03, 0.72, -0.14)
   },
+  phone({ box }) {
+    for (let step = 0; step < 5; step++) box('dark', -0.12, 0, -0.11, 0.12, 0.1 - step * 0.016, -0.066 + step * 0.044)
+    box('dead', -0.02, 0.1, -0.1, 0.1, 0.104, -0.072)
+    for (let key = 0; key < 12; key++) {
+      const [x, row] = [-0.02 + (key % 3) * 0.032, Math.floor(key / 3)]
+      const y = 0.084 - Math.floor((row * 0.036 + 0.01) / 0.044) * 0.016
+      box('steel', x, y, -0.056 + row * 0.036, x + 0.022, y + 0.005, -0.036 + row * 0.036)
+    }
+    box('ebony', -0.108, 0.1, -0.08, -0.052, 0.112, 0.085)
+    for (const z of [-0.1, 0.05]) box('ebony', -0.115, 0.075, z, -0.045, 0.125, z + 0.055)
+  },
+  vendingMachine({ box }) {
+    box('ebony', -0.42, 0, -0.36, 0.42, 0.05, 0.34)
+    box('dark', -0.45, 0.05, -0.4, 0.45, 1.9, 0.385)
+    for (const x of [-0.45, 0.435]) box('steel', x, 0.05, 0.385, x + 0.015, 1.9, 0.4)
+    for (const y of [0.05, 1.885]) box('steel', -0.435, y, 0.385, 0.435, y + 0.015, 0.4)
+  },
+  handDryer({ box }) {
+    box('white', -0.135, 0.03, -0.12, 0.135, 0.32, 0.06)
+    box('white', -0.115, 0.05, 0.06, 0.115, 0.29, 0.085)
+    box('steel', -0.045, 0, -0.03, 0.045, 0.03, 0.05)
+    box('dead', -0.03, 0.06, 0.085, 0.03, 0.075, 0.088)
+  },
 } satisfies PropBuilders
