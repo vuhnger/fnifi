@@ -1,3 +1,4 @@
+import { MeshStandardMaterial } from 'three'
 import { expect, it } from 'vitest'
 import { FLOOR_HEIGHT, doors } from '../shared/building.ts'
 import { props } from '../shared/furniture.ts'
@@ -5,7 +6,7 @@ import { buildDressing, fittings } from '../src/render/dressing.ts'
 import { isPassage, labelled } from '../src/render/signs.ts'
 import { PANELS, wallSpots } from '../src/render/wallSpots.ts'
 
-const dressing = buildDressing()
+const dressing = buildDressing(new MeshStandardMaterial())
 
 it('hangs nothing across a door', () => {
   const blocked = fittings.filter(({ floor, x, z }) => doors.some((door) => door.floor === floor && Math.hypot(door.x - x, door.z - z) < door.width / 2 + 0.3))

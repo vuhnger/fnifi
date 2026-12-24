@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SiteView } from '../shared/state.ts'
 import { type Guide, turnTowards } from '../src/game/guide.ts'
 import { strings } from '../src/locales/strings.ts'
-import { isNearGoal, placeOnPlan } from '../src/ui/floorPlan.ts'
+import { isNearGoal, placeOnPlan, warp } from '../src/ui/floorPlan.ts'
 import { describeWay } from '../src/ui/task.ts'
 
 const body = { floor: 1, x: 40, z: 9 }
@@ -31,6 +31,14 @@ describe('floor plan', () => {
   it('keeps a distant place on the edge', () => {
     const { across, down } = placeOnPlan(body, 0, { x: 400, z: 9 })
     expect(Math.hypot(across, down)).toBeLessThan(14)
+  })
+
+  it('is exact on the first night and never off by more than a door on the last', () => {
+    const offBy = (point: { x: number; z: number }, night: number) => Math.hypot(warp(point, night).x - point.x, warp(point, night).z - point.z)
+    const points = Array.from({ length: 60 }, (_, i) => ({ x: i * 2.3 - 20, z: (i * 7) % 19 }))
+    expect(points.every((point) => offBy(point, 1) === 0)).toBe(true)
+    expect(Math.max(...points.map((point) => offBy(point, 6)))).toBeLessThan(0.9)
+    expect(points.some((point) => offBy(point, 3) > 0.1)).toBe(true)
   })
 })
 

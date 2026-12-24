@@ -123,7 +123,7 @@ function dressWall({ floor, x, z, nx, nz, room }: WallSpot, seed: number): Shape
 
 export const fittings = wallSpots(0.27, 2).filter(({ room, length }) => !isPassage(room) || length > PLATE_AND_POSTER_ROOM)
 
-export function buildDressing() {
+export function buildDressing(material: THREE.Material) {
   const piles = new Map<string, Shapes>()
   const add = (floor: number, shapes: Shapes) => {
     for (const shape of shapes) {
@@ -134,7 +134,6 @@ export function buildDressing() {
   }
   fittings.forEach((spot, index) => add(spot.floor, dressWall(spot, index)))
   for (const prop of props) if (TABLES.has(prop.model)) add(prop.floor, dressTable(prop))
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
   return [...piles].map(([chunk, shapes]) => {
     const mesh = new THREE.Mesh(merged(shapes), material)
     mesh.receiveShadow = true

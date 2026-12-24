@@ -13,7 +13,7 @@ import { thin } from './thin.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 const SEED = 8404
-const DOOR_WIDTH = 0.95
+export const DOOR_WIDTH = 0.95
 const HEADROOM = 2.1
 const ON_CEILING = new Set<PropModel>(['chair', 'seminarTable', 'officeDesk', 'bin', 'coffeeTable', 'armChair'])
 const MOST_PER_ROOM = 8
@@ -25,6 +25,8 @@ const FIRST_NIGHTS = { walls: [2, 3, 4, 5, 5], rooms: [3, 4, 4, 5, 5] }
 
 const ROOMY = new Set<Room['kind']>(['corridor', 'lounge', 'seminar', 'group', 'terminal', 'office', 'library', 'canteen', 'exam', 'lab', 'technical', 'archive', 'wardrobe'])
 const isRoomy = ({ room, length }: WallSpot) => ROOMY.has(room.kind) && length > 3.4
+
+export const strayDoorSpots = wallSpots(0.36, 0.8).filter(isRoomy)
 
 const { DEG2RAD } = THREE.MathUtils
 const turned = (x: number, y: number, z: number) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x * DEG2RAD, y * DEG2RAD, z * DEG2RAD))
@@ -68,7 +70,7 @@ export function addStrays(scenery: Scenery, parts: Record<PropModel, Part[]>, ma
 
   function hangDoors() {
     const leaves = LEAVES.map((kind) => createLeaf(kind, DOOR_WIDTH, materials).surfaces)
-    for (const spot of wallSpots(0.36, 0.8).filter(isRoomy)) add(pick(rng, leaves), pick(rng, wrongDoors)(spot), spot.floor, pick(rng, FIRST_NIGHTS.walls))
+    for (const spot of strayDoorSpots) add(pick(rng, leaves), pick(rng, wrongDoors)(spot), spot.floor, pick(rng, FIRST_NIGHTS.walls))
   }
 
   function hangChairs() {

@@ -1,11 +1,12 @@
 import { isWalledUp } from '../../shared/breaches.ts'
 import { type Floor, passages, walls } from '../../shared/building.ts'
+import { wrongnessOf } from '../../shared/distortion.ts'
 import type { SiteView } from '../../shared/state.ts'
 import type { Body, World } from '../../shared/world.ts'
 import type { Guide } from '../game/guide.ts'
 import { h } from './dom.ts'
 
-type PlanView = { world: World; body: Body; yaw: number; guide: Guide | null; sites: readonly Pick<SiteView, 'floor' | 'x' | 'z' | 'state'>[] }
+type PlanView = { night: number; world: World; body: Body; yaw: number; guide: Guide | null; sites: readonly Pick<SiteView, 'floor' | 'x' | 'z' | 'state'>[] }
 type Point = { x: number; z: number }
 
 const SIZE = 176
@@ -14,7 +15,11 @@ const NEAR = 30
 const REDRAW_SECONDS = 1 / 15
 const LIT = '#d9d6c6'
 const GOAL = '#f2b84b'
-const drawings = new Map<Floor, Path2D>()
+const FIRST_SHAKY_NIGHT = 2
+const SHAKY_HANDS = [0.5, -0.6]
+const LONGEST_STRAIGHT = 0.9
+const WARP = 0.42
+const drawings = new Map<string, Path2D>()
 
 export const isNearGoal = ({ body, guide }: Pick<PlanView, 'body' | 'guide'>) => guide?.kind === 'objective' && guide.place.floor === body.floor && guide.distance <= NEAR
 
@@ -26,23 +31,34 @@ export function placeOnPlan(from: Point, yaw: number, { x, z }: Point) {
   return { across: across * share, down: down * share }
 }
 
-function drawFloor(floor: Floor) {
-  const drawing = new Path2D()
-  for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) {
-    drawing.moveTo(x1, z1)
-    drawing.lineTo(x2, z2)
+export function warp({ x, z }: Point, night: number, hand = 0): Point {
+  const strength = wrongnessOf(night) * WARP
+  return { x: x + strength * Math.sin(z * 0.9 + night + hand) * Math.sin(x * 0.23), z: z + strength * Math.sin(x * 0.7 + night * 2 - hand) * Math.sin(z * 0.31 + 1) }
+}
+
+function drawLine(drawing: Path2D, from: Point, to: Point, night: number, hand = 0) {
+  const pieces = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / LONGEST_STRAIGHT))
+  for (let i = 0; i <= pieces; i++) {
+    const { x, z } = warp({ x: from.x + ((to.x - from.x) * i) / pieces, z: from.z + ((to.z - from.z) * i) / pieces }, night, hand)
+    if (i) drawing.lineTo(x, z)
+    else drawing.moveTo(x, z)
   }
-  drawings.set(floor, drawing)
+}
+
+function drawFloor(floor: Floor, night: number, hand = 0) {
+  const key = [floor, night, hand].join()
+  const drawing = drawings.get(key) ?? new Path2D()
+  if (!drawings.has(key)) for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) drawLine(drawing, { x: x1, z: z1 }, { x: x2, z: z2 }, night, hand)
+  drawings.set(key, drawing)
   return drawing
 }
 
-function drawOpenings(floor: Floor, world: World) {
+function drawOpenings(floor: Floor, world: World, night: number) {
   const drawing = new Path2D()
   for (const { id, x, z, alongX, width } of passages.filter((passage) => passage.floor === floor)) {
     if (isWalledUp(world, id)) continue
     const [dx, dz] = alongX ? [width / 2, 0] : [0, width / 2]
-    drawing.moveTo(x - dx, z - dz)
-    drawing.lineTo(x + dx, z + dz)
+    drawLine(drawing, { x: x - dx, z: z - dz }, { x: x + dx, z: z + dz }, night)
   }
   return drawing
 }
@@ -60,15 +76,15 @@ export class FloorPlan {
     this.draw(view)
   }
 
-  private draw({ world, body, yaw, guide, sites }: PlanView) {
+  private draw({ night, world, body, yaw, guide, sites }: PlanView) {
     const { pen } = this
     const scale = SIZE / RADIUS
     pen.setTransform(scale, 0, 0, scale, SIZE, SIZE)
     pen.clearRect(-RADIUS, -RADIUS, RADIUS * 2, RADIUS * 2)
-    this.drawWalls(world, body, yaw)
+    this.drawWalls(world, body, yaw, night)
     for (const site of sites) {
       if (site.floor !== body.floor || site.state === 'done') continue
-      const { across, down } = placeOnPlan(body, yaw, site)
+      const { across, down } = placeOnPlan(warp(body, night), yaw, warp(site, night))
       const isGoal = site.x === guide?.place.x && site.z === guide.place.z
       pen.beginPath()
       pen.arc(across, down, isGoal ? 0.95 : 0.6, 0, Math.PI * 2)
@@ -80,18 +96,26 @@ export class FloorPlan {
     pen.fill(new Path2D('M0-1.1L.8.9L0 .45L-.8.9Z'))
   }
 
-  private drawWalls(world: World, { floor, x, z }: Body, yaw: number) {
+  private drawWalls(world: World, { floor, x, z }: Body, yaw: number, night: number) {
     const { pen } = this
     pen.save()
     pen.transform(-Math.cos(yaw), -Math.sin(yaw), Math.sin(yaw), -Math.cos(yaw), 0, 0)
-    pen.translate(-x, -z)
+    const here = warp({ x, z }, night)
+    pen.translate(-here.x, -here.z)
     pen.strokeStyle = LIT
     pen.lineWidth = 0.28
-    pen.stroke(drawings.get(floor) ?? drawFloor(floor))
+    pen.stroke(drawFloor(floor, night))
+    if (night > FIRST_SHAKY_NIGHT) this.scratch(floor, night)
     pen.globalCompositeOperation = 'destination-out'
     pen.lineWidth = 0.6
-    pen.stroke(drawOpenings(floor, world))
+    pen.stroke(drawOpenings(floor, world, night))
     pen.restore()
     pen.lineWidth = 0.22
+  }
+
+  private scratch(floor: Floor, night: number) {
+    const { pen } = this
+    pen.lineWidth = 0.09
+    for (const hand of SHAKY_HANDS) pen.stroke(drawFloor(floor, night, hand))
   }
 }

@@ -10,6 +10,7 @@ import { Breaches } from './breaches.ts'
 import { cutStatic } from './cut.ts'
 import { bend } from './displacement.ts'
 import { Doors } from './doors.ts'
+import { addDisorder } from './disorder.ts'
 import { buildDressing } from './dressing.ts'
 import { BreakerBox, MachineFaces } from './fixtures.ts'
 import { buildForeningskontor } from './foreningskontor.ts'
@@ -80,7 +81,9 @@ export class Building {
     }
     addProps(this.scenery, parts)
     addStrays(this.scenery, parts, this.materials)
-    for (const { mesh, chunk } of buildDressing()) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
+    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 })
+    addDisorder(this.scenery, paint)
+    for (const { mesh, chunk } of buildDressing(paint)) this.scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: Number(chunk.split(':')[0]), kind: 'detail', receivesShadow: true })
     addMassacre(this.scenery, assets)
     this.breaches = new Breaches(this.materials, this.scenery)
     this.doors = new Doors(this.materials, this.scenery, this.breaches.leaves)

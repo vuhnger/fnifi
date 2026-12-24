@@ -167,7 +167,7 @@ export class Hud {
     this.root.classList.toggle('out', self.taken === 'out')
     this.root.classList.toggle('waking', self.concussed > CONCUSSED_SECONDS - WAKING_SECONDS)
     this.radio.classList.toggle('on', relay)
-    this.plan.update(dt, { ...state, sites: snapshot.objective?.sites ?? [] })
+    this.plan.update(dt, { ...state, night: snapshot.night, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
     text(this.view, describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
