@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MACHINE, MICROWAVE } from '../shared/building.ts'
+import { MACHINE, MICROWAVE, SOCKS } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
 import { distancesFrom } from '../shared/nav.ts'
 import { MICROWAVE_LOAD_SECONDS, MICROWAVE_SECONDS, NIGHTS } from '../shared/rules.ts'
@@ -44,11 +44,25 @@ const away = (player: Player, body: Body) => { player.body = { ...player.body, .
 const gapTo = (sim: Simulation, at: Body) => Math.hypot(sim.monster.body.x - at.x, sim.monster.body.z - at.z)
 
 describe('the socks', () => {
-  it('lie somewhere in the building every night, one pair', () => {
+  it('lie within reach of the microwave every night, one pair', () => {
     for (let night = 1; night <= NIGHTS; night++) {
-      const { sim } = playing(['ada'], night, night)
-      expect(sim.items.filter(({ kind }) => kind === 'socks')).toHaveLength(1)
+      const { sim, players: [ada] } = playing(['ada'], night, night)
+      const socks = sim.items.filter(({ kind }) => kind === 'socks')
+      expect(socks).toHaveLength(1)
+      away(ada, FRONT)
+      sim.act('ada', { type: 'item', id: socks[0].id })
+      expect(ada.bag).toEqual(['socks'])
+      load(sim, ada)
+      expect(sim.microwave.view().stage).toBe('running')
     }
+  })
+
+  it('go back to the counter when he catches the one who carries them', () => {
+    const { sim, players: [ada] } = playing(['ada'])
+    takeSocks(sim, ada)
+    away(ada, LOBBY)
+    sim.capture(ada)
+    expect(sim.items.find(({ kind }) => kind === 'socks')).toMatchObject(SOCKS)
   })
 
   it('are not a bottle the machine takes', () => {

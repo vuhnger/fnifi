@@ -1,4 +1,4 @@
-import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, START, doors, heightAt } from './building.ts'
+import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from './building.ts'
 import { Abduction } from './abduction.ts'
 import { Director } from './director.ts'
 import { type Spot, lockers } from './furniture.ts'
@@ -89,6 +89,11 @@ type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const ODDITY_RANGE = 60
+
+const homes = {
+  last: { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 },
+  socks: SOCKS,
+}
 
 const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
 const near = (a: Body, b: { floor: number; x: number; z: number }, reach = REACH) => a.floor === b.floor && Math.hypot(a.x - b.x, a.z - b.z) <= reach
@@ -344,7 +349,7 @@ export class Simulation {
     for (let i = 0; i < bottles; i++) this.lay(pick(this.rng, bottleKinds), spread[index++])
     for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
-    if (this.night < SURGEON_NIGHT) this.lay('socks', spread[index++])
+    if (this.night < SURGEON_NIGHT) this.lay('socks', homes.socks)
     this.scatterGadgets(spread.slice(index))
   }
 
@@ -377,16 +382,10 @@ export class Simulation {
   private scatterBag(player: Player) {
     const spots = shuffled(this.rng, this.freeSpots())
     for (const kind of player.bag) {
-      const spot = kind === 'last' ? undefined : spots.pop()
+      const spot = kind === 'last' || kind === 'socks' ? homes[kind] : spots.pop()
       if (spot) this.lay(kind, spot)
-      else if (kind === 'last') this.returnLast()
       else this.drop(kind, player.body)
     }
-    this.revision++
-  }
-
-  private returnLast() {
-    this.lay('last', { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 })
     this.revision++
   }
 
@@ -733,7 +732,8 @@ export class Simulation {
 
   offerLastBottle() {
     this.lastBottle = 'loose'
-    this.returnLast()
+    this.lay('last', homes.last)
+    this.revision++
     this.emit({ type: 'returned' })
   }
 
