@@ -37,6 +37,7 @@ export class Menu {
   private readonly actions: MenuActions
   private readonly paper = h('section', { class: 'receipt' })
   private seatKey = ''
+  private passOn: ((snapshot: Snapshot) => void) | null = null
   private readonly faces = new Map<string, HTMLCanvasElement>()
 
   constructor(settings: Settings, actions: MenuActions) {
@@ -92,6 +93,11 @@ export class Menu {
     if (curtain === 'won') return this.won(snapshot, seat)
     if (curtain === 'lost') return this.lost(snapshot, seat)
     if (curtain === 'ending') this.ending(snapshot, seat)
+  }
+
+  refresh(snapshot: Snapshot, seat: Seat) {
+    if (snapshot.phase === 'lobby') this.lobby(snapshot, seat)
+    else this.passOn?.(snapshot)
   }
 
   private print(name: string, ...parts: Part[]) {
@@ -246,9 +252,13 @@ export class Menu {
       seat.code !== null && this.onward(snapshot, seat, result.toRoom), row(result.toMenu, this.actions.quit))
   }
 
-  private onward(snapshot: Snapshot, seat: Seat, label: string) {
+  private onward(snapshot: Snapshot, seat: Seat, label: string): HTMLElement {
     const host = snapshot.players.find((player) => player.host)
-    return host?.id === seat.id ? row(label, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host }))
+    const step = host?.id === seat.id ? row(label, this.actions.proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host }))
+    this.passOn = (later) => {
+      if (!later.players.some(({ id, host: isHost }) => isHost && id === host?.id)) step.replaceWith(this.onward(later, seat, label))
+    }
+    return step
   }
 
   private found(found: number[], back: () => void) {

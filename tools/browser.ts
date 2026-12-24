@@ -27,6 +27,7 @@ export async function openBrowser(options?: Parameters<typeof launchBrowser>[0])
   const browser = await launchBrowser(options)
   return {
     browser,
+    rooms: rooms.rooms,
     base: server.resolvedUrls!.local[0],
     async close() {
       await browser.close()

@@ -128,7 +128,7 @@ async function start() {
   addEventListener('pointerdown', () => void sounds.engine.prepare(), { once: true })
   setInterval(() => {
     const { session } = built
-    if (session && session.snapshot.phase === 'lobby') menu.curtain('lobby', session.snapshot, seat(session))
+    if (session) menu.refresh(session.snapshot, seat(session))
   }, 250)
 }
 

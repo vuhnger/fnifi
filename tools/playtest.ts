@@ -108,9 +108,9 @@ async function openOnPhone(browser: Browser, base: string) {
   return ok ? [] : [`a phone was shown "${shown}" and loaded ${assets.length} assets`]
 }
 
-const { browser, base, close } = await openBrowser()
+const { browser, rooms, base, close } = await openBrowser()
 const faults = (await Promise.all([walk(browser, base, false), walk(browser, base, true), openOnPhone(browser, base)])).flat()
-faults.push(...(await playWithFriend(browser, base)))
+faults.push(...(await playWithFriend(browser, rooms, base)))
 await close()
 if (faults.length) console.error(faults.join('\n'))
 process.exit(faults.length ? 1 : 0)

@@ -1,5 +1,7 @@
 import type { Browser, Page } from 'playwright'
+import type { Rooms } from '../server/rooms.ts'
 import type { NetSession } from '../src/game/session.ts'
+import { readInvite } from '../src/ui/invite.ts'
 import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
 
 type Probe = { fnifi: { session: NetSession; view: { stage: { render(): void } } } }
@@ -32,7 +34,7 @@ const waitForFriend = (page: Page, status: string) => page.waitForFunction((want
   return session.snapshot.phase === 'playing' && session.snapshot.players.some((player) => player.id !== session.id && player.status === wanted)
 }, status, { timeout: STEP_MS })
 
-export async function playWithFriend(browser: Browser, base: string) {
+export async function playWithFriend(browser: Browser, rooms: Rooms, base: string) {
   let step = 'open the game'
   try {
     const host = await open(browser, base)
@@ -63,6 +65,11 @@ export async function playWithFriend(browser: Browser, base: string) {
       return socket !== first && !isReconnecting
     }, lost, { timeout: STEP_MS })
     await waitForFriend(host, 'active')
+    step = 'try again after the host gave up'
+    rooms.find(readInvite(new URL(host.url()).search)!)!.sim.elapsed = 1e6
+    await host.getByRole('button', { name: strings.result.giveUp }).click({ timeout: STEP_MS })
+    await friend.getByRole('button', { name: strings.result.retry }).click({ timeout: STEP_MS })
+    await friend.waitForFunction(() => (window as unknown as Probe).fnifi.session.snapshot.phase === 'playing', null, { timeout: STEP_MS })
     console.log('ok  ', 'two friends')
     return []
   } catch (error) {
