@@ -157,6 +157,10 @@ export class Actors {
     this.surgeon.update(dt, snapshot, time, eye, seen)
   }
 
+  distanceAhead(camera: THREE.Camera) {
+    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera))
+  }
+
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, pose: Pose, eye: THREE.Vector3, seen: boolean) {
     const { monster, bike, lamp } = this
     const gone = view.state === 'absent'

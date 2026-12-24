@@ -308,7 +308,7 @@ export class Game {
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
     const { stage, scares, actors } = this.view
-    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera), actors.surgeon.body.distanceAhead(stage.camera))
+    stage.throw = Math.min(beamLength(this.world, watched.floor, stage.camera.position, yaw, pitch), scares.distanceAhead(stage.camera), actors.distanceAhead(stage.camera))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
   }
 
