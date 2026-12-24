@@ -26,8 +26,10 @@ const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || s
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
-  const { monster, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
+  const { monster, surgeon, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
   const stage = stageOf(snapshot)
+  const isFleeing = isHunted(snapshot, self.id) && !isFacedOff(stage)
+  const isWithinReach = (locker: Body) => separation(self, locker) < separation(surgeon ?? monster, locker)
   const isIdle = objective === null && finale === null
   const bottles = self.bag.filter(isBottle).length
   const missing = quota - deposited
@@ -36,7 +38,8 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
-    [isHunted(snapshot, self.id) && !isFacedOff(stage), 'hide', lockers],
+    [isFleeing, 'hide', lockers.filter(isWithinReach)],
+    [isFleeing, 'hide', lockers],
     [downed.length > 0, 'revive', downed],
     [captives.length > 0, 'free', captives],
     [self.bag.includes('last'), 'last', [NEST]],

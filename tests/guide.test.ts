@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors } from '../shared/building.ts'
+import { lockers } from '../shared/furniture.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../shared/state.ts'
@@ -32,6 +33,16 @@ describe('the next goal', () => {
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))
   it('puts the power before bottles', () => expect(firstGoal({ powered: false })).toEqual({ kind: 'power', places: [BREAKER] }))
   it('puts hiding before everything', () => expect(firstGoal({ exitOpen: true, monster: chasing })?.kind).toBe('hide'))
+  it('never sends anyone past him to hide', () => {
+    const { self } = firstNight()
+    const gap = (from: Body, to: Body) => Math.hypot(from.x - to.x, from.z - to.z)
+    const [nearest] = lockers.filter(({ floor }) => floor === self.floor).sort((a, b) => gap(self, a) - gap(self, b))
+    const between = { ...chasing, floor: self.floor, x: (self.x + 2 * nearest.x) / 3, z: (self.z + 2 * nearest.z) / 3 }
+    const { kind, places } = firstGoal({ monster: between })
+    expect(kind).toBe('hide')
+    expect(places.length).toBeGreaterThan(0)
+    expect(places).not.toContain(nearest)
+  })
   it('leaves the others alone when he hunts somebody else', () => expect(firstGoal({ monster: { ...chasing, target: 'b' } })?.kind).toBe('collect'))
   it('carries the last bottle west', () => expect(firstGoal({ deposited: quota }, { bag: ['last'] })).toEqual({ kind: 'last', places: [NEST] }))
   it('points at the sites that still need somebody', () => expect(firstGoal({ objective })).toEqual({ kind: 'objective', places: [site] }))
