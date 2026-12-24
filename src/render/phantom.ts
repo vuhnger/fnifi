@@ -1,0 +1,44 @@
+import * as THREE from 'three'
+import type { MonsterView } from '../../shared/state.ts'
+import { perform, strideAt } from './acting.ts'
+import type { Assets } from './assets.ts'
+import { type Footfall, place, Stride } from './motion.ts'
+import { Pantemannen } from './pantemannen.ts'
+import type { Surgeon } from './surgeon.ts'
+import type { Variant } from './variants.ts'
+
+const SURGEON_GLINT = 0.35
+
+export class Phantom {
+  readonly body: Pantemannen
+  private readonly stride = new Stride()
+
+  constructor(assets: Assets) {
+    this.body = new Pantemannen(assets)
+    this.body.root.traverse((part) => (part.castShadow = true))
+    this.body.root.visible = false
+  }
+
+  hide() {
+    this.body.root.visible = false
+  }
+
+  play(dt: number, view: MonsterView, variant: Variant, eye: THREE.Vector3, isSeen: boolean, onStep: (footfall: Footfall) => void) {
+    const { body, stride } = this
+    if (body.variant !== variant) body.become(variant)
+    body.root.visible = true
+    perform(body, view, view, dt, eye, isSeen)
+    if (stride.step(view.speed * dt, strideAt(view.speed))) onStep({ monster: true, x: view.x, y: body.root.position.y, z: view.z, speed: view.speed })
+  }
+
+  pose(dt: number, view: MonsterView, surgeon: Surgeon, eye: THREE.Vector3) {
+    this.hide()
+    place(surgeon.root, view)
+    surgeon.root.visible = true
+    surgeon.act('stalk', 'knife')
+    surgeon.glint(SURGEON_GLINT)
+    surgeon.watch(eye)
+    surgeon.lamp.value = 0
+    surgeon.update(dt, view.speed)
+  }
+}

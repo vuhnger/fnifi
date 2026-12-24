@@ -21,6 +21,7 @@ import { type Cadence, isFrameDue } from './cadence.ts'
 import { type Command, Controls } from './controls.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
+import { Hallucination } from './hallucination.ts'
 import { Head, watchedPlayer } from './head.ts'
 import { relaySite } from './relay.ts'
 import type { Session } from './session.ts'
@@ -28,7 +29,7 @@ import type { Settings } from './settings.ts'
 import type { Sounds } from './sounds.ts'
 import { type Target, findTarget, isHold } from './targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tools.ts'
-import { type Threat, easeTension, occlusionOf, senseThreat } from './threat.ts'
+import { type Threat, easeTension, occlusionOf, senseThreat, worstOf } from './threat.ts'
 import { Walker } from './walker.ts'
 
 export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending' | 'disconnected'
@@ -59,6 +60,7 @@ export class Game {
   private revision = -1
   private phase: Snapshot['phase'] | null = null
   private status: PlayerView['status'] = 'active'
+  private taken: PlayerView['taken'] = null
   private light = true
   private tool: Tool = 'bottle'
   private paused = false
@@ -76,12 +78,16 @@ export class Game {
   private curtain = 0
   private night = 0
   private readonly head = new Head()
+  private readonly hallucination: Hallucination
   private readonly reactions: EventHandlers<Snapshot> = {
     door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
     power: ({ on }) => this.setPower(on),
     warp: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
     radio: ({ digits }) => (this.aired = digits),
-    throw: (event) => this.view.scares.throw(event),
+    throw: (event) => {
+      this.view.scares.throw(event)
+      this.hallucination.watchThrow(event)
+    },
     smash: ({ floor, x, z }) => this.view.scares.smash(floor, x, z),
     deposit: ({ kind, machine }) => this.view.scares.feed(kind, this.view.building.machines.mouths[machine], mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
     scare: (event) => {
@@ -100,6 +106,7 @@ export class Game {
     this.onCurtain = onCurtain
     this.controls = new Controls(host, settings)
     this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
+    this.hallucination = new Hallucination(this.view, sounds, (...spot) => this.disturbLamps(...spot))
     showBackdrop(this.view)
   }
 
@@ -181,10 +188,10 @@ export class Game {
       handleEvent(this.reactions, event, snapshot)
     }
     const correction = session.correction()
-    if (correction) this.relocate(correction)
+    if (correction && !this.taken) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (this.isFrozen) return view.render(0)
-    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !session.isReconnecting })
+    if (self) this.play({ dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !self.taken && !session.isReconnecting })
     this.sounds.tick(dt)
   }
 
@@ -208,12 +215,14 @@ export class Game {
   private startNight(snapshot: Snapshot, self: PlayerView | undefined) {
     const { scares, building } = this.view
     scares.clear()
+    this.hallucination.reset()
     this.night = snapshot.night
     this.attack = 0
     this.aired = null
     this.light = true
     this.tool = 'bottle'
     this.status = 'active'
+    this.taken = null
     this.paused = false
     if (self) {
       this.walker = new Walker(self)
@@ -259,7 +268,9 @@ export class Game {
     const { dt, snapshot, self, watched } = moment
     const { camera } = this.view.stage
     this.applyStatus(self)
+    this.applyTaking(self)
     this.move(moment)
+    this.hallucination.update(dt, { snapshot, self, walker: this.walker, world: this.world })
     if (this.attack > 0) this.head.shake(camera, this.view.scares.shake)
     else this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
     const target = this.findTarget(moment)
@@ -267,10 +278,11 @@ export class Game {
     if (snapshot.phase === 'playing') this.obey(moment, target)
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
-    this.tension = easeTension(this.tension, threat, dt)
-    this.flicker(moment, threat)
-    this.draw(moment, threat)
-    this.listen(moment, threat)
+    const worst = worstOf(threat, this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
+    this.tension = easeTension(this.tension, worst, dt)
+    this.flicker(moment, worst)
+    this.draw(moment, { ...threat, isChasing: worst.isChasing })
+    this.listen(moment, { ...threat, isChasing: worst.isChasing })
     if (!this.paused) this.updateHud(moment, target)
   }
 
@@ -287,14 +299,25 @@ export class Game {
     this.view.stage.snap()
   }
 
-  private move({ dt, self, isActive }: Moment) {
+  private applyTaking(self: PlayerView) {
+    if (self.taken === this.taken) return
+    if (self.taken !== 'dragged') {
+      this.walker.place(self, self.yaw)
+      this.walker.pitch = 0
+      this.view.stage.snap()
+    }
+    this.taken = self.taken
+  }
+
+  private move({ dt, self, snapshot, isActive }: Moment) {
     const { walker, controls, sounds } = this
     const { x: turn, y: tilt } = controls.look()
     if (this.attack > 0) {
       this.attack -= dt
       return
     }
-    if (this.paused) return
+    if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)
+    if (this.paused || self.taken) return
     walker.look(turn, tilt)
     if (!isActive) return
     if (walker.step(dt, controls.intent(), this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
@@ -313,7 +336,7 @@ export class Game {
     this.guideIn -= dt
     if (!isActive || this.guideIn <= 0) {
       this.guideIn = isActive ? GUIDE_SECONDS : 0
-      this.guide = isActive ? this.chooseGuide(snapshot, self, session.world.items) : null
+      this.guide = isActive ? this.chooseGuide(this.hallucination.fool(snapshot), self, session.world.items) : null
     }
     if (!this.guide) return
     const { body } = this.walker
@@ -333,9 +356,9 @@ export class Game {
     this.sendIn = 1 / INPUT_RATE
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
-    const { stage, scares, actors } = this.view
+    const { stage, scares, actors, phantom } = this.view
     const { camera } = stage
-    stage.throw = exposureReach(beamLength(this.world, watched.floor, camera.position, yaw, pitch), Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera)))
+    stage.throw = exposureReach(beamLength(this.world, watched.floor, camera.position, yaw, pitch), Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera), phantom.body.distanceAhead(camera)))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
   }
 
@@ -348,7 +371,7 @@ export class Game {
   }
 
   private beamStrength({ self, isActive }: Moment) {
-    if (!isActive || !self.light || self.battery <= 0) return 0
+    if (!(isActive || self.taken) || !self.light || self.battery <= 0) return 0
     const isFailing = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
     return isFailing ? 0.12 : 1
   }
@@ -375,12 +398,13 @@ export class Game {
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
+    this.hallucination.draw(dt, snapshot.night, eye)
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
     scares.update(dt)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
-    mourners.sync(snapshot.mourners, eye)
+    mourners.sync(this.hallucination.statuesAmong(snapshot.mourners, eye), eye)
     echoes.update(dt, snapshot, { eye, direction: stage.camera.getWorldDirection(facing), isClear: (spot) => this.world.clear(spot.floor, watched, spot, EYE_STANDING) })
     this.view.render(dt)
   }

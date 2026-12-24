@@ -40,6 +40,8 @@ const messages: EventHandlers<Audience, Message | null> = {
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   escaped: (_, { snapshot }) => (snapshot.players.length > 1 ? { text: toasts.escaped, seconds: 3 } : null),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
+  dragged: ({ player }, audience) => (player === audience.self ? null : { text: fill(toasts.dragged, { name: nameOf(player, audience) }), seconds: 6 }),
+  woke: ({ player }, { self }) => (player === self ? { text: toasts.woke, seconds: 7 } : null),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
   theft: ({ act, player }, audience) => {
     if (act === 'taken') return null

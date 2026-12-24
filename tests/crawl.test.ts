@@ -105,7 +105,7 @@ describe('crawling', () => {
     let dropped = -1
     watch(sim, 6, ({ time, after, events }) => {
       if (dropped < 0 && after.cling < CEILING_HEIGHT) dropped = time
-      if (events.some((event) => event.type === 'caught')) caught = time
+      if (events.some((event) => event.type === 'caught' || event.type === 'dragged')) caught = time
       if (caught < 0) heights.push(after.cling)
     })
     const falling = heights.filter((height) => height > 0 && height < CEILING_HEIGHT)

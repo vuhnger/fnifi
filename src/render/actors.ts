@@ -6,11 +6,13 @@ import type { Shout } from '../../shared/shouts.ts'
 import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { strings } from '../locales/strings.ts'
 import { Clock, type Pose, Track, follow } from './track.ts'
-import type { Assets, ClipName } from './assets.ts'
+import { perform, strideAt } from './acting.ts'
+import type { Assets } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
 import { LookalikeFigure } from './lookalike.ts'
+import { bendLimb } from './limb.ts'
 import { type Footfall, gaitOf, isRunning, lay, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
@@ -21,8 +23,11 @@ const UNSEEN_SECONDS = 9
 const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
 const HEAD_BEAM = 34
 const TORCH = 46
+const ankle = new THREE.Vector3()
+const knee = new THREE.Vector3()
 const VIEW_DISTANCE = 46
 const JUMP_FOLLOW = 18
+const HELD_ANKLES = { spread: 0.12, height: 0.6, reach: 0.72 }
 const SHOUT_SECONDS = 2.5
 
 export class Friend {
@@ -87,7 +92,7 @@ export class Friend {
     }
     this.wear(view)
     const character = this.character!
-    const lying = view.status === 'downed' || view.status === 'dead'
+    const lying = view.status === 'downed' || view.status === 'dead' || view.taken !== null
     place(this.root, pose)
     const near = this.root.position.distanceTo(eye) < VIEW_DISTANCE
     character.root.visible = near && !isWatched
@@ -95,9 +100,18 @@ export class Friend {
     lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
     character.play(lying ? 'idle' : gaitOf(pose.speed, view.crouched))
     if (near) character.update(lying ? 0 : dt, pose.speed)
+    if (near && view.taken === 'dragged') this.liftLegs(character)
     this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
     this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
     if (!lying && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+
+  private liftLegs(character: Wearer) {
+    this.root.updateWorldMatrix(true, true)
+    for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
+      this.root.localToWorld(ankle.set(outward * HELD_ANKLES.spread, HELD_ANKLES.height, HELD_ANKLES.reach))
+      bendLimb(character.bone(`${side}_Thigh`), character.bone(`${side}_Calf`), character.bone(`${side}_Foot`), ankle, knee.set(0, 1, 0))
+    }
   }
 }
 
@@ -217,32 +231,13 @@ export class Actors {
     this.clinging += ((surface >= 0 ? 1 : 0) - this.clinging) * Math.min(1, dt * 7)
     this.height += (Math.max(0, surface) - this.height) * Math.min(1, dt * 9)
     monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height)
-    place(monster.root, pose)
     monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
-    const distance = monster.root.position.distanceTo(eye)
-    monster.play(this.clip(view.state, view.riding, pose.speed))
-    monster.glint(view.state === 'chase' || view.state === 'attack' ? 1 : 0.45)
-    monster.watch(seen || distance < 7 ? eye : null)
-    monster.frenzy += ((view.berserk ? 1 : 0) - monster.frenzy) * Math.min(1, dt * 5)
-    monster.mouth += ((view.state === 'attack' || view.berserk ? 1 : view.state === 'chase' ? 0.55 : 0) - monster.mouth) * Math.min(1, dt * 5)
-    if (distance < 60) {
-      monster.update(dt, pose.speed)
-      if (view.riding) monster.ride(bike)
-    }
+    if (perform(monster, view, pose, dt, eye, seen) && view.riding) monster.ride(bike)
     monster.headPosition(this.head)
     if (power) {
       bike.lamp.getWorldPosition(lamp.position)
       lamp.target.position.set(lamp.position.x + Math.sin(pose.yaw) * 6, lamp.position.y - 0.6, lamp.position.z + Math.cos(pose.yaw) * 6)
     }
-    if (treads(view) && this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.4 : 0.72)) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
-  }
-
-  private clip(state: Snapshot['monster']['state'], riding: boolean, speed: number): ClipName {
-    if (riding) return 'sit'
-    if (state === 'attack') return 'rage'
-    if (state === 'stunned') return 'crouch'
-    if (speed < 0.12) return state === 'search' || state === 'investigate' ? 'look' : 'idle'
-    if (state === 'chase' || state === 'retreat') return speed < 4.2 ? 'hunt' : 'run'
-    return state === 'patrol' ? 'shamble' : 'walk'
+    if (treads(view) && this.stride.step(pose.speed * dt, strideAt(pose.speed))) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
   }
 }

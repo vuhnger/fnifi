@@ -6,7 +6,7 @@ import { ShotQueue } from './queue.ts'
 import type { OneShotName } from './synth.ts'
 
 type VoiceLine = Extract<GameEvent, { type: 'voice' }>['line']
-export type Temper = 'roaming' | 'searching' | 'stalking' | 'hunting'
+export type Temper = 'roaming' | 'searching' | 'stalking' | 'hunting' | 'dragging'
 type Call = readonly [name: OneShotName, rate: number]
 
 const calls: Record<VoiceLine | Temper, { human: readonly Call[]; animal: readonly Call[] }> = {
@@ -20,14 +20,16 @@ const calls: Record<VoiceLine | Temper, { human: readonly Call[]; animal: readon
   searching: { human: [['inhaledSpeech', 1], ['wrongHum', 1.12], ['whisper', 0.7]], animal: [['wetClicks', 1.1], ['bleat', 0.95]] },
   stalking: { human: [['inhaledSpeech', 0.85]], animal: [['wetClicks', 0.75]] },
   hunting: { human: [['rage', 1.1], ['inhaledSpeech', 1.35]], animal: [['bleat', 1.2], ['wetClicks', 1.4]] },
+  dragging: { human: [['scream', 0.82], ['rage', 1.05], ['scream', 0.95]], animal: [['bleat', 0.9]] },
 }
 
-const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [14, 30], searching: [7, 14], stalking: [9, 18], hunting: [4, 8] }
+const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [14, 30], searching: [7, 14], stalking: [9, 18], hunting: [4, 8], dragging: [1.3, 2] }
 
 const MIMIC_CHANCE = 0.25
 
 export function temperOf({ state, cling }: Pick<MonsterView, 'state' | 'cling'>): Temper | null {
   if (state === 'chase') return 'hunting'
+  if (state === 'drag') return 'dragging'
   if (state === 'absent' || state === 'attack' || state === 'stunned' || state === 'retreat') return null
   if (cling > 0) return 'stalking'
   return state === 'investigate' || state === 'search' ? 'searching' : 'roaming'

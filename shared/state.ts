@@ -17,7 +17,7 @@ export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
-export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
+export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
@@ -47,6 +47,8 @@ export type PlayerView = Body & {
   held: boolean
   wounded: boolean
   drugged: boolean
+  taken: 'dragged' | 'out' | null
+  concussed: number
   stench: number
   hold: (Hold & { pace: number }) | null
   host: boolean
@@ -163,6 +165,7 @@ export type GameEvent =
   | { type: 'escaped' }
   | { type: 'locker'; player: string; locker: number; entered: boolean }
   | { type: 'caught'; player: string; fatal: boolean }
+  | { type: 'dragged' | 'struck' | 'woke'; player: string }
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }

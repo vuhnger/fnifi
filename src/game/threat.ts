@@ -52,6 +52,8 @@ function tensionGoal({ distance, isSeen, isChasing }: Threat) {
   return Math.max(0, 0.45 - distance / 40)
 }
 
+export const worstOf = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)
+
 export function easeTension(tension: number, threat: Threat, dt: number) {
   const goal = tensionGoal(threat)
   return tension + (goal - tension) * approach(dt, goal > tension ? RISE_RATE : CALM_RATE)

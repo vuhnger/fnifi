@@ -22,6 +22,8 @@ const RADIUS = 0.3
 const PATH_EVERY = 0.6
 const REVEAL_RANGE = 7
 
+export const revealAt = (away: number) => 1 - clamp((away - MOURNERS.reach) / (REVEAL_RANGE - MOURNERS.reach), 0, 1)
+
 const round = (value: number) => Math.round(value * 100) / 100
 
 export class Mourners {
@@ -75,7 +77,7 @@ export class Mourners {
     while (mourner.path.length > 1 && distance(mourner, mourner.path[0]) < RADIUS) mourner.path.shift()
     if (mourner.path.length > 0) this.step(mourner, mourner.path[0], MOURNERS.speed * dt)
     mourner.yaw = bearing(mourner, player)
-    mourner.reveal = 1 - clamp((distance(mourner, player) - MOURNERS.reach) / (REVEAL_RANGE - MOURNERS.reach), 0, 1)
+    mourner.reveal = revealAt(distance(mourner, player))
   }
 
   private step(mourner: Mourner, target: Body, length: number) {
