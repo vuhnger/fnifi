@@ -19,6 +19,7 @@ const shape: Shape = {
   iris: 0.0036,
   pupil: 0.0009,
   crook: 0,
+  rot: 1,
   neck: 1.35,
   arm: 1.28,
   leg: 1.16,

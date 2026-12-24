@@ -5,6 +5,7 @@ export interface Shape {
   iris: number
   pupil: number
   crook: number
+  rot: number
   neck: number
   arm: number
   leg: number
@@ -25,6 +26,7 @@ const base: Shape = {
   iris: 0.0046,
   pupil: 0.0013,
   crook: 1,
+  rot: 0.1,
   neck: 1.06,
   arm: 1.06,
   leg: 1,
@@ -82,13 +84,14 @@ export const shapes = {
     },
     iris: 0.0095,
     pupil: 0.0085,
+    rot: 0.45,
     neck: 1.3,
     arm: 1.25,
     finger: 1.5,
     nerves: 1.4,
     stutter: 0.09,
   },
-  long: { ...base, iris: 0.0042, pupil: 0.0012, neck: 2, arm: 1.55, leg: 1.32, finger: 1.9, head: 0.9, size: 1.12, stoop: 0.34, cock: -0.5, nerves: 0.8, stutter: 0.07 },
+  long: { ...base, rot: 0.3, iris: 0.0042, pupil: 0.0012, neck: 2, arm: 1.55, leg: 1.32, finger: 1.9, head: 0.9, size: 1.12, stoop: 0.34, cock: -0.5, nerves: 0.8, stutter: 0.07 },
   blind: {
     ...base,
     face: {
@@ -105,6 +108,7 @@ export const shapes = {
     },
     iris: 0.001,
     pupil: 0.0008,
+    rot: 0.6,
     neck: 1.35,
     arm: 1.3,
     finger: 1.7,

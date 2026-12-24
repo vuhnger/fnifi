@@ -1,4 +1,4 @@
-import { emboss } from './skin.ts'
+import { complexion, emboss } from './skin.ts'
 
 export const FABRIC = { tweed: 1, knit: 2, twill: 3, plastic: 4 }
 export const FABRIC_STEP = 10
@@ -55,8 +55,8 @@ worn *= 0.72 + 0.6 * grain;
 float mud = smoothstep(0.5, 0.05, vBind.y + (grain - 0.47) * 0.7);
 worn = mix(worn, vec3(0.04, 0.028, 0.017) * (0.6 + 0.9 * grain), mud * 0.85);
 worn *= mix(1.0, 0.5, isCloth * smoothstep(0.012, 0.0, vMapUv.y - ravel * 0.055 + 0.012));
-float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-vec3 bare = mix(diffuseColor.rgb, vec3(grey) * vec3(0.9, 0.92, 0.82), 0.72) * 0.34;
+${complexion}
+vec3 bare = hide * 0.5;
 bare *= mix(vec3(1.0), vec3(0.4, 0.32, 0.26), smoothstep(0.5, 0.62, abs(vBind.x)));
 float isShoe = smoothstep(0.16, 0.15, vBind.y);
 float scuff = smoothstep(0.3, 0.8, fbm(vBind * vec3(48.0, 95.0, 30.0)));

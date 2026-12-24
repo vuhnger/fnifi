@@ -8,6 +8,7 @@ const blueprint = draft(
     iris: 0.004,
     pupil: 0.001,
     crook: 1,
+    rot: 0.6,
     neck: 2.2,
     arm: 1,
     leg: 1,

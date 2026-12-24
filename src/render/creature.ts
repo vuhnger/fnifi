@@ -24,7 +24,7 @@ const FRENZIED_NERVES = 2.5
 const FRENZIED_STOOP = 0.45
 
 export abstract class Creature extends Character {
-  private readonly dials = { shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 }, crook: { value: 0 } }
+  private readonly dials = { shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 }, crook: { value: 0 }, rot: { value: 0 } }
   private readonly rest = new Map<THREE.Object3D, THREE.Vector3>()
   private readonly face: Face
   private readonly ahead: THREE.Vector3
@@ -56,13 +56,13 @@ export abstract class Creature extends Character {
     const eyeAt = this.root.worldToLocal(this.bone('LEye').getWorldPosition(new THREE.Vector3()))
     eyeAt.x = Math.abs(eyeAt.x)
     if (material.name === 'head') patchSkin(material, { toBind, eyes: { value: new THREE.Vector2(index('L'), index('R')) }, eyeAt: { value: eyeAt }, ...this.dials }, cloth.cut)
-    else patchMaterial(material, { toBind }, cloth)
+    else patchMaterial(material, { toBind, rot: this.dials.rot }, cloth)
     material.needsUpdate = true
   }
 
   protected reshape(shape: Shape) {
     this.shape = shape
-    for (const dial of ['iris', 'pupil', 'crook'] as const) this.dials[dial].value = shape[dial]
+    for (const dial of ['iris', 'pupil', 'crook', 'rot'] as const) this.dials[dial].value = shape[dial]
     this.stretch('Head', shape.neck)
     for (const side of ['L', 'R']) {
       this.stretch(`${side}_Forearm`, shape.arm)

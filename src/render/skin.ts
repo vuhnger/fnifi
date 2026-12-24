@@ -62,31 +62,37 @@ float root = abs(bite) / 0.0075 + tooth * tooth * 0.3 + ragged * 0.3 + decay * 0
 float isTooth = isRaw * smoothstep(1.02, 0.94, root) * smoothstep(0.97, 0.84, tooth) * smoothstep(0.0003, 0.0011, abs(bite) + ragged * 0.0006 - decay * 0.0009) * step(decay, 0.88) * smoothstep(3.0, 2.1, strain);
 `
 
+export const complexion = `
+float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+float blotch = fbm(vBind * vec3(26.0, 20.0, 26.0));
+float mottle = smoothstep(0.32, 0.62, blotch);
+float rotten = smoothstep(0.7, 0.76, fbm(vBind * vec3(15.0, 12.0, 15.0) + 4.3) + (blotch - 0.5) * 0.25 + rot * 0.6);
+vec3 living = mix(vec3(grey), diffuseColor.rgb, 0.5) * mix(vec3(0.58, 0.45, 0.4), vec3(0.76, 0.67, 0.58), mottle);
+vec3 dead = mix(vec3(grey), diffuseColor.rgb, 0.16) * vec3(0.74, 0.78, 0.7) * mix(vec3(0.5, 0.47, 0.55), vec3(1.06, 1.03, 0.94), mottle) * mix(vec3(0.3, 0.34, 0.2), vec3(1.0), rot * rot);
+vec3 hide = mix(living, dead, rotten) * mix(vec3(1.0), vec3(0.42, 0.2, 0.17), rotten * (1.0 - rotten) * 4.0);
+`
+
 const skin = `
 ${wound}
 vec3 mirrored = vec3(abs(vBind.x), vBind.yz);
 vec3 pupilAt = eyeAt;
 float faced = smoothstep(0.03, 0.07, vBind.z);
 float eyeball = step(0.5, vEye);
-float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-vec3 dead = mix(vec3(grey), diffuseColor.rgb, 0.16) * vec3(0.74, 0.78, 0.7);
-float blotch = fbm(vBind * vec3(26.0, 20.0, 26.0));
-dead *= mix(vec3(0.5, 0.47, 0.55), vec3(1.06, 1.03, 0.94), smoothstep(0.32, 0.62, blotch));
-float bruise = (1.0 - smoothstep(0.7, 1.9, length((mirrored.xy - vec2(0.031, 1.682)) / vec2(0.023, 0.02)) + (blotch - 0.5) * 0.7)) * faced;
-dead *= mix(vec3(1.0), vec3(0.09, 0.06, 0.065), bruise);
+${complexion}float bruise = (1.0 - smoothstep(0.7, 1.9, length((mirrored.xy - vec2(0.031, 1.682)) / vec2(0.023, 0.02)) + (blotch - 0.5) * 0.7)) * faced;
+hide *= mix(vec3(1.0), vec3(0.09, 0.06, 0.065), bruise);
 float rim = (1.0 - smoothstep(0.0136, 0.0165, distance(mirrored, pupilAt)));
-dead = mix(dead, vec3(0.3, 0.07, 0.06), rim * 0.8);
+hide = mix(hide, vec3(0.3, 0.07, 0.06), rim * 0.8);
 float thread = abs(noise3(vBind * vec3(70.0, 48.0, 70.0) + fbm(vBind * 40.0) * 2.0) - 0.5);
 float vein = smoothstep(0.045, 0.0, thread) * smoothstep(0.42, 0.62, noise3(vBind * 19.0)) * smoothstep(1.5, 1.6, vBind.y) * smoothstep(0.014, 0.024, distance(vBind.xy, vec2(0.0, 1.642)));
-dead *= mix(vec3(1.0), vec3(0.34, 0.3, 0.42), vein * 0.8);
+hide *= mix(vec3(1.0), vec3(0.34, 0.3, 0.42), vein * mix(0.3, 0.8, rotten));
 float grime = smoothstep(0.5, 0.72, fbm(vBind * vec3(48.0, 30.0, 48.0) + 9.0));
-dead *= mix(vec3(1.0), vec3(0.4, 0.33, 0.26), grime * 0.7);
+hide *= mix(vec3(1.0), vec3(0.4, 0.33, 0.26), grime * 0.7);
 float sore = smoothstep(0.6, 0.7, fbm(vBind * vec3(46.0, 38.0, 46.0) + 21.0) + ragged * 0.1);
-dead = mix(dead, vec3(0.05, 0.018, 0.013) * (0.5 + blotch), sore * 0.75);
-dead = mix(dead, vec3(0.035, 0.012, 0.01), smoothstep(0.011, 0.0, torn + (blotch - 0.5) * 0.008) * 0.85);
+hide = mix(hide, vec3(0.05, 0.018, 0.013) * (0.5 + blotch), sore * 0.75);
+hide = mix(hide, vec3(0.035, 0.012, 0.01), smoothstep(0.011, 0.0, torn + (blotch - 0.5) * 0.008) * 0.85);
 vec3 flesh = mix(vec3(0.012, 0.002, 0.002), vec3(0.02, 0.0062, 0.005), smoothstep(0.15, 1.1, abs(bite) / 0.0075) * (0.3 + blotch + ragged));
 vec3 enamel = mix(vec3(0.2, 0.172, 0.12), vec3(0.045, 0.028, 0.016), smoothstep(0.3, 1.0, root + (blotch - 0.5) * 0.9)) * (1.1 - decay * 0.7);
-dead = mix(dead, mix(flesh, enamel, isTooth), isRaw);
+hide = mix(hide, mix(flesh, enamel, isTooth), isRaw);
 vec2 off = mirrored.xy - pupilAt.xy;
 float out2 = length(off);
 float around = atan(off.y, off.x);
@@ -99,7 +105,7 @@ ring *= smoothstep(pupil, pupil + 0.0012, out2);
 float isBlind = step(vBind.x, 0.0);
 ring = mix(ring, vec3(0.2, 0.215, 0.2) * (0.75 + 0.4 * fibre), isBlind * 0.88);
 vec3 eye = mix(ring, sclera, smoothstep(iris - 0.0003, iris + 0.0005, out2));
-diffuseColor.rgb = mix(dead, eye, eyeball);
+diffuseColor.rgb = mix(hide, eye, eyeball);
 `
 
 const gloss = `

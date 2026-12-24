@@ -18,6 +18,14 @@ describe('variants', () => {
     }
   })
 
+  it('shows him whole on the first night and rotten only in some shapes', () => {
+    const isRotten = (variant: keyof typeof shapes) => shapes[variant].rot > 0.25
+    expect([0, 1, 2].map((visit) => variantFor(1, visit)).some(isRotten)).toBe(false)
+    const rotten = variants.filter(isRotten)
+    expect(rotten.length).toBeGreaterThan(0)
+    expect(rotten.length).toBeLessThan(variants.length)
+  })
+
   it('gives every shape finite proportions', () => {
     for (const shape of Object.values(shapes)) expect(Object.values(shape).filter((value) => typeof value === 'number').every(Number.isFinite)).toBe(true)
   })
