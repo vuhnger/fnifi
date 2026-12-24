@@ -22,12 +22,19 @@ export class MachineFaces {
     const dark = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 })
     const yellow = new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 })
     const front = 0.38
-    const poses = MACHINES.map(({ floor, x, z, yaw }) => new THREE.Matrix4().makeRotationY(yaw).setPosition(x, floor * FLOOR_HEIGHT, z))
-    this.mouths = poses.map((pose) => new THREE.Vector3(0, 1.02, front).applyMatrix4(pose))
+    const fronts = MACHINES.map(({ floor, x, z, yaw }) => {
+      const group = new THREE.Group()
+      group.position.set(x, floor * FLOOR_HEIGHT, z)
+      group.rotation.y = yaw
+      group.translateZ(front)
+      group.updateMatrixWorld()
+      return group
+    })
+    this.root.add(...fronts)
+    this.mouths = fronts.map((group) => group.localToWorld(new THREE.Vector3(0, 1.02, 0)))
     const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
-      const mesh = new THREE.InstancedMesh(geometry.translate(x, y, front + z), material, poses.length)
-      poses.forEach((pose, index) => mesh.setMatrixAt(index, pose))
-      this.root.add(mesh)
+      geometry.translate(x, y, z)
+      for (const group of fronts) group.add(new THREE.Mesh(geometry, material))
     }
     add(new THREE.PlaneGeometry(0.96, 0.3), yellow, 0, 1.77, 0.002)
     add(new THREE.BoxGeometry(0.5, 0.33, 0.02), dark, 0, 1.4, 0.004)
