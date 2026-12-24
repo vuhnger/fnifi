@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Rooms } from '../../server/rooms.ts'
 import { RETURN_SECONDS } from '../../shared/game/rules.ts'
 import type { Input } from '../../shared/game/state.ts'
@@ -49,5 +49,20 @@ describe('rooms', () => {
     room.drop(ada)
     expect(rooms.create()).not.toBeNull()
     expect(rooms.find(room.code)).toBeUndefined()
+  })
+
+  it('keeps every other room running when one of them breaks', () => {
+    const { rooms, room } = openRoom(2)
+    const other = rooms.create()!
+    other.join('Bo', silent)
+    const report = vi.spyOn(console, 'error').mockImplementation(silent)
+    vi.spyOn(room.sim, 'update').mockImplementation(() => {
+      throw new Error('broken')
+    })
+    const update = vi.spyOn(other.sim, 'update')
+    rooms.update(0.05)
+    expect(update).toHaveBeenCalledOnce()
+    expect(report).toHaveBeenCalledOnce()
+    report.mockRestore()
   })
 })

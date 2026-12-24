@@ -13,6 +13,14 @@ type Member = { token: string; send: Send | null; gone: number; isBehind: () => 
 const IDLE_SECONDS = 30 * 60
 const MAX_WAITING_EVENTS = 200
 
+export function contain(work: () => void) {
+  try {
+    work()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 export class Room {
   readonly code: string
   readonly sim: Simulation
@@ -180,7 +188,7 @@ export class Rooms {
 
   update(dt: number) {
     for (const room of this.rooms.values()) {
-      room.update(dt)
+      contain(() => room.update(dt))
       if (room.empty) this.rooms.delete(room.code)
     }
   }

@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
 import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/game/protocol.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
-import { type Room, Rooms, tickSeconds } from './rooms.ts'
+import { type Room, Rooms, contain, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'
 
 export type Options = { host: string; port: number; root: string; trustedProxy: string; origins: string[]; maxRooms?: number }
@@ -143,7 +143,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       if (!message) return client.close(1008)
       if (message.t === 'leave') stand(({ room, id }) => rooms.leave(room, id))
       else if (message.t === 'create' || message.t === 'join' || message.t === 'return') enter(message)
-      else if (seat && seats.get(seat.id) === client) relay(seat, message)
+      else if (seat && seats.get(seat.id) === client) contain(relay.bind(null, seat, message))
     })
   }
 
