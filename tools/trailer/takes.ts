@@ -26,6 +26,7 @@ const { lerp, smoothstep } = THREE.MathUtils
 const WEST = -Math.PI / 2
 const EAST = Math.PI / 2
 const CORRIDOR = { x: 80, z: 15.5 }
+const TEAM = { x: 66, z: 15.4 }
 const lectern = sites.lecture.find((site) => site.room === 'smalltalk')!
 
 const isOn = (time: number, ...spans: [number, number][]) => spans.some(([from, to]) => time >= from && time < to)
@@ -68,11 +69,18 @@ const takes: Partial<Record<string, Take>> = {
       return { ahead: time * 0.75, dread: 0.25 }
     },
   },
-  machine: still('floor=0&x=128.2&z=5.6&yaw=-1.62&beam=0&night=3&dark=1', { ahead: 0.45, dread: 0.3 }, 44),
+  machine: {
+    view: 'floor=0&x=128.2&z=5.6&yaw=-1.62&beam=0.45&night=3&dark=1',
+    fov: 44,
+    prepare: ({ building }) => {
+      building.machine.show('0 / 12', true)
+      return (time) => ({ ahead: time * 0.45, dread: 0.3 })
+    },
+  },
   pond: {
-    view: 'floor=0&x=130&z=3.4&yaw=3.4&pond=2&beam=0&fill=0.25',
-    fov: 34,
-    prepare: () => (time) => ({ ahead: time * 0.12, dread: smoothstep(time, 1, 4), tilt: -0.03 }),
+    view: 'floor=0&x=130&z=3.4&yaw=3.107&pitch=-0.32&pond=2&beam=0&fill=0.4',
+    fov: 22,
+    prepare: () => (time) => ({ ahead: time * 0.12, dread: smoothstep(time, 1.5, 4), tilt: 0.2 * (1 - smoothstep(time, 0.8, 2.6)) }),
   },
   lecture: {
     view: `floor=${lectern.floor}&x=${lectern.x - 0.6}&z=${lectern.z + 6.4}&yaw=3.14&dark=1&beam=0`,
@@ -163,7 +171,7 @@ const takes: Partial<Record<string, Take>> = {
   dj: still('floor=-1&x=113.6&z=-12.15&yaw=1.57&beam=0', { ahead: 0.8, dread: 0.4 }, 44),
   penguins: still('penguins=0.1.5.6.7.9&floor=-1&x=108.6&z=-8.5&yaw=-1.9&beam=1&fill=0.2&alarmed=1', { ahead: 0.5, dread: 0.5 }, 46),
   robot: {
-    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=1&dark=1&eye=0.9`,
+    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=0.35&dark=1&eye=0.9`,
     fov: 44,
     prepare: async (viewer) => {
       const show = await stageOddity(viewer)
@@ -190,9 +198,12 @@ const takes: Partial<Record<string, Take>> = {
     },
   },
   team: {
-    view: `floor=0&x=${CORRIDOR.x}&z=${CORRIDOR.z}&yaw=-1.57&beam=0&night=4`,
-    fov: 54,
-    prepare: ({ assets, stage, building }) => {
+    view: `floor=0&x=${TEAM.x}&z=${TEAM.z}&yaw=1.57&beam=0.4&night=4`,
+    fov: 46,
+    prepare: (viewer) => {
+      const { assets, stage, building } = viewer
+      const monster = summon(viewer, TEAM.x + 9.5, TEAM.z, WEST)
+      monster.become('gape')
       const actors = new Actors(assets, new Prototypes(), 3, () => {})
       stage.scene.add(actors.root)
       const sim = new Simulation(1)
@@ -200,10 +211,15 @@ const takes: Partial<Record<string, Take>> = {
       sim.startNight(3)
       const snapshot = sim.snapshot('Ada')
       return (time, dt) => {
-        if (time % 0.4 < dt) building.lamps.disturb(0, CORRIDOR.x - 6, CORRIDOR.z, 0.5)
+        if (time % 0.4 < dt) building.lamps.disturb(0, TEAM.x + 6, TEAM.z, 0.5)
         const players = snapshot.players.map((player, index) => ({
-          ...player, floor: 0 as Floor, x: CORRIDOR.x - 7.5 - index * 1.3 + time * 5, z: CORRIDOR.z + [0, -0.7, 0.55, -0.1][index], yaw: EAST, speed: 5, light: true, battery: 1,
+          ...player, floor: 0 as Floor, x: TEAM.x + 2.2 + index * 1.3 - time * 5, z: TEAM.z + [0, -0.75, 0.6, -0.2][index], yaw: WEST, speed: 5, light: true, battery: 1,
         }))
+        monster.root.position.x -= 6 * dt
+        monster.mouth = 1
+        monster.glint(1)
+        monster.play('run', 0)
+        lookFrom(viewer, monster, dt, 6)
         actors.update(dt, { ...snapshot, time: snapshot.time + time, players }, 'Ada', stage.camera.position, 0, false)
         return { ahead: -time * 3.2, shake: 2.5, dread: 0.5 }
       }
