@@ -4,7 +4,9 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 **[Play it now](https://postcards-dialogue-symbol-reach.trycloudflare.com)** on a computer with a keyboard and mouse.
 
-![Pantemannen running at the player down a dark corridor](pictures/pantemannen.jpg)
+[![Pantemannen in a dark corridor with his neck bent and his mouth torn open](pictures/pantemannen.jpg)](https://github.com/vuhnger/fnifi/releases/download/v0.18.0/five-nights-at-ifi.mp4)
+
+[Watch the trailer](https://github.com/vuhnger/fnifi/releases/download/v0.18.0/five-nights-at-ifi.mp4), with headphones.
 
 ## How to play
 
