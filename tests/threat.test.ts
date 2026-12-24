@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Simulation } from '../shared/simulation.ts'
 import type { MonsterView, SurgeonView } from '../shared/state.ts'
 import { World } from '../shared/world.ts'
-import { easeTension, occlusionOf, senseThreat } from '../src/game/threat.ts'
+import { easeTension, occlusionOf, senseThreat, worstOf } from '../src/game/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -44,6 +44,14 @@ describe('the threat', () => {
     expect(senseSurgeon({})).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
     expect(senseSurgeon({ target: 'b' }).isChasing).toBe(false)
     expect(senseSurgeon({ state: 'stalk' }).isChasing).toBe(false)
+  })
+
+  it('is as bad as the worst of two, even when only one of them is real', () => {
+    const far = sense({ x: 95 })
+    const chase = sense({ state: 'chase', target: 'a' })
+    expect(worstOf(far, chase)).toBe(chase)
+    expect(worstOf(chase, far)).toBe(chase)
+    expect(worstOf(far, null)).toBe(far)
   })
 
   it('muffles more through a floor than through a wall', () => {

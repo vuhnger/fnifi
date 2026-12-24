@@ -6,7 +6,7 @@ import type { Shout } from '../../shared/shouts.ts'
 import type { PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { strings } from '../locales/strings.ts'
 import { Clock, type Pose, Track, follow } from './track.ts'
-import { perform } from './acting.ts'
+import { perform, strideAt } from './acting.ts'
 import type { Assets } from './assets.ts'
 import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
@@ -240,6 +240,6 @@ export class Actors {
       bike.lamp.getWorldPosition(lamp.position)
       lamp.target.position.set(lamp.position.x + Math.sin(pose.yaw) * 6, lamp.position.y - 0.6, lamp.position.z + Math.cos(pose.yaw) * 6)
     }
-    if (treads(view) && this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.4 : 0.72)) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
+    if (treads(view) && this.stride.step(pose.speed * dt, strideAt(pose.speed))) this.onStep({ monster: true, x: pose.x, y: monster.root.position.y + this.height, z: pose.z, speed: pose.speed })
   }
 }
