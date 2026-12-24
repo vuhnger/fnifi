@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Watcher } from '../../shared/glimpse.ts'
+import { Clipboards } from './areas/clipboards.ts'
 import { Clocks } from './areas/clocks.ts'
 import { RestlessDetails } from './areas/restlessDetails.ts'
 import { Screens } from './areas/screens.ts'
@@ -14,6 +15,7 @@ export class Areas {
   private readonly details: RestlessDetails
   private readonly clocks: Clocks
   private readonly screens: Screens
+  private readonly clipboards = new Clipboards()
   private readonly torch = new SecondTorch()
 
   constructor(assets: Assets) {
@@ -21,7 +23,7 @@ export class Areas {
     this.details = new RestlessDetails(material)
     this.clocks = new Clocks(material)
     this.screens = new Screens(assets)
-    this.root.add(this.details.root, this.clocks.root, this.screens.root, this.torch.root)
+    this.root.add(this.details.root, this.clocks.root, this.screens.root, this.clipboards.root, this.torch.root)
   }
 
   get isHushed() {
@@ -31,6 +33,7 @@ export class Areas {
   setNight(night: number, players: number) {
     this.details.setNight(night, players)
     this.screens.cue.setNight()
+    this.clipboards.setNight(night)
   }
 
   update(dt: number, { watched, watchers, eye, beam, isCalm }: Moment) {

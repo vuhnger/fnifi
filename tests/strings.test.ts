@@ -18,6 +18,11 @@ describe('the texts', () => {
     expect(strings.robot.lines).toHaveLength(ROBOT_LINES)
   })
 
+  it('tell two notes and a new sheet on every clipboard each night', () => {
+    expect(strings.notes).toHaveLength(SURGEON_NIGHT * 2)
+    for (const { nights } of Object.values(strings.clipboards)) expect(nights).toHaveLength(SURGEON_NIGHT)
+  })
+
   it('have one entry per stage of a finale', () => {
     expect(strings.finale.pantemannen).toHaveLength(finaleStages.pantemannen.length)
     expect(strings.finale.surgeon).toHaveLength(finaleStages.surgeon.length)
@@ -28,11 +33,12 @@ describe('the texts', () => {
   })
 
   it('never repeat on two things in the building', () => {
-    const { posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, memes, societies } = strings
+    const { notes, clipboards, posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, memes, societies } = strings
+    const stories = notes.map(({ text }) => text)
     const turned: Record<string, string[]> = memes.turned
     const sheets = Object.entries(memes.first).map(([id, lines]) => [...new Set([...lines, ...(turned[id] ?? [])])])
     const plates = new Map(labelled.map(({ inner, name }) => [inner, name]))
-    const texts = [...textsIn({ posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, sheets, societies }), ...plates.values()].map((text) => text.toLowerCase())
+    const texts = [...textsIn({ stories, clipboards, posters, whiteboards, scrawls, cube, lecture, printer, projector, robot, sheets, societies }), ...plates.values()].map((text) => text.toLowerCase())
     expect(texts.filter((text, index) => texts.indexOf(text) !== index)).toEqual([])
   })
 

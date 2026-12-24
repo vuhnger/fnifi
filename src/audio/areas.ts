@@ -1,4 +1,4 @@
-import { type Area, areaAt } from '../../shared/areas.ts'
+import { type AreaName, areaAt } from '../../shared/areas.ts'
 import type { Floor } from '../../shared/building.ts'
 import type { AudioEngine, LoopHandle } from './engine.ts'
 import type { SoundscapeState } from './mood.ts'
@@ -9,7 +9,7 @@ type Bed = { loop: LoopName; gain: number; needsPower: boolean }
 const FADE_SECONDS = 1.6
 const HUSH_SECONDS = 0.05
 
-const beds: Record<Area, Bed> = {
+const beds: Record<AreaName, Bed> = {
   canteen: { loop: 'fridges', gain: 0.8, needsPower: true },
   computers: { loop: 'fans', gain: 0.75, needsPower: true },
   seminars: { loop: 'clocks', gain: 0.5, needsPower: false },

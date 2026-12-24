@@ -341,14 +341,16 @@
   "notes": [
     { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on both floors. Whoever collects them keeps the money. The machine in the canteen works. We unlock at six." },
     { "from": "To the night watch", "hand": true, "text": "If you hear a bicycle indoors, it is not a break-in. Turn off your flashlight. Get in a locker and wait until it has rolled past. Do not say your name." },
-    { "from": "Student administration, 1994", "hand": false, "text": "We cannot see that your thesis has been handed in. The deadline was 15 June 1991. Please let us know if you are still a student here." },
+    { "from": "Student administration, 1994", "hand": false, "text": "We cannot see that your thesis has been handed in. The deadline was 15 December 1989. Please let us know if you are still a student here." },
     { "from": "Pencil on the back of a receipt", "hand": true, "text": "My supervisor quit. Then the next one quit. I am staying until somebody reads it. The bottles pay for coffee." },
     { "from": "Night log", "hand": false, "text": "02:14 Light in the terminal room. 02:20 Nobody there. 02:21 Bicycle in the corridor. The saddle was warm. 02:22 It was no longer there." },
-    { "from": "The same pencil", "hand": true, "text": "They moved the department in 2011. Nobody told me. I cycled after the lorry." },
-    { "from": "Group 4, camera and motion", "hand": false, "text": "We measured his arms on the recording. They are longer than last year. In frame 212 he is on the ceiling. In frame 213 he is not in the frame." },
-    { "from": "Pencil, written upside down", "hand": true, "text": "When the lights go, the ceiling is easier. Nobody cleans up there." },
+    { "from": "The same pencil", "hand": true, "text": "They moved the department in 2011, and the machine with it. Nobody told me. I cycled after the lorry." },
+    { "from": "Night security, camera and motion", "hand": false, "text": "We measured his arms on the recording. They are longer than last year, and there is a seam at the elbow. In frame 212 he is on the ceiling. In frame 213 he is not in the frame." },
+    { "from": "Pencil, written upside down", "hand": true, "text": "The ceiling is easier now that my arms reach. I did not ask for them. I was told it would help with the counting." },
     { "from": "The same pencil, very neat", "hand": true, "text": "The last bottle is mine. I put it down in 1989 and was only going to fetch one sheet of paper. Will you carry it home? I live at the far end of the west wing, one floor up." },
-    { "from": "Deposit receipt", "hand": false, "text": "The machine accepts everything. It accepted the night watchman. Feed it the last one, and it is your turn to count." }
+    { "from": "Deposit receipt", "hand": false, "text": "The machine accepts everything. It accepted the night watchman. Feed it the last one, and it is your turn to count." },
+    { "from": "Appointment card", "hand": false, "text": "You are expected at three. Do not eat beforehand. Bring nobody. The theatre is wherever you are when the lights come on." },
+    { "from": "Pencil, almost rubbed out", "hand": true, "text": "I got out. He is not a doctor. He only mends what the machine wants back. Do not let him measure you." }
   ],
   "microwaveNotice": ["No socks!", "He smells them", "from anywhere."],
   "captions": {
@@ -462,7 +464,7 @@
     "verdicts": ["TURN AROUND", "THERE YOU ARE", "WE SEE YOU", "HE IS COMING"]
   },
   "printer": { "title": ["HE SEES", "YOU NOW"], "body": "any empties any empties any emp" },
-  "projector": { "task": "Question 1", "question": "Who is behind you?", "signal": "No signal" },
+  "projector": { "task": "Question 1", "question": "How long is your arm?", "signal": "No signal" },
   "posters": {
     "bills": [
       { "title": ["CHRISTMAS", "DINNER"], "lines": ["Friday at seven, in the canteen", "Bring your own glass"] },
@@ -502,7 +504,7 @@
     ["1989 + 1 = 1989", "supervisor does not reply"],
     ["who moved my bottles", "I had thirteen"],
     ["O(n) nights left", "n = 5"],
-    ["no singing upstairs", "he joins in"],
+    ["it only takes what fits", "so who alters the rest"],
     ["hand in: tomorrow", "hand in: yesterday"],
     ["proof by exhaustion", "I am exhausted"],
     ["while (alone) wait()", "it returned"],
@@ -511,6 +513,92 @@
     ["lights out at midnight", "that was not me"],
     ["attendance: 31", "chairs: 30"]
   ],
+  "clipboards": {
+    "canteen": {
+      "title": "Deposit machine",
+      "hand": false,
+      "nights": [
+        ["Bottles in: 1424", "Bottles out: 1423", "Short by one, as every year."],
+        ["Glass, plastic, cans.", "One watch, still running.", "One key ring, night staff."],
+        ["Too big for the opening: 3.", "Sent down to be altered.", "Came back. Fits now."],
+        ["Refund printed tonight:", "one name, no amount.", "Nobody has claimed it."],
+        ["Short by one.", "The doors open when", "the count is right."],
+        ["Nothing missing tonight.", "Collector: none.", "The position is vacant."]
+      ]
+    },
+    "computers": {
+      "title": "Terminal room log",
+      "hand": false,
+      "nights": [
+        ["One user still logged in.", "Idle since December 1989.", "Do not switch off terminal 4."],
+        ["Thesis saved at 02:14.", "One word longer than", "yesterday. It is a name."],
+        ["The program counts what", "it is given. He never wrote", "the line that says stop."],
+        ["Print job 4: a drawing.", "An arm, with measurements.", "Not sent by any user."],
+        ["One page short.", "He went to print it and", "left his bottle by the machine."],
+        ["He has logged out.", "Somebody else is typing.", "He wears gloves."]
+      ]
+    },
+    "seminars": {
+      "title": "Room bookings",
+      "hand": false,
+      "nights": [
+        ["08:15 Group 3", "10:15 Group 3 again", "23:00 One person, all rooms"],
+        ["Group 3 has one more", "student than yesterday.", "All of them signed in."],
+        ["23:00 Anatomy, practical.", "We do not teach anatomy.", "It cannot be deleted."],
+        ["Please return the table", "from seminar room 4.", "It has been washed."],
+        ["Group 3: nobody signed out.", "Their coats are still here.", "The lecturer stopped asking."],
+        ["All rooms: waiting room.", "Sit down until you", "are called."]
+      ]
+    },
+    "bridge": {
+      "title": "Caretaker's round",
+      "hand": true,
+      "nights": [
+        ["Front door locked at 23.", "It was locked before I came.", "My key does not turn it."],
+        ["Let four people out.", "Five came back in through", "the other door."],
+        ["The doors listen to the", "machine, not to my key.", "I was told not to ask."],
+        ["A trolley on the bridge.", "Steel, on rubber wheels.", "We do not own one."],
+        ["Went to hand in my keys.", "Got a receipt for them", "and one for me."],
+        ["When the door opens, run.", "Mind the wires.", "Do not stop for me."]
+      ]
+    },
+    "library": {
+      "title": "Overdue loans",
+      "hand": false,
+      "nights": [
+        ["Counting Without Loss,", "due 22 December 1989.", "Borrower is in the building."],
+        ["He returned it tonight.", "Every page is numbered", "in pencil. One is missing."],
+        ["Surgical Knots, 3rd ed.", "Never bought by us.", "Borrowed nine times."],
+        ["Same borrower every time.", "The card is signed", "in black thread."],
+        ["His thesis: one copy.", "Lent to nobody. Read by", "nobody. We are sorry."],
+        ["Fines are cancelled.", "The borrower has come", "to collect in person."]
+      ]
+    },
+    "thirdFloor": {
+      "title": "Motion sensors",
+      "hand": false,
+      "nights": [
+        ["02:14 One person walking.", "02:15 One person walking.", "Camera shows nobody."],
+        ["02:14 Four contacts a step.", "Last winter it was two.", "Recalibrated. Still four."],
+        ["Ceiling sensor tripped.", "Not the floor sensor.", "Fitters refuse to go up."],
+        ["Two walking tonight.", "One pushes something", "on wheels."],
+        ["The second one stands", "still outside your door", "until you move."],
+        ["One walking.", "Not the one we know.", "Does not hurry."]
+      ]
+    },
+    "basement": {
+      "title": "Delivery slip",
+      "hand": true,
+      "nights": [
+        ["40 pairs of gloves, size 9.", "Ordered by: blank.", "Signed for in the basement."],
+        ["Suture thread, black, 2 km.", "Lamp bulbs, cold white.", "Put by the last door."],
+        ["Returned: one coat.", "Arms now too long for it.", "Please send a longer one."],
+        ["Do not carry parcels in.", "Leave them at the stairs.", "He washes his hands at three."],
+        ["When the collector is", "finished, a new one is", "made from what is here."],
+        ["No more deliveries.", "He has what he needs", "and knows your size."]
+      ]
+    }
+  },
   "societies": {
     "banner": ["The Recursion Choir", "is looking for members of the Recursion Choir"],
     "stand": ["Committee for Coffee", "Founded at 09:15", "Refounded at 10:15", "We meet by the machine"],

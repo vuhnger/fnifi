@@ -1,7 +1,7 @@
-import { type Area, areaOf } from '../../shared/areas.ts'
+import { type AreaName, areaOf } from '../../shared/areas.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, roomAt, rooms, servesFloor, stairs } from '../../shared/building.ts'
 
-export type LitArea = Area | 'archive'
+export type LitArea = AreaName | 'archive'
 export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean; area: LitArea | null }
 
 const SPACING: Partial<Record<Room['kind'], [number, number]>> = {
