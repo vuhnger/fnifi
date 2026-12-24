@@ -9,6 +9,7 @@ import { GradeEffect } from './grade.ts'
 import type { Photo } from './photo.ts'
 import { type Build, type Quality, type QualityName, buildOf, qualities } from './quality.ts'
 import { canvasOf, textureOf } from './canvas.ts'
+import './shading.ts'
 
 export type { QualityName }
 
