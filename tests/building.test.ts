@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, FLOOR_HEIGHT, MACHINE, MICROWAVE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../shared/building.ts'
 import { hotTub, lockers, props, spots } from '../shared/furniture.ts'
 import { distancesFrom, findPath, isOpenOn, nearestCell } from '../shared/nav.ts'
-import { BREAKER, itemSpots, nightRules } from '../shared/rules.ts'
+import { BREAKER, MAX_PLAYERS, itemSpots, quotaFor } from '../shared/rules.ts'
+import { distance } from '../shared/math.ts'
 import { type Body, World } from '../shared/world.ts'
+import { onStair } from './stairs.ts'
 
 const start = { ...START }
 
@@ -25,7 +27,7 @@ describe('building', () => {
 
   it('keeps enough bottle spots, all within reach of walkable floor', () => {
     expect(itemSpots.length).toBeGreaterThan(200)
-    for (const night of nightRules) expect(night.quota * 2.35 * 1.7 + 8).toBeLessThan(itemSpots.length)
+    expect(quotaFor(1, MAX_PLAYERS) * 1.7 + 8).toBeLessThan(itemSpots.length)
     const sample = itemSpots.filter((_, index) => index % 9 === 0)
     for (const spot of sample) {
       const end = findPath(start, spot)?.at(-1)
@@ -112,6 +114,18 @@ describe('world', () => {
       for (let i = 0; i < steps + 10; i++) body = world.move(body, -dx, -dz, 0.3)
       expect(body.floor).toBe(stair.floor)
       expect(heightAt(body.floor, body.x, body.z)).toBe(stair.floor * FLOOR_HEIGHT)
+    }
+  })
+
+  it('starts a path on the stairs from the foot or the head of that same staircase', () => {
+    for (const stair of stairs.filter(({ isSpiral }) => !isSpiral)) {
+      for (const share of [0.1, 0.3, 0.49, 0.51, 0.7, 0.9]) {
+        const body = onStair(stair, share)
+        const mouth = stairMouth(stair, body.floor)
+        const [first] = findPath(body, start)!
+        expect(first.floor).toBe(body.floor)
+        expect(distance(first, mouth)).toBeLessThan(1)
+      }
     }
   })
 

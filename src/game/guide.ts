@@ -1,6 +1,6 @@
-import { EXIT, MACHINE, MICROWAVE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
+import { EXIT, MACHINE, MICROWAVE, NEST, roomAt } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
-import { findPath, walkableLine } from '../../shared/nav.ts'
+import { entryTo, findPath, walkableLine } from '../../shared/nav.ts'
 import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../shared/universe.ts'
@@ -65,11 +65,6 @@ export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Ma
 const flatGap = (a: Body, b: Body) => Math.hypot(a.x - b.x, a.z - b.z)
 const separation = (a: Body, b: Body) => flatGap(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
-function entryTo(from: Body): Body {
-  const stair = stairAt(from.floor, from.x, from.z)
-  return stair && !stair.isSpiral ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
-}
-
 function nearestOn(path: readonly Body[], from: Body) {
   let nearest = -1
   for (let i = 0; i < path.length; i++) {
@@ -105,7 +100,7 @@ export function findSpaceGuide(from: Body, { planets: views }: Snapshot['univers
 
 function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
   const place = { floor, x, z }
-  const path = findPath(entryTo(from), place, { doorPenalty: (door) => (world.doorLocked[door] ? Infinity : 0), shutters: world.shutters })
+  const path = findPath(from, place, { doorPenalty: (door) => (world.doorLocked[door] ? Infinity : 0), shutters: world.shutters })
   return path ? [{ place, path, ...followPath(from, path) }] : []
 }
 

@@ -270,8 +270,14 @@ function eachStep(index: number, { doorPenalty, shutters = [], stairs: climbs = 
   if (lift !== undefined) eachRide(index, lift, visit)
 }
 
+export function entryTo(from: Body): Body {
+  const stair = stairAt(from.floor, from.x, from.z)
+  return stair && !stair.isSpiral ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
+}
+
 export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
-  const start = nearestCell(from.floor, from.x, from.z)
+  const entry = entryTo(from)
+  const start = nearestCell(entry.floor, entry.x, entry.z)
   const goal = nearestCell(to.floor, to.x, to.z)
   if (start < 0 || goal < 0) return null
   stamp++
