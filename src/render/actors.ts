@@ -11,7 +11,7 @@ import { type Bike, createBike } from './bike.ts'
 import type { Prototypes } from './items.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
 import { LookalikeFigure } from './lookalike.ts'
-import { type Footfall, place, Stride } from './motion.ts'
+import { type Footfall, gaitOf, isRunning, lay, place, Stride } from './motion.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { SurgeonActor } from './surgeonActor.ts'
 import { variantFor } from './variants.ts'
@@ -23,7 +23,6 @@ const HEAD_BEAM = 34
 const TORCH = 46
 const VIEW_DISTANCE = 46
 const JUMP_FOLLOW = 18
-const LYING_LENGTH = 1.75
 const SHOUT_SECONDS = 2.5
 
 export class Friend {
@@ -93,14 +92,12 @@ export class Friend {
     const near = this.root.position.distanceTo(eye) < VIEW_DISTANCE
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
-    character.root.rotation.x = lying ? -Math.PI / 2 : 0
-    character.root.position.z = lying ? LYING_LENGTH / 2 : 0
-    character.root.position.y = lying ? 0.14 : THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt)
-    character.play(lying ? 'idle' : pose.speed < 0.2 ? (view.crouched ? 'crouch' : 'idle') : pose.speed > 3.4 ? 'run' : 'walk')
+    lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
+    character.play(lying ? 'idle' : gaitOf(pose.speed, view.crouched))
     if (near) character.update(lying ? 0 : dt, pose.speed)
     this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
     this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
-    if (!lying && view.height === 0 && this.stride.step(pose.speed * dt, pose.speed > 3.4 ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+    if (!lying && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
   }
 }
 

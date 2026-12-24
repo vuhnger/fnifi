@@ -23,15 +23,20 @@ export function follow(shown: Pose | null, goal: Pose, dt: number): Pose {
 
 export class Track {
   private readonly samples: { time: number; pose: Pose }[] = []
+  private readonly keep: number
+
+  constructor(keep = KEEP_SECONDS) {
+    this.keep = keep
+  }
 
   push(time: number, pose: Pose) {
     const last = this.samples.at(-1)
     if (last && time <= last.time) {
-      if (time > last.time - KEEP_SECONDS) return
+      if (time > last.time - this.keep) return
       this.samples.length = 0
     }
     this.samples.push({ time, pose: { floor: pose.floor, x: pose.x, z: pose.z, yaw: pose.yaw, speed: pose.speed } })
-    while (this.samples.length > 2 && this.samples[1].time < time - KEEP_SECONDS) this.samples.shift()
+    while (this.samples.length > 2 && this.samples[1].time < time - this.keep) this.samples.shift()
   }
 
   at(time: number): Pose | null {

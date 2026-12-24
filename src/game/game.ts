@@ -355,7 +355,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, traps, laptops, space } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, space } = this.view
     const eye = stage.camera.position
     stage.dread = this.tension
     stage.beam = this.beamStrength(moment)
@@ -381,6 +381,7 @@ export class Game {
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
     mourners.sync(snapshot.mourners, eye)
+    echoes.update(dt, snapshot, { eye, direction: stage.camera.getWorldDirection(facing), isClear: (spot) => this.world.clear(spot.floor, watched, spot, EYE_STANDING) })
     this.view.render(dt)
   }
 

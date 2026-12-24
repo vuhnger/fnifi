@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { Accents } from './accents.ts'
 import type { Assets } from './assets.ts'
 import { Actors } from './actors.ts'
+import { Echoes } from './echoes.ts'
 import { Building } from './building.ts'
 import { Items, Prototypes } from './items.ts'
 import type { Footfall } from './motion.ts'
@@ -31,6 +32,7 @@ export class View {
   readonly traps = new Traps()
   readonly laptops = new Laptops()
   readonly mourners: MournerField
+  readonly echoes: Echoes
   pacer: Pacer
   framesPerSecond = 0
   private choice: QualityChoice
@@ -62,9 +64,10 @@ export class View {
     this.scares = new Scares(assets, this.prototypes, this.building)
     this.oddities = new OddityField(assets, this.building.root)
     this.mourners = new MournerField(assets)
+    this.echoes = new Echoes(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.traps.root, this.laptops.root, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.traps.root, this.laptops.root, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }
