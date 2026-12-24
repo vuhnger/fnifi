@@ -72,8 +72,28 @@ describe('server', () => {
   it('slows down people guessing codes', async () => {
     const { port } = await launch()
     const guesser = await connect(port)
-    for (let i = 0; i < 9; i++) guesser.send({ t: 'join', name: 'Guess', code: 'ZZZZZZ' })
+    for (let i = 0; i < 21; i++) guesser.send({ t: 'join', name: 'Guess', code: 'ZZZZZZ' })
     expect((await guesser.next('refused', ({ reason }) => reason === 'slow')).reason).toBe('slow')
+  })
+
+  it('lets a full room behind one address lose its connection twice and come back', async () => {
+    const { port } = await launch()
+    let clients = await Promise.all(Array.from({ length: MAX_PLAYERS }, () => connect(port)))
+    clients[0].send({ t: 'create', name: 'Host' })
+    const host = await clients[0].next('joined')
+    const { code } = host
+    const tokens = [host.token]
+    for (const guest of clients.slice(1)) {
+      guest.send({ t: 'join', name: 'Guest', code })
+      tokens.push((await guest.next('joined')).token)
+    }
+    for (let round = 0; round < 2; round++) {
+      clients.forEach(({ socket }) => socket.close())
+      clients = await Promise.all(tokens.map(() => connect(port)))
+      clients.forEach((client, i) => client.send({ t: 'return', code, token: tokens[i] }))
+      const seats = await Promise.all(clients.map((client) => client.next('joined')))
+      expect(seats.map(({ token }) => token)).toEqual(tokens)
+    }
   })
 
   it('counts connections per visitor behind the proxy', async () => {

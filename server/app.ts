@@ -11,6 +11,8 @@ export type Options = { host: string; port: number; root: string; trustedProxy: 
 const MAX_PAYLOAD = 2048
 const MAX_CONNECTIONS = 400
 const MAX_PER_ADDRESS = 12
+const JOIN_BURST = 20
+const JOINS_PER_SECOND = 0.2
 const MAX_BUFFERED = 512 * 1024
 const REJECT_GRACE_MS = 2_000
 const SOCKET_IDLE_MS = 30_000
@@ -28,7 +30,7 @@ function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' 
 
 export async function startServer(options: Options): Promise<{ port: number; rooms: Rooms; close: () => Promise<void> }> {
   const rooms = new Rooms(options.maxRooms ?? 60)
-  const joins = new KeyedLimiter(8, 0.2)
+  const joins = new KeyedLimiter(JOIN_BURST, JOINS_PER_SECOND)
   const requests = new KeyedLimiter(300, 60)
   const connections = new Map<string, number>()
   const alive = new WeakSet<WebSocket>()
