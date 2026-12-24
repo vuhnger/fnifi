@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lookSchema } from '../shared/protocol.ts'
 import { defaultBindings } from '../src/game/bindings.ts'
-import { parseSettings } from '../src/game/settings.ts'
+import { loadSettings, parseSettings, saveSettings } from '../src/game/settings.ts'
+import { createStorage } from './storage.ts'
 
 const defaults = { calm: true }
 const read = (value: unknown) => parseSettings(JSON.stringify(value), defaults)
 
 describe('saved settings', () => {
+  afterEach(() => void vi.unstubAllGlobals())
+
   it('falls back to the detected defaults when nothing usable is stored', () => {
     const fresh = { name: '', volume: 0.8, sensitivity: 1, quality: 'auto', calm: true, captions: true, night: 1, bindings: defaultBindings }
     for (const raw of [null, '', '{broken', 'null', '7', '[]']) {
@@ -27,5 +30,15 @@ describe('saved settings', () => {
     expect(rest)
       .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, quality: 'auto', calm: true, captions: true, night: 1, bindings: defaultBindings })
     expect(read({ night: 2.6 }).night).toBe(3)
+  })
+
+  it('come back the next time, or start afresh when the browser refuses to store them', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    for (const isBlocked of [false, true]) {
+      vi.stubGlobal('localStorage', createStorage({ isBlocked }))
+      expect(loadSettings()).toMatchObject({ name: '', calm: true })
+      saveSettings({ ...loadSettings(), name: 'Ada', calm: false })
+      expect(loadSettings()).toMatchObject(isBlocked ? { name: '', calm: true } : { name: 'Ada', calm: false })
+    }
   })
 })
