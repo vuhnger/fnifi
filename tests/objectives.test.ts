@@ -361,7 +361,7 @@ describe('the shutters', () => {
     const { sim } = started('shutter', 2)
     const [first] = sitesOf(sim)
     for (const id of ['p0', 'p1']) put(sim, id, standAt(first))
-    const events = run(sim, 120)
+    const events = run(sim, sim.objectives.current!.limit + 5)
     expect(events.some((event) => event.type === 'shutter' && event.down)).toBe(false)
     expect(outcomes(events)).toEqual(['started', 'failed'])
   })
@@ -373,7 +373,7 @@ describe('the shutters', () => {
     put(sim, 'p1', standAt(second))
     run(sim, 4)
     expect(sim.world.shutters.length).toBe(2)
-    const events = run(sim, 100, () => {
+    const events = run(sim, sim.objectives.current!.limit + 5, () => {
       if (sim.objectives.current && !sim.players.get('p0')!.hold) hold(sim, 'p0', first)
     })
     expect(outcomes(events)).toEqual(['failed'])
