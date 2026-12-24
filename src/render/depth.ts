@@ -23,11 +23,13 @@ export function assignDepthMaterials(root: THREE.Object3D) {
   return casters
 }
 
-export function withDepthMaterials(root: THREE.Object3D, compile: () => void) {
+export function withDepthMaterials(root: THREE.Object3D, compile: (casters: THREE.Object3D) => void) {
   const casters = assignDepthMaterials(root).map((mesh) => ({ mesh, material: mesh.material }))
+  const group = new THREE.Group()
+  group.traverse = (visit) => casters.forEach(({ mesh }) => visit(mesh))
   for (const kind of ['customDepthMaterial', 'customDistanceMaterial'] as const) {
     for (const { mesh } of casters) mesh.material = mesh[kind]!
-    compile()
+    compile(group)
   }
   for (const { mesh, material } of casters) mesh.material = material
 }

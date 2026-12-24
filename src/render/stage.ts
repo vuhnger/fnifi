@@ -185,7 +185,7 @@ export class Stage {
     if (renderer.shadowMap.enabled) {
       renderer.setRenderTarget(this.depth)
       scene.fog = null
-      withDepthMaterials(scene, () => renderer.compile(scene, camera))
+      withDepthMaterials(scene, (casters) => renderer.compile(casters, camera, scene))
       scene.fog = this.fog
     }
     renderer.setRenderTarget(null)
