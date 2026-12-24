@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { approach } from '../../shared/math.ts'
 import type { Assets } from './assets.ts'
 import { withDepthMaterials } from './depth.ts'
-import { keepShadowsStraight } from './displacement.ts'
+import { followEye } from './displacement.ts'
 import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import type { Photo } from './photo.ts'
@@ -94,7 +94,7 @@ export class Stage {
     this.quality = qualities[name]
     this.renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: true })
     this.renderer.shadowMap.type = THREE.PCFShadowMap
-    keepShadowsStraight(this.renderer.shadowMap)
+    followEye(this.renderer.shadowMap)
     this.renderer.info.autoReset = false
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25

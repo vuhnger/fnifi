@@ -18,6 +18,8 @@ type Vector = { x: number; y: number; z: number }
 const table = new Float32Array(KNOTS * 3 * 4)
 const texture = new THREE.DataTexture(table, KNOTS, 3, THREE.RGBAFormat, THREE.FloatType)
 texture.clone = () => texture
+const eyeShift = new THREE.Vector4()
+eyeShift.clone = () => eyeShift
 
 const wave = (at: number, length: number, slope: number, phase: number) => Math.sin((at / length) * TAU + phase) * (slope * length) / TAU
 
@@ -84,6 +86,7 @@ const number = (value: number) => value.toFixed(4)
 
 const DISPLACEMENT = `
 uniform highp sampler2D displacements;
+uniform vec4 eyeShift;
 vec3 readKnots(int row, float at) {
   float place = clamp(at + ${number(FIRST_KNOT)}, 0.0, ${number(KNOTS - 1.001)});
   int knot = int(place);
@@ -94,7 +97,8 @@ vec3 displacementAt(vec3 place) {
   return readKnots(${ROWS.along}, at.x) + readKnots(${ROWS.across}, at.y) + readKnots(${ROWS.storey}, place.y / ${number(FLOOR_HEIGHT)});
 }
 vec4 displace(vec3 place) {
-  return viewMatrix * vec4(displacementAt(place) - displacementAt(cameraPosition), 0.0);
+  if (eyeShift.w == 0.0) return vec4(0.0);
+  return viewMatrix * vec4(displacementAt(place) - eyeShift.xyz, 0.0);
 }
 `
 
@@ -115,6 +119,7 @@ const replaceLast = (text: string, from: string, to: string) => text.slice(0, te
 
 function extend(shader: Shader, from: string, to: string) {
   shader.uniforms.displacements = { value: texture }
+  shader.uniforms.eyeShift = { value: eyeShift }
   shader.vertexShader = DISPLACEMENT + replaceLast(shader.vertexShader, from, to)
 }
 
@@ -128,11 +133,15 @@ export function displaceShader<Material extends Shader>(material: Material, plac
 
 let isCastingShadows = false
 
-export function keepShadowsStraight(shadowMap: THREE.WebGLShadowMap) {
+const eye = new THREE.Vector3()
+
+export function followEye(shadowMap: Pick<THREE.WebGLShadowMap, 'render'>) {
   const { render } = shadowMap
-  shadowMap.render = (...lights) => {
+  shadowMap.render = (lights, scene, camera) => {
+    const { x, y, z } = displacementAt(eye.setFromMatrixPosition(camera.matrixWorld), eye)
+    eyeShift.set(x, y, z, shown.wrongness)
     isCastingShadows = true
-    render.apply(shadowMap, lights)
+    render.call(shadowMap, lights, scene, camera)
     isCastingShadows = false
   }
 }

@@ -6,7 +6,7 @@ import { SURGEON_NIGHT } from '../shared/rules.ts'
 import { Groans, swellAt } from '../src/audio/groans.ts'
 import type { OneShotName } from '../src/audio/synth.ts'
 import { cutAtKnots } from '../src/render/cut.ts'
-import { bend, displacementAt, KNOT_SPACING, SLANT } from '../src/render/displacement.ts'
+import { bend, displacementAt, followEye, KNOT_SPACING, SLANT } from '../src/render/displacement.ts'
 import { thin } from '../src/render/thin.ts'
 
 const NIGHT_SECONDS = 600
@@ -56,6 +56,28 @@ describe('the bent building', () => {
     const before = shiftAt(place)
     bend(1, 4, true, 1)
     expect(shiftAt(place)).toEqual(before)
+  })
+})
+
+describe('the eye', () => {
+  it('is moved once per picture, by the camera that takes it, in every copy of a material', () => {
+    const shadowMap = { render: () => undefined }
+    followEye(shadowMap)
+    const { eyeShift } = THREE.UniformsUtils.clone(THREE.ShaderLib.lambert.uniforms)
+    const look = (x: number, wrongness: number) => {
+      const camera = new THREE.PerspectiveCamera()
+      camera.position.set(x, 1.6, 4)
+      camera.updateMatrixWorld()
+      bend(wrongness, 0, false)
+      ;(shadowMap.render as THREE.WebGLShadowMap['render'])([], new THREE.Scene(), camera)
+      return new THREE.Vector4().copy(eyeShift!.value)
+    }
+    for (const x of [10, 70]) {
+      const { x: shift, w } = look(x, 1)
+      expect(shift).toBeCloseTo(shiftAt(new THREE.Vector3(x, 1.6, 4)).x)
+      expect(w).toBeGreaterThan(0)
+    }
+    expect(look(70, 0).length()).toBe(0)
   })
 })
 

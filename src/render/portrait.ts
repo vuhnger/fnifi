@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Look } from '../../shared/look.ts'
 import type { Cast } from './character.ts'
+import { followEye } from './displacement.ts'
 import { Wearer } from './wearer.ts'
 
 const WIDTH = 480
@@ -53,6 +54,7 @@ export class Portraits {
 
   private open() {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
+    followEye(renderer.shadowMap)
     renderer.setSize(WIDTH, HEIGHT, false)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     return renderer
