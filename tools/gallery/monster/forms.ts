@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { loadCast } from '../../src/render/engine/assets.ts'
-import { Dragger } from '../../src/render/monster/forms/dragger.ts'
-import { Giant } from '../../src/render/monster/forms/giant.ts'
-import { Spider } from '../../src/render/monster/forms/spider.ts'
-import { createStudio } from './studio.ts'
+import { loadCast } from '../../../src/render/engine/assets.ts'
+import { Dragger } from '../../../src/render/monster/forms/dragger.ts'
+import { Giant } from '../../../src/render/monster/forms/giant.ts'
+import { Spider } from '../../../src/render/monster/forms/spider.ts'
+import { createStudio } from '../studio.ts'
 
 const STEP = 0.05
 const bodies = { spider: Spider, giant: Giant, dragger: Dragger }

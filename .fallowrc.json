@@ -4,9 +4,9 @@
     "src/main.ts",
     "server/main.ts",
     "tools/*.ts",
-    "tools/gallery/*.ts",
+    "tools/gallery/**/*.ts",
     "tools/trailer/*.ts",
-    "tests/*.test.ts"
+    "tests/**/*.test.ts"
   ],
   "ignoreDependencies": [
     "@fontsource-variable/doto",

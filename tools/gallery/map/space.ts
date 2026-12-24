@@ -1,9 +1,9 @@
-import { HUB, SPACE_FLOOR, planets } from '../../shared/map/universe.ts'
-import { Simulation } from '../../shared/game/simulation.ts'
-import { Actors } from '../../src/render/player/actors.ts'
-import { Prototypes } from '../../src/render/objects/items.ts'
-import { Space } from '../../src/render/map/space/space.ts'
-import { createViewer } from './viewer.ts'
+import { HUB, SPACE_FLOOR, planets } from '../../../shared/map/universe.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import { Actors } from '../../../src/render/player/actors.ts'
+import { Prototypes } from '../../../src/render/objects/items.ts'
+import { Space } from '../../../src/render/map/space/space.ts'
+import { createViewer } from '../viewer.ts'
 
 const { assets, stage, readView, placeCamera } = await createViewer(SPACE_FLOOR)
 const space = new Space()

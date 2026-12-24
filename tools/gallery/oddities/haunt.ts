@@ -1,9 +1,9 @@
-import type { Form } from '../../shared/monster/forms.ts'
-import { Simulation } from '../../shared/game/simulation.ts'
-import type { MonsterView } from '../../shared/game/state.ts'
-import { Actors } from '../../src/render/player/actors.ts'
-import { Prototypes } from '../../src/render/objects/items.ts'
-import { createViewer } from './viewer.ts'
+import type { Form } from '../../../shared/monster/forms.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import type { MonsterView } from '../../../shared/game/state.ts'
+import { Actors } from '../../../src/render/player/actors.ts'
+import { Prototypes } from '../../../src/render/objects/items.ts'
+import { createViewer } from '../viewer.ts'
 
 const STEP = 0.05
 const WARM_SECONDS = 1

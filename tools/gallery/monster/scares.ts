@@ -1,9 +1,9 @@
-import type { ScareKind } from '../../shared/game/state.ts'
-import { exposureReach } from '../../src/render/player/beam.ts'
-import { Prototypes } from '../../src/render/objects/items.ts'
-import { deathNames, deathOf } from '../../src/render/monster/deaths/deaths.ts'
-import { Scares } from '../../src/render/monster/scares.ts'
-import { createViewer } from './viewer.ts'
+import type { ScareKind } from '../../../shared/game/state.ts'
+import { exposureReach } from '../../../src/render/player/beam.ts'
+import { Prototypes } from '../../../src/render/objects/items.ts'
+import { deathNames, deathOf } from '../../../src/render/monster/deaths/deaths.ts'
+import { Scares } from '../../../src/render/monster/scares.ts'
+import { createViewer } from '../viewer.ts'
 
 const { assets, stage, building, readView, placeCamera } = await createViewer()
 const scares = new Scares(assets, new Prototypes(), building)

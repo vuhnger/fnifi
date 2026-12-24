@@ -1,12 +1,12 @@
-import { MACHINE } from '../../shared/map/building.ts'
-import { NIGHTS } from '../../shared/game/rules.ts'
-import { Simulation } from '../../shared/game/simulation.ts'
-import { finaleStages } from '../../shared/game/state.ts'
-import { Actors } from '../../src/render/player/actors.ts'
-import { exposureReach } from '../../src/render/player/beam.ts'
-import { Items, Prototypes } from '../../src/render/objects/items.ts'
-import { Sites } from '../../src/render/map/sites.ts'
-import { createViewer } from './viewer.ts'
+import { MACHINE } from '../../../shared/map/building.ts'
+import { NIGHTS } from '../../../shared/game/rules.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import { finaleStages } from '../../../shared/game/state.ts'
+import { Actors } from '../../../src/render/player/actors.ts'
+import { exposureReach } from '../../../src/render/player/beam.ts'
+import { Items, Prototypes } from '../../../src/render/objects/items.ts'
+import { Sites } from '../../../src/render/map/sites.ts'
+import { createViewer } from '../viewer.ts'
 
 const FRAME = 0.05
 const { assets, stage, building, readView, placeCamera } = await createViewer()

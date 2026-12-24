@@ -1,8 +1,8 @@
-import type { Mishap } from '../../shared/oddities/mishaps.ts'
-import { GlowTrail } from '../../src/render/player/glowTrail.ts'
-import { MishapField } from '../../src/render/oddities/mishaps/mishaps.ts'
-import { MournerField } from '../../src/render/oddities/mourners.ts'
-import { createViewer } from './viewer.ts'
+import type { Mishap } from '../../../shared/oddities/mishaps.ts'
+import { GlowTrail } from '../../../src/render/player/glowTrail.ts'
+import { MishapField } from '../../../src/render/oddities/mishaps/mishaps.ts'
+import { MournerField } from '../../../src/render/oddities/mourners.ts'
+import { createViewer } from '../viewer.ts'
 
 const STEP = 0.05
 const { assets, stage, building, readView, placeCamera } = await createViewer()

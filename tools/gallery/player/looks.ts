@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { seatLook } from '../../shared/player/look.ts'
-import { loadCast } from '../../src/render/engine/assets.ts'
-import { Wearer } from '../../src/render/player/wearer.ts'
-import { createStudio } from './studio.ts'
+import { seatLook } from '../../../shared/player/look.ts'
+import { loadCast } from '../../../src/render/engine/assets.ts'
+import { Wearer } from '../../../src/render/player/wearer.ts'
+import { createStudio } from '../studio.ts'
 
 const query = new URLSearchParams(location.search)
 const isNear = query.get('view') === 'near'

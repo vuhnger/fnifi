@@ -1,6 +1,6 @@
-import type { TrapView } from '../../shared/game/state.ts'
-import { Traps } from '../../src/render/objects/traps.ts'
-import { createStudio } from './studio.ts'
+import type { TrapView } from '../../../shared/game/state.ts'
+import { Traps } from '../../../src/render/objects/traps.ts'
+import { createStudio } from '../studio.ts'
 
 const query = new URLSearchParams(location.search)
 const tiles = (query.get('tiles') ?? 'snare:armed').split(',').map((tile) => tile.split(':'))

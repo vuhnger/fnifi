@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import { type ClipName, loadAssets } from '../../src/render/engine/assets.ts'
-import { createBike } from '../../src/render/characters/bike.ts'
-import { createItem } from '../../src/render/objects/bottles.ts'
-import { Pantemannen } from '../../src/render/monster/pantemannen.ts'
-import { variants } from '../../src/render/monster/variants.ts'
-import type { Variant } from '../../src/render/monster/variants.ts'
-import { createStudio } from './studio.ts'
+import { type ClipName, loadAssets } from '../../../src/render/engine/assets.ts'
+import { createBike } from '../../../src/render/characters/bike.ts'
+import { createItem } from '../../../src/render/objects/bottles.ts'
+import { Pantemannen } from '../../../src/render/monster/pantemannen.ts'
+import { variants } from '../../../src/render/monster/variants.ts'
+import type { Variant } from '../../../src/render/monster/variants.ts'
+import { createStudio } from '../studio.ts'
 
 const query = new URLSearchParams(location.search)
 const poses = {

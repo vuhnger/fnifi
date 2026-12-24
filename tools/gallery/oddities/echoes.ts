@@ -1,6 +1,6 @@
-import { Simulation } from '../../shared/game/simulation.ts'
-import { Echoes } from '../../src/render/oddities/echoes/echoes.ts'
-import { createViewer } from './viewer.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import { Echoes } from '../../../src/render/oddities/echoes/echoes.ts'
+import { createViewer } from '../viewer.ts'
 
 const { assets, stage, readView, placeCamera } = await createViewer()
 const FRAME = 0.05

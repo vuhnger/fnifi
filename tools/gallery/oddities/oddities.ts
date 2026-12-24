@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { type Floor, rooms } from '../../shared/map/building.ts'
-import { props } from '../../shared/map/furniture/furniture.ts'
-import type { OddityKind, OddityPhase, OddityView } from '../../shared/oddities/oddity.ts'
-import { doorInto } from '../../shared/oddities/odditySites.ts'
-import { OddityField } from '../../src/render/oddities/oddities.ts'
-import { createViewer } from './viewer.ts'
+import { type Floor, rooms } from '../../../shared/map/building.ts'
+import { props } from '../../../shared/map/furniture/furniture.ts'
+import type { OddityKind, OddityPhase, OddityView } from '../../../shared/oddities/oddity.ts'
+import { doorInto } from '../../../shared/oddities/odditySites.ts'
+import { OddityField } from '../../../src/render/oddities/oddities.ts'
+import { createViewer } from '../viewer.ts'
 
 const { assets, stage, building, readView, placeCamera } = await createViewer()
 const field = new OddityField(assets, building.root)

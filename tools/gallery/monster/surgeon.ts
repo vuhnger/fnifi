@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import type { SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
-import { loadCast } from '../../src/render/engine/assets.ts'
-import { Surgeon } from '../../src/render/monster/surgeon.ts'
-import { createStudio } from './studio.ts'
+import type { SurgeonState, SurgeonWeapon } from '../../../shared/game/state.ts'
+import { loadCast } from '../../../src/render/engine/assets.ts'
+import { Surgeon } from '../../../src/render/monster/surgeon.ts'
+import { createStudio } from '../studio.ts'
 
 const STEP = 0.05
 const speeds: Partial<Record<SurgeonState, number>> = { stalk: 1.7, hunt: 4, charge: 7 }

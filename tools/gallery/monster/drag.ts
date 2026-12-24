@@ -1,6 +1,6 @@
-import { DRAG } from '../../shared/game/rules.ts'
-import { Simulation } from '../../shared/game/simulation.ts'
-import { createActorViewer } from './viewer.ts'
+import { DRAG } from '../../../shared/game/rules.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import { createActorViewer } from '../viewer.ts'
 
 const VICTIM_VIEW = { height: 0.36, pitch: 0.62 }
 

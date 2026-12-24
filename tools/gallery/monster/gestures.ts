@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { type Gesture, gestureSeconds } from '../../shared/monster/gestures.ts'
-import { loadCast } from '../../src/render/engine/assets.ts'
-import { Wardrobe } from '../../src/render/monster/forms/wardrobe.ts'
-import type { Form } from '../../shared/monster/forms.ts'
-import type { Variant } from '../../src/render/monster/variants.ts'
-import { createStudio } from './studio.ts'
+import { type Gesture, gestureSeconds } from '../../../shared/monster/gestures.ts'
+import { loadCast } from '../../../src/render/engine/assets.ts'
+import { Wardrobe } from '../../../src/render/monster/forms/wardrobe.ts'
+import type { Form } from '../../../shared/monster/forms.ts'
+import type { Variant } from '../../../src/render/monster/variants.ts'
+import { createStudio } from '../studio.ts'
 
 const STEP = 0.05
 const HALL = { floor: 0, x: 97, z: 8 } as const
