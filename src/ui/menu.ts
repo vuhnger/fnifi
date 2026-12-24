@@ -3,14 +3,16 @@ import { type Look, lookParts, withNext } from '../../shared/look.ts'
 import { MAX_PLAYERS, NIGHTS } from '../../shared/rules.ts'
 import type { PlayerView, Snapshot } from '../../shared/state.ts'
 import type { Curtain } from '../game/game.ts'
+import { type KeyAction, type Bindings, actions as keyActions, defaultBindings, isBindable, readKey, rebind } from '../game/bindings.ts'
 import { type Settings, saveSettings } from '../game/settings.ts'
 import type { Framing } from '../render/portrait.ts'
 import { detectCard, qualityNames } from '../render/quality.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h } from './dom.ts'
 import { cleanCode, copyInvite, inviteAddress, readInvite } from './invite.ts'
+import { describeKey } from './keys.ts'
 
-const { look: looks, menu, options, paused, result, room } = strings
+const { controls, look: looks, menu, options, paused, result, room } = strings
 
 export type MenuActions = {
   solo(night: number): void
@@ -29,6 +31,12 @@ type Seat = { id: string; code: string | null; notes: number[] }
 type Part = Node | string | null | false
 
 const row = (label: string, act: () => void, value = '') => h('button', { type: 'button', class: 'row', click: act }, h('span', {}, label), value && h('span', {}, value))
+function escapeRow(label: string, act: () => void) {
+  const button = row(label, act)
+  button.dataset.escape = ''
+  return button
+}
+
 const line = (label: string, value: string) => h('div', { class: 'line' }, h('dt', {}, label), h('dd', {}, value))
 const verdict = (text: string) => h('h1', { tabindex: -1 }, text)
 const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
@@ -40,12 +48,14 @@ export class Menu {
   private readonly paper = h('section', { class: 'receipt' })
   private seatKey = ''
   private passOn: ((snapshot: Snapshot) => void) | null = null
+  private onKey: ((key: string) => void) | null = null
   private readonly faces = new Map<string, HTMLCanvasElement>()
 
   constructor(settings: Settings, actions: MenuActions) {
     this.settings = settings
     this.actions = actions
     this.root.append(this.paper)
+    addEventListener('keydown', this.press)
   }
 
   hide() {
@@ -103,7 +113,18 @@ export class Menu {
     else this.passOn?.(snapshot)
   }
 
+  private readonly press = (event: KeyboardEvent) => {
+    if (this.root.hidden || this.paper.inert || event.repeat) return
+    const isEscape = event.key === 'Escape'
+    if (!isEscape && !this.onKey) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (this.onKey) this.onKey(readKey(event))
+    else this.paper.querySelector<HTMLElement>('[data-escape]')?.click()
+  }
+
   private print(name: string, ...parts: Part[]) {
+    this.onKey = null
     const isNew = this.root.dataset.screen !== name
     const focusable = 'input, button, [tabindex]'
     const chosen = isNew ? 0 : Math.max(0, [...this.paper.querySelectorAll(focusable)].indexOf(document.activeElement!))
@@ -112,8 +133,8 @@ export class Menu {
     this.root.replaceChildren(this.paper)
     this.paper.className = `receipt ${name}`
     this.paper.replaceChildren(...parts.filter((part): part is Node | string => Boolean(part)))
-    const controls = this.paper.querySelectorAll<HTMLElement>(focusable)
-    ;(controls[chosen] ?? controls[0])?.focus({ preventScroll: true })
+    const fields = this.paper.querySelectorAll<HTMLElement>(focusable)
+    ;(fields[chosen] ?? fields[0])?.focus({ preventScroll: true })
     if (!isNew) return
     this.paper.scrollTop = 0
     this.paper.style.animation = 'none'
@@ -126,7 +147,7 @@ export class Menu {
     this.print('together', h('h1', {}, fill(room.invited, { code })), entry.status,
       h('form', { submit: (event) => { event.preventDefault(); void entry.send(() => this.actions.join(code)) } },
         ...entry.name, h('button', { class: 'row' }, room.join)),
-      row(menu.back, this.actions.quit))
+      escapeRow(menu.back, this.actions.quit))
   }
 
   private entry(message = '') {
@@ -165,7 +186,7 @@ export class Menu {
       row(room.create, () => void send(this.actions.create)),
       h('label', { for: 'code' }, room.code), code,
       h('button', { class: 'row' }, room.join))
-    this.print('together', h('h1', {}, menu.together), status, form, row(menu.back, () => this.home()))
+    this.print('together', h('h1', {}, menu.together), status, form, escapeRow(menu.back, () => this.home()))
   }
 
   private lobby(snapshot: Snapshot, seat: Seat) {
@@ -210,7 +231,7 @@ export class Menu {
       }, looks.choices[part][settings.look[part]])
       return choice
     })
-    this.print('look', h('h1', {}, looks.title), h('nav', {}, ...choices), row(menu.back, back))
+    this.print('look', h('h1', {}, looks.title), h('nav', {}, ...choices), escapeRow(menu.back, back))
     this.root.append(canvas)
     this.actions.portray(canvas, settings.look, 'figure')
   }
@@ -228,7 +249,7 @@ export class Menu {
     this.print('paused', h('h1', {}, paused.title),
       seat.code !== null && h('p', {}, paused.live),
       h('nav', {},
-        row(paused.resume, this.actions.resume),
+        escapeRow(paused.resume, this.actions.resume),
         seat.notes.length > 0 && row(paused.notes, () => this.found(seat.notes, back), String(seat.notes.length)),
         row(menu.controls, () => this.controls(back)),
         row(menu.options, () => this.options(back)),
@@ -244,7 +265,7 @@ export class Menu {
 
   private lost(snapshot: Snapshot, seat: Seat) {
     this.print('lost', verdict(result[snapshot.loss ?? 'caught']),
-      h('p', {}, snapshot.loss === 'dawn' ? result.dawnLine : snapshot.loss === 'fainted' ? result.faintedLine : pick(strings.caught)),
+      h('p', {}, snapshot.loss === 'fainted' ? result.faintedLine : pick(strings.caught)),
       h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: Math.max(NIGHTS, snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }
@@ -268,18 +289,29 @@ export class Menu {
   private found(found: number[], back: () => void) {
     const read = (index: number) => {
       const note = strings.notes[index - 1]
-      this.print(note.hand ? 'reading hand' : 'reading', h('h1', {}, note.from), h('p', {}, note.text), row(menu.back, () => this.found(found, back)))
+      this.print(note.hand ? 'reading hand' : 'reading', h('h1', {}, note.from), h('p', {}, note.text), escapeRow(menu.back, () => this.found(found, back)))
     }
-    this.print('found', h('h1', {}, paused.notes), h('nav', {}, ...found.filter((index) => strings.notes[index - 1]).map((index) => row(strings.notes[index - 1].from, () => read(index)))), row(menu.back, back))
+    this.print('found', h('h1', {}, paused.notes), h('nav', {}, ...found.filter((index) => strings.notes[index - 1]).map((index) => row(strings.notes[index - 1].from, () => read(index)))), escapeRow(menu.back, back))
   }
 
-  private controls(back: () => void) {
-    this.print('controls', h('h1', {}, menu.controls), h('dl', {}, ...strings.controls.keys.map(([key, use]) => line(key, use))),
-      h('p', {}, strings.controls.hiding), row(menu.back, back))
+  private controls(back: () => void, waiting: KeyAction | null = null) {
+    const { settings } = this
+    const change = (bindings: Bindings) => {
+      settings.bindings = bindings
+      saveSettings(settings)
+      this.controls(back)
+    }
+    const rows = keyActions.map((action) => row(controls.actions[action], () => this.controls(back, action), action === waiting ? controls.listening : describeKey(settings.bindings, action)))
+    this.print('controls', h('h1', {}, menu.controls), h('p', {}, controls.hiding), h('nav', {}, ...rows, row(controls.reset, () => change({ ...defaultBindings }))), escapeRow(menu.back, back))
+    if (!waiting) return
+    this.onKey = (key) => {
+      if (key === 'Escape') this.controls(back)
+      else if (isBindable(key)) change(rebind(settings.bindings, waiting, key))
+    }
   }
 
   private credits() {
-    this.print('credits', h('h1', {}, menu.credits), ...strings.credits.map((text) => h('p', {}, text)), row(menu.back, () => this.home()))
+    this.print('credits', h('h1', {}, menu.credits), ...strings.credits.map((text) => h('p', {}, text)), escapeRow(menu.back, () => this.home()))
   }
 
   private speed() {
@@ -313,6 +345,6 @@ export class Menu {
         changed()
       } }), options.qualities[name])))
     this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, check('calm', options.calm), check('captions', options.captions),
-      h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), row(menu.back, back))
+      h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), escapeRow(menu.back, back))
   }
 }

@@ -212,13 +212,6 @@ describe('the gate', () => {
     expect(isInSpace(sim.monster.body)).toBe(false)
   })
 
-  it('ends the night at dawn also for someone in space', () => {
-    const { sim, player } = crew(1)
-    enter(sim, player)
-    for (let second = 0; second < 481 && sim.phase === 'playing'; second++) sim.update(1)
-    expect([sim.phase, sim.loss]).toEqual(['lost', 'dawn'])
-  })
-
   it('closes and brings everyone back when the last fight begins', () => {
     const { sim, players: [player, other] } = crew(2, NIGHTS)
     enter(sim, player)

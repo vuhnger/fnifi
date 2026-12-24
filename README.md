@@ -8,9 +8,11 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 ## How to play
 
-A night lasts eight minutes. Find bottles, carry up to six at a time to the machine in the canteen, and leave through the main entrance when it has enough. The arrow at the top always points to what to do next.
+Find bottles, carry up to six at a time to the machine in the canteen, and leave through the main entrance when it has enough. The arrow at the top always points to what to do next.
 
-Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding the machine make noise, and he follows noise. A thrown bottle sends him somewhere else.
+Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding the machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
+
+At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
 Friends on the same team can split up for tasks that pay in bottles, such as holding every power switch at once or reading a door code over the radio. Hold E to help up someone who is down.
 
@@ -28,7 +30,7 @@ Friends on the same team can split up for tasks that pay in bottles, such as hol
 
 ## How to win
 
-Survive five nights. A night is won when at least one of you gets out with the machine fed before six. The number of bottles grows with every night and every player.
+Survive five nights. A night is won when at least one of you gets out with the machine fed. The number of bottles grows with every night and every player.
 
 On the fifth night he does not let you leave, and you have to beat him: close the switches to blow the lights, keep your flashlights on him together, lure him behind the shutters, and decide what to do with the last bottle.
 

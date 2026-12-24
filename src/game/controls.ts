@@ -1,29 +1,26 @@
-import type { Shout } from '../../shared/shouts.ts'
+import { type KeyAction, findAction, readKey } from './bindings.ts'
+import type { Settings } from './settings.ts'
 import type { Intent } from './walker.ts'
 
-export type Command = 'use' | 'throw' | 'light' | 'relay' | 'pause' | 'jump' | Shout
-
-const moves: Record<string, [forward: number, strafe: number]> = {
-  KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1],
-}
-const commands: Record<string, Command> = { KeyE: 'use', KeyQ: 'throw', KeyG: 'throw', KeyF: 'light', KeyR: 'relay', Escape: 'pause', Space: 'jump', KeyZ: 'come', KeyX: 'danger', KeyV: 'help', KeyB: 'quiet' }
+export type Command = KeyAction | 'pause'
 
 export const RADIANS_PER_PIXEL = 0.0021
 
 export class Controls {
-  sensitivity = 1
   digits = ''
   using = false
   private readonly held = new Set<string>()
   private readonly surface: HTMLElement
+  private readonly settings: Settings
   private readonly keyboard = document.createElement('textarea')
   private readonly abort = new AbortController()
   private queue: Command[] = []
   private turn = { x: 0, y: 0 }
   private enabled = false
 
-  constructor(surface: HTMLElement) {
+  constructor(surface: HTMLElement, settings: Settings) {
     this.surface = surface
+    this.settings = settings
     this.keyboard.className = 'keyboard'
     this.keyboard.tabIndex = -1
     this.keyboard.setAttribute('aria-hidden', 'true')
@@ -31,8 +28,9 @@ export class Controls {
     const { signal } = this.abort
     addEventListener('keydown', this.press, { signal })
     addEventListener('keyup', (event) => {
-      this.held.delete(event.code)
-      if (event.code === 'KeyE') this.using = false
+      const key = readKey(event)
+      this.held.delete(key)
+      if (key === settings.bindings.use) this.using = false
     }, { signal })
     addEventListener('blur', () => this.reset(), { signal })
     surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
@@ -95,19 +93,18 @@ export class Controls {
   look() {
     const { x, y } = this.turn
     this.turn = { x: 0, y: 0 }
-    return { x: x * this.sensitivity, y: y * this.sensitivity }
+    const { sensitivity } = this.settings
+    return { x: x * sensitivity, y: y * sensitivity }
   }
 
   intent(): Intent {
-    let forward = 0
-    let strafe = 0
-    for (const code of this.held) {
-      const move = moves[code]
-      if (!move) continue
-      forward += move[0]
-      strafe += move[1]
+    const isHeld = (action: KeyAction, arrow = '') => this.held.has(this.settings.bindings[action]) || this.held.has(arrow)
+    return {
+      forward: Number(isHeld('forward', 'ArrowUp')) - Number(isHeld('back', 'ArrowDown')),
+      strafe: Number(isHeld('right', 'ArrowRight')) - Number(isHeld('left', 'ArrowLeft')),
+      sprint: isHeld('sprint'),
+      crouch: isHeld('crouch'),
     }
-    return { forward, strafe, sprint: this.held.has('ShiftLeft') || this.held.has('ShiftRight'), crouch: this.held.has('KeyC') }
   }
 
   dispose() {
@@ -127,11 +124,14 @@ export class Controls {
     if (!this.enabled || event.target instanceof HTMLInputElement) return
     if (!event.ctrlKey && !event.metaKey && !/^F\d/.test(event.key)) event.preventDefault()
     if (event.repeat) return
-    this.held.add(event.code)
+    const key = readKey(event)
+    if (key === 'Escape') return void this.queue.push('pause')
+    this.lock()
+    this.held.add(key)
     if (/^\d$/.test(event.key)) this.digits += event.key
     if (event.key === 'Backspace') this.digits = this.digits.slice(0, -1)
-    const command = commands[event.code]
-    if (command === 'use') this.use()
-    else if (command) this.queue.push(command)
+    const action = findAction(this.settings.bindings, key)
+    if (action === 'use') this.use()
+    else if (action) this.queue.push(action)
   }
 }

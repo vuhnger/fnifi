@@ -185,10 +185,6 @@ class ShutterDrop extends Objective {
     this.stage = 'gather'
   }
 
-  get reserve() {
-    return this.limit + SPLIT_SECONDS
-  }
-
   protected charges() {
     return this.stage === 'split'
   }

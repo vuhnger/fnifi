@@ -97,10 +97,6 @@ export abstract class Objective {
 
   protected abstract advance(dt: number): void
 
-  get reserve() {
-    return this.limit
-  }
-
   get latching() {
     return this.sim.standing().length < this.hands
   }

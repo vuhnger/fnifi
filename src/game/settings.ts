@@ -2,8 +2,9 @@ import { type Look, randomLook } from '../../shared/look.ts'
 import { NAME_LENGTH, lookSchema } from '../../shared/protocol.ts'
 import { SURGEON_NIGHT } from '../../shared/rules.ts'
 import { type QualityChoice, isQuality } from '../render/quality.ts'
+import { type Bindings, parseBindings } from './bindings.ts'
 
-export type Settings = { name: string; look: Look; volume: number; sensitivity: number; quality: QualityChoice; calm: boolean; captions: boolean; night: number }
+export type Settings = { name: string; look: Look; volume: number; sensitivity: number; quality: QualityChoice; calm: boolean; captions: boolean; night: number; bindings: Bindings }
 
 const KEY = 'fnifi.settings'
 const within = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && value >= min && value <= max ? value : fallback)
@@ -26,6 +27,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     calm: typeof calm === 'boolean' ? calm : defaults.calm,
     captions: typeof captions === 'boolean' ? captions : true,
     night: Math.round(within(saved.night, 1, SURGEON_NIGHT, 1)),
+    bindings: parseBindings(saved.bindings),
   }
 }
 

@@ -3,7 +3,7 @@ import { lockers } from './furniture.ts'
 import { wrapAngle } from './math.ts'
 import { doorAt } from './nav.ts'
 import { between, pick } from './rng.ts'
-import { type NightRules, EYE_CROUCHED, EYE_STANDING, RAGE, WARNING_SECONDS, isBottle } from './rules.ts'
+import { type NightRules, EYE_CROUCHED, EYE_STANDING, LATE, RAGE, WARNING_SECONDS, isBottle, latenessAt } from './rules.ts'
 import type { Player } from './simulation.ts'
 import type { BikeView, MonsterState, MonsterView } from './state.ts'
 import { type Body, canRide } from './world.ts'
@@ -30,6 +30,7 @@ const DARK_SIGHT = 18
 const PRESENCE = 6
 const SATED_SECONDS = 30
 const SCENT_SECONDS = 2
+const DECOY_REACH = 24
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor'
@@ -67,6 +68,7 @@ export class Monster extends Walker {
   private warpRest = 0
   private slipRest = 0
   private pause = 0
+  private restLeft = 0
   private stateTime = 0
   private repath = 0
   private unseen = 0
@@ -130,6 +132,7 @@ export class Monster extends Walker {
     this.target = null
     this.menace = 0
     this.fury = 0
+    this.restLeft = 0
     this.stuck = 0
     this.lastSeen = null
     this.knownLocker = null
@@ -165,6 +168,10 @@ export class Monster extends Walker {
     const blur = distance * 0.12
     this.travel({ floor: source.floor, x: source.x + between(this.rng, -blur, blur), z: source.z + between(this.rng, -blur, blur) })
     if (!this.aloft) this.sim.emit({ type: 'voice', line: 'hear' })
+  }
+
+  distract(spot: Body) {
+    if (this.state === 'chase' && this.unseen > 0 && gap(this.body, spot) < DECOY_REACH) this.beginSearch(this.body)
   }
 
   investigate(spot: Body) {
@@ -287,6 +294,7 @@ export class Monster extends Walker {
     this.mutter(dt)
     this.answerLure()
     this.perceive(dt)
+    this.seekPrey(dt)
     this.recoverBike(dt)
     this.track(dt)
     this.hold(dt)
@@ -469,6 +477,19 @@ export class Monster extends Walker {
     if (best && (this.state !== 'chase' || (best.id !== this.target && this.unseen > 1))) this.chase(best)
   }
 
+  private get lateness() {
+    return this.sim.finale ? 0 : latenessAt(this.sim.elapsed)
+  }
+
+  private seekPrey(dt: number) {
+    if (this.lateness === 0 || this.aloft || (this.state !== 'patrol' && this.state !== 'idle')) return
+    this.restLeft -= dt
+    const prey = this.restLeft <= 0 ? this.nearestTo(this.body) : undefined
+    if (!prey) return
+    this.restLeft = LATE.slowestRest - (LATE.slowestRest - LATE.shortestRest) * this.lateness
+    this.investigate(prey.body)
+  }
+
   private stalk(player: Player, dt: number) {
     const left = this.repath - dt
     this.repath = left
@@ -520,7 +541,7 @@ export class Monster extends Walker {
   private inspect(dt: number) {
     if (this.lured) this.follow(dt, this.chaseSpeed)
     else if (this.wanted) this.fetch(dt, this.wanted)
-    else if (this.follow(dt, this.rules.walk * (this.aloft ? 1.25 : 1.7))) this.beginSearch(this.body)
+    else if (this.follow(dt, this.rules.walk * (this.aloft ? 1.25 : 1.7) * (1 + LATE.haste * this.lateness))) this.beginSearch(this.body)
   }
 
   private fetch(dt: number, spot: Body) {

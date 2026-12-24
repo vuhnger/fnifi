@@ -75,8 +75,3 @@ export function canUse(target: Target) {
     default: return true
   }
 }
-
-const KEYS_ALONE = 7
-const KEYS_TOGETHER = 8
-
-export const listFirstKeys = (playerCount: number) => strings.controls.keys.slice(0, playerCount > 1 ? KEYS_TOGETHER : KEYS_ALONE)

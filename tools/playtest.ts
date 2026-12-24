@@ -1,5 +1,5 @@
 import { type Browser, devices, type Page } from 'playwright'
-import { NIGHT_SECONDS, SPEED } from '../shared/rules.ts'
+import { SPEED } from '../shared/rules.ts'
 import type { LocalSession } from '../src/game/session.ts'
 import { openBrowser } from './browser.ts'
 import { playWithFriend } from './friends.ts'
@@ -45,9 +45,11 @@ async function followArrow(page: Page) {
 
 async function endNight(page: Page) {
   await page.keyboard.down('Space')
-  await page.evaluate((end) => {
-    (window as unknown as { fnifi: { session: LocalSession } }).fnifi.session.sim.elapsed = end
-  }, NIGHT_SECONDS)
+  await page.evaluate(() => {
+    const { sim } = (window as unknown as { fnifi: { session: LocalSession } }).fnifi.session
+    sim.mercy = true
+    for (const player of sim.standing()) sim.capture(player)
+  })
   await page.locator('[data-screen="lost"]').waitFor({ timeout: 60000 })
   await page.keyboard.down('Space')
   await page.keyboard.up('Space')

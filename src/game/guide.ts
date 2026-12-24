@@ -1,7 +1,7 @@
 import { EXIT, MACHINE, MICROWAVE, NEST, roomAt, stairAt, stairMouth } from '../../shared/building.ts'
 import { lockers } from '../../shared/furniture.ts'
 import { findPath, walkableLine } from '../../shared/nav.ts'
-import { BAG_SIZE, BREAKER, type Item, NIGHT_SECONDS, isBottle } from '../../shared/rules.ts'
+import { BAG_SIZE, BREAKER, type Item, isBottle } from '../../shared/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/state.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../shared/universe.ts'
 import type { Body, World } from '../../shared/world.ts'
@@ -21,7 +21,6 @@ const CANDIDATES = 3
 const SAME_PLACE = 1
 const OFF_PATH = 1.5
 const MIN_GAIN = 8
-const RETURN_SECONDS = 90
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
@@ -97,12 +96,11 @@ export function followPath(from: Body, path: readonly Body[]): Progress {
   return { distance, ahead }
 }
 
-export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe'], elapsed: number): Guide {
+export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe']): Guide {
   const open = planets.filter((_, index) => views[index].question !== null)
   const [nearest] = open.sort((a, b) => flatGap(from, { floor: from.floor, ...a }) - flatGap(from, { floor: from.floor, ...b }))
-  const isLeaving = !nearest || elapsed > NIGHT_SECONDS - RETURN_SECONDS
-  const goal = isLeaving ? SPACE_GATE : { floor: from.floor, x: nearest.x, z: nearest.z }
-  return { kind: isLeaving ? 'home' : 'planet', planet: isLeaving ? undefined : nearest.name, room: '', place: goal, path: [goal], distance: flatGap(from, goal), ahead: goal }
+  const goal = nearest ? { floor: from.floor, x: nearest.x, z: nearest.z } : SPACE_GATE
+  return { kind: nearest ? 'planet' : 'home', planet: nearest?.name, room: '', place: goal, path: [goal], distance: flatGap(from, goal), ahead: goal }
 }
 
 function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {

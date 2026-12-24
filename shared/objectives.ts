@@ -1,7 +1,7 @@
 import type { Objective, Setting } from './objective.ts'
 import { launchers, planFor } from './plays.ts'
 import { type Rng, between } from './rng.ts'
-import { FAILURE_NOISE, NIGHTS, NIGHT_SECONDS } from './rules.ts'
+import { FAILURE_NOISE, NIGHTS } from './rules.ts'
 import type { Simulation } from './simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { roomMeasurements, roomsFor } from './sites.ts'
@@ -12,7 +12,6 @@ const CALM: [number, number] = [50, 75]
 const CUT_EVERY = 0.4
 const RETRY_SECONDS = 5
 const LAUNCH_ATTEMPTS = 6
-const DAWN_MARGIN = 25
 const CREDIT_SHARE = 0.2
 
 type Ending = Exclude<Extract<GameEvent, { type: 'objective' }>['state'], 'started' | 'split'>
@@ -77,11 +76,6 @@ export class Objectives {
     if (this.current || !everyoneUp || this.sim.standing().length === 0) return this.postpone()
     const objective = launchers[kind](this.setting())
     if (!objective) return this.postpone()
-    if (this.sim.elapsed + objective.reserve > NIGHT_SECONDS - DAWN_MARGIN) {
-      objective.cleanup()
-      this.plan.shift()
-      return false
-    }
     this.attempts = 0
     this.plan.shift()
     this.start(objective)

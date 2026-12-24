@@ -8,7 +8,9 @@ import type { Target } from '../src/game/targets.ts'
 import { fill, strings } from '../src/locales/strings.ts'
 import { describeCondition, describeQuota } from '../src/ui/hud.ts'
 import { messageFor } from '../src/ui/messages.ts'
-import { canUse, describeTarget, listFirstKeys } from '../src/ui/prompts.ts'
+import { defaultBindings } from '../src/game/bindings.ts'
+import { listFirstKeys } from '../src/ui/keys.ts'
+import { canUse, describeTarget } from '../src/ui/prompts.ts'
 import { describeTask } from '../src/ui/task.ts'
 
 const { toasts, prompts, hud } = strings
@@ -90,7 +92,7 @@ describe('prompts', () => {
 })
 
 describe('the line about yourself', () => {
-  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1, players: [] }, self: { id: 'a', status, bleed: 0 }, spectating, isReconnecting: false })
+  const describeSelf = (status: PlayerView['status'], spectating: string | null) => describeCondition({ snapshot: { mercy: false, night: 1, players: [] }, self: { id: 'a', status, bleed: 0 }, spectating, isReconnecting: false }, 'V')
 
   it('tells a player who got out that they did, and never that they wake up again', () => {
     expect(describeSelf('left', 'Ada')).toBe(fill(hud.outWith, { name: 'Ada' }))
@@ -107,14 +109,14 @@ describe('the line about yourself', () => {
     sim.capture(cleo)
     const describe = (id: string) => {
       const snapshot = sim.snapshot(id)
-      return describeCondition({ snapshot, self: snapshot.players.find((player) => player.id === id)!, spectating: null, isReconnecting: false })
+      return describeCondition({ snapshot, self: snapshot.players.find((player) => player.id === id)!, spectating: null, isReconnecting: false }, 'V')
     }
     const alone = describe('a')
     bo.body = { ...ada.body }
     sim.act('b', { type: 'hold', kind: 'revive', player: 'a' })
-    expect(alone).toBe(fill(hud.downed, { seconds: Math.ceil(ada.bleed) }))
+    expect(alone).toBe(fill(hud.downed, { seconds: Math.ceil(ada.bleed), key: 'V' }))
     expect(describe('a')).toBe(fill(hud.helped, { name: 'Bo' }))
-    expect(describe('c')).toBe(fill(hud.downed, { seconds: Math.ceil(cleo.bleed) }))
+    expect(describe('c')).toBe(fill(hud.downed, { seconds: Math.ceil(cleo.bleed), key: 'V' }))
   })
 
   it('keeps counting bottles after the entrance opens, and names the entrance when there is nothing to count', () => {
@@ -157,8 +159,14 @@ describe('the task card', () => {
 
 describe('the keys on the first card', () => {
   it('names the calls only when there is somebody to hear them', () => {
-    const list = (playerCount: number) => listFirstKeys(playerCount).map(([key]) => key)
+    const list = (playerCount: number) => listFirstKeys(defaultBindings, playerCount).map(([key]) => key)
     expect(list(1)).not.toContain('Z X V B')
     expect(list(2)).toEqual([...list(1), 'Z X V B'])
+  })
+
+  it('follow the keys the player chose', () => {
+    const list = listFirstKeys({ ...defaultBindings, forward: 'KeyI', sprint: 'KeyC', crouch: 'Shift' }, 1)
+    expect(list[0]).toEqual(['I A S D', strings.controls.walk])
+    expect(list).toContainEqual(['Shift', strings.controls.actions.crouch])
   })
 })

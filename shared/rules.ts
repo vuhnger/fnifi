@@ -12,6 +12,8 @@ export const SURGEON_NIGHT = NIGHTS + 1
 export const FALSE_ENDING_SECONDS = 11
 export const REACH = 2.3
 export const NIGHT_SECONDS = 480
+export const DAWN_HOUR = 6
+export const LATE = { worstAfter: 360, slowestRest: 22, shortestRest: 6, haste: 0.35 }
 export const PLAYER_RADIUS = 0.28
 export const LENIENT_RADIUS = PLAYER_RADIUS - 0.03
 export const EYE_STANDING = 1.62
@@ -163,11 +165,11 @@ export type NightRules = {
 }
 
 export const nightRules: NightRules[] = [
-  { quota: 6, arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
-  { quota: 8, arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
-  { quota: 10, arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
-  { quota: 12, arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
-  { quota: 13, arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
+  { quota: 5, arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [32, 55], blackoutAt: null, rush: false, thief: false },
+  { quota: 6, arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [28, 48], blackoutAt: null, rush: false, thief: true },
+  { quota: 7, arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [24, 42], blackoutAt: 170, rush: true, thief: true },
+  { quota: 8, arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [20, 38], blackoutAt: 130, rush: true, thief: true },
+  { quota: 9, arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [18, 32], blackoutAt: 100, rush: true, thief: true },
 ]
 
 const surgeonNightRules: NightRules = { ...nightRules[NIGHTS - 1], quota: 0, arrival: Infinity, scareGap: [30, 50], blackoutAt: null, rush: false, thief: false }
@@ -195,7 +197,7 @@ const easeRules = (rules: NightRules, ease: number): NightRules => ({
 
 const teamRules = EASE.map((team) => nightRules.map((rules, index) => easeRules(rules, team[index])))
 export const rulesFor = (night: number, players: number) => (night === SURGEON_NIGHT ? surgeonNightRules : teamRules[clamp(players, 1, teamRules.length) - 1][night - 1])
-export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.45 * (Math.max(1, players) - 1)))
+export const quotaFor = (night: number, players: number) => Math.round(rulesFor(night, players).quota * (1 + 0.35 * (Math.max(1, players) - 1)))
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]
@@ -210,7 +212,8 @@ export const nextReturn = (bag: readonly ItemKind[]) => (bag.includes('last') ? 
 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
 
-export const clockHours = (elapsed: number) => Math.min(6, (elapsed / NIGHT_SECONDS) * 6)
+export const clockHours = (elapsed: number) => (elapsed / NIGHT_SECONDS) * DAWN_HOUR
+export const latenessAt = (elapsed: number) => clamp((elapsed - NIGHT_SECONDS) / LATE.worstAfter, 0, 1)
 export const SCARE = {
   buildup: [2, 4] as [number, number],
   hintStrain: 0.12,

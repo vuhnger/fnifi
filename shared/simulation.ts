@@ -583,7 +583,10 @@ export class Simulation {
       const hit = this.strike(flight)
       if (hit) {
         flight.left = 0
-      } else if (flight.left <= 0) this.noise(flight, 22)
+      } else if (flight.left <= 0) {
+        this.monster.distract(flight)
+        this.noise(flight, 22)
+      }
       if (flight.left > 0) continue
       this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit })
       this.replaceSmashed()
@@ -603,7 +606,7 @@ export class Simulation {
     this.surgeon.hear(source, radius)
   }
 
-  capture(player: Player, cause: Exclude<LossReason, 'dawn'> = 'caught') {
+  capture(player: Player, cause: LossReason = 'caught') {
     this.releaseLocker(player)
     player.hold = null
     const alone = this.taking === 1
@@ -710,12 +713,12 @@ export class Simulation {
     else this.objectives.update(dt)
     this.universe.update(dt)
     this.haunt(dt)
-    if (this.elapsed >= NIGHT_SECONDS) this.conclude([...this.players.values()].some(hasEscaped) ? 'won' : 'lost', 'dawn')
   }
 
   private passMilestones(before: number) {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
+    if (this.night <= NIGHTS && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
     if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
     if (this.night >= GLIMPSE.fromNight && passed(GLIMPSE.at)) this.surgeon.glimpse()
   }

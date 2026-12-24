@@ -62,6 +62,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   deposit: () => [['depositMotor', { ...at(MACHINE), gain: 0.8 }], ['depositBeep', { ...at(MACHINE), gain: 0.5 }]],
   microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
   quota: () => [['receipt', at(MACHINE)], ['liftDing', { gain: 0.35, rate: 0.7 }]],
+  dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.7 }]],
   smash: (event) => [['smash', at(event, 0.2)]],
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],

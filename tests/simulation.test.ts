@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, NEST, START, doors, floors } from '../shared/building.ts'
 import { lockers } from '../shared/furniture.ts'
-import { BAG_SIZE, BREAKER, NIGHTS, NIGHT_SECONDS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
+import { BAG_SIZE, BREAKER, NIGHTS, isBottle, nightRules, quotaFor, rulesFor } from '../shared/rules.ts'
 import { Simulation } from '../shared/simulation.ts'
 import { type GameEvent, finaleStages } from '../shared/state.ts'
 import { depositAll, tick, walkTo } from './bot.ts'
@@ -47,14 +47,6 @@ describe('a night', () => {
     expect(sim.phase).toBe('playing')
   })
 
-  it('is lost at six in the morning without the quota', () => {
-    const { sim } = solo()
-    quiet(sim)
-    for (let i = 0; i <= NIGHT_SECONDS; i++) sim.update(1)
-    expect(sim.phase).toBe('lost')
-    expect(sim.loss).toBe('dawn')
-  })
-
   it('does not keep money from a night that was lost', () => {
     const { sim, ada } = solo()
     sim.money = 12
@@ -92,6 +84,15 @@ describe('a lone player', () => {
       expect(alone.sight).toBeLessThan(together.sight)
       expect(alone.hearing).toBeLessThan(together.hearing)
       expect(alone.noticeSeconds).toBeGreaterThan(together.noticeSeconds)
+    }
+  })
+})
+
+describe('the quota', () => {
+  it('starts low and at most doubles by the last night', () => {
+    for (let players = 1; players <= 5; players++) {
+      expect(quotaFor(1, players)).toBeLessThanOrEqual(12)
+      expect(quotaFor(NIGHTS, players)).toBeLessThanOrEqual(quotaFor(1, players) * 2)
     }
   })
 })

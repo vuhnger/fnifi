@@ -94,7 +94,7 @@ export class Game {
     this.hud = hud
     this.settings = settings
     this.onCurtain = onCurtain
-    this.controls = new Controls(host)
+    this.controls = new Controls(host, settings)
     this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
     showBackdrop(this.view)
   }
@@ -306,7 +306,7 @@ export class Game {
 
   private chooseGuide(snapshot: Snapshot, self: PlayerView, items: WorldState['items']) {
     const { body } = this.walker
-    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe, snapshot.elapsed) : findGuide(body, goalsFor(snapshot, self, items), this.world, this.guide)
+    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), this.world, this.guide)
   }
 
   private report({ dt, session, self, watched, isActive }: Moment) {

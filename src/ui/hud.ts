@@ -1,14 +1,16 @@
 import { CODE_DIGITS } from '../../shared/plays.ts'
-import { BAG_SIZE, NIGHTS, canWakeAgain, clockHours, type ItemKind } from '../../shared/rules.ts'
+import { BAG_SIZE, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours, type ItemKind } from '../../shared/rules.ts'
 import type { GameEvent, PlayerStatus, PlayerView, Snapshot } from '../../shared/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../shared/voyage.ts'
 import type { Guide } from '../game/guide.ts'
+import { nameKey } from '../game/bindings.ts'
 import type { Settings } from '../game/settings.ts'
 import type { Target } from '../game/targets.ts'
 import { fill, strings } from '../locales/strings.ts'
 import { h, svg, text } from './dom.ts'
+import { listFirstKeys } from './keys.ts'
 import { messageFor } from './messages.ts'
-import { canUse, describeTarget, listFirstKeys } from './prompts.ts'
+import { canUse, describeTarget } from './prompts.ts'
 import { describeTask } from './task.ts'
 import { QuestionPanel, describeTrace, nameGoal } from './universe.ts'
 
@@ -27,25 +29,24 @@ const shapes: Record<ItemKind, string> = {
 
 const { hud, prompts } = strings
 const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
-const DAWN = 6
 const LOW_BATTERY = 0.15
 
 function formatClock({ night, elapsed }: Snapshot) {
-  const hours = night > NIGHTS ? DAWN : clockHours(elapsed)
+  const hours = night > NIGHTS ? DAWN_HOUR : clockHours(elapsed) % 24
   const minutes = Math.floor((hours % 1) * 6) * 10
-  return `0${Math.min(DAWN, Math.floor(hours))}:${String(minutes).padStart(2, '0')}`
+  return `${String(Math.floor(hours)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
-function describeDowned({ snapshot: { mercy, players }, self: { id, bleed } }: Pick<Condition, 'snapshot' | 'self'>) {
+function describeDowned({ snapshot: { mercy, players }, self: { id, bleed } }: Pick<Condition, 'snapshot' | 'self'>, helpKey: string) {
   const helper = players.find(({ hold }) => hold?.kind === 'revive' && hold.subject === id)
   if (helper) return fill(hud.helped, { name: helper.name })
-  return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed) })
+  return fill(mercy ? hud.gettingUp : hud.downed, { seconds: Math.ceil(bleed), key: helpKey })
 }
 
-export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition) {
+export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition, helpKey: string) {
   const { status, bleed } = self
   if (isReconnecting) return hud.reconnecting
-  if (status === 'downed') return describeDowned({ snapshot, self })
+  if (status === 'downed') return describeDowned({ snapshot, self }, helpKey)
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
   if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
@@ -76,7 +77,7 @@ export class Hud {
   private readonly battery = h('i')
   private readonly lungs = h('i')
   private readonly lungsBox: HTMLElement
-  private readonly key = h('kbd', {}, 'E')
+  private readonly key = h('kbd')
   private readonly label = h('span')
   private readonly prompt: HTMLElement
   private readonly dot = h('div', { class: 'dot' })
@@ -95,6 +96,7 @@ export class Hud {
   private readonly card = h('div', { class: 'night' })
   private readonly paper = h('article', { class: 'note' })
   private readonly radio: HTMLElement
+  private readonly radioKey = h('kbd')
   private readonly view = h('p', { class: 'spectating' })
   private readonly timers = new Map<HTMLElement, number>()
   private bagKey = ''
@@ -110,7 +112,7 @@ export class Hud {
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.way = h('p', { class: 'way' }, this.arrow, this.wayText)
     this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime, this.way)
-    this.radio = h('p', { class: 'radio' }, h('kbd', {}, 'R'), h('span', {}, hud.relay))
+    this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view,
@@ -128,7 +130,7 @@ export class Hud {
   }
 
   night({ night, quota, players }: Snapshot) {
-    const keys = listFirstKeys(players.length)
+    const keys = listFirstKeys(this.settings.bindings, players.length)
     this.card.replaceChildren(
       h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
@@ -153,6 +155,9 @@ export class Hud {
 
   update(dt: number, state: HudState) {
     const { snapshot, self, relay, attacked } = state
+    const { bindings } = this.settings
+    text(this.key, nameKey(bindings.use))
+    text(this.radioKey, nameKey(bindings.relay))
     this.root.classList.toggle('attacked', attacked)
     this.root.classList.toggle('hiding', self.status === 'hidden')
     this.root.classList.toggle('reeking', self.stench > 0)
@@ -163,7 +168,7 @@ export class Hud {
     this.radio.classList.toggle('on', relay)
     text(this.clock, formatClock(snapshot))
     text(this.quota, describeQuota(snapshot))
-    text(this.view, describeCondition(state))
+    text(this.view, describeCondition(state, nameKey(bindings.help)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state)
@@ -200,7 +205,7 @@ export class Hud {
     const task = describeTask(snapshot, self.id, guide)
     this.task.classList.toggle('on', task !== null)
     text(this.taskTitle, task?.title ?? '')
-    text(this.taskText, task?.text ?? '')
+    text(this.taskText, fill(task?.text ?? '', { key: nameKey(this.settings.bindings.use) }))
     text(this.taskTime, task?.status ?? '')
     this.way.hidden = guide === null || guide.kind === 'trapped'
     if (!guide) return

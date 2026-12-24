@@ -32,6 +32,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
+  dawn: () => ({ text: toasts.dawn, seconds: 8 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
   trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(player, audience) }), seconds: 5 } : null),
   surgeon: ({ act }) => (act === 'disarmed' ? { text: toasts.disarmed, seconds: 4 } : null),

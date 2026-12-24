@@ -13,7 +13,7 @@ import type { Body, Shutter } from './world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir' | 'morning'
-export type LossReason = 'caught' | 'fainted' | 'dawn'
+export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat'
@@ -147,6 +147,7 @@ export type GameEvent =
   | { type: 'full'; player: string }
   | { type: 'deposit'; player: string; kind: ItemKind; deposited: number }
   | { type: 'quota' }
+  | { type: 'dawn' }
   | { type: 'returned' }
   | { type: 'stage'; foe: Foe; stage: number }
   | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
