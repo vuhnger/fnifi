@@ -49,6 +49,7 @@ export async function playWithFriend(browser: Browser, rooms: Rooms, base: strin
     await host.getByRole('button', { name: strings.room.start }).waitFor({ timeout: STEP_MS })
     step = 'join by the invite link'
     const friend = await open(browser, host.url())
+    await friend.getByText(strings.menu.software).waitFor({ timeout: STEP_MS })
     await joinRoom(friend, 'Bo')
     await host.getByRole('listitem').filter({ hasText: 'Bo' }).waitFor({ timeout: STEP_MS })
     step = 'start the night'

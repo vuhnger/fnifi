@@ -41,6 +41,8 @@ const line = (label: string, value: string) => h('div', { class: 'line' }, h('dt
 const verdict = (text: string) => h('h1', { tabindex: -1 }, text)
 const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
 
+const warnAboutCard = () => !detectCard() && h('p', { class: 'stamp', role: 'alert' }, menu.software)
+
 export class Menu {
   readonly root = h('main', { class: 'menu' })
   private readonly settings: Settings
@@ -87,7 +89,7 @@ export class Menu {
     this.print('home',
       h('h1', {}, strings.title),
       message && h('p', { class: 'stamp', role: 'alert' }, message),
-      !detectCard() && h('p', { role: 'alert' }, menu.software),
+      warnAboutCard(),
       h('nav', {},
         night > 1 && row(menu.continue, () => this.actions.solo(night), fill(menu.night, { night })),
         row(night > 1 ? menu.restart : menu.solo, () => this.actions.solo(1)),
@@ -145,7 +147,7 @@ export class Menu {
 
   invited(code: string, message = '') {
     const entry = this.entry(message)
-    this.print('together', h('h1', {}, fill(room.invited, { code })), entry.status,
+    this.print('together', h('h1', {}, fill(room.invited, { code })), warnAboutCard(), entry.status,
       h('form', { submit: (event) => { event.preventDefault(); void entry.send(() => this.actions.join(code)) } },
         ...entry.name, h('button', { class: 'row' }, room.join)),
       escapeRow(menu.back, this.actions.quit))
