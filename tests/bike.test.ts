@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { teamOf } from './team.ts'
 
-const SEEDS = [1, 2, 3, 4]
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]
 
 function measureRiding(night: number) {
   let present = 0

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FLOOR_HEIGHT } from '../shared/building.ts'
 import { DISARM_BOTTLES, GLIMPSE, SURGEON, SURGEON_NIGHT, weaponCount, weaponRules } from '../shared/rules.ts'
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../shared/state.ts'
 import { tick } from './bot.ts'
@@ -106,7 +107,7 @@ describe('the Surgeon', () => {
         const view = sim.surgeon.view()
         if (!view) continue
         states.add(view.state)
-        nearest = Math.min(nearest, Math.hypot(view.x - player.body.x, view.z - player.body.z))
+        nearest = Math.min(nearest, Math.hypot(view.x - player.body.x, (view.floor - player.body.floor) * FLOOR_HEIGHT, view.z - player.body.z))
       }
       expect([...states]).toEqual(isSeen ? ['stalk'] : [])
       expect(nearest).toBeGreaterThan(SURGEON.glimpseNearest)
