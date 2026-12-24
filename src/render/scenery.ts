@@ -59,7 +59,7 @@ function createBatch(members: Piece[]) {
     piece.id = batch.addInstance(geometryId)
     batch.setMatrixAt(piece.id, piece.matrix)
   }
-  if (fixed.length > 0) drawInRanges(batch, fixed.length)
+  if (!material.transparent) drawInRanges(batch, fixed.length)
   batch.frustumCulled = false
   return batch
 }
