@@ -1,4 +1,4 @@
-import { BAG_SIZE, isBottle } from '../../../shared/game/rules.ts'
+import { BAG_SIZE, isBottle, isGadget } from '../../../shared/game/rules.ts'
 import type { PlayerView } from '../../../shared/game/state.ts'
 import { type Tool, isCarried, tools } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -15,8 +15,8 @@ export class Toolbar {
   private readonly use = h('span')
   private readonly hint = h('p', {}, this.key, this.use)
   private readonly count = h('span')
-  private readonly cava = h('span')
-  private readonly slots = tools.map((tool, index) => createSlot(tool, h('b', {}, String(index + 1)), ...(tool === 'bottle' ? [this.count] : tool === 'cava' ? [this.cava] : [])))
+  private readonly counts = { cava: h('span'), printed: h('span') }
+  private readonly slots = tools.map((tool, index) => createSlot(tool, h('b', {}, String(index + 1)), ...(tool === 'bottle' ? [this.count] : tool === 'cava' || tool === 'printed' ? [this.counts[tool]] : [])))
   private readonly keepsakes = keepsakes.map((kind) => createSlot(kind))
   readonly root = h('div', { class: 'toolbar' }, this.hint, h('ol', {}, ...this.slots, ...this.keepsakes))
 
@@ -31,8 +31,8 @@ export class Toolbar {
       this.slots[index].classList.toggle('empty', !isCarried(tool, bag))
     })
     keepsakes.forEach((kind, index) => (this.keepsakes[index].hidden = !bag.includes(kind)))
-    const cava = bag.filter((kind) => kind === 'cava').length
-    text(this.count, fill(hud.bag, { count: bag.filter(isBottle).length, size: BAG_SIZE - cava - keepsakes.filter((kind) => bag.includes(kind)).length }))
-    text(this.cava, cava > 0 ? String(cava) : '')
+    text(this.count, fill(hud.bag, { count: bag.filter(isBottle).length, size: BAG_SIZE - bag.filter((kind) => !isBottle(kind) && !isGadget(kind)).length }))
+    this.slots[tools.indexOf('printed')].hidden = !bag.includes('printed')
+    for (const kind of ['cava', 'printed'] as const) text(this.counts[kind], String(bag.filter((carried) => carried === kind).length || ''))
   }
 }

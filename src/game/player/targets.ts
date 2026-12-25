@@ -1,11 +1,11 @@
 import { Vector3 } from 'three'
-import { type Door, type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
+import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
 import { BREAKER, type Item, hasRoom, REACH } from '../../../shared/game/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
-import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
+import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, PrinterView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { canReturn } from '../../../shared/player/deliveries.ts'
@@ -28,6 +28,7 @@ export type Target =
   | { kind: 'locker'; isLaden: boolean; action: Action }
   | { kind: 'machine'; machine: number; ready: 'feed' | 'elsewhere' | 'empty' | 'dark'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
+  | { kind: 'filamentPrinter'; stage: Exclude<PrinterView['stage'], 'done'>; action: Action }
   | { kind: 'breaker'; action: Action }
   | { kind: 'bike'; action: Action }
   | { kind: 'revive'; name: string; action: Action }
@@ -42,7 +43,7 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
 export const isHold = (target: Target) => holds.has(target.kind)
@@ -117,9 +118,10 @@ function machineReady(self: PlayerView, machine: number, powered: boolean) {
   return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
 }
 
-function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave }: Surroundings) {
+function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave, printer: { stage } }: Surroundings) {
   for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(self, machine, powered), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
+  if (stage !== 'done') consider({ ...FILAMENT_PRINTER, y: 0 }, 0.4, () => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })

@@ -10,6 +10,7 @@ const shapes = {
   camera: 'M4 10l2-5h12l2 5v9H4zM4 15h16M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 19v2h10v-2',
   uvLamp: 'M9 9h6v11a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM8 5h8l-1 4H9zM12 1v2M6 2l1.5 1.5M18 2l-1.5 1.5M11 13h2',
   cava: 'M10.5 2h3v7c0 2.5 3.5 3 3.5 7v5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5c0-4 3.5-4.5 3.5-7zM10.5 7h3M7 16h10',
+  printed: `${BOTTLE}M7 13h10M7 16h10M7 19h10`,
   card: 'M3 6h18v12H3zM6 9h5v6H6zM14 10h4M14 13h4',
   last: `${BOTTLE}M7 14h10`,
   socks: 'M8 2h6v10l5 5a2.5 2.5 0 0 1-3.5 3.5L8 14zM8 5h6M4 5v9l6 6',

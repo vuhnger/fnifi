@@ -12,6 +12,7 @@ import { hushingLight, playHushing } from './deaths/hushing.ts'
 import { Invigilator } from './invigilator.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { Pantemannen } from './pantemannen.ts'
+import { PRINT_COLOR } from '../objects/printedBottle.ts'
 import { Surgeon } from './surgeon.ts'
 import { Surgery, surgeryLight } from './deaths/surgery.ts'
 import { type Variant, variants } from './variants.ts'
@@ -25,6 +26,7 @@ const OPERATING_ROOM = 1.9
 const SHUSHING_ROOM = 1
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
+const GLASS_COLOR = 0x3d6b45
 const spin = new THREE.Vector3()
 const toward = new THREE.Vector3()
 const randomVariant = () => variants[Math.floor(Math.random() * variants.length)]
@@ -41,7 +43,7 @@ export class Scares {
   private readonly darkness = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0, -0.1), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
   private readonly others: Pantemannen[]
   private readonly screens: THREE.Mesh[]
-  private readonly shards: THREE.InstancedMesh
+  private readonly shards: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
   private readonly prototypes: Prototypes
   private readonly building: Building
   private effects: Effect[] = []
@@ -61,7 +63,7 @@ export class Scares {
     const lit = new THREE.MeshBasicMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide })
     this.screens = Array.from({ length: 6 }, () => new THREE.Mesh(screen, lit))
     for (const mesh of this.screens) mesh.visible = false
-    this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
+    this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: GLASS_COLOR, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
     this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.invigilator.root, this.surgery.root, this.glow, this.faceLight, this.shards, ...this.screens)
@@ -219,8 +221,8 @@ export class Scares {
     }, () => this.root.remove(pivot))
   }
 
-  throw({ x, y, z, toX, toZ, floor, seconds, isCava }: Extract<GameEvent, { type: 'throw' }>) {
-    const bottle = this.prototypes.create(isCava ? 'cava' : 'bottle')
+  throw({ x, y, z, toX, toZ, floor, seconds, kind }: Extract<GameEvent, { type: 'throw' }>) {
+    const bottle = this.prototypes.create(kind)
     const pivot = new THREE.Group()
     pivot.add(bottle)
     bottle.position.y = -0.11
@@ -234,7 +236,8 @@ export class Scares {
     }, () => this.root.remove(pivot))
   }
 
-  smash(floor: Floor, x: number, z: number) {
+  smash({ kind, floor, x, z }: Extract<GameEvent, { type: 'smash' }>) {
+    this.shards.material.color.set(kind === 'printed' ? PRINT_COLOR : GLASS_COLOR)
     const matrix = new THREE.Matrix4()
     const pieces = Array.from({ length: this.shards.count }, () => {
       const angle = Math.random() * Math.PI * 2

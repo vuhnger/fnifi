@@ -130,7 +130,7 @@ describe('a bottle of cava', () => {
     const secondsStunned = (kind: 'cava' | 'bottle') => {
       const { sim, hit } = facing()
       hit(kind)
-      expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'smash', hit: true, isCava: kind === 'cava' }))
+      expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'smash', hit: true, kind }))
       let seconds = 0
       for (; sim.monster.state === 'stunned' && seconds < 10; seconds += 0.05) sim.update(0.05)
       return seconds
@@ -176,7 +176,7 @@ describe('a bottle of cava', () => {
     const { sim, player } = playing(SURGEON_NIGHT)
     player.body = { ...HALL }
     Object.assign(sim.surgeon, { body: { ...HALL, z: HALL.z + 3 }, yaw: 0, state: 'hunt', target: player.id, switchIn: 60 })
-    expect(sim.surgeon.strikeBack(player.id, true)).toBe(true)
+    expect(sim.surgeon.strikeBack(player.id, 'cava')).toBe(true)
     tick(sim, CAVA.stunSeconds - 0.5)
     expect(sim.surgeon.state).toBe('stunned')
   })

@@ -166,6 +166,7 @@
       "camera": "Take a picture",
       "uvLamp": "Light up his footprints",
       "cava": "Throw it at him, it hurts him",
+      "printed": "Throw the fake at the Surgeon",
       "load": "Set the terminal down"
     },
     "quota": "{count} of {quota} bottles returned",
@@ -294,7 +295,13 @@
       "camera": "Take the camera",
       "uvLamp": "Take the UV lamp",
       "card": "Take the access card",
-      "cava": "Take the cava bottle"
+      "cava": "Take the cava bottle",
+      "printed": "Take the printed bottle"
+    },
+    "filamentPrinter": {
+      "empty": "Print a bottle",
+      "printing": "The printer is working",
+      "dark": "The printer has no power"
     },
     "microwave": {
       "load": "Heat the socks",
@@ -403,6 +410,7 @@
     "cardLost": "Someone lost an access card in {room}, floor {floor}. It opens Foreningskontoret on floor {office}, where the cava is.",
     "cardUsed": "The lock lets go. Take the cava with you.",
     "cava": "Full, and heavy. Throw it at him: it knocks him down for longer, and he is slower for the rest of the night.",
+    "printed": "Still warm, and it weighs nothing. No machine or collector wants it, but the Surgeon still flinches.",
     "cavaHit": "That hurt him. He is slower now.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and no locker will hide you.",
     "socksReturned": "He has his socks back. He is leaving.",

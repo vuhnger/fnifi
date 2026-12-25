@@ -24,6 +24,7 @@ import { Memes } from './memes/memes.ts'
 import { addMassacre } from './massacre/massacre.ts'
 import { type Materials, createMaterials, decay } from '../engine/materials.ts'
 import { createParts } from '../engine/models.ts'
+import { DesktopPrinter } from '../objects/filamentPrinter.ts'
 import { MicrowaveOven } from '../objects/microwave.ts'
 import { buildBliss } from './rooms/bliss.ts'
 import { buildNotices } from './decor/notices.ts'
@@ -58,6 +59,7 @@ export class Building {
   readonly machines = new MachineFaces()
   readonly breaker = new BreakerBox()
   private readonly microwave = new MicrowaveOven()
+  readonly printer = new DesktopPrinter()
   readonly lift = new LiftPanels()
   private readonly scenery: Scenery
   private readonly dust = new SiftingDust()
@@ -104,7 +106,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.lift.root, this.dust.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.printer.root, this.lift.root, this.dust.root)
     cutStatic([this.roof.root], 3)
     cutStatic([this.outside.root], 40)
     this.tune(quality)

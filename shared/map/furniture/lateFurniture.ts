@@ -1,4 +1,4 @@
-import { type Floor, roomAt } from '../building.ts'
+import { type Floor, FILAMENT_PRINTER, roomAt } from '../building.ts'
 import { type PropModel, place, props } from './placement.ts'
 import { NORTH, WEST } from '../../common/math.ts'
 
@@ -10,6 +10,7 @@ const spots: Spot[] = [
   ['vendingMachine', 0, 103.08, 6.15, WEST],
   ['vendingMachine', 1, 69.8, 13.87, 0],
   ['vendingMachine', 2, 101.95, 17.28, NORTH],
+  ['seminarTable', FILAMENT_PRINTER.floor, FILAMENT_PRINTER.x, FILAMENT_PRINTER.z, 0],
   ['handDryer', 0, 80.25, 14.21, NORTH, 1.12],
   ['handDryer', 0, 84.91, 13.1, WEST, 1.12],
   ['handDryer', 1, 25.76, 12.6, WEST, 1.12],

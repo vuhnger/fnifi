@@ -4,10 +4,12 @@ import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { createInstantCamera } from './instantCamera.ts'
 import { createLaptop } from './laptops.ts'
 import { createAccessCard } from './accessCard.ts'
+import { petProfile, type Profile } from './bottleProfile.ts'
+import { createPrintedBottle } from './printedBottle.ts'
 import { createSocks } from './socks.ts'
 import { createUvLamp } from './uvLamp.ts'
 
-type Shape = { profile: [number, number][]; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number; foil?: [number, number][] }
+type Shape = { profile: Profile; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number; foil?: Profile }
 
 function label(background: string, stripe: string, word: string) {
   const { canvas, context } = canvasOf(512, 128)
@@ -29,14 +31,10 @@ const plastic = (color: number, opacity: number) => new THREE.MeshPhysicalMateri
 let shapes: Partial<Record<ItemKind, Shape>> | null = null
 
 function build(): Partial<Record<ItemKind, Shape>> {
-  const pet = (height: number, radius: number): [number, number][] => [
-    [0, 0.004], [radius * 0.6, 0], [radius, 0.02], [radius, height * 0.3], [radius * 0.93, height * 0.34], [radius * 0.93, height * 0.58],
-    [radius, height * 0.62], [radius * 0.92, height * 0.72], [radius * 0.42, height * 0.89], [radius * 0.38, height * 0.93], [radius * 0.38, height],
-  ]
   const tin = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.28, metalness: 0.95 })
   return {
-    bottle: { profile: pet(0.235, 0.033), material: plastic(0xbfe3df, 0.42), label: label('#b3221d', '#f3e9d2', 'Bris'), labelFrom: 0.082, labelTo: 0.135, radius: 0.0318 },
-    large: { profile: pet(0.33, 0.045), material: plastic(0x4f9a63, 0.55), label: label('#e8c23a', '#1d4b2a', 'Sollys'), labelFrom: 0.115, labelTo: 0.19, radius: 0.0432 },
+    bottle: { profile: petProfile(0.235, 0.033), material: plastic(0xbfe3df, 0.42), label: label('#b3221d', '#f3e9d2', 'Bris'), labelFrom: 0.082, labelTo: 0.135, radius: 0.0318 },
+    large: { profile: petProfile(0.33, 0.045), material: plastic(0x4f9a63, 0.55), label: label('#e8c23a', '#1d4b2a', 'Sollys'), labelFrom: 0.115, labelTo: 0.19, radius: 0.0432 },
     can: {
       profile: [[0, 0.004], [0.022, 0], [0.0262, 0.008], [0.033, 0.018], [0.033, 0.104], [0.027, 0.114], [0.026, 0.117], [0.024, 0.113], [0, 0.112]],
       material: tin,
@@ -117,16 +115,22 @@ function sheet() {
   return group
 }
 
-const latheOf = (profile: [number, number][]) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 24)
+const latheOf = (profile: Profile) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 24)
+
+const creators: Partial<Record<ItemKind, () => THREE.Group>> = {
+  battery: batteries,
+  note: sheet,
+  socks: createSocks,
+  card: createAccessCard,
+  laptop: () => createLaptop(false),
+  camera: createInstantCamera,
+  uvLamp: createUvLamp,
+  printed: () => new THREE.Group().add(createPrintedBottle()),
+}
 
 export function createItem(kind: ItemKind): THREE.Group {
-  if (kind === 'battery') return batteries()
-  if (kind === 'note') return sheet()
-  if (kind === 'socks') return createSocks()
-  if (kind === 'card') return createAccessCard()
-  if (kind === 'laptop') return createLaptop(false)
-  if (kind === 'camera') return createInstantCamera()
-  if (kind === 'uvLamp') return createUvLamp()
+  const create = creators[kind]
+  if (create) return create()
   shapes ??= build()
   const group = new THREE.Group()
   const shape = shapes[kind]

@@ -31,6 +31,7 @@ import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
 import {
   type Item,
   type ItemKind,
+  type ThrownKind,
   ACTION_REACH,
   BATTERIES,
   BATTERY_SECONDS,
@@ -82,6 +83,7 @@ import {
 } from './rules.ts'
 import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
+import { FilamentPrinter } from '../objects/filamentPrinter.ts'
 import { Emoting } from '../player/emotes.ts'
 import { startLastNight } from '../objectives/lastNight.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
@@ -113,12 +115,12 @@ export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged
   torchBackAt: number
 }
 
-type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string; isCava: boolean }
+type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string; kind: ThrownKind }
 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const ODDITY_RANGE = 60
-const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'place', 'snap', 'shine', 'emote'])
+const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'printed', 'place', 'snap', 'shine', 'emote'])
 
 const homes = {
   last: { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 },
@@ -143,6 +145,7 @@ export class Simulation {
   readonly director: Director
   readonly objectives: Objectives
   readonly microwave = new Microwave(this)
+  readonly printer = new FilamentPrinter(this)
   private readonly laptops = new Laptops(this)
   readonly theft: Theft
   readonly office = new StudentOffice(this)
@@ -370,7 +373,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -426,7 +429,6 @@ export class Simulation {
 
   private spread(kind: ItemKind, count: number) {
     for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, count)) this.lay(kind, spot)
-    this.revision++
   }
 
   address(kind: ItemKind, from: Body): Load {
@@ -439,6 +441,7 @@ export class Simulation {
 
   private put(load: Load, { floor, x, y, z }: Place, note = 0) {
     this.items.push({ id: this.nextItem++, ...load, floor, x, y, z, note })
+    this.revision++
   }
 
   private scatterGadgets(spots: Spot[]) {
@@ -474,7 +477,6 @@ export class Simulation {
     const angle = this.rng() * Math.PI * 2
     const at = this.world.reach(body.floor, body, angle, 0.7)
     this.put(load, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })
-    this.revision++
   }
 
   removeItem(id: number) {
@@ -588,6 +590,8 @@ export class Simulation {
         return this.enterLocker(player, action.id)
       case 'hold':
         return this.beginHold(player, action)
+      case 'print':
+        return this.printer.start(player)
       case 'gate':
         return this.universe.cross(player)
       case 'answer':
@@ -599,7 +603,8 @@ export class Simulation {
       case 'throw':
         return this.throwBottle(player, takeAnyBottle(player), action.yaw)
       case 'cava':
-        return this.throwBottle(player, takeKind(player.bag, 'cava'), action.yaw)
+      case 'printed':
+        return this.throwBottle(player, takeKind(player.bag, action.type), action.yaw)
       case 'place':
         return this.placeLaptop(player, action.yaw)
       case 'snap':
@@ -711,15 +716,15 @@ export class Simulation {
     return player.hold?.kind === 'revive' && this.canRevive(player, player.hold.subject!)
   }
 
-  private throwBottle(player: Player, kind: ItemKind | null, yaw: number) {
-    if (!kind) return
-    const isCava = kind === 'cava'
+  private throwBottle(player: Player, taken: ItemKind | null, yaw: number) {
+    if (!taken) return
+    const kind = taken === 'cava' || taken === 'printed' ? taken : 'bottle'
     this.objectives.current?.disturb(player)
     const { floor, x, z } = player.body
     const end = this.world.reach(floor, { x, z }, yaw, 13)
     const distance = Math.hypot(end.x - x, end.z - z)
-    this.flights.push({ floor, x, z, dirX: Math.sin(yaw), dirZ: Math.cos(yaw), left: distance, owner: player.id, isCava })
-    this.emit({ type: 'throw', player: player.id, floor, x, y: 1.4, z, toX: end.x, toZ: end.z, seconds: distance / THROW_SPEED, isCava })
+    this.flights.push({ floor, x, z, dirX: Math.sin(yaw), dirZ: Math.cos(yaw), left: distance, owner: player.id, kind })
+    this.emit({ type: 'throw', player: player.id, floor, x, y: 1.4, z, toX: end.x, toZ: end.z, seconds: distance / THROW_SPEED, kind })
   }
 
   private placeLaptop(player: Player, yaw: number) {
@@ -749,17 +754,18 @@ export class Simulation {
         this.noise(flight, 22)
       }
       if (flight.left > 0) continue
-      this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit, isCava: flight.isCava })
+      this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit, kind: flight.kind })
       this.replaceSmashed()
     }
     this.flights = this.flights.filter((flight) => flight.left > 0)
   }
 
   private strike(flight: Flight) {
-    if (this.surgeon.state !== 'absent' && isNear(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner, flight.isCava)
+    if (this.surgeon.state !== 'absent' && isNear(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner, flight.kind)
     if (this.monster.state === 'absent' || !isNear(this.monster.body, flight, 0.85)) return false
-    this.monster.stun(flight.isCava ? CAVA.stunSeconds : undefined)
-    if (!flight.isCava) return true
+    if (flight.kind === 'printed') return true
+    this.monster.stun(flight.kind === 'cava' ? CAVA.stunSeconds : undefined)
+    if (flight.kind !== 'cava') return true
     this.monster.cripple()
     this.finale?.hurt()
     return true
@@ -855,7 +861,6 @@ export class Simulation {
   offerLastBottle() {
     this.lastBottle = 'loose'
     this.lay('last', homes.last)
-    this.revision++
     this.emit({ type: 'returned' })
   }
 
@@ -879,6 +884,7 @@ export class Simulation {
     this.passMilestones(before)
     this.fly(dt)
     this.microwave.update(dt)
+    this.printer.update(dt)
     this.laptops.update(dt)
     this.theft.update(dt)
     this.office.update(dt)
@@ -1132,6 +1138,7 @@ export class Simulation {
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),
+      printer: this.printer.view(),
       laptops: this.laptops.view(),
       universe: this.universe.view(viewer),
     }

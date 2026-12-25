@@ -225,6 +225,26 @@ export const projector: Recipe = (rate, seed) => {
   return finishLoop(out, rate, 0.6)
 }
 
+function stepperMove(rate: number, frequency: number, length: number) {
+  const stepper = bow(tape(rate, length), rate, (t) => frequency * (0.6 + 0.4 * ramp(t, 0, 0.05)), 0.4)
+  filter(stepper, rate, 'band', frequency * 4.3, { q: 1.1 })
+  return shape(stepper, rate, (t) => swell(t, 0, 0.012, length) ** 0.25)
+}
+
+export const printing: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const moves = [262, 392, 262, 392, 262, 392, 330, 466, 220, 494, 294].map((frequency, index) => ({ frequency, length: index < 6 ? 0.16 : between(rng, 0.2, 0.46) }))
+  const seconds = moves.reduce((sum, { length }) => sum + length, 0)
+  const out = filter(whiteNoise(rate, seconds, rng), rate, 'band', 1150, { q: 0.7, loop: true })
+  shape(out, rate, () => 0.16)
+  let time = 0
+  for (const { frequency, length } of moves) {
+    mix(out, stepperMove(rate, frequency, length), 0.7, Math.round(time * rate))
+    time += length
+  }
+  return finishLoop(out, rate, 0.6)
+}
+
 export const printer: Recipe = (rate, seed) => {
   const rng = createRng(seed)
   const seconds = 5
@@ -233,9 +253,7 @@ export const printer: Recipe = (rate, seed) => {
   let time = 0.22
   for (const frequency of [212, 317, 317, 424, 168, 503, 283]) {
     const length = between(rng, 0.16, 0.42)
-    const stepper = bow(tape(rate, length), rate, (t) => frequency * (0.6 + 0.4 * ramp(t, 0, 0.05)), 0.4)
-    filter(stepper, rate, 'band', frequency * 4.3, { q: 1.1 })
-    mix(out, shape(stepper, rate, (t) => swell(t, 0, 0.012, length) ** 0.25), 0.8, Math.round(time * rate))
+    mix(out, stepperMove(rate, frequency, length), 0.8, Math.round(time * rate))
     strike(out, rate, time + length, 0.4, [[260, 0.025, 1], [1370, 0.015, 0.7], [3100, 0.008, 0.5]])
     time += length + between(rng, 0.03, 0.14)
   }

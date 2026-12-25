@@ -36,6 +36,11 @@ describe('the toolbar', () => {
     expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['cava'] }, AIM)).toBeNull()
   })
 
+  it('throws the printed bottle from its own slot, never as an empty bottle', () => {
+    expect(useTool('printed', { status: 'active', recovering: false, laden: false, bag: ['can', 'printed'] }, AIM)).toEqual({ type: 'printed', yaw: AIM.yaw })
+    expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['printed'] }, AIM)).toBeNull()
+  })
+
   it('throws a bottle, puts the MacBook down and drinks only when down', () => {
     expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['can'] }, AIM)).toEqual({ type: 'throw', ...AIM })
     expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['drink'] }, AIM)).toBeNull()

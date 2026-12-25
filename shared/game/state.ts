@@ -8,7 +8,7 @@ import type { LookalikeView } from '../oddities/lookalike.ts'
 import type { PondView } from '../oddities/pond.ts'
 import type { SnapEvent } from '../player/camera.ts'
 import type { ShineEvent } from '../player/trail.ts'
-import type { Item, ItemKind } from './rules.ts'
+import type { Item, ItemKind, ThrownKind } from './rules.ts'
 import type { StashArea } from './stash.ts'
 import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
@@ -111,6 +111,8 @@ export type FinaleView = { foe: Foe; stage: number; stages: number; progress: nu
 export type MicrowaveStage = 'empty' | 'running' | 'done'
 export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boolean }
 
+export type PrinterView = { stage: 'dark' | 'empty' | 'printing' | 'done'; left: number }
+
 export type LaptopView = Body & { id: number; yaw: number; left: number }
 
 export type ObjectiveTally = { completed: number; failed: number; planned: number }
@@ -152,6 +154,7 @@ export type Snapshot = {
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
+  printer: PrinterView
   laptops: LaptopView[]
   universe: UniverseView
 }
@@ -176,8 +179,8 @@ export type GameEvent =
   | { type: 'invigilator'; act: 'arrival' | 'heard' | 'raise' | 'hit' | 'miss'; floor: Floor; x: number; z: number }
   | { type: 'watchman'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
-  | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; isCava: boolean }
-  | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; isCava: boolean }
+  | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
+  | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }
   | { type: 'card'; act: 'lost'; floor: Floor; x: number; z: number }
   | { type: 'card'; act: 'used'; player: string }
   | { type: 'voice'; line: 'mutter' | 'spot' | 'lost' | 'hear' | 'rage' | 'steal' }
@@ -203,6 +206,7 @@ export type GameEvent =
   | { type: 'over'; phase: Phase }
   | { type: 'warp'; floor: Floor; x: number; z: number }
   | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
+  | { type: 'print'; state: 'started' | 'done' }
   | { type: 'laptop'; state: 'placed' | 'calling' | 'smashed' | 'dead'; floor: Floor; x: number; z: number }
   | { type: 'drink'; player: string }
   | SnapEvent
@@ -234,13 +238,14 @@ export type Action =
   | { type: 'lower'; yaw: number }
   | { type: 'release' }
   | { type: 'exit' }
+  | { type: 'print' }
   | { type: 'gate' }
   | { type: 'answer'; question: number; choice: number }
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
   | { type: 'emote'; emote: Emote }
   | { type: 'throw'; yaw: number; pitch: number }
-  | { type: 'cava'; yaw: number }
+  | { type: 'cava' | 'printed'; yaw: number }
   | { type: 'drink' }
   | { type: 'snap'; yaw: number }
   | { type: 'shine'; yaw: number }

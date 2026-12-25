@@ -45,6 +45,8 @@ function describeTrap(target: TargetOf<'trap'>) {
   return target.use === 'struggle' ? prompts.trapStruggle : prompts.trapDisarm
 }
 
+const describeStation = ({ planet }: TargetOf<'station'>) => (planet.question ? '' : universe.station.done)
+
 export function describeTarget(target: Target, carrier: Carrier): string {
   switch (target.kind) {
     case 'item': return prompts.items[target.item.kind]
@@ -53,6 +55,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'locker': return describeLocker(target)
     case 'machine': return describeMachine(target, carrier)
     case 'microwave': return describeMicrowave(target)
+    case 'filamentPrinter': return prompts.filamentPrinter[target.stage]
     case 'breaker': return hold(prompts.breaker)
     case 'bike': return hold(prompts.bike)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
@@ -63,7 +66,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'site': return describeSite(target)
     case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
-    case 'station': return target.planet.question ? '' : universe.station.done
+    case 'station': return describeStation(target)
   }
 }
 
@@ -74,6 +77,7 @@ export function canUse(target: Target) {
     case 'lift': return target.state === 'call' || target.state === 'ride'
     case 'machine': return target.ready === 'feed'
     case 'microwave': return isMicrowaveUsable(target.ready)
+    case 'filamentPrinter': return target.stage === 'empty'
     case 'exit': return target.open
     case 'site': return target.usable
     case 'gate': return target.ready === 'enter' || target.ready === 'leave'

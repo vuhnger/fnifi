@@ -1,4 +1,4 @@
-import { CARD_DOOR, MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
+import { CARD_DOOR, FILAMENT_PRINTER, MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
 import { between, pick } from '../../../shared/common/rng.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
@@ -97,7 +97,8 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   shine: (event, { self }) => [['lockerClose', { ...(event.player === self ? {} : at(event)), gain: 0.25, rate: 3 }], ['powerUp', { ...(event.player === self ? {} : at(event)), gain: 0.12, rate: 3.2 }]],
   quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.82 }]],
-  smash: (event) => [['smash', { ...at(event, event.hit ? 1.4 : 0.2), rate: event.isCava ? 0.72 : 1 }]],
+  smash: (event) => [[event.kind === 'printed' ? 'clatter' : 'smash', { ...at(event, event.hit ? 1.4 : 0.2), rate: { bottle: 1, cava: 0.72, printed: 1.5 }[event.kind] }]],
+  print: ({ state }) => [['depositBeep', { ...at(FILAMENT_PRINTER, 1), gain: 0.5, rate: state === 'started' ? 0.8 : 1.25 }]],
   card: ({ act }) => (act === 'used' ? [['depositBeep', { ...at(CARD_DOOR, 1.1), gain: 0.6 }]] : []),
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],

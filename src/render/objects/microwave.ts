@@ -4,6 +4,7 @@ import type { MicrowaveView } from '../../../shared/game/state.ts'
 import { strings } from '../../locales/strings.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { type Part, mergeByMaterial } from '../engine/geometry.ts'
+import { Readout } from './readout.ts'
 import { createSocks } from './socks.ts'
 
 const WIDTH = 0.5
@@ -93,9 +94,7 @@ export class MicrowaveOven {
   private readonly plate = new THREE.Group()
   private readonly socks = createSocks()
   private readonly cavity = new THREE.MeshStandardMaterial({ color: 0x8b8a84, roughness: 0.6, emissive: 0xffb45a })
-  private readonly display = canvasOf(128, 64)
-  private readonly texture = textureOf(this.display.canvas)
-  private shown = ''
+  private readonly readout = new Readout('#6dffb0')
 
   constructor() {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.008, 36), new THREE.MeshStandardMaterial({ color: 0x9aa5a2, roughness: 0.15 }))
@@ -105,7 +104,7 @@ export class MicrowaveOven {
     this.plate.position.set(DOOR_X + SHELL / 2, FEET + SHELL + 0.014, 0)
     const door = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.height), new THREE.MeshStandardMaterial({ map: screenMesh(), roughness: 0.4, transparent: true }))
     door.position.set(DOOR_X, HEIGHT / 2 + FEET, FRONT + 0.014)
-    const digits = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.04), new THREE.MeshBasicMaterial({ map: this.texture }))
+    const digits = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.04), this.readout.material)
     digits.position.set((WIDTH - PANEL) / 2, HEIGHT - 0.05 + FEET, FRONT + 0.004)
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.297, 0.21), new THREE.MeshStandardMaterial({ map: notice(), roughness: 0.95 }))
     paper.position.set(0, -0.26, 0.325)
@@ -120,20 +119,6 @@ export class MicrowaveOven {
     this.socks.visible = stage !== 'empty'
     this.cavity.emissiveIntensity = isRunning ? 1.3 : 0
     if (isRunning) this.plate.rotation.y += PLATE_SPEED * dt
-    this.write(powered ? formatLeft(left) : '')
-  }
-
-  private write(text: string) {
-    if (text === this.shown) return
-    this.shown = text
-    const { context } = this.display
-    context.fillStyle = '#030605'
-    context.fillRect(0, 0, 128, 64)
-    context.fillStyle = '#6dffb0'
-    context.font = '700 50px "Courier New", monospace'
-    context.textAlign = 'center'
-    context.textBaseline = 'middle'
-    context.fillText(text, 64, 34, 120)
-    this.texture.needsUpdate = true
+    this.readout.write(powered ? formatLeft(left) : '')
   }
 }

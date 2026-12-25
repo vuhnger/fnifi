@@ -17,7 +17,7 @@ const { machines, trail, touches, toasts, captions, robot, objectives, finale, r
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
-const finds = ['last', 'socks', 'card', 'cava'] as const
+const finds = ['last', 'socks', 'card', 'cava', 'printed'] as const
 const isFind = (kind: ItemKind): kind is (typeof finds)[number] => (finds as readonly string[]).includes(kind)
 
 const FRESHLY_FAINTED = 0.8
@@ -69,7 +69,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
   card: (event) => ({ text: event.act === 'used' ? toasts.cardUsed : fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1, office: CARD_DOOR.floor + 1 }), seconds: 9 }),
-  smash: ({ hit, isCava }) => (hit && isCava ? { text: toasts.cavaHit, seconds: 4 } : null),
+  smash: ({ hit, kind }) => (hit && kind === 'cava' ? { text: toasts.cavaHit, seconds: 4 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === FIGHT_NIGHT ? toasts.quotaLast : toasts.quota, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 8 }),

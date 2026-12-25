@@ -160,6 +160,13 @@ describe('prompts', () => {
     expect((['call', 'ride', 'coming', 'locked', 'dark'] as const).filter((state) => canUse(lift(state)))).toEqual(['call', 'ride'])
   })
 
+  it('offers the key at the 3D printer only when it is ready', () => {
+    const stages = ['empty', 'printing', 'dark'] as const
+    const printer = (stage: (typeof stages)[number]): Target => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } })
+    expect(stages.filter((stage) => canUse(printer(stage)))).toEqual(['empty'])
+    expect(new Set(stages.map((stage) => describeTarget(printer(stage), empty))).size).toBe(3)
+  })
+
   it('offers the key only for what can be used', () => {
     expect([door(false), machine('feed'), place(true)].map(canUse)).toEqual([true, true, true])
     expect([door(true), machine('dark'), machine('empty'), machine('elsewhere'), place(false)].map(canUse)).toEqual([false, false, false, false, false])

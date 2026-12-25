@@ -2,7 +2,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { bearing, wrapAngle, distance } from '../common/math.ts'
 import { walkableLine } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
-import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, TURNS, WOUND_SECONDS, weaponRules, weaponCount } from '../game/rules.ts'
+import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
 import { isAlone } from '../game/pacing.ts'
@@ -152,10 +152,10 @@ export class Surgeon extends Walker {
     if (this.target === player.id && this.state !== 'absent' && gap(this.body, player.body) < SURGEON.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)) this.knownHider = player.id
   }
 
-  strikeBack(thrower: string, isCava: boolean) {
+  strikeBack(thrower: string, kind: ThrownKind) {
     if (this.state === 'absent' || this.isApparition) return false
     this.operation = null
-    const isDisarmed = this.isExposed
+    const isDisarmed = this.isExposed && kind !== 'printed'
     if (isDisarmed) {
       this.announce('disarmed')
       this.weapons.splice(this.weapons.indexOf(this.weapon), 1)
@@ -163,8 +163,8 @@ export class Surgeon extends Walker {
       this.target = thrower
       this.switchIn = SURGEON.switchSeconds[1]
     }
-    if (isCava) this.cripple()
-    this.stun(isCava ? CAVA.stunSeconds : isDisarmed ? SURGEON.disarmedSeconds : SURGEON.staggerSeconds)
+    if (kind === 'cava') this.cripple()
+    this.stun(kind === 'cava' ? CAVA.stunSeconds : isDisarmed ? SURGEON.disarmedSeconds : SURGEON.staggerSeconds)
     return true
   }
 

@@ -213,7 +213,7 @@ describe('walker', () => {
 describe('targets', () => {
   const self = { id: 'me', bag: [], deliveries: [], status: 'active' } as unknown as PlayerView
   const parked = { floor: 0 as const, x: corridor.x + 1.2, z: corridor.z, yaw: 0 }
-  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, printer: { stage: 'empty', left: 0 }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
   const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }

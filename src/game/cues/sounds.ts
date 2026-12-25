@@ -1,3 +1,4 @@
+import { FILAMENT_PRINTER, MICROWAVE } from '../../../shared/map/building.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../../shared/game/state.ts'
 import { Soundscape, type SoundscapeState } from '../../audio/map/ambience.ts'
@@ -12,7 +13,7 @@ import { Groans } from '../../audio/monster/groans.ts'
 import { Illusions } from '../../audio/oddities/illusions.ts'
 import { occlusionBetween, spotAbove as at } from '../../audio/engine/places.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
-import { MicrowaveSounds } from '../../audio/objects/microwave.ts'
+import { MachineHum } from '../../audio/objects/machineHum.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
 import { InvigilatorSounds } from '../../audio/monster/invigilator.ts'
 import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
@@ -29,7 +30,8 @@ export class Sounds {
   readonly engine: AudioEngine
   readonly haunts: Haunts
   private readonly shots: ShotQueue
-  private readonly microwave: MicrowaveSounds
+  private readonly microwave: MachineHum
+  private readonly printer: MachineHum
   private readonly dj: DjSounds
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
@@ -63,7 +65,8 @@ export class Sounds {
     this.groans = new Groans(this.engine)
     this.invigilator = new InvigilatorSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
-    this.microwave = new MicrowaveSounds(this.engine)
+    this.microwave = new MachineHum(this.engine, 'microwaveHum', MICROWAVE)
+    this.printer = new MachineHum(this.engine, 'printing', FILAMENT_PRINTER)
     this.dj = new DjSounds(this.engine)
   }
 
@@ -92,6 +95,7 @@ export class Sounds {
     this.areas.end()
     this.surgeon?.end()
     this.microwave.end()
+    this.printer.end()
     this.dj.end()
     this.weeping?.end()
     this.crying?.end()
@@ -115,7 +119,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, invigilator, watchman, traps, microwave, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, invigilator, watchman, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -127,7 +131,8 @@ export class Sounds {
     this.flies.update(state, state.stench)
     this.areas.update(state, state.isHushed)
     this.calls?.update(dt, monster, state.night, occluded)
-    this.microwave.update(microwave, state.powered, state)
+    this.microwave.update(microwave.stage === 'running' && state.powered, state)
+    this.printer.update(printer.stage === 'printing', state)
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.invigilator.update(invigilator, state)

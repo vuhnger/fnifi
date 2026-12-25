@@ -106,7 +106,7 @@ export class Game {
       this.view.scares.throw(event)
       this.hallucination.watchThrow(event)
     },
-    smash: ({ floor, x, z }) => this.view.scares.smash(floor, x, z),
+    smash: (event) => this.view.scares.smash(event),
     deposit: ({ kind, machine }) => this.view.scares.feed(kind, this.view.building.machines.mouths[machine], mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
     scare: (event) => {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
@@ -410,7 +410,7 @@ export class Game {
     if (!isActive || this.paused) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, answering: this.view.touches.answering,
+      world: this.world, items: session.world.items, players: snapshot.players, self, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, answering: this.view.touches.answering,
     })
   }
 
@@ -468,6 +468,7 @@ export class Game {
     stage.beam = this.beamStrength(moment)
     building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
+    building.printer.show(snapshot.printer, watched.floor, dt)
     building.showPond(snapshot.pond, snapshot.players)
     building.showPenguins(snapshot.penguins, snapshot.players)
     building.entrances.open = snapshot.exitOpen

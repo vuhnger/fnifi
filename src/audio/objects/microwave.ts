@@ -1,9 +1,5 @@
 import { cyclic, drift, echo, filter, finish, finishLoop, hum, type Mode, puff, type Recipe, shape, strike, tape, whiteNoise } from '../engine/dsp.ts'
 import { createRng } from '../../../shared/common/rng.ts'
-import type { MicrowaveView } from '../../../shared/game/state.ts'
-import { MICROWAVE } from '../../../shared/map/building.ts'
-import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
-import { type Listener, occlusionBetween, spotAbove } from '../engine/places.ts'
 
 const kitchen = [[0.013, 0.22], [0.029, 0.16], [0.057, 0.08]] as const
 
@@ -34,24 +30,4 @@ export const microwavePing: Recipe = (rate, seed) => {
   strike(out, rate, 0.004, 0.9, bell)
   puff(out, rate, rng, 0.004, 0.006, 0.3, 3200)
   return finish(echo(out, rate, kitchen), rate, 0.7)
-}
-
-export class MicrowaveSounds {
-  private readonly engine: AudioEngine
-  private hum: LoopHandle | null = null
-
-  constructor(engine: AudioEngine) {
-    this.engine = engine
-  }
-
-  update({ stage }: MicrowaveView, powered: boolean, listener: Listener) {
-    if (stage !== 'running' || !powered) return this.end()
-    this.hum ??= this.engine.loop('microwaveHum', { ...spotAbove(MICROWAVE, 1.1), gain: 0.8 })
-    this.hum?.occlude(occlusionBetween(listener, MICROWAVE))
-  }
-
-  end() {
-    this.hum?.stop(0.08)
-    this.hum = null
-  }
 }

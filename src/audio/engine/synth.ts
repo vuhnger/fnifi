@@ -7,7 +7,7 @@ import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash }
 import { gasHiss, hardStep, instruments, maskBreath, ratchet, saw, sawStart, springSnap, wireTwang } from '../monster/instruments.ts'
 import { ballast, clocks, fans, fridges, pages, panes, pipes } from '../map/beds.ts'
 import { djSet } from '../objects/dj.ts'
-import { bikeBell, breaker, bubbling, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, projector, receipt, robot } from '../objects/machines.ts'
+import { bikeBell, breaker, bubbling, chain, coffee, depositBeep, depositMotor, freewheel, hvac, lampBuzz, liftDing, phone, powerDown, powerUp, printer, printing, projector, receipt, robot } from '../objects/machines.ts'
 import { microwaveDoor, microwaveHum, microwavePing } from '../objects/microwave.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from '../objects/objects.ts'
 import { surfacing } from '../map/water.ts'
@@ -53,7 +53,7 @@ const oneShots = {
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, djSet, flies, weeping, childCrying, dollCrying, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, printing, djSet, flies, weeping, childCrying, dollCrying, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops
