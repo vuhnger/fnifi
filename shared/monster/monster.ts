@@ -15,7 +15,7 @@ import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
 const HEARING_THROUGH_FLOOR = 0.45
-const OFFSCREEN_BIKE_SECONDS = 2
+const OFFSCREEN_BIKE_SECONDS = 1
 const RIDE_STEPS = { calm: 16, chase: 34 }
 const RIDE_STATES = ['patrol', 'investigate', 'retreat', 'chase']
 export const CRAWL_NIGHT = 4

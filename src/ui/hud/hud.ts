@@ -128,12 +128,13 @@ export class Hud {
     this.paper.classList.remove('on')
   }
 
-  night({ night, quota, players }: Snapshot) {
+  night({ night, quota, stash, players }: Snapshot) {
     const keys = listFirstKeys(this.settings.bindings, players.length)
     this.card.replaceChildren(
       h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota }))] : []),
+      ...(stash ? [h('p', {}, hud.stash[stash])] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
-    this.flash(this.card, night === 1 ? 8 : 5)
+    this.flash(this.card, night === 1 ? 8 : stash ? 7 : 5)
   }
 
   dismiss() {

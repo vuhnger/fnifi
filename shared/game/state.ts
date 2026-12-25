@@ -9,6 +9,7 @@ import type { PondView } from '../oddities/pond.ts'
 import type { SnapEvent } from '../player/camera.ts'
 import type { ShineEvent } from '../player/trail.ts'
 import type { Item, ItemKind } from './rules.ts'
+import type { StashArea } from './stash.ts'
 import type { Shout } from '../player/shouts.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
@@ -121,6 +122,7 @@ export type Snapshot = {
   variant: number
   elapsed: number
   quota: number
+  stash: StashArea | null
   deposited: number
   money: number
   powered: boolean

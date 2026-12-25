@@ -72,6 +72,7 @@ import {
   quotaFor,
   rulesFor,
 } from './rules.ts'
+import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
@@ -143,6 +144,7 @@ export class Simulation {
   elapsed = 0
   time = 0
   quota = 0
+  stash: StashArea | null = null
   deposited = 0
   money = 0
   powered = true
@@ -290,6 +292,7 @@ export class Simulation {
     this.elapsed = 0
     this.deposited = 0
     this.quota = quotaFor(this.night, this.players.size)
+    this.stash = stashOn(this.seed, this.night, this.players.size)
     this.powered = true
     this.blackedOut = false
     this.lastBottle = 'none'
@@ -371,14 +374,15 @@ export class Simulation {
       })
       .sort((a, b) => a.order - b.order)
       .map((entry) => entry.spot)
-    const bottles = Math.ceil(this.quota * 1.7)
     const batteries = 2 + this.players.size
+    const bottles = new Set(chooseBottleSpots(this.stash, spread, this.quota))
+    for (const spot of bottles) this.lay(pick(this.rng, bottleKinds), spot)
+    const free = spread.filter((spot) => !bottles.has(spot))
     let index = 0
-    for (let i = 0; i < bottles; i++) this.lay(pick(this.rng, bottleKinds), spread[index++])
-    for (let i = 0; i < batteries; i++) this.lay('battery', spread[index++])
-    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', spread[index++], note)
+    for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
+    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', free[index++], note)
     if (this.night < SURGEON_NIGHT) this.lay('socks', homes.socks)
-    this.scatterGadgets(spread.slice(index))
+    this.scatterGadgets(free.slice(index))
   }
 
   private freeSpots() {
@@ -1003,6 +1007,7 @@ export class Simulation {
       variant: (this.seed ^ (this.night * 0x3c6ef372)) >>> 0,
       elapsed: this.elapsed,
       quota: this.quota,
+      stash: this.stash,
       deposited: this.deposited,
       money: this.money,
       powered: this.powered,

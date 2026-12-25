@@ -145,6 +145,10 @@
   "hud": {
     "night": "Night {night}",
     "goal": "Return {quota} bottles, then leave by the main entrance. After six he hunts you.",
+    "stash": {
+      "library": "The party ended in the library. Half the bottles are still there.",
+      "tower": "The party ended in the master tower. Half the bottles are still there."
+    },
     "goalLast": "Return {quota} bottles, then find the last one. After six he hunts you.",
     "battery": "Battery",
     "bag": "{count}/{size}",
