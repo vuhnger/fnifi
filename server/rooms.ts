@@ -6,7 +6,7 @@ import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/game/rules.ts'
 import { Simulation } from '../shared/game/simulation.ts'
 import type { Action, GameEvent, Input, Snapshot } from '../shared/game/state.ts'
 
-export type Send = (message: ServerMessage) => void
+type Send = (message: ServerMessage) => void
 
 type Member = { token: string; send: Send | null; gone: number; isBehind: () => boolean; sent: Snapshot | null; events: GameEvent[]; corrections: number }
 

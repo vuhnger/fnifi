@@ -1,7 +1,7 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt, stairAt } from '../map/building.ts'
 import { Shifter, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
-import { wrapAngle, distance } from '../common/math.ts'
+import { type Point, angleOff, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
 import { type NightRules, ANGER, DRAG, EYE_CROUCHED, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
@@ -38,7 +38,7 @@ const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor'
 
-function fromOpening({ x, z, alongX, width }: Opening, spot: { x: number; z: number }) {
+function fromOpening({ x, z, alongX, width }: Opening, spot: Point) {
   const along = Math.abs(alongX ? spot.x - x : spot.z - z)
   const through = Math.abs(alongX ? spot.z - z : spot.x - x)
   return Math.hypot(through, Math.max(0, along - width / 2))
@@ -577,7 +577,7 @@ export class Monster extends Walker {
     this.grace = GRACE_SECONDS
     this.warpRest = this.sim.night >= FIGHT_NIGHT ? between(this.rng, 28, 50) : between(this.rng, 45, 75)
     const nearest = this.nearestTo(point)
-    if (nearest) this.yaw = Math.atan2(nearest.body.x - point.x, nearest.body.z - point.z)
+    if (nearest) this.yaw = bearing(point, nearest.body)
     if (this.canClimb && clingable(point) && this.overhead() === CEILING_HEIGHT && this.rng() < 0.5) {
       this.take('ceiling', between(this.rng, 8, 16))
       this.cling = CEILING_HEIGHT
@@ -589,8 +589,7 @@ export class Monster extends Walker {
     const distance = gap(player.body, this.body)
     const bright = this.riding || this.sim.powered || (player.light && player.battery > 0)
     if (distance > (bright ? WATCH_RANGE : DARK_SIGHT) || !this.watching(player, this.body)) return false
-    const bearing = Math.atan2(this.body.x - player.body.x, this.body.z - player.body.z)
-    return distance < PRESENCE || Math.abs(wrapAngle(bearing - player.yaw)) < FACING
+    return distance < PRESENCE || angleOff(player.body, player.yaw, this.body) < FACING
   }
 
   private mutter(dt: number) {
@@ -603,7 +602,7 @@ export class Monster extends Walker {
   private track(dt: number) {
     const distance = this.playerDistance(this.body)
     const pressure = this.state === 'chase' ? 0.05 : distance < 14 ? 0.025 : distance > 30 ? -0.03 : -0.012
-    this.menace = Math.max(0, Math.min(1, this.menace + pressure * dt))
+    this.menace = clamp(this.menace + pressure * dt, 0, 1)
   }
 
   sees(player: Player): boolean {
@@ -612,9 +611,8 @@ export class Monster extends Walker {
     const lit = player.light && player.battery > 0
     const range = this.rules.sight * (lit ? 1.25 : player.crouched ? 0.45 : 0.75) * (this.state === 'chase' ? 1.5 : 1)
     if (distance > range) return false
-    const bearing = Math.abs(wrapAngle(Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z) - this.yaw))
     const cone = this.state === 'chase' ? 2.2 : 1.05
-    if (bearing > cone && distance > (player.crouched ? 1.1 : 2)) return false
+    if (angleOff(this.body, this.yaw, player.body) > cone && distance > (player.crouched ? 1.1 : 2)) return false
     return this.sim.world.clear(this.body.floor, this.body, player.body, player.crouched ? EYE_CROUCHED : EYE_STANDING)
   }
 
@@ -900,7 +898,7 @@ export class Monster extends Walker {
     this.dismount()
     this.stand()
     this.enter('attack')
-    this.yaw = Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z)
+    this.yaw = bearing(this.body, player.body)
     if (!this.hunted && this.form === 'man' && this.sim.abduction.begin(player)) this.takeAway(player)
     else this.sim.capture(player)
   }
@@ -915,7 +913,7 @@ export class Monster extends Walker {
     const victim = this.sim.players.get(this.target ?? '')
     if (!victim?.taken) return this.retreat()
     this.follow(dt, DRAG.pace)
-    this.yaw = Math.atan2(victim.body.x - this.body.x, victim.body.z - this.body.z)
+    this.yaw = bearing(this.body, victim.body)
     if (this.stateTime < DRAG.seconds) return
     this.sim.abduction.strike(this.hideout(DRAG.wakeDistance))
     this.retreat()

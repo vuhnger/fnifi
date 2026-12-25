@@ -1,4 +1,4 @@
-import { bearing, distance, wrapAngle } from '../common/math.ts'
+import { angleOff, distance } from '../common/math.ts'
 import type { Body, Point } from '../map/world.ts'
 
 export type Watcher = Body & { yaw: number }
@@ -9,7 +9,7 @@ const LOOK_SECONDS = 1
 const AWAY_SECONDS = 3
 
 export const isLookingAt = (watcher: Watcher, floor: number, point: Point, sight = SIGHT, cone = SIGHT_CONE) =>
-  watcher.floor === floor && distance(watcher, point) < sight && Math.abs(wrapAngle(bearing(watcher, point) - watcher.yaw)) < cone
+  watcher.floor === floor && distance(watcher, point) < sight && angleOff(watcher, watcher.yaw, point) < cone
 
 export class Glimpse {
   private seen = 0

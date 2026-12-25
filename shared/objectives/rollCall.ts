@@ -1,16 +1,16 @@
 import { Objective, type Setting, type Site, inRoom, limitFor } from './objective.ts'
-import { distance } from '../common/math.ts'
+import { type Point, distance } from '../common/math.ts'
 import { shuffled } from '../common/rng.ts'
 import { ROLL_CALL } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
-import type { GameEvent, RollView } from '../game/state.ts'
+import type { EventOf, RollView } from '../game/state.ts'
 import { lectureSeats } from '../oddities/odditySites.ts'
 import { registersFor } from './registers.ts'
 import { type Placement, standAt } from './sites.ts'
 
 const LINES = 1000
 
-type RollAct = Extract<GameEvent, { type: 'roll' }>['act']
+type RollAct = EventOf<'roll'>['act']
 
 class RollCall extends Objective {
   readonly kind = 'rollcall'
@@ -92,7 +92,7 @@ class RollCall extends Objective {
 
   private emptySeat() {
     const { floor, room } = this.register
-    const away = (seat: { x: number; z: number }) => Math.min(...this.expected().map(({ body }) => distance(body, seat)))
+    const away = (seat: Point) => Math.min(...this.expected().map(({ body }) => distance(body, seat)))
     const seats = lectureSeats(floor, room, this.id).sort((a, b) => away(a) - away(b))
     return seats.find((seat) => away(seat) > ROLL_CALL.seatDistance) ?? seats.at(-1) ?? this.register
   }

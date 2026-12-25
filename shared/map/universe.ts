@@ -1,11 +1,9 @@
-import { clamp, distance } from '../common/math.ts'
+import { type Point, bearing, clamp, distance } from '../common/math.ts'
 import type { Floor } from './shapes.ts'
-
-type Point = { x: number; z: number }
 
 export const planetNames = ['mars', 'europa', 'saturn', 'earth'] as const
 export type PlanetName = (typeof planetNames)[number]
-export type Planet = Point & { name: PlanetName }
+type Planet = Point & { name: PlanetName }
 
 export const SPACE_FLOOR = 100
 export const HUB = { floor: SPACE_FLOOR, x: 60, z: 230, radius: 4 }
@@ -61,7 +59,7 @@ export function keepInSpace(point: Point, radius: number) {
     const away = distance(station, point)
     const reach = STATION_RADIUS + radius
     if (away >= reach) continue
-    const angle = away > 0 ? Math.atan2(point.x - station.x, point.z - station.z) : 0
+    const angle = away > 0 ? bearing(station, point) : 0
     Object.assign(point, { x: station.x + Math.sin(angle) * reach, z: station.z + Math.cos(angle) * reach })
   }
 }

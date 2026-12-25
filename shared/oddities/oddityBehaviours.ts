@@ -1,5 +1,6 @@
 import { roomAt } from '../map/building.ts'
-import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { angleOff, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import type { Watcher } from './glimpse.ts'
 import { type Oddity, type OddityCue, type OddityKind, type OddityPhase, type OddityPlayer, ROBOT_LINES, ROBOT_SPEED } from './oddity.ts'
 import { isShuttered, lectureSeats, planRobotRoute } from './odditySites.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
@@ -24,9 +25,9 @@ const LECTURE_END = 150
 
 export const VIEW_CONE = 1.1
 
-export function isFacing(world: Surroundings, player: OddityPlayer, target: Body, range: number, cone: number) {
+export function isFacing(world: Surroundings, player: Watcher, target: Body, range: number, cone: number) {
   if (player.floor !== target.floor || distance(player, target) > range) return false
-  return Math.abs(wrapAngle(bearing(player, target) - player.yaw)) < cone && world.clear(target.floor, player, target, 1.5)
+  return angleOff(player, player.yaw, target) < cone && world.clear(target.floor, player, target, 1.5)
 }
 
 function enter(oddity: Oddity, { rng, emit }: Stage, [phase, span, cue]: Stretch) {

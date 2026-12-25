@@ -1,12 +1,12 @@
 import { type Floor, type Opening, type Rect, type Wall, FLOOR_HEIGHT, WALL_THICKNESS, bounds, floorAt, floors, heightAt, passages, roomAt, rooms, walls } from './building.ts'
 import { type Prop, props } from './furniture/furniture.ts'
-import { clamp, distance } from '../common/math.ts'
+import { type Point, clamp, distance } from '../common/math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from '../game/rules.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
 
-export type Segment = { x1: number; z1: number; x2: number; z2: number }
+type Segment = { x1: number; z1: number; x2: number; z2: number }
 export type Shutter = Segment & { floor: Floor }
-export type Point = { x: number; z: number }
+export type { Point }
 
 const CELL = 4
 const REACH = 1

@@ -1,16 +1,16 @@
 import { type Wall, doors, stairAt, walls } from '../map/building.ts'
 import { wrongnessOf } from './distortion.ts'
 import { props } from '../map/furniture/furniture.ts'
-import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { angleOff, bearing, clamp, distance } from '../common/math.ts'
 import { clingable } from '../monster/monster.ts'
+import type { Watcher } from './glimpse.ts'
 import { type Rng, between, createRng, pick, shuffled } from '../common/rng.ts'
 import { EYE_STANDING, MISHAPS } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import type { Body, Point } from '../map/world.ts'
 
 type Site = Point & { yaw: number }
-type Viewer = Body & { yaw: number }
-type Finder = (viewer: Viewer) => Site | null
+type Finder = (viewer: Watcher) => Site | null
 
 export const mishapPlans = {
   fallingTile: { fromNight: 1, finds: 'ceiling' },
@@ -54,7 +54,7 @@ export class Mishaps {
     this.wait = between(this.rng, ...MISHAPS.firstSeconds)
   }
 
-  update(dt: number, viewers: readonly Viewer[]) {
+  update(dt: number, viewers: readonly Watcher[]) {
     this.wait -= dt
     if (this.wait > 0 || viewers.length === 0 || this.sim.monster.state === 'chase') return
     const kind = this.draw()
@@ -69,12 +69,12 @@ export class Mishaps {
     return this.deck.pop()!
   }
 
-  private ahead({ x, z, yaw }: Viewer, [near, far]: readonly [number, number]) {
+  private ahead({ x, z, yaw }: Watcher, [near, far]: readonly [number, number]) {
     const [angle, gap] = [yaw + between(this.rng, -MISHAPS.spread, MISHAPS.spread), between(this.rng, near, far)]
     return { x: x + Math.sin(angle) * gap, z: z + Math.cos(angle) * gap }
   }
 
-  private findCeiling(viewer: Viewer) {
+  private findCeiling(viewer: Watcher) {
     for (let i = 0; i < TRIES; i++) {
       const spot = this.ahead(viewer, MISHAPS.ceilingReach)
       if (clingable({ floor: viewer.floor, ...spot }) && this.sim.world.clear(viewer.floor, viewer, spot, EYE_STANDING)) return { ...spot, yaw: between(this.rng, 0, 1) }
@@ -82,7 +82,7 @@ export class Mishaps {
     return null
   }
 
-  private findFloor(viewer: Viewer) {
+  private findFloor(viewer: Watcher) {
     for (let i = 0; i < TRIES; i++) {
       const spot = this.ahead(viewer, MISHAPS.floorReach)
       const isFlat = [spot, viewer].every(({ x, z }) => !stairAt(viewer.floor, x, z))
@@ -91,7 +91,7 @@ export class Mishaps {
     return null
   }
 
-  private findWall(viewer: Viewer, kinds: Wall['kind'][], width: number) {
+  private findWall(viewer: Watcher, kinds: Wall['kind'][], width: number) {
     const sites = walls
       .filter((wall) => wall.floor === viewer.floor && kinds.includes(wall.kind))
       .flatMap((wall) => placeOnWall(wall, viewer, width))
@@ -99,14 +99,14 @@ export class Mishaps {
     return sites.length > 0 ? pick(this.rng, sites) : null
   }
 
-  private isInView(viewer: Viewer, site: Site) {
+  private isInView(viewer: Watcher, site: Site) {
     const before = { x: site.x + Math.sin(site.yaw) * 0.3, z: site.z + Math.cos(site.yaw) * 0.3 }
     const gap = distance(viewer, before)
-    return gap > MISHAPS.wallReach[0] && gap < MISHAPS.wallReach[1] && Math.abs(wrapAngle(bearing(viewer, before) - viewer.yaw)) < MISHAPS.spread && this.sim.world.clear(viewer.floor, viewer, before, EYE_STANDING)
+    return gap > MISHAPS.wallReach[0] && gap < MISHAPS.wallReach[1] && angleOff(viewer, viewer.yaw, before) < MISHAPS.spread && this.sim.world.clear(viewer.floor, viewer, before, EYE_STANDING)
   }
 }
 
-function placeOnWall({ floor, x1, z1, x2, z2 }: Wall, viewer: Viewer, width: number): Site[] {
+function placeOnWall({ floor, x1, z1, x2, z2 }: Wall, viewer: Watcher, width: number): Site[] {
   const length = distance({ x: x1, z: z1 }, { x: x2, z: z2 })
   if (length < width) return []
   const [dx, dz] = [(x2 - x1) / length, (z2 - z1) / length]

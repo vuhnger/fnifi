@@ -2,7 +2,7 @@ import type { Floor } from '../building.ts'
 import { Glimpse, isLookingAt, type Watcher } from '../../oddities/glimpse.ts'
 import type { Point } from '../world.ts'
 
-export type RestlessThing = { floor: Floor; sight?: number; pointsAt(turned: number): readonly Point[] }
+type RestlessThing = { floor: Floor; sight?: number; pointsAt(turned: number): readonly Point[] }
 
 export class Restless {
   turned: number

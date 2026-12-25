@@ -35,7 +35,7 @@ const fittings = {
 } as const satisfies Partial<Record<PropModel, Fitting>>
 
 export type TouchKind = (typeof fittings)[keyof typeof fittings]['kind']
-export type Touchable = Body & { id: number; kind: TouchKind; y: number; yaw: number; radius: number }
+type Touchable = Body & { id: number; kind: TouchKind; y: number; yaw: number; radius: number }
 
 export const outcomes = {
   clearWater: { kind: 'tap', weight: 3, seconds: 5, noise: 3, isSpontaneous: true },

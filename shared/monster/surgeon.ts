@@ -1,17 +1,17 @@
 import { lockers } from '../map/furniture/furniture.ts'
-import { bearing, wrapAngle, distance } from '../common/math.ts'
+import { angleOff, bearing, wrapAngle, distance } from '../common/math.ts'
 import { walkableLine } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
 import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
-import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
+import { type EventOf, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
 import { isAlone } from '../game/pacing.ts'
 import { inFrontOf } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker, gap } from './walker.ts'
 import type { Body } from '../map/world.ts'
 
-type Act = Extract<GameEvent, { type: 'surgeon' }>['act']
+type Act = EventOf<'surgeon'>['act']
 
 const REPATH_SECONDS = 0.35
 const FLANK_ANGLES = [1.6, 2.2, -1.6, -2.2]
@@ -232,7 +232,7 @@ export class Surgeon extends Walker {
 
   private haunt() {
     const { quarry } = this
-    if (quarry) this.yaw = Math.atan2(quarry.body.x - this.body.x, quarry.body.z - this.body.z)
+    if (quarry) this.yaw = bearing(this.body, quarry.body)
     const isClose = this.sim.standing().some((player) => gap(player.body, this.body) < SURGEON.glimpseNearest)
     if (!isClose && this.since < SURGEON.glimpseSeconds) return
     if (isClose || !this.isWatched()) this.reset()
@@ -321,7 +321,7 @@ export class Surgeon extends Walker {
   }
 
   private face(player: Player, dt: number, rate: number) {
-    const error = wrapAngle(Math.atan2(player.body.x - this.body.x, player.body.z - this.body.z) - this.yaw)
+    const error = wrapAngle(bearing(this.body, player.body) - this.yaw)
     this.yaw = wrapAngle(this.yaw + Math.max(-rate * dt, Math.min(rate * dt, error)))
   }
 
@@ -375,7 +375,7 @@ export class Surgeon extends Walker {
   private strike() {
     this.hasStruck = true
     const { arc } = weaponRules[this.weapon]
-    const isInArc = ({ body }: Player) => Math.abs(wrapAngle(Math.atan2(body.x - this.body.x, body.z - this.body.z) - this.yaw)) < arc
+    const isInArc = ({ body }: Player) => angleOff(this.body, this.yaw, body) < arc
     const victims = [...this.sim.players.values()].filter((player) => this.reaches(player) && (player.status === 'hidden' || isInArc(player)))
     this.announce(victims.length > 0 ? 'hit' : 'miss')
     for (const victim of victims) if (this.mayHunt(victim)) this.wound(victim)

@@ -3,12 +3,12 @@ import { isWalkable } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
 import { EYE_STANDING, INVIGILATOR, hasInvigilator } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
-import type { GameEvent, InvigilatorState, InvigilatorView } from '../game/state.ts'
+import type { EventOf, InvigilatorState, InvigilatorView } from '../game/state.ts'
 import { isSafe } from './stench.ts'
 import { Walker, destinations, gap } from './walker.ts'
 import type { Body } from '../map/world.ts'
 
-type Act = Extract<GameEvent, { type: 'invigilator' }>['act']
+type Act = EventOf<'invigilator'>['act']
 
 const ROAM_SAMPLES = 8
 const RETRY_SECONDS = 1

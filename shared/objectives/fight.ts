@@ -1,6 +1,6 @@
 import { launchCage } from './cage.ts'
 import { Finale, GoadStage, Stage, TaskStage } from './finale.ts'
-import { bearing, wrapAngle } from '../common/math.ts'
+import { angleOff } from '../common/math.ts'
 import { launchers } from './plays.ts'
 import { BEAM, BURN, CAVA, EYE_STANDING } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -11,7 +11,7 @@ const DRAG = { full: 0.35, partial: 0.75 }
 
 function isLitBy(sim: Simulation, player: Player, target: Body) {
   if (player.status !== 'active' || !player.light || player.battery <= 0 || gap(player.body, target) > BEAM.range) return false
-  return Math.abs(wrapAngle(bearing(player.body, target) - player.yaw)) < BEAM.angle && sim.world.clear(target.floor, player.body, target, EYE_STANDING)
+  return angleOff(player.body, player.yaw, target) < BEAM.angle && sim.world.clear(target.floor, player.body, target, EYE_STANDING)
 }
 
 class BurnStage extends GoadStage {

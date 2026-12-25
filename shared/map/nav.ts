@@ -1,7 +1,7 @@
 import { type Floor, type Opening, type Rect, type Room, type Stair, CARD_DOOR, START, bounds, descents, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
-import { clamp, distance, memoize } from '../common/math.ts'
+import { type Point, clamp, distance, memoize } from '../common/math.ts'
 import type { Body, Shutter } from './world.ts'
 
 const SIZE = 0.4
@@ -69,7 +69,7 @@ function cellAt(floor: Floor, x: number, z: number) {
 function segmentDistance(x: number, z: number, x1: number, z1: number, x2: number, z2: number) {
   const dx = x2 - x1
   const dz = z2 - z1
-  const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz || 1)))
+  const t = clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz || 1), 0, 1)
   return Math.hypot(x - x1 - dx * t, z - z1 - dz * t)
 }
 
@@ -339,7 +339,7 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
   return null
 }
 
-export type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }
+type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }
 
 export function distancesFrom(from: Body, options: PathCost = {}): Distances {
   const start = cellOf(from)
@@ -418,7 +418,7 @@ function trace(goal: number) {
   return path.reverse()
 }
 
-export function walkableLine(floor: Floor, a: { x: number; z: number }, b: { x: number; z: number }, throughDoors = false) {
+export function walkableLine(floor: Floor, a: Point, b: Point, throughDoors = false) {
   const steps = Math.ceil(distance(a, b) / 0.2)
   for (let step = 1; step <= steps; step++) {
     const t = step / steps

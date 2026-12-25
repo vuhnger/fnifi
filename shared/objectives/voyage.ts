@@ -1,5 +1,6 @@
 import { START } from '../map/building.ts'
 import { type Question, createQuestion } from './questions.ts'
+import { distance } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
 import { ACTION_REACH } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -80,7 +81,7 @@ export class Universe {
   answer(player: Player, id: number, choice: number) {
     const index = this.entries.findIndex((entry) => entry.id === id)
     const entry = this.entries[index]
-    if (!entry || entry.solved >= QUESTIONS_PER_PLANET || !isInSpace(player.body) || Math.hypot(player.body.x - planets[index].x, player.body.z - planets[index].z) > ACTION_REACH) return
+    if (!entry || entry.solved >= QUESTIONS_PER_PLANET || !isInSpace(player.body) || distance(player.body, planets[index]) > ACTION_REACH) return
     const { question: { kind, answer, choices } } = entry
     const isRight = choice === answer
     if (isRight) entry.solved++

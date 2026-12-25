@@ -1,9 +1,8 @@
 import { distance } from '../common/math.ts'
 import { INTRUSION } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
+import { INWARD_YAW } from '../map/building.ts'
 import { BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
-
-const INWARD = Math.PI
 
 export class Intrusion {
   private stage: 'waiting' | 'listening' | 'looking' | 'done' = 'waiting'
@@ -38,7 +37,7 @@ export class Intrusion {
     const { monster } = this.sim
     if (!this.isTimely() || !monster.canPeer()) return
     if (this.isOpen) this.sim.setDoor(BLISS_DOOR.id, false, true)
-    monster.peer(DOORSTEP, INWARD)
+    monster.peer(DOORSTEP, INWARD_YAW)
     this.stage = 'listening'
     this.left = INTRUSION.waitSeconds
   }

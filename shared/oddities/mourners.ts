@@ -1,6 +1,6 @@
 import { isWalledUp } from '../map/breaches.ts'
 import { descents, roomAt, roomById } from '../map/building.ts'
-import { bearing, clamp, distance, roundToHundredths } from '../common/math.ts'
+import { TAU, bearing, clamp, distance, roundToHundredths } from '../common/math.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from './pursuit.ts'
 import { type Surroundings, VIEW_CONE, isFacing } from './oddityBehaviours.ts'
@@ -22,7 +22,6 @@ const REVEAL_RANGE = 7
 
 export const revealAt = (away: number) => 1 - clamp((away - MOURNERS.reach) / (REVEAL_RANGE - MOURNERS.reach), 0, 1)
 
-
 export class Mourners {
   private readonly mourners: Mourner[]
   private readonly world: Surroundings & Pick<World, 'move' | 'doorOpen'>
@@ -33,7 +32,7 @@ export class Mourners {
     this.world = world
     this.mourners = [WEEPING_SPOT, ...shuffled(rng, PLACES)]
       .slice(0, MOURNERS.perNight[night - 1])
-      .map((place) => ({ ...createPursuer(place), yaw: rng() * Math.PI * 2, reveal: 0, rest: 0 }))
+      .map((place) => ({ ...createPursuer(place), yaw: rng() * TAU, reveal: 0, rest: 0 }))
   }
 
   view(): MournerView[] {

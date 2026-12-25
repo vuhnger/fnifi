@@ -3,13 +3,13 @@ import type { PathCost } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
 import { DRONE, EYE_STANDING, JUMP_HEIGHT, NIGHT_SECONDS } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
-import type { DroneState, DroneView, GameEvent } from '../game/state.ts'
+import type { DroneState, DroneView, EventOf } from '../game/state.ts'
 import { EXIT } from '../map/building.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker, gap } from './walker.ts'
 import type { Body } from '../map/world.ts'
 
-type Act = Extract<GameEvent, { type: 'drone' }>['act']
+type Act = EventOf<'drone'>['act']
 
 const REPATH_SECONDS = 0.3
 

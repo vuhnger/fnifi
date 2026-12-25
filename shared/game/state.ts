@@ -66,8 +66,8 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = Body & { yaw: number; speed: number; state: MonsterState; riding: boolean; target: string | null; cling: number; berserk: boolean; form: Form }
-export type BikeView = Body & { yaw: number; isLooted: boolean }
+export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; berserk: boolean; form: Form }
+type BikeView = Body & { yaw: number; isLooted: boolean }
 
 export type SiteView = Body & {
   id: number
@@ -102,13 +102,14 @@ export type Catcher = 'invigilator' | 'surgeon' | 'drone' | 'possessed'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
-export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
+type FoeView<State> = Body & { yaw: number; speed: number; state: State; target: string | null }
+export type SurgeonView = FoeView<SurgeonState> & { weapon: SurgeonWeapon }
 export type InvigilatorState = 'absent' | 'roam' | 'listen' | 'rush' | 'strike' | 'leave'
-export type InvigilatorView = Body & { yaw: number; speed: number; state: InvigilatorState; target: string | null }
+export type InvigilatorView = FoeView<InvigilatorState>
 export type GuardRobotState = 'absent' | 'round' | 'approach' | 'search' | 'receipt' | 'lock'
-export type GuardRobotView = Body & { yaw: number; speed: number; state: GuardRobotState; target: string | null }
+export type GuardRobotView = FoeView<GuardRobotState>
 export type DroneState = 'absent' | 'hunt' | 'aim' | 'dive'
-export type DroneView = Body & { yaw: number; speed: number; state: DroneState; target: string | null }
+export type DroneView = FoeView<DroneState>
 export type PossessionState = 'waking' | 'hunt' | 'search' | 'stunned' | 'gloat'
 export type PossessionView = Body & { name: string; look: Look; yaw: number; speed: number; state: PossessionState; left: number; grip: number }
 export const trapKinds = ['snare', 'wire', 'gas'] as const
@@ -177,6 +178,7 @@ export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]
 
 export type ScareKind = 'flicker' | 'phantom' | 'slam' | 'whisper' | 'bell' | 'monitors' | 'roll' | 'window' | 'steps' | 'phone' | 'locker' | 'rush' | 'behind' | 'ceiling' | 'uproar'
 
+export type EventOf<Type extends GameEvent['type']> = Extract<GameEvent, { type: Type }>
 export type GameEvent =
   | { type: 'night'; night: number }
   | { type: 'arrival' }

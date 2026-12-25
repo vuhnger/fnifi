@@ -1,5 +1,5 @@
 import type { Simulation } from '../game/simulation.ts'
-import type { GameEvent, LaptopView } from '../game/state.ts'
+import type { EventOf, LaptopView } from '../game/state.ts'
 import { gap } from '../monster/walker.ts'
 import type { Body } from '../map/world.ts'
 
@@ -57,7 +57,7 @@ export class Laptops {
     this.sim.noise(laptop, CALL_RADIUS)
   }
 
-  private report({ floor, x, z }: LaptopView, state: Extract<GameEvent, { type: 'laptop' }>['state']) {
+  private report({ floor, x, z }: LaptopView, state: EventOf<'laptop'>['state']) {
     this.sim.emit({ type: 'laptop', state, floor, x, z })
   }
 }

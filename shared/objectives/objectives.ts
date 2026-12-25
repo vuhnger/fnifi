@@ -5,7 +5,7 @@ import { FAILURE_NOISE } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { type Destination, prepareSites } from './sites.ts'
-import type { Action, GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
+import type { Action, EventOf, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
 
 export const FIRST_CALM: [number, number] = [40, 55]
 const CALM: [number, number] = [50, 75]
@@ -14,7 +14,7 @@ const LAUNCH_ATTEMPTS = 6
 const CREDIT_SHARE = 0.2
 
 type ObjectiveAction = Extract<Action, { type: 'code' | 'relay' | 'lower' }>
-type Ending = Exclude<Extract<GameEvent, { type: 'objective' }>['state'], 'started' | 'split'>
+type Ending = Exclude<EventOf<'objective'>['state'], 'started' | 'split'>
 
 export const isForObjective = (action: Action): action is ObjectiveAction => action.type === 'code' || action.type === 'relay' || action.type === 'lower'
 

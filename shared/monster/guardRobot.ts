@@ -1,15 +1,15 @@
 import { EXIT, doors } from '../map/building.ts'
-import { bearing, distance, wrapAngle } from '../common/math.ts'
+import { type Point, bearing, distance, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { EYE_STANDING, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import type { GameEvent, GuardRobotState, GuardRobotView } from '../game/state.ts'
+import type { EventOf, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
 import type { Body } from '../map/world.ts'
 import { FOOT, Walker, destinations, gap } from './walker.ts'
 
-type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
+type Act = EventOf<'guardRobot'>['act']
 
 const REPATH_SECONDS = 0.4
 const RETRY_SECONDS = 4
@@ -203,7 +203,7 @@ export class GuardRobot extends Walker {
     this.stand('receipt', GUARD_ROBOT.receiptSeconds)
   }
 
-  private face(point: { x: number; z: number }, dt: number) {
+  private face(point: Point, dt: number) {
     const error = wrapAngle(bearing(this.body, point) - this.yaw)
     this.yaw = wrapAngle(this.yaw + Math.sign(error) * Math.min(Math.abs(error), FOOT.turn * dt))
   }

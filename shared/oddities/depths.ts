@@ -131,7 +131,7 @@ export class Depths {
   }
 
   private sees(player: Player, spot: Body, range = Infinity, cone = VIEW_CONE) {
-    return isFacing(this.sim.world, { ...player.body, id: player.id, yaw: player.yaw, light: true }, spot, range, cone)
+    return isFacing(this.sim.world, { ...player.body, yaw: player.yaw }, spot, range, cone)
   }
 
   private lairNear(player: Player, isClear: boolean) {

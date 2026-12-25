@@ -1,5 +1,5 @@
 import { type Door, type Floor, WALL_THICKNESS, roomAt } from '../map/building.ts'
-import { bearing, distance, wrapAngle } from '../common/math.ts'
+import { angleOff, distance } from '../common/math.ts'
 import { cellCenter, findPath, isOpenOn, nearestCell } from '../map/nav.ts'
 import { doorInto, seatsOf, sites } from '../oddities/odditySites.ts'
 import type { Seat, Site } from '../oddities/oddity.ts'
@@ -34,7 +34,7 @@ function standBy({ floor, room }: Site, seat: Seat): Body | null {
 function arrange(site: Site, door: Door, outside: Body): HallSeat[] {
   const fromScreen = (seat: Seat) => distance(seat, site)
   const usable = seatsOf(site.floor, site.room)
-    .filter((seat) => fromScreen(seat) > VIEWING.nearest && fromScreen(seat) < VIEWING.farthest && Math.abs(wrapAngle(bearing(seat, site) - seat.yaw)) < VIEWING.turn)
+    .filter((seat) => fromScreen(seat) > VIEWING.nearest && fromScreen(seat) < VIEWING.farthest && angleOff(seat, seat.yaw, site) < VIEWING.turn)
     .sort((a, b) => Math.abs(fromScreen(a) - VIEWING.best) - Math.abs(fromScreen(b) - VIEWING.best))
   const chosen: HallSeat[] = []
   for (const seat of usable) {

@@ -386,7 +386,7 @@ const TEAM_QUOTAS = [6, 7, 10, 13, 16]
 export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
-export type BottleKind = (typeof bottleKinds)[number]
+type BottleKind = (typeof bottleKinds)[number]
 export const gadgetKinds = ['drink', 'laptop', 'camera', 'uvLamp'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
 export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp'], ['drink'], ['laptop']]

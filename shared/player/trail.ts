@@ -1,5 +1,5 @@
 import { Charges } from './charges.ts'
-import { distance, roundToHundredths } from '../common/math.ts'
+import { bearing, distance, roundToHundredths } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
 import { EYE_STANDING, UV_LAMP } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -7,7 +7,6 @@ import type { Body } from '../map/world.ts'
 
 export type Mark = Body & { yaw: number; isBare: boolean }
 export type ShineEvent = Body & { type: 'shine'; player: string; left: number; marks: Mark[] }
-
 
 export class Trail {
   private readonly sim: Simulation
@@ -36,7 +35,7 @@ export class Trail {
     const { floor, x, z } = monster.body
     const gap = last && last.floor === floor ? distance(last, monster.body) : Infinity
     if (gap < UV_LAMP.stride) return
-    const yaw = last && gap < UV_LAMP.stride * 3 ? Math.atan2(x - last.x, z - last.z) : monster.yaw
+    const yaw = last && gap < UV_LAMP.stride * 3 ? bearing(last, monster.body) : monster.yaw
     this.steps.push({ floor, x: roundToHundredths(x), z: roundToHundredths(z), yaw: roundToHundredths(yaw), isBare: false, time: this.time })
     this.steps = this.steps.filter((step) => step.time > this.time - UV_LAMP.memorySeconds)
   }

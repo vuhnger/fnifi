@@ -1,9 +1,9 @@
-import { type Rng, between } from '../common/rng.ts'
-import { bearing, wrapAngle } from '../common/math.ts'
+import { between } from '../common/rng.ts'
+import { angleOff, bearing, distance } from '../common/math.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { EXIT } from '../map/building.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
-import type { Player, Simulation } from '../game/simulation.ts'
+import type { Player } from '../game/simulation.ts'
 import type { PossessionState, PossessionView } from '../game/state.ts'
 import { isWalkable } from '../map/nav.ts'
 import type { Body } from '../map/world.ts'
@@ -36,10 +36,6 @@ export class Possession extends Walker {
   private avoided: Player | null = null
   private lastSeen: Body | null = null
   private knownLocker: number | null = null
-
-  constructor(sim: Simulation, rng: Rng) {
-    super(sim, rng)
-  }
 
   protected get rushing() {
     return this.isRunning
@@ -157,8 +153,8 @@ export class Possession extends Walker {
     this.announce('hunt')
   }
 
-  private costTo({ floor, x, z }: Body) {
-    return Math.hypot(x - this.body.x, z - this.body.z) + (floor === this.body.floor ? 0 : 25)
+  private costTo(body: Body) {
+    return distance(body, this.body) + (body.floor === this.body.floor ? 0 : 25)
   }
 
   private near(body: Body): Body {
@@ -171,7 +167,7 @@ export class Possession extends Walker {
     if (player.status !== 'active' || isSafe(player)) return false
     const away = gap(this.body, player.body)
     if (away > (player.crouched ? POSSESSION.crouchedSight : POSSESSION.sight)) return false
-    if (away > NEARBY && Math.abs(wrapAngle(bearing(this.body, player.body) - this.yaw)) > POSSESSION.cone) return false
+    if (away > NEARBY && angleOff(this.body, this.yaw, player.body) > POSSESSION.cone) return false
     return this.sim.world.clear(this.body.floor, this.body, player.body, player.crouched ? EYE_CROUCHED : EYE_STANDING)
   }
 
