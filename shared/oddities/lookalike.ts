@@ -1,4 +1,4 @@
-import { EXIT, type Floor, MACHINES, isSolid, passages, rooms, stairs } from '../map/building.ts'
+import { EXIT, type Floor, MACHINES, isSolid, isUndergroundRoom, passages, rooms, stairs } from '../map/building.ts'
 import { bearing, distance } from '../common/math.ts'
 import { isOpenOn, isWalkable } from '../map/nav.ts'
 import type { OddityPlayer } from './oddity.ts'
@@ -25,7 +25,7 @@ const isByStairs = ({ floor, x, z }: Body) =>
 const isOutOfTheWay = (spot: Body) => isWalkable(spot) && !isByStairs(spot) && ![...passages, ...MACHINES, EXIT].some((passage) => isNear(passage, spot, PASSAGE_GAP))
 
 export const corners: readonly Body[] = rooms
-  .filter((room) => !isSolid(room) && room.kind !== 'lift' && room.kind !== 'outdoor')
+  .filter((room) => !isSolid(room) && !isUndergroundRoom(room) && room.kind !== 'lift' && room.kind !== 'outdoor')
   .flatMap(({ floor, rects }) =>
     rects.flatMap(({ x0, x1, z0, z1 }) => [x0 + WALL_GAP, x1 - WALL_GAP].flatMap((x) => [z0 + WALL_GAP, z1 - WALL_GAP].map((z) => ({ floor, x, z })))),
   )

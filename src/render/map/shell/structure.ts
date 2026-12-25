@@ -44,6 +44,9 @@ const looks: Record<Room['kind'], Look> = {
   exam: { floor: 'linoleum', wall: 'ochrePlaster', ceiling: 'ceilingTile' },
   lab: { floor: 'concreteFloor', wall: 'whitePlaster', ceiling: 'blackCeiling' },
   master: { floor: 'redCarpet', wall: 'darkOak', ceiling: 'blackCeiling' },
+  garage: { floor: 'concreteFloor', wall: 'concrete', ceiling: 'ceilingConcrete' },
+  waste: { floor: 'concreteFloor', wall: 'brick', ceiling: 'ceilingConcrete' },
+  bunker: { floor: 'concreteFloor', wall: 'whitePlaster', ceiling: 'ceilingConcrete' },
 }
 const towerCorridors: Partial<Record<Floor, Look>> = {
   1: looks.dining,
@@ -335,7 +338,12 @@ export function buildStructure(materials: Materials) {
 
   for (const stair of stairs.filter(({ isSpiral }) => isSpiral)) addSpiral(batch, stair)
 
-  for (const { floor, axis, low, high, rect } of stairs.filter(({ isSpiral }) => !isSpiral)) {
+  for (const { id, floor, axis, low, high, rect } of stairs.filter(({ isSpiral }) => !isSpiral)) {
+    if (id === 'ramp') {
+      const [foot, head] = [floor * FLOOR_HEIGHT, (floor + 1) * FLOOR_HEIGHT]
+      batch.quad('concrete', chunkOf(floor, low), [high, head, rect.z1], [low, foot, rect.z1], [low, foot, rect.z0], [high, head, rect.z0])
+      continue
+    }
     const steps = 24
     const run = (high - low) / steps
     const rise = FLOOR_HEIGHT / steps

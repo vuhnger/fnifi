@@ -1,7 +1,8 @@
 import * as THREE from 'three'
-import type { Rect } from '../../../../shared/map/shapes.ts'
+import { DOOR_HEIGHT, type Rect } from '../../../../shared/map/shapes.ts'
+import { UNDERGROUND, mirrored } from '../../../../shared/map/underground.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map/building.ts'
+import { CEILING_HEIGHT, FLOOR_HEIGHT, WALL_THICKNESS, doors, roomById } from '../../../../shared/map/building.ts'
 import { BAR, BAR_HEIGHT, BOOTH, BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT, DJ_DESK, FLIGHT_CASE, HANDRAIL, PIER, PUB_WINDOW, RAIL_HEIGHT, SCREEN, SHELVES, STAGE, STAGE_DOOR, STAGE_HEIGHT, STEPS_EAST, STEPS_SOUTH, STEPS_TOP, STEP_RISE, TABLE_HEIGHT, pubChairs, pubPosts, pubSteps, pubTables } from '../../../../shared/map/pub.ts'
 import { Batch } from '../../engine/batch.ts'
 import type { Cast } from '../../characters/character.ts'
@@ -89,13 +90,21 @@ class PubBatch extends Batch<Paint> {
   }
 }
 
+type Gap = { x0: number; x1: number; top: number }
+
+const addNorthWall = ({ x0, x1, top }: Gap) => (batch: PubBatch) => {
+  const sheet = (from: number, to: number, low: number) => batch.sheet('cast', from, low, to, CEILING_HEIGHT, NORTH + 0.002)
+  sheet(107.6, x0, 0.1)
+  sheet(x0, x1, top)
+  sheet(x1, EAST, 0.1)
+  for (let x = 108.75; x < EAST; x += 1.22) batch.block('blackCeiling', x, x > x0 && x < x1 ? top : 0.1, NORTH, x + 0.014, CEILING_HEIGHT, NORTH + 0.004)
+}
+
 function addWalls(batch: PubBatch) {
-  batch.sheet('cast', 107.6, 0.1, EAST, CEILING_HEIGHT, NORTH + 0.002)
   for (const [low, high] of [[0.1, PUB_WINDOW.sill], [PUB_WINDOW.head, CEILING_HEIGHT]]) batch.quad('cast', CHUNK, [EAST - 0.002, low, NORTH], [EAST - 0.002, low, ENTRANCE], [EAST - 0.002, high, ENTRANCE], [EAST - 0.002, high, NORTH])
   batch.block('blackCeiling', WEST, 0, NORTH, 107.6, CEILING_HEIGHT, NORTH + 0.012)
   batch.block('blackCeiling', WEST, 0, NORTH, WEST + 0.012, CEILING_HEIGHT, BAR.z1 + 0.3)
   batch.block('blackCeiling', PIER.x0, 0, PIER.z0, PIER.x1, CEILING_HEIGHT, PIER.z1)
-  for (let x = 108.75; x < EAST; x += 1.22) batch.block('blackCeiling', x, 0.1, NORTH, x + 0.014, CEILING_HEIGHT, NORTH + 0.004)
   for (let z = -10.9; z < -3; z += 1.22) batch.block('blackCeiling', EAST - 0.004, 0.1, z, EAST, PUB_WINDOW.sill, z + 0.014)
 }
 
@@ -209,17 +218,7 @@ function addScreen(batch: PubBatch) {
 }
 
 function addStageDoor(batch: PubBatch) {
-  const { x } = STAGE_DOOR
-  batch.block('frame', x - 1.1, 0, NORTH, x + 1.1, 2.36, NORTH + 0.05)
-  for (const side of [-1, 1]) {
-    const inner = x + side * 0.012
-    const outer = x + side * 0.96
-    batch.block('step', Math.min(inner, outer), 0.02, NORTH + 0.05, Math.max(inner, outer), 2.2, NORTH + 0.075)
-    batch.tube('steel', [x + side * 0.1, 1.02, NORTH + 0.12], [x + side * 0.24, 1.02, NORTH + 0.12], 0.011)
-    batch.block('steel', Math.min(x + side * 0.08, x + side * 0.12), 0.92, NORTH + 0.075, Math.max(x + side * 0.08, x + side * 0.12), 1.12, NORTH + 0.082)
-  }
-  batch.sheet('projection', x - 0.95, 0.002, x + 0.95, 0.018, NORTH + 0.08)
-  const notice = x + 1.45
+  const notice = STAGE_DOOR.x + 1.45
   batch.block('steel', notice - 0.17, 1.35, NORTH, notice + 0.17, 1.82, NORTH + 0.018)
   batch.sheet('print', notice - 0.15, 1.37, notice + 0.15, 1.8, NORTH + 0.021, art.papers[2])
   batch.tube('steel', [notice, 0, NORTH + 0.22], [notice, 0.58, NORTH + 0.22], 0.15, 12, 0.17)
@@ -229,7 +228,6 @@ function addPrints(batch: PubBatch) {
   const sheets: [x: number, y: number, z: number, height: number, fit: [number, number, number, number]][] = [
     [112.78, 1.52, NORTH, 0.42, art.posters[0]], [113.08, 1.18, NORTH, 0.42, art.posters[1]], [112.8, 0.98, NORTH, 0.42, art.posters[2]], [113.1, 1.68, NORTH, 0.297, art.papers[0]],
     [107.95, 1.3, NORTH, 0.594, art.posters[1]], [108.4, 1.45, NORTH, 0.297, art.papers[1]],
-    [113.9, 1.45, NORTH + 0.075, 0.297, art.papers[1]], [114.85, 1.5, NORTH + 0.075, 0.297, art.papers[0]],
     [105.2, 1.5, PIER.z1, 0.297, art.papers[0]], [105.9, 1.35, PIER.z1, 0.42, art.posters[2]],
   ]
   for (const [x, y, z, height, fit] of sheets) batch.sheet('print', x, y, x + height * 0.7, y + height, z + 0.005, fit)
@@ -332,12 +330,32 @@ function addEntrance(batch: PubBatch) {
 const additive = (color: number, map: THREE.Texture | null = null) =>
   new THREE.MeshBasicMaterial({ color, map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })
 
-function buildRoom(materials: Materials) {
+function findStageGap(): Gap {
+  const { x, width } = doors.find((door) => door.floor === -1 && door.x === STAGE_DOOR.x && door.rooms.includes('backstage'))!
+  return { x0: x - width / 2, x1: x + width / 2, top: DOOR_HEIGHT + 0.06 }
+}
+
+function findLandingGap(): Gap {
+  const [, landing] = roomById(UNDERGROUND, 'mirror').rects
+  return { x0: mirrored(landing.x1), x1: EAST, top: CEILING_HEIGHT }
+}
+
+const furnishings = [addWalls, addBar, addShelves, addDjCorner, addStage, addScreen, addPrints, addLighting, addCeiling, addFloor, addSteps, addEntrance]
+
+type Paints = Record<Paint, THREE.Material>
+
+function buildRoom(paints: Paints, additions: ((batch: PubBatch) => void)[]) {
   const batch = new PubBatch()
-  for (const add of [addWalls, addBar, addShelves, addDjCorner, addBooth, addStage, addScreen, addStageDoor, addPrints, addLighting, addCeiling, addFloor, addSteps, addEntrance]) add(batch)
+  for (const add of [...furnishings, ...additions]) add(batch)
+  const room = batch.meshes(paints)
+  for (const { mesh } of room) mesh.receiveShadow = true
+  return room
+}
+
+function createPaints(materials: Materials): Paints {
   const glow = beamFade()
   const { map, normalMap } = materials.concrete
-  return batch.meshes({
+  return {
     ...materials,
     cast: new THREE.MeshStandardMaterial({ map, normalMap, color: new THREE.Color(1.5, 1.4, 1.25), roughness: 0.9 }),
     violet: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.3, 2.6), map: glow }),
@@ -347,7 +365,17 @@ function buildRoom(materials: Materials) {
     cloth: new THREE.MeshStandardMaterial({ color: 0x35392a, roughness: 1 }),
     print: new THREE.MeshStandardMaterial({ map: pubSheet(), alphaTest: 0.5, roughness: 0.75 }),
     projection: additive(0x252d3a),
-  })
+  }
+}
+
+const isGlowing = ({ key }: { key: Paint }) => key === 'violet' || key === 'blue' || key === 'projection'
+
+function createMirror(paints: Paints) {
+  const root = new THREE.Group()
+  root.position.set(mirrored(0), UNDERGROUND * FLOOR_HEIGHT, 0)
+  root.scale.x = -1
+  root.add(...buildRoom({ ...paints, tumbler: paints.glass }, [addNorthWall(findLandingGap())]).filter((part) => !isGlowing(part)).map(({ mesh }) => mesh))
+  return root
 }
 
 function createBeam() {
@@ -369,6 +397,8 @@ function createHead(material: THREE.Material) {
 
 export class Pub {
   readonly root = new THREE.Group()
+  private readonly room = new THREE.Group()
+  private readonly mirror: THREE.Group
   readonly penguins = new Flock()
   private readonly head = new THREE.Group()
   private readonly dj: Dj
@@ -376,14 +406,16 @@ export class Pub {
 
   constructor(materials: Materials, cast: Cast) {
     this.dj = new Dj(cast)
-    this.root.position.y = -FLOOR_HEIGHT
-    const room = buildRoom(materials)
-    for (const { mesh } of room) mesh.receiveShadow = true
+    this.room.position.y = -FLOOR_HEIGHT
+    const paints = createPaints(materials)
+    const room = buildRoom(paints, [addBooth, addStageDoor, addNorthWall(findStageGap())])
+    this.mirror = createMirror(paints)
     const beam = createBeam()
-    this.lit = [...beam, ...room.filter(({ key }) => key === 'violet' || key === 'blue' || key === 'projection').map(({ mesh }) => mesh)]
+    this.lit = [...beam, ...room.filter(isGlowing).map(({ mesh }) => mesh)]
     this.head.position.set(HEAD.x, HEAD.y, HEAD.z)
     this.head.add(...createHead(materials.frame), ...beam)
-    this.root.add(this.head, this.penguins.root, this.dj.root, ...room.map(({ mesh }) => mesh))
+    this.room.add(this.head, this.penguins.root, this.dj.root, ...room.map(({ mesh }) => mesh))
+    this.root.add(this.room, this.mirror)
   }
 
   setPower(on: boolean) {
@@ -392,9 +424,10 @@ export class Pub {
   }
 
   update(time: number, eye: THREE.Vector3) {
-    this.root.visible = eye.y < 0 && Math.abs(eye.x - SCREEN.x) < VISIBLE_RANGE
+    this.room.visible = Math.floor(eye.y / FLOOR_HEIGHT) === -1 && Math.abs(eye.x - SCREEN.x) < VISIBLE_RANGE
+    this.mirror.visible = eye.y < -FLOOR_HEIGHT && Math.abs(eye.x - mirrored(SCREEN.x)) < VISIBLE_RANGE
     this.head.rotation.y = time * 0.22 + Math.sin(time * 0.37) * 0.5
     this.penguins.update(time)
-    if (this.root.visible) this.dj.update(time, eye)
+    if (this.room.visible) this.dj.update(time, eye)
   }
 }

@@ -120,7 +120,7 @@ export class Universe {
     if (name === 'europa') for (const player of this.sim.players.values()) player.battery = 1
   }
 
-  private exit() {
+  exit() {
     return gap(this.sim.monster.body, GATE_FRONT) < SAFE_DISTANCE && this.sim.monster.state !== 'absent' ? START : GATE_FRONT
   }
 

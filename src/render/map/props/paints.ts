@@ -4,7 +4,7 @@ import type { Assets } from '../../engine/assets.ts'
 import { createBookSpines } from './books.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 
-export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow' | 'books'
+export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow' | 'books' | 'bottleGreen' | 'rust' | 'tarpaulin' | 'hazard' | 'cement'
 
 function vents(count: number) {
   const { canvas, context } = canvasOf(128, 256)
@@ -42,6 +42,11 @@ export function createPaints(assets: Assets): Record<Paint, THREE.Material> {
     bedding: cloth(0xb5a68a),
     dead: plain(0x050607, 0.12),
     counter: plain(0x3a3d3e, 0.3, 0.2),
+    bottleGreen: plain(0x1d3b2a, 0.45, 0.1),
+    rust: plain(0x5a3321, 0.85, 0.3),
+    tarpaulin: plain(0x6e7276, 0.75),
+    hazard: plain(0xb08a12, 0.7),
+    cement: plain(0x77756f, 0.95),
     ebony: plain(0x0f0f10, 0.5),
     books: new THREE.MeshStandardMaterial({ map: createBookSpines(), roughness: 0.85, alphaTest: 0.5 }),
     glow: new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xe9f0dc, emissiveIntensity: 0.55 }),

@@ -50,6 +50,12 @@ From the third night, someone has lost an access card. It opens Foreningskontore
 
 The night watchman is back on his round from the third night too. He does not kill anybody and he hears nothing, but he sees light: he comes for a lit flashlight, puts the bottles in your bag back around the building, and now and then locks a door behind him. Switch the light off and he loses you.
 
+## The floor below
+
+There is a floor under Escape that is on no plan. From the second night you can get down through the emergency stairs in the west, the back door behind the stage and the car ramp, and from the third night also through the archive. Once Pantemannen is in the building, two dumpsters down there hide a sack of bottles each, and a sack counts as three at any machine. Listen for the clinking.
+
+Whoever goes down is haunted until they come up again, and it gets worse the longer they stay. You will meet your teammates down there. They are not your teammates. If one of them gets hold of you, your light dies, you lose the sack and you wake up somewhere else on the same floor. Nothing down there kills you, and Pantemannen never follows.
+
 ## How to win
 
 Survive five nights. A night is won when at least one of you gets out with enough bottles returned. The number of bottles grows with every player, and the building gets worse every night.

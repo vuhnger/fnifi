@@ -19,6 +19,7 @@ const tones: Record<LitArea, Tone> = {
   bridge: { color: 0xb4d6e2, sick: 0x3fb4c8, strength: 7, sway: (time) => 0.86 + Math.sin(time * 0.37) * 0.14 },
   library: { color: 0xffbe78, sick: 0xff5a26, strength: 7, sway: still },
   thirdFloor: { color: 0xf2bcc4, sick: 0xff4a55, strength: 8, sway: (time, x) => (sensorsAreTripped(time, x) ? 1 : 0.4) },
+  underground: { color: 0xc9d8a4, sick: 0x8fae2a, strength: 5, sway: dipEvery(7, 0.6, 0.95) },
   basement: { color: 0xffa860, sick: 0xff5714, strength: 6.5, sway: dipEvery(11, 0.5, 0.9) },
 }
 

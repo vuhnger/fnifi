@@ -41,6 +41,18 @@ describe('the sounds of an event', () => {
     expect(namesFor(mine, { ...ears, self: 'b' })).toEqual([])
   })
 
+  it.each(['entered', 'lid', 'gone', 'rose', 'taken', 'woke', 'expelled'] as const)('lets only the player who is haunted hear that something %s', (act) => {
+    const event = { type: 'haunt', act, player: 'a', floor: -2, x: 20, z: 10 } as const
+    expect(cuesFor(event, ears).length).toBeGreaterThan(0)
+    expect(cuesFor(event, { ...ears, self: 'b' })).toEqual([])
+  })
+
+  it('calls from the dark where the false teammate stands', () => {
+    const call = { type: 'haunt', act: 'call', as: 'b', call: 'help', player: 'a', floor: -2, x: 20, z: 10 } as const
+    expect(cuesFor(call, ears)).toMatchObject([['shoutHelp', { x: 20, z: 10 }]])
+    expect(cuesFor(call, { ...ears, self: 'b' })).toEqual([])
+  })
+
   it('rings the bicycle bell from where he is', () => {
     expect(cuesFor({ type: 'arrival' }, ears)).toEqual([['bikeBell', { ...ears.monster, gain: 0.9 }]])
   })

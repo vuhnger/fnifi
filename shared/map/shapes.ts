@@ -29,6 +29,9 @@ export type RoomKind =
   | 'exam'
   | 'lab'
   | 'master'
+  | 'garage'
+  | 'waste'
+  | 'bunker'
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
 export type Flight = { id: string; floor: Floor; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean; isSpiral: boolean }
 export type Stair = Flight & { rect: Rect }

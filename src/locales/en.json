@@ -297,7 +297,8 @@
       "uvLamp": "Take the UV lamp",
       "card": "Take the access card",
       "cava": "Take the cava bottle",
-      "printed": "Take the printed bottle"
+      "printed": "Take the printed bottle",
+      "sack": "Take the sack of bottles"
     },
     "filamentPrinter": {
       "empty": "Print a bottle",
@@ -412,6 +413,14 @@
     "cardUsed": "The lock lets go. Take the cava with you.",
     "cava": "Full, and heavy. Throw it at him: it knocks him down for longer, and he is slower for the rest of the night.",
     "printed": "Still warm, and it weighs nothing. No machine or collector wants it, but the Surgeon still flinches.",
+    "sack": "Three bottles in one bag. Get it upstairs to a machine.",
+    "sacks": "Glass clinks somewhere under Escape. Two sacks of bottles were thrown out down there, and each is worth three.",
+    "below": {
+      "entered": "This floor is not on any plan. Follow the clinking, trust nobody you meet, and keep the light on them.",
+      "taken": "It has your voice.",
+      "woke": "You are still down here. If you had a sack, it is back in a dumpster.",
+      "expelled": "Something threw you out. The doors down there are locked now."
+    },
     "cavaHit": "That hurt him. He is slower now.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and no locker will hide you.",
     "socksReturned": "He has his socks back. He is leaving.",

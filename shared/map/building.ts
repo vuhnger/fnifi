@@ -1,7 +1,9 @@
+import { distance } from '../common/math.ts'
 import { breachPlans } from './breachPlans.ts'
 import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
 import { pubHeightAt } from './pub.ts'
 import type { Floor, Rect, Room, Stair } from './shapes.ts'
+import { UNDERGROUND, mirrored, undergroundRooms } from './underground.ts'
 import { isInSpace, spaceHeightAt } from './universe.ts'
 
 export { SIMULA_POLYGON, rooms, stairs } from './plan.ts'
@@ -58,6 +60,10 @@ export function roomAt(floor: Floor, x: number, z: number): Room | null {
   if (!found && floor === 0 && polygonContains(SIMULA_POLYGON, x, z)) return roomById(0, 'simula')
   return found
 }
+
+export const isUndergroundRoom = (room: Room | null) => room !== null && undergroundRooms.includes(room)
+export const isUnderground = ({ floor, x, z }: { floor: Floor; x: number; z: number }) => floor === UNDERGROUND || (floor === UNDERGROUND + 1 && isUndergroundRoom(roomAt(floor, x, z)))
+export const isOutOfReach = (body: { floor: Floor; x: number; z: number }) => isInSpace(body) || isUnderground(body)
 
 type Side = Room | 'outside' | 'solid'
 
@@ -177,6 +183,12 @@ for (const { walledRoom, ...place } of breachPlans) {
 }
 
 export const CARD_DOOR = doors.find(({ needsCard }) => needsCard)!
+export const descents = doors.filter(({ floor, rooms: sides }) => floor === UNDERGROUND + 1 && sides.some((id) => isUndergroundRoom(roomById(floor, id)))).map(({ id }) => id)
+const thresholds = descents
+  .map((id) => doors[id])
+  .flatMap(({ floor, x, z, alongX }) => [-1.1, 1.1].map((step) => ({ floor, x: x + (alongX ? 0 : step), z: z + (alongX ? step : 0) })))
+  .filter((spot) => !isUnderground(spot))
+export const thresholdAbove = (body: { x: number; z: number }) => thresholds.reduce((best, spot) => (distance(spot, body) < distance(best, body) ? spot : best))
 
 export const passages: readonly (Door | Breach)[] = [...doors, ...breaches]
 
@@ -247,13 +259,18 @@ export function stairMouth(stair: Stair, floor: Floor, distance = 0.6) {
   return stair.axis === 'x' ? { x: along, z: (rect.z0 + rect.z1) / 2 } : { x: (rect.x0 + rect.x1) / 2, z: along }
 }
 
+function pubStepAt(floor: Floor, x: number, z: number) {
+  if (floor === UNDERGROUND) return pubHeightAt(mirrored(x), z)
+  return floor < 0 ? pubHeightAt(x, z) : 0
+}
+
 export function heightAt(floor: Floor, x: number, z: number) {
   if (isInSpace({ floor })) return floor * FLOOR_HEIGHT + spaceHeightAt({ x, z })
   const stair = stairAt(floor, x, z)
-  return (stair ? stair.floor + stairProgress(stair, floor, x, z) : floor) * FLOOR_HEIGHT + (floor < 0 ? pubHeightAt(x, z) : 0)
+  return (stair ? stair.floor + stairProgress(stair, floor, x, z) : floor) * FLOOR_HEIGHT + pubStepAt(floor, x, z)
 }
 
-export const headroomAt = (floor: Floor, x: number, z: number) => (floor < 0 ? CEILING_HEIGHT - pubHeightAt(x, z) : Infinity)
+export const headroomAt = (floor: Floor, x: number, z: number) => (floor < 0 ? CEILING_HEIGHT - pubStepAt(floor, x, z) : Infinity)
 
 export function floorAt(floor: Floor, x: number, z: number): Floor {
   const stair = stairAt(floor, x, z)

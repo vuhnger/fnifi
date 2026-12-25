@@ -1,4 +1,4 @@
-import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
+import { EXIT, MACHINES, NEST, descents, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
@@ -373,7 +373,7 @@ export class Team {
     if (refusal?.route === route && refusal.until > sim.time) return
     let walk = this.walks.get(player.id)
     if (!walk || walk.key !== goal.key || walk.barriers !== barriers || walk.stalled > 2 || gap(walk.path.at(-1)!, goal.at) > 2.5) {
-      const path = findPath(footing(player.body), goal.at, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0), shutters })
+      const path = findPath(footing(player.body), goal.at, { doorPenalty: (door) => (doorLocked[door] || descents.includes(door) ? Infinity : 0), shutters })
       if (!path) {
         this.shunned.set(goal.key, sim.time + 15)
         this.refused.set(player.id, { route, until: sim.time + 2 })

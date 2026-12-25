@@ -1,8 +1,9 @@
 import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
-import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
+import { type Door, type Floor, isOutOfReach, isUnderground, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
 import { type Load, Dispatcher, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
+import { Depths } from '../oddities/depths.ts'
 import { Director } from './director.ts'
 import { startFight } from '../objectives/fight.ts'
 import { Drone } from '../monster/drone.ts'
@@ -76,12 +77,14 @@ import {
   hasRoom,
   isBottle,
   isBottleNight,
+  isReturnable,
   isTowerSpot,
   itemSpots,
   liftBetween,
   pantValue,
   quotaFor,
   rulesFor,
+  sackedIn,
 } from './rules.ts'
 import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
@@ -90,6 +93,7 @@ import { Emoting } from '../player/emotes.ts'
 import { startLastNight } from '../objectives/lastNight.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
+import { Sacks } from '../objects/sacks.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
 import { StudentOffice } from '../objects/studentOffice.ts'
@@ -98,7 +102,6 @@ import { Touches } from '../objects/touch.ts'
 import { Trail } from '../player/trail.ts'
 import { Traps } from '../objects/traps.ts'
 import { Turns } from '../monster/turns.ts'
-import { isInSpace } from '../map/universe.ts'
 import { Universe } from '../objectives/voyage.ts'
 import { Watchman } from '../monster/watchman.ts'
 import { gap } from '../monster/walker.ts'
@@ -165,6 +168,8 @@ export class Simulation {
   readonly abduction: Abduction
   readonly lift = new Lift(this)
   readonly universe: Universe
+  readonly sacks = new Sacks(this)
+  private readonly depths: Depths
   items: Item[] = []
   notes: number[] = []
   phase: Phase = 'lobby'
@@ -216,6 +221,7 @@ export class Simulation {
     this.abduction = new Abduction(this, seed + 3)
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
+    this.depths = new Depths(this, (seed ^ 0x6c8e9cf5) >>> 0)
   }
 
   get rules() {
@@ -242,7 +248,7 @@ export class Simulation {
   }
 
   standing() {
-    return this.unharmed().filter(({ body }) => !isInSpace(body))
+    return this.unharmed().filter(({ body }) => !isOutOfReach(body))
   }
 
   private unharmed() {
@@ -359,6 +365,7 @@ export class Simulation {
     this.trail.reset((this.seed ^ (this.night * 0x5bd1e995)) >>> 0)
     this.scatter()
     this.office.stock((this.seed ^ (this.night * 0x27d4eb2f)) >>> 0)
+    this.sacks.reset()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.freeSpots() : [])
     this.emit({ type: 'night', night: this.night })
@@ -378,7 +385,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths]) threat.reset()
   }
 
   proceed(id: string) {
@@ -420,6 +427,7 @@ export class Simulation {
     const byView = Map.groupBy(this.spreadSpots(), (spot) => watchers.some((player) => isFacing(this.world, player, spot, Infinity, VIEW_CONE)))
     const spots = [false, true].flatMap((isSeen) => byView.get(isSeen) ?? [])
     for (const spot of chooseBottleSpots(this.stash, spots, this.quota)) this.lay(pick(this.rng, bottleKinds), spot)
+    this.sacks.stock((this.seed ^ (this.night * 0x165667b1)) >>> 0)
     this.revision++
   }
 
@@ -767,7 +775,7 @@ export class Simulation {
       const hit = this.strike(flight)
       if (hit || this.drone.intercept(flight)) {
         flight.left = 0
-      } else if (flight.left <= 0) {
+      } else if (flight.left <= 0 && !isUnderground(flight)) {
         this.monster.distract(flight)
         this.noise(flight, 22)
       }
@@ -790,6 +798,7 @@ export class Simulation {
   }
 
   noise(source: Body, radius: number) {
+    if (isUnderground(source)) return
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
     this.invigilator.hear(source, radius)
@@ -857,18 +866,23 @@ export class Simulation {
     const kind = takeReturn(player, machine)
     if (!kind) return
     if (kind === 'last') return this.finish('heir')
-    this.deposited++
-    if (isBottle(kind)) this.money += pantValue[kind]
+    if (isReturnable(kind)) this.money += pantValue[kind]
+    const isReached = this.bank(sackedIn([kind]) || 1)
     this.emit({ type: 'deposit', player: player.id, kind, machine, deposited: this.deposited })
     this.noise(player.body, 22)
-    if (this.deposited === this.quota) this.quotaReached()
+    if (isReached) this.quotaReached()
+  }
+
+  private bank(bottles: number) {
+    const before = this.deposited
+    this.deposited += bottles
+    return before < this.quota && this.deposited >= this.quota
   }
 
   credit(amount: number) {
-    this.deposited += amount
     this.money += amount * pantValue.bottle
     for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
-    if (this.deposited === this.quota) this.quotaReached()
+    if (this.bank(amount)) this.quotaReached()
   }
 
   private quotaReached() {
@@ -924,6 +938,8 @@ export class Simulation {
     else if (!this.drone.isFlying) this.objectives.update(dt)
     this.watchman.bolt.update(dt)
     this.universe.update(dt)
+    this.sacks.update(dt)
+    this.depths.update(dt)
     this.haunt(dt)
   }
 
@@ -1166,6 +1182,7 @@ export class Simulation {
       printer: this.printer.view(),
       laptops: this.laptops.view(),
       universe: this.universe.view(viewer),
+      depths: this.phase === 'playing' ? this.depths.view(viewer) : null,
     }
   }
 

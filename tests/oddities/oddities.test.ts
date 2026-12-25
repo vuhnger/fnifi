@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doors, roomAt, rooms } from '../../shared/map/building.ts'
+import { doors, isUndergroundRoom, roomAt, rooms } from '../../shared/map/building.ts'
 import { findPath, isWalkable, nearestCell, cellCenter, isOpenOn } from '../../shared/map/nav.ts'
 import { Oddities, type OddityContext, CHASE_QUIET, oddityNights } from '../../shared/oddities/oddities.ts'
 import { type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, ROBOT_SPEED, oddityKinds } from '../../shared/oddities/oddity.ts'
@@ -32,7 +32,7 @@ class Wanderer {
 
   private somewhere(): Body {
     for (let attempt = 0; attempt < 50; attempt++) {
-      const room = pick(this.rng, rooms.filter(({ kind }) => kind !== 'shaft' && kind !== 'void'))
+      const room = pick(this.rng, rooms.filter((entry) => entry.kind !== 'shaft' && entry.kind !== 'void' && !isUndergroundRoom(entry)))
       const rect = pick(this.rng, room.rects)
       const cell = nearestCell(room.floor, between(this.rng, rect.x0, rect.x1), between(this.rng, rect.z0, rect.z1))
       if (cell >= 0 && isOpenOn(this.night, cellCenter(cell))) return cellCenter(cell)

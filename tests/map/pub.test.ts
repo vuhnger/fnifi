@@ -11,8 +11,8 @@ import { Walker } from '../../src/game/player/walker.ts'
 
 const start = { ...START }
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
-const distanceTo = (target: { x: number; z: number }) => {
-  const end = findPath(start, { floor: -1, x: target.x, z: target.z })?.at(-1)
+const distanceTo = (target: { x: number; z: number }, options?: Parameters<typeof findPath>[2]) => {
+  const end = findPath(start, { floor: -1, x: target.x, z: target.z }, options)?.at(-1)
   return end ? near(end, target) : Infinity
 }
 
@@ -43,7 +43,7 @@ describe('pub', () => {
     const around = doors.filter(({ rooms }) => rooms.includes('escape') || rooms.includes('escapeToilets') || rooms.includes('beerStore'))
     expect(around.length).toBeGreaterThanOrEqual(3)
     for (const { x, z, alongX } of around) {
-      for (const side of [-0.6, 0.6]) expect(distanceTo(alongX ? { x, z: z + side } : { x: x + side, z }), `${x},${z}`).toBeLessThan(0.5)
+      for (const side of [-0.6, 0.6]) expect(distanceTo(alongX ? { x, z: z + side } : { x: x + side, z }, { doorPenalty: () => 0 }), `${x},${z}`).toBeLessThan(0.5)
     }
   })
 

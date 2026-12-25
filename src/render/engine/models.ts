@@ -6,13 +6,14 @@ import type { Part } from './geometry.ts'
 import type { PropBuilders } from '../map/props/builder.ts'
 import { equipment } from '../map/props/equipment.ts'
 import { furniture } from '../map/props/furniture.ts'
+import { createGarageParts, garage } from '../map/props/garage.ts'
 import { kitchen } from '../map/props/kitchen.ts'
 import { createKitchenware } from '../map/props/kitchenware.ts'
 import { type Paint, createPaints } from '../map/props/paints.ts'
 import { createRoundParts } from '../map/props/round.ts'
 import { createScannedParts } from '../map/props/scanned.ts'
 
-const builders = { ...furniture, ...equipment, ...kitchen }
+const builders = { ...furniture, ...equipment, ...kitchen, ...garage }
 
 function createBoxParts(paints: Record<Paint, THREE.Material>) {
   const batch = new Batch<Paint>((paint) => (paint === 'oak' ? 1.6 : paint === 'enamel' ? 1 : 0.8))
@@ -26,5 +27,5 @@ function createBoxParts(paints: Record<Paint, THREE.Material>) {
 
 export function createParts(assets: Assets): Record<PropModel, Part[]> {
   const paints = createPaints(assets)
-  return { eyeCube: [], hotTub: [], fixture: [], ...createBoxParts(paints), ...createRoundParts(assets, paints), ...createKitchenware(paints), ...createScannedParts(assets) }
+  return { eyeCube: [], hotTub: [], fixture: [], ...createBoxParts(paints), ...createRoundParts(assets, paints), ...createKitchenware(paints), ...createGarageParts(paints), ...createScannedParts(assets) }
 }

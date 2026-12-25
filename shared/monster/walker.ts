@@ -1,4 +1,4 @@
-import { type Floor, EXIT, doors, isSolid, rooms } from '../map/building.ts'
+import { type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
 import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
@@ -18,7 +18,7 @@ const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
-export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift' && room !== BLISS)
+export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift' && room !== BLISS && !isUndergroundRoom(room))
 
 export abstract class Walker {
   body: Body = { ...EXIT }
@@ -108,7 +108,7 @@ export abstract class Walker {
   }
 
   protected travel(goal: Body) {
-    this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : { ...goal }
+    this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : isUnderground(goal) ? thresholdAbove(goal) : { ...goal }
     const path = findPath(this.body, this.goal, this.passage(3)) ?? []
     const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && entryTo(this.body) !== this.body
     this.path = isAlreadyClimbing ? path.slice(1) : path
@@ -119,7 +119,7 @@ export abstract class Walker {
 
   protected passage(closed: number): PathCost {
     const { world: { doorLocked, doorOpen, shutters }, lift, powered } = this.sim
-    return { doorPenalty: (door) => (doorLocked[door] || door === BLISS_DOOR.id ? Infinity : doorOpen[door] ? 0 : closed), shutters, lift: powered ? lift.view().floor : undefined }
+    return { doorPenalty: (door) => (doorLocked[door] || door === BLISS_DOOR.id || descents.includes(door) ? Infinity : doorOpen[door] ? 0 : closed), shutters, lift: powered ? lift.view().floor : undefined }
   }
 
   reroute() {

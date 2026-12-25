@@ -4,14 +4,13 @@ import { clamp, distance } from '../common/math.ts'
 import { CARRY } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { ObjectiveView } from '../game/state.ts'
-import { isSolid, passages, roomAt, stairAt } from '../map/building.ts'
+import { isOutOfReach, isSolid, passages, roomAt, stairAt } from '../map/building.ts'
 import { isWalkable } from '../map/nav.ts'
-import { isInSpace } from '../map/universe.ts'
 import type { Body } from '../map/world.ts'
 import { isInLift } from '../objects/lift.ts'
 
 export function canRest(body: Body) {
-  if (isInSpace(body) || isInLift(body) || stairAt(body.floor, body.x, body.z) || !isWalkable(body)) return false
+  if (isOutOfReach(body) || isInLift(body) || stairAt(body.floor, body.x, body.z) || !isWalkable(body)) return false
   const room = roomAt(body.floor, body.x, body.z)
   return room !== null && !isSolid(room) && passages.every((door) => door.floor !== body.floor || distance(door, body) > door.width / 2 + CARRY.fromDoor)
 }
@@ -100,7 +99,7 @@ export class Delivery extends Objective {
   }
 
   private canCarry({ status, taken, held, wounded, body }: Player) {
-    return status === 'active' && !taken && !held && wounded <= this.wound && !isInSpace(body)
+    return status === 'active' && !taken && !held && wounded <= this.wound && !isOutOfReach(body)
   }
 
   private putDown(spot: Body, yaw: number, noise: number) {

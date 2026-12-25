@@ -1,6 +1,6 @@
-import { type Floor, breaches, doors, roomById, stairs } from '../map/building.ts'
+import { type Floor, breaches, descents, doors, roomById, stairs } from '../map/building.ts'
 import { props } from '../map/furniture/furniture.ts'
-import { closedBreaches, doorAt, findPath, gridLine, isWalkable, regionFrom } from '../map/nav.ts'
+import { closedWays, doorAt, findPath, gridLine, isWalkable, regionFrom } from '../map/nav.ts'
 import { type Rng, shuffled } from '../common/rng.ts'
 import type { Body, Shutter } from '../map/world.ts'
 
@@ -43,7 +43,7 @@ function severAt(floor: Floor, id: string, x: number): FloorCut | null {
   if (!ends.every(isWalkable)) return null
   const shut = new Set<number>()
   for (;;) {
-    const barriers = { doorPenalty: (door: number) => (shut.has(door) ? Infinity : closedBreaches(door)), shutters: [shutter], stairs: false }
+    const barriers = { doorPenalty: (door: number) => (shut.has(door) ? Infinity : closedWays(door)), shutters: [shutter], stairs: false }
     const path = findPath(ends[0], ends[1], barriers)
     if (!path) return { shutter, doors: [...shut], ends }
     const crossed = [...new Set(path.map(doorAt))].filter((door) => door >= 0)
@@ -74,7 +74,7 @@ export function chooseCut(rng: Rng, locks: readonly boolean[]): Cut | null {
   if (cuts.length < 2) return null
   const shutters = cuts.map((cut) => cut.shutter)
   const shut = new Set(cuts.flatMap((cut) => cut.doors))
-  const [west, east] = cuts[0].ends.map((end) => regionFrom(end, { doorPenalty: (door) => (shut.has(door) || locks[door] ? Infinity : 0), shutters }))
+  const [west, east] = cuts[0].ends.map((end) => regionFrom(end, { doorPenalty: (door) => (shut.has(door) || locks[door] || descents.includes(door) ? Infinity : 0), shutters }))
   if (cuts.some((cut) => !west(cut.ends[0]) || west(cut.ends[1]))) return null
   if (breaches.some((breach) => !locks[breach.id] && !west(breach) && !east(breach))) return null
   return { shutters, doors: [...shut], sideOf: (body) => (west(body) ? 0 : 1) }

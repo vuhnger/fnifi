@@ -2,6 +2,7 @@ import { CARD_DOOR, FILAMENT_PRINTER, MACHINES, MICROWAVE, doors } from '../../.
 import { between, pick } from '../../../shared/common/rng.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
+import type { HauntEvent } from '../../../shared/oddities/depths.ts'
 import type { GameEvent, ScareKind } from '../../../shared/game/state.ts'
 import type { OneShotName, SoundOptions } from '../../audio/engine/engine.ts'
 import { type Listener, spotAbove as at } from '../../audio/engine/places.ts'
@@ -80,6 +81,16 @@ const rollCues: Record<Extract<GameEvent, { type: 'roll' }>['act'], (spot: Liste
   answered: (spot) => [['chairScrape', { ...at(spot, 0.4), gain: 0.35, rate: 0.7 }], ['rollAnswer', { ...at(spot, 1.2), rate: 0.85 }, 0.5], ['stingerDrop', { gain: 0.5 }, 0.9]],
 }
 
+const hauntCues: Record<Exclude<HauntEvent['act'], 'call'>, (spot: Listener) => Cue[]> = {
+  entered: () => [['doorSlam', { gain: 0.5, rate: 0.5 }], ['stingerDrop', { gain: 0.35, rate: 0.6 }, 0.8]],
+  lid: (spot) => [['doorSlam', { ...at(spot), gain: 0.9, rate: 1.5 }], ['clatter', { ...at(spot, 0.4), gain: 0.5, rate: 0.8 }, 0.12]],
+  gone: (spot) => [['inhaledSpeech', { ...at(spot, 1.6), gain: 0.9, rate: 0.7 }], ['powerDown', { ...at(spot, 2.8), gain: 0.4, rate: 1.6 }]],
+  rose: (spot) => [['jointCrack', { ...at(spot, 0.4), gain: 1 }], ['scream', { ...at(spot, 1.2), gain: 1, rate: 1.2 }, 0.3], ['stingerCluster', { gain: 0.7 }, 0.3]],
+  taken: () => [['chokedScream', { gain: 1 }], ['stingerDrop', { gain: 1 }], ['powerDown', { gain: 0.8, rate: 0.6 }], ['drag', { gain: 0.6, rate: 0.7 }, 1]],
+  woke: () => [['inhaledSpeech', { gain: 0.5, rate: 0.8 }, 0.6]],
+  expelled: () => [['doorSlam', { gain: 0.9, rate: 0.6 }]],
+}
+
 const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
 
 const eventCues: EventHandlers<Ears, Cue[]> = {
@@ -92,7 +103,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   pickup: ({ player, kind }, { self }) => {
     if (player !== self) return []
     if (kind === 'note') return [['crinkle', { gain: 0.6 }]]
-    return kind === 'bottle' || kind === 'cava' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
+    return kind === 'bottle' || kind === 'cava' || kind === 'sack' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
   },
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
   deposit: ({ machine }) => [['depositMotor', { ...at(MACHINES[machine]), gain: 0.8 }], ['depositBeep', { ...at(MACHINES[machine]), gain: 0.5 }]],
@@ -111,6 +122,11 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
   emote: (event, { self }) => (event.emote === 'sixSeven' ? [['sixSeven', event.player === self ? { gain: 0.6 } : at(event, 1.6)]] : []),
   lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
+  sack: (event) => (event.act === 'hinted' ? [['clink', { gain: 0.35, rate: 0.8 }], ['clink', { gain: 0.25, rate: 0.7 }, 0.5]] : [['clink', { ...at(event), gain: 1.4 }], ['clatter', { ...at(event), gain: 0.4, rate: 1.4 }, 0.25]]),
+  haunt: (event, { self }) => {
+    if (event.player !== self) return []
+    return event.act === 'call' ? [[shoutSounds[event.call], { ...at(event, 1.6), rate: 0.92 }]] : hauntCues[event.act](event)
+  },
   mimic: (event) => [[shoutSounds[event.call], { ...at(event, 1.6), rate: 0.84 }]],
   dragged: ({ player }, { self, monster }) => [
     ['scream', { ...monster, gain: 1.3, rate: 0.85 }],

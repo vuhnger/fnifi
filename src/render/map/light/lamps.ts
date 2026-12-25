@@ -27,12 +27,19 @@ const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
 const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2, 0.15, 0.12]
 const COLD_SHARE = 0.5
+const BURIED_SHARE = 0.12
 const MOST_DRIFT = 0.5
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))
 
 const drawMood = (roll: number, steadyShare: number, litShare: number): Mood => {
   if (roll < litShare * steadyShare) return 'steady'
   return roll < litShare ? 'failing' : 'dead'
+}
+
+function drawMoodIn({ area, bright }: LampSpot, share: number, roll: number) {
+  if (area === 'archive') return drawMood(roll, 0, COLD_SHARE)
+  if (area === 'underground') return drawMood(roll, 0, BURIED_SHARE)
+  return drawMood(roll, 0.78, bright ? share : share * 0.42)
 }
 
 function createPanels(spots: LampSpot[]) {
@@ -114,7 +121,7 @@ export class Lamps {
     const share = LIT_SHARE[night - 1] ?? 0.5
     for (const lamp of this.ceiling) {
       Object.assign(lamp, toneOf(lamp.area, wrongnessOf(night)), { shown: -1 })
-      lamp.mood = lamp.area === 'archive' ? drawMood(rng(), 0, COLD_SHARE) : drawMood(rng(), 0.78, lamp.bright ? share : share * 0.42)
+      lamp.mood = drawMoodIn(lamp, share, rng())
     }
     this.recolor()
   }
@@ -153,7 +160,7 @@ export class Lamps {
     this.near.length = 0
     this.updateCeiling(floor, x, y, z)
     for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
-    if (this.powered) for (const lamp of this.glows) this.addNear(lamp, floor, x, y, z, 0)
+    if (this.powered) for (const lamp of this.glows) if (lamp.floor === floor) this.addNear(lamp, floor, x, y, z, 0)
     if (this.powered && this.isMicrowaveLit) this.addNear(this.microwave, floor, x, y, z, 0)
     this.near.sort((a, b) => a.distance - b.distance)
     this.indirect.intensity += (0.045 + this.fill + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
