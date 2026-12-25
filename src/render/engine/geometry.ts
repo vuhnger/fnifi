@@ -18,6 +18,12 @@ export function createGeometry({ positions, normals, uvs, indices }: SurfaceData
   return geometry
 }
 
+export function createSmoothGeometry({ positions, uvs, indices }: Omit<SurfaceData, 'normals'>) {
+  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 function appendGeometry(data: SurfaceData, { geometry, matrix }: PlacedGeometry) {
   const { position, normal, uv } = geometry.attributes
   const turn = new THREE.Matrix3().getNormalMatrix(matrix)

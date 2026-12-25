@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Rect } from '../../../../shared/map/building.ts'
-import { createGeometry } from '../../engine/geometry.ts'
+import { createSmoothGeometry } from '../../engine/geometry.ts'
 
 const CELL = 0.035
 const STEEPNESS = 2.1
@@ -50,7 +50,5 @@ export function drapeSheet(bodies: THREE.BufferGeometry[], rect: Rect, floorY: n
     uvs.push(column / (columns - 1), row / (rows - 1))
     if (column + 1 < columns && row + 1 < rows) indices.push(at, at + columns, at + 1, at + 1, at + columns, at + columns + 1)
   })
-  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }

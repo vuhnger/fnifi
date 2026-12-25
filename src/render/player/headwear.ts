@@ -1,25 +1,22 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
-import { createGeometry, type SurfaceData } from '../engine/geometry.ts'
+import { createSmoothGeometry } from '../engine/geometry.ts'
 
 export type Skull = { width: number; depth: number; top: number; middle: number }
 
 const SEGMENTS = 72
 
 function createShell(rows: number, columns: number, at: (along: number, around: number) => THREE.Vector3) {
-  const data: SurfaceData = { positions: [], normals: [], uvs: [], indices: [] }
+  const [positions, uvs, indices]: number[][] = [[], [], []]
   for (let i = 0; i <= rows; i++) {
     for (let j = 0; j <= columns; j++) {
-      data.positions.push(...at(i / rows, j / columns))
-      data.normals.push(0, 0, 0)
-      data.uvs.push(j / columns, i / rows)
+      positions.push(...at(i / rows, j / columns))
+      uvs.push(j / columns, i / rows)
       const corner = i * (columns + 1) + j
-      if (i < rows && j < columns) data.indices.push(corner, corner + columns + 1, corner + 1, corner + 1, corner + columns + 1, corner + columns + 2)
+      if (i < rows && j < columns) indices.push(corner, corner + columns + 1, corner + 1, corner + 1, corner + columns + 1, corner + columns + 2)
     }
   }
-  const geometry = createGeometry(data)
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }
 
 const domeRadius = (height: number) => Math.sqrt(Math.max(0, 1 - Math.max(0, height) ** 2.4))

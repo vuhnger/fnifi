@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createRng } from '../../../shared/common/rng.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
-import { createGeometry, mergeGeometries } from '../engine/geometry.ts'
+import { createSmoothGeometry, mergeGeometries } from '../engine/geometry.ts'
 
 const LEG = 0.15
 const BEND = 1.75
@@ -48,9 +48,7 @@ function createSock(seed: number) {
       indices.push(corner, corner + COLUMNS + 1, corner + 1, corner + 1, corner + COLUMNS + 1, corner + COLUMNS + 2)
     }
   }
-  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }
 
 function knit() {

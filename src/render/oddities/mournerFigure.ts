@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
-import { type PlacedGeometry, createGeometry, mergeGeometries, IN_PLACE } from '../engine/geometry.ts'
+import { type PlacedGeometry, createGeometry, createSmoothGeometry, mergeGeometries, IN_PLACE } from '../engine/geometry.ts'
 import { bakeSkin, weighVertices } from '../characters/bake.ts'
 import type { Side } from '../characters/limb.ts'
 
@@ -114,9 +114,7 @@ function sleeve(character: Character, side: Side) {
       indices.push(last, last - 1, last - sectors - 2, last, last - sectors - 2, last - sectors - 1)
     }
   }
-  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }
 
 const steps = (from: number, to: number, count: number, bias = 1) => Array.from({ length: count + 1 }, (_, index) => lerp(from, to, (index / count) ** bias))

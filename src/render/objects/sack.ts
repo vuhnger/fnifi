@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
-import { type Part, createGeometry, mergeByMaterial } from '../engine/geometry.ts'
+import { type Part, createSmoothGeometry, mergeByMaterial } from '../engine/geometry.ts'
 
 const SIDES = 28
 const PROFILE: [radius: number, y: number][] = [
@@ -25,9 +25,7 @@ function createSkin() {
       indices.push(corner, corner + SIDES + 1, corner + 1, corner + 1, corner + SIDES + 1, corner + SIDES + 2)
     }
   }
-  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }
 
 function partsOf(bottle: THREE.Group, place: THREE.Matrix4) {

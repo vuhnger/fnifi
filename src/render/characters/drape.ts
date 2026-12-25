@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createGeometry } from '../engine/geometry.ts'
+import { createSmoothGeometry } from '../engine/geometry.ts'
 
 const SECTORS = 72
 const SECTOR = (Math.PI * 2) / SECTORS
@@ -87,7 +87,5 @@ export function drapeCloth(points: THREE.Vector3[], cloth: Cloth) {
       indices.push(at, at - columns - 1, at - columns - 2, at, at - columns - 2, at - 1)
     }
   })
-  const geometry = createGeometry({ positions, normals: positions.map(() => 0), uvs, indices })
-  geometry.computeVertexNormals()
-  return geometry
+  return createSmoothGeometry({ positions, uvs, indices })
 }
