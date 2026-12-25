@@ -7,8 +7,8 @@ import { Tailor } from './garment.ts'
 import { merged, rod } from '../engine/shapes.ts'
 import { bindMatrix } from '../characters/skin.ts'
 import { FABRIC, FABRIC_STEP, WHOLE, threadAt } from './threadbare.ts'
+import type { Side } from '../characters/limb.ts'
 
-type Side = 'L' | 'R'
 type Joints = THREE.Vector3[]
 
 export const BLAZER = 0x4b4438

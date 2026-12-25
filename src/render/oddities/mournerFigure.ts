@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
 import { type PlacedGeometry, createGeometry, mergeGeometries, IN_PLACE } from '../engine/geometry.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { bakeSkin, weighVertices } from '../characters/bake.ts'
+import type { Side } from '../characters/limb.ts'
 
 const { lerp, smoothstep } = THREE.MathUtils
 const SIDES = ['L', 'R'] as const
@@ -12,7 +12,7 @@ const SOOT = new THREE.Color(0.006, 0.0065, 0.0065)
 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
-function turnHand(character: Character, side: 'L' | 'R', fingers: THREE.Vector3, palm: THREE.Vector3) {
+function turnHand(character: Character, side: Side, fingers: THREE.Vector3, palm: THREE.Vector3) {
   const hand = character.bone(`${side}_Hand`)
   const place = (name: string) => character.bone(`${side}_${name}`).getWorldPosition(new THREE.Vector3())
   const wrist = place('Hand')
@@ -43,7 +43,7 @@ function grieve(character: Character, reveal: number) {
     const outward = index ? -1 : 1
     const covering = face.clone().add(at(outward * 0.07, -0.045, 0.05))
     const reaching = face.clone().add(at(outward * 0.17, -0.27, 0.27))
-    bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), covering.lerp(reaching, reveal), at(outward * 0.55, -1, 0.1))
+    character.bendArm(side, covering.lerp(reaching, reveal), at(outward * 0.55, -1, 0.1))
     turnHand(character, side, at(-outward * 0.3, 1, -0.1).lerp(at(-outward * 0.1, 0.9, 0.45), reveal), at(-outward * 0.15, -0.1, -1).lerp(at(-outward * 0.5, 0.3, 0.8), reveal))
   })
 }
@@ -90,7 +90,7 @@ function carveBody(character: Character) {
   return { skins, torso, bust }
 }
 
-function sleeve(character: Character, side: 'L' | 'R') {
+function sleeve(character: Character, side: Side) {
   const arm = new THREE.CatmullRomCurve3(['UpperArm', 'Forearm', 'Hand'].map((name) => character.bone(`${side}_${name}`).getWorldPosition(new THREE.Vector3())))
   const [rings, sectors] = [20, 16]
   const [positions, uvs, indices]: number[][] = [[], [], []]

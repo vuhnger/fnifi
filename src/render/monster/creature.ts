@@ -30,6 +30,7 @@ export abstract class Creature extends Character {
   private time = Math.random() * 90
   private owed = 0
   protected watching = 0
+  private readonly wrists = ['L_Hand', 'R_Hand'].map((name) => ({ bone: this.bone(name), bind: this.bone(name).quaternion.clone() }))
   readonly gesticulation = new Gesticulation()
   frenzy = 0
   protected shape: Shape
@@ -109,6 +110,10 @@ export abstract class Creature extends Character {
     this.face.wear({ ...face, jaw: face.jaw + this.mouth * 0.7 }, 1 - Math.abs(this.twitch().roll) * 0.4)
     this.root.updateMatrixWorld(true)
     if (this.watching) this.face.gaze(this.watched, this.watching)
+  }
+
+  protected straightenWrists() {
+    for (const { bone, bind } of this.wrists) bone.quaternion.copy(bind)
   }
 
   glint(amount: number) {

@@ -10,7 +10,7 @@ const seen = new THREE.Vector3()
 
 const settle = (stage: DeathStage, out: THREE.Vector3, spot: Spot | THREE.Vector3) => (spot instanceof THREE.Vector3 ? out.copy(spot) : stage.place(out, spot))
 
-export function poseSurgeon(stage: DeathStage, surgeon: Surgeon, camera: THREE.Camera, { turn, head, left, right, blade = [0, -0.9, 0.3], edge, reach = 0, hunch = 0.8, gaze }: Posture) {
+export function poseSurgeon(stage: DeathStage, surgeon: Surgeon, camera: THREE.Camera, { turn, head, left, right, blade = [0, -0.9, 0.3], edge, reach = 0, hunch = KNIFE_GRIP.hunch, gaze }: Posture) {
   settle(stage, guide.tip, right)
   settle(stage, guide.left, left)
   stage.place(guide.head, head)

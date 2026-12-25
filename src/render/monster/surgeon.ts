@@ -8,9 +8,9 @@ import { Creature } from './creature.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
 import { type Curl, curlFingers, measureCurls, measurePalm } from './fingers.ts'
 import { hiddenByGown, sewGown } from './gown.ts'
-import { bendLimb } from '../characters/limb.ts'
 import type { Shape } from './variants.ts'
 import { createWeapons, KNIFE_TIP, SAW_TEETH } from './weapons.ts'
+import type { Side } from '../characters/limb.ts'
 
 type Point = readonly [number, number, number]
 type Reach = { right: Point; left: Point }
@@ -94,7 +94,6 @@ export class Surgeon extends Creature {
   private readonly weapons = createWeapons()
   private readonly curls: Curl[]
   private readonly hands = { left: new THREE.Vector3(...hanging.left), right: new THREE.Vector3(...hanging.right) }
-  private readonly wrists: { bone: THREE.Object3D; bind: THREE.Quaternion }[]
   private state: SurgeonState = 'stalk'
   private weapon: SurgeonWeapon = 'knife'
   private since = 0
@@ -105,7 +104,6 @@ export class Surgeon extends Creature {
   constructor(assets: Cast) {
     super(assets, 'pantemannen', cloth, shape)
     this.root.add(sewGown(this, { breath: this.breath, lamp: this.lamp, bared: this.bared }))
-    this.wrists = ['L_Hand', 'R_Hand'].map((name) => ({ bone: this.bone(name), bind: this.bone(name).quaternion.clone() }))
     this.curls = [...measureCurls(this, 'L', () => CLAW), ...measureCurls(this, 'R', () => FIST)]
     this.arm()
     this.reshape(shape)
@@ -214,13 +212,13 @@ export class Surgeon extends Creature {
     this.root.updateMatrixWorld(true)
   }
 
-  private stretchArm(side: 'L' | 'R', outward: number) {
+  private stretchArm(side: Side, outward: number) {
     pole.set(outward * 0.9, -0.55, -0.6).applyQuaternion(this.root.getWorldQuaternion(world))
-    bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+    this.bendArm(side, target, pole)
   }
 
   private close() {
-    for (const { bone, bind } of this.wrists) bone.quaternion.copy(bind)
+    this.straightenWrists()
     curlFingers(this.curls)
   }
 

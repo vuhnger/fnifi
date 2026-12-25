@@ -3,12 +3,13 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { BLAZER, TROUSERS } from '../rags.ts'
 import { bindMatrix } from '../../characters/skin.ts'
 import { FABRIC, WHOLE, threadAt } from '../threadbare.ts'
+import type { Side } from '../../characters/limb.ts'
 
 type Grip = [bone: number, weight: number][]
 type Corner = { at: THREE.Vector3; normal: THREE.Vector3; uv: THREE.Vector2; tint?: THREE.Color; grip: Grip }
 type Flesh = { mesh: THREE.SkinnedMesh; corners: Corner[]; triangles: number[][] }
 type Place = (corner: Corner) => Corner
-export type Limb = { name: string; isHand: boolean; side: 'L' | 'R'; parent: string; anchor: readonly [x: number, y: number, z: number]; lengths: readonly [upper: number, lower: number]; girth: number }
+export type Limb = { name: string; isHand: boolean; side: Side; parent: string; anchor: readonly [x: number, y: number, z: number]; lengths: readonly [upper: number, lower: number]; girth: number }
 
 const DOWN = new THREE.Vector3(0, -1, 0)
 const JOINTS = ['Upper', 'Lower', 'End'] as const
@@ -210,7 +211,7 @@ function hangRags(cloth: Sheet, corners: readonly Corner[]) {
   }
 }
 
-function handTurn(fingers: THREE.Vector3[] | null, wrist: THREE.Vector3, side: 'L' | 'R') {
+function handTurn(fingers: THREE.Vector3[] | null, wrist: THREE.Vector3, side: Side) {
   if (!fingers) return new THREE.Quaternion()
   const [middle, index, little] = fingers
   const ahead = middle.clone().sub(wrist).normalize()

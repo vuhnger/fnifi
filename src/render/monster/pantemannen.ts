@@ -3,7 +3,6 @@ import type { Bike } from '../characters/bike.ts'
 import type { Cast } from '../characters/character.ts'
 import { Creature } from './creature.ts'
 import { limbs, step } from '../characters/gait.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { wearRags } from './rags.ts'
 import { threadbare } from './threadbare.ts'
 import { shapes } from './variants.ts'
@@ -81,7 +80,7 @@ export class Pantemannen extends Creature {
     for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
       this.root.localToWorld(target.set(outward * HAUL.spread, HAUL.height, HAUL.reach))
       pole.set(outward * 0.8, 0.1, -0.7).applyQuaternion(world)
-      bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+      this.bendArm(side, target, pole)
     }
   }
 
@@ -112,8 +111,8 @@ export class Pantemannen extends Creature {
       target.set((outward * reach[0]) / size, (this.surface + (lift + 0.05) * bent) / size, (reach[1] + along) / size)
       this.root.localToWorld(target)
       pole.set(outward, bent * 1.3, limb.hand ? 0.25 : -0.25).applyQuaternion(this.root.getWorldQuaternion(world))
-      const [upper, lower, end] = limb.hand ? ['UpperArm', 'Forearm', 'Hand'] : ['Thigh', 'Calf', 'Foot']
-      bendLimb(this.bone(`${side}_${upper}`), this.bone(`${side}_${lower}`), this.bone(`${side}_${end}`), target, pole)
+      if (limb.hand) this.bendArm(side, target, pole)
+      else this.bendLeg(side, target, pole)
     }
     this.aimHead(2.6, prone)
     this.tilt(this.bone('Head'), roll * 1.5, AHEAD)

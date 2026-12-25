@@ -3,7 +3,6 @@ import { TAU } from '../../../shared/common/math.ts'
 import { EMOTE } from '../../../shared/game/rules.ts'
 import type { EmoteView } from '../../../shared/player/emotes.ts'
 import type { Character } from '../characters/character.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { IN_PLACE, mergeGeometries } from '../engine/geometry.ts'
 
 type Side = { name: 'L' | 'R'; outward: 1 | -1 }
@@ -91,12 +90,11 @@ export class Emoter {
   }
 
   private reach(figure: Character, { name }: Side, local: THREE.Vector3, bend: THREE.Vector3, strength: number) {
-    const end = figure.bone(`${name}_Hand`)
     figure.root.updateMatrixWorld(true)
     this.root.getWorldQuaternion(heading)
     this.root.localToWorld(local)
-    local.lerpVectors(end.getWorldPosition(hand), local, strength)
-    bendLimb(figure.bone(`${name}_UpperArm`), figure.bone(`${name}_Forearm`), end, local, bend.applyQuaternion(heading))
+    local.lerpVectors(figure.bone(`${name}_Hand`).getWorldPosition(hand), local, strength)
+    figure.bendArm(name, local, bend.applyQuaternion(heading))
   }
 
   private placeSkis(figure: Character) {

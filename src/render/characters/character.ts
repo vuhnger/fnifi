@@ -4,7 +4,7 @@ import { distance } from '../../../shared/common/math.ts'
 import type { Assets, CharacterName, ClipName } from '../engine/assets.ts'
 import type { Bike } from './bike.ts'
 import { assignDepthMaterials } from '../engine/depth.ts'
-import { bendLimb } from './limb.ts'
+import { type Side, bendLimb } from './limb.ts'
 import { tilt } from './tilt.ts'
 
 const naturalSpeed: Partial<Record<ClipName, number>> = { walk: 1.01, shamble: 0.71, run: 5.84, hunt: 3.45 }
@@ -118,12 +118,20 @@ export class Character {
       target.y += 0.115
       target.add(position.set(0, 0, -0.07).applyQuaternion(facing))
       pole.set(outward * 0.28, 0.25, 1).applyQuaternion(facing)
-      bendLimb(this.bone(`${side}_Thigh`), this.bone(`${side}_Calf`), this.bone(`${side}_Foot`), target, pole)
+      this.bendLeg(side, target, pole)
       bike.grips[index].getWorldPosition(target)
       target.add(position.set(0, 0.012, -0.075).applyQuaternion(facing))
       pole.set(outward * 0.8, -0.7, -0.4).applyQuaternion(facing)
-      bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+      this.bendArm(side, target, pole)
     })
+  }
+
+  bendArm(side: Side, target: THREE.Vector3, pole: THREE.Vector3) {
+    bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+  }
+
+  bendLeg(side: Side, target: THREE.Vector3, pole: THREE.Vector3) {
+    bendLimb(this.bone(`${side}_Thigh`), this.bone(`${side}_Calf`), this.bone(`${side}_Foot`), target, pole)
   }
 
   tilt(bone: THREE.Object3D, angle: number, axis?: THREE.Vector3) {

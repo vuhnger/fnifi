@@ -3,10 +3,10 @@ import { approach } from '../../../shared/common/math.ts'
 import type { PossessionState } from '../../../shared/game/state.ts'
 import type { Look } from '../../../shared/player/look.ts'
 import type { Cast } from '../characters/character.ts'
-import { bendLimb } from '../characters/limb.ts'
 import type { ClipName } from '../engine/assets.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
 import { Wearer } from '../player/wearer.ts'
+import type { Side } from '../characters/limb.ts'
 
 type Stance = { arch: number; nod: number; roll: number; turn: number; jaw: number; lift: number; tremor: number; clip: ClipName | null }
 
@@ -87,13 +87,13 @@ export class Possessed extends Wearer {
     }
   }
 
-  private draw(side: 'L' | 'R', outward: number, lift: number) {
+  private draw(side: Side, outward: number, lift: number) {
     const hand = this.bone(`${side}_Hand`)
     hand.getWorldPosition(target)
     this.root.worldToLocal(target).lerp(pole.set(outward * ELBOW.out, ELBOW.up + outward * 0.09, ELBOW.ahead), lift)
     this.root.localToWorld(target)
     pole.set(outward * 0.9, -0.3, -0.8).applyQuaternion(this.root.getWorldQuaternion(facing))
-    bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), hand, target, pole)
+    this.bendArm(side, target, pole)
     this.tilt(hand, LIMP_WRIST * lift)
   }
 }

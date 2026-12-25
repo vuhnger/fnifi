@@ -15,7 +15,6 @@ import { createLabel, type Label, removeLabel } from './label.ts'
 import { Impostors } from '../oddities/impostors.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { type Footfall, gaitOf, isRunning, lay, place, seat as seatFigure, Stride } from '../characters/motion.ts'
 import { DroneActor } from '../monster/droneActor.ts'
 import { InvigilatorActor } from '../monster/invigilatorActor.ts'
@@ -141,7 +140,7 @@ export class Friend {
     this.root.updateWorldMatrix(true, true)
     for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
       this.root.localToWorld(palm.set(outward * GRIP.spread, GRIP.height + 0.12, GRIP.reach - 0.02))
-      bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), palm, elbow.set(0, -1, 0))
+      character.bendArm(side, palm, elbow.set(0, -1, 0))
     }
   }
 
@@ -149,7 +148,7 @@ export class Friend {
     this.root.updateWorldMatrix(true, true)
     for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
       this.root.localToWorld(ankle.set(outward * HELD_ANKLES.spread, HELD_ANKLES.height, HELD_ANKLES.reach))
-      bendLimb(character.bone(`${side}_Thigh`), character.bone(`${side}_Calf`), character.bone(`${side}_Foot`), ankle, knee.set(0, 1, 0))
+      character.bendLeg(side, ankle, knee.set(0, 1, 0))
     }
   }
 }

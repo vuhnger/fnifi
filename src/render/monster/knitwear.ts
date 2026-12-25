@@ -5,6 +5,7 @@ import { Tailor, dress } from './garment.ts'
 import { rod, slab } from '../engine/shapes.ts'
 import { CROWN, HAIRLINE, NECKLINE, hairline } from './agedSkin.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
+import type { Side } from '../characters/limb.ts'
 
 const WOOL = 0x8d7a86
 const TWEED = 0x4a3f38
@@ -57,7 +58,7 @@ function drapeSkirt(tailor: Tailor) {
   })
 }
 
-function drapeSleeve(tailor: Tailor, joints: THREE.Vector3[], side: 'L' | 'R') {
+function drapeSleeve(tailor: Tailor, joints: THREE.Vector3[], side: Side) {
   tailor.drape({
     color: WOOL,
     rows: 24,

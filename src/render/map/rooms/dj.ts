@@ -5,7 +5,6 @@ import { BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT } from '../../../../shared/map/pub
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { type Cast, Character } from '../../characters/character.ts'
 import { Face } from '../../characters/face.ts'
-import { bendLimb } from '../../characters/limb.ts'
 import { shapes } from '../../monster/variants.ts'
 import { UP } from '../../engine/geometry.ts'
 
@@ -90,7 +89,7 @@ export class Dj {
       const slip = tweak * jerkAt(time, 5 + index)
       root.localToWorld(this.target.set(outward * DECK_SPREAD + scratch + slip * 0.08, DESK_HEIGHT + 0.13 + beat * index * 0.02 + Math.max(0, slip) * 0.3, DECK_DISTANCE + scratch * 0.5))
       this.pole.set(outward * 0.8, -0.7, -0.4).applyQuaternion(root.quaternion)
-      bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), this.target, this.pole)
+      character.bendArm(side, this.target, this.pole)
     }
   }
 }

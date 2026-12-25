@@ -8,11 +8,11 @@ import type { Uniforms } from '../characters/skin.ts'
 import { agedBody, patchAgedHead } from './agedSkin.ts'
 import { Creature } from './creature.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
-import { type Curl, type Side, curlFingers, measureCurls } from './fingers.ts'
+import { type Curl, curlFingers, measureCurls } from './fingers.ts'
 import { sewKnitwear } from './knitwear.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { merged, rod } from '../engine/shapes.ts'
 import type { Shape } from './variants.ts'
+import type { Side } from '../characters/limb.ts'
 
 type Point = readonly [number, number, number]
 type Bearing = { stoop: number; turn: number; cock: number; nod: number; tip: Point; right: Point; left: Point; isLeftAtHead: boolean; fist: number }
@@ -80,7 +80,6 @@ export class Invigilator extends Creature {
   private readonly cane = createCane()
   private readonly curls: Record<Side, Curl[]>
   private readonly hush: Curl[]
-  private readonly wrists: { bone: THREE.Object3D; bind: THREE.Quaternion }[]
   private readonly now = { stoop: walking.stoop, turn: 0, cock: 0, nod: 0, fist: walking.fist, tip: new THREE.Vector3(...walking.tip), right: new THREE.Vector3(...walking.right), left: new THREE.Vector3(...walking.left) }
   private state: InvigilatorState = 'listen'
   private since = 0
@@ -89,7 +88,6 @@ export class Invigilator extends Creature {
   constructor(assets: Cast) {
     super(assets, 'student2', agedBody, shape)
     this.root.add(...sewKnitwear(this), this.cane)
-    this.wrists = ['L_Hand', 'R_Hand'].map((name) => ({ bone: this.bone(name), bind: this.bone(name).quaternion.clone() }))
     this.curls = { L: measureCurls(this, 'L', () => FIST), R: measureCurls(this, 'R', () => FIST) }
     this.hush = measureCurls(this, 'L', (finger) => (finger === 1 ? HUSHED : FIST))
     this.reshape(shape)
@@ -162,7 +160,7 @@ export class Invigilator extends Creature {
     this.reach('R', -1)
     this.root.localToWorld(target.copy(now.left))
     this.reach('L', 1)
-    for (const { bone, bind } of this.wrists) bone.quaternion.copy(bind)
+    this.straightenWrists()
     curlFingers(this.curls.R)
     if (this.isHushing) curlFingers(this.hush)
     else curlFingers(this.curls.L, now.fist)
@@ -171,7 +169,7 @@ export class Invigilator extends Creature {
 
   private reach(side: Side, outward: number) {
     pole.set(outward * (this.isHushing && side === 'L' ? 0.05 : 0.7), -0.8, this.isHushing && side === 'L' ? 0.1 : -0.5).applyQuaternion(this.root.getWorldQuaternion(world))
-    bendLimb(this.bone(`${side}_UpperArm`), this.bone(`${side}_Forearm`), this.bone(`${side}_Hand`), target, pole)
+    this.bendArm(side, target, pole)
   }
 
   private holdCane() {

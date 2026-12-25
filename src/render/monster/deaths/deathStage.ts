@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../../../shared/map/building.ts'
 import { clamp, TAU } from '../../../../shared/common/math.ts'
-import { bendLimb } from '../../characters/limb.ts'
 import type { Creature } from '../creature.ts'
 import type { Pantemannen } from '../pantemannen.ts'
 import { tilt } from '../../characters/tilt.ts'
+import type { Side } from '../../characters/limb.ts'
 
 export type Spot = readonly [ahead: number, side: number, up: number]
 type Span = { from: number; to: number }
@@ -81,8 +81,12 @@ export class DeathStage {
     return out.set(this.start.x + sin * ahead - cos * side, this.ground + up, this.start.z + cos * ahead + sin * side)
   }
 
+  offset(out: THREE.Vector3, by: Spot) {
+    return this.place(out, by).sub(this.place(drop, [0, 0, 0]))
+  }
+
   toward(out: THREE.Vector3, direction: Spot) {
-    return this.place(out, direction).sub(this.place(drop, [0, 0, 0])).normalize()
+    return this.offset(out, direction).normalize()
   }
 
   look({ at = [0, 0, this.eye], yaw = 0, pitch = 0, roll = 0, shake = 0 }: Look) {
@@ -134,13 +138,12 @@ export class DeathStage {
     this.pin(figure, headAt)
   }
 
-  grab(figure: Pantemannen, side: 'L' | 'R', at: Spot, elbow: Spot = [0, 0, -1]) {
+  grab(figure: Pantemannen, side: Side, at: Spot, elbow: Spot = [0, 0, -1]) {
     this.place(target, at)
-    this.place(pole, elbow).sub(this.place(drop, [0, 0, 0]))
-    bendLimb(figure.bone(`${side}_UpperArm`), figure.bone(`${side}_Forearm`), figure.bone(`${side}_Hand`), target, pole)
+    figure.bendArm(side, target, this.offset(pole, elbow))
   }
 
-  turnHand(figure: Pantemannen, side: 'L' | 'R', angle: number) {
+  turnHand(figure: Pantemannen, side: Side, angle: number) {
     tilt(figure.root, figure.bone(`${side}_Hand`), angle, THREE.Object3D.DEFAULT_UP)
   }
 

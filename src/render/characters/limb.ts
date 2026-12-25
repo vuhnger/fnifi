@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+export type Side = 'L' | 'R'
+
 const a = new THREE.Vector3()
 const b = new THREE.Vector3()
 const c = new THREE.Vector3()

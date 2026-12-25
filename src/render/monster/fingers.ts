@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Character } from '../characters/character.ts'
+import type { Side } from '../characters/limb.ts'
 
-export type Side = 'L' | 'R'
 export type Curl = { bone: THREE.Object3D; bind: THREE.Quaternion; axis: THREE.Vector3; angle: number }
 
 const world = new THREE.Quaternion()

@@ -5,6 +5,7 @@ import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingW
 import { dress, Tailor } from './garment.ts'
 import { merged, rod } from '../engine/shapes.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
+import type { Side } from '../characters/limb.ts'
 
 const GOWN = 0x5c7068
 const CAP = 0x6f8580
@@ -54,7 +55,7 @@ function drapeTorso(tailor: Tailor) {
   })
 }
 
-function drapeSleeve(tailor: Tailor, joints: THREE.Vector3[], side: 'L' | 'R') {
+function drapeSleeve(tailor: Tailor, joints: THREE.Vector3[], side: Side) {
   tailor.drape({
     color: GOWN,
     rows: 28,

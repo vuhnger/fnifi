@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { UP } from '../engine/geometry.ts'
+import type { Side } from './limb.ts'
 
 const { smoothstep } = THREE.MathUtils
 
@@ -8,7 +9,7 @@ export const across = (angle: number) => new THREE.Vector3(Math.sin(angle), 0, M
 export const ring = (y: number, z = 0, x = 0) => (angle: number) => ({ origin: new THREE.Vector3(x, y, z), out: across(angle), axis: UP })
 export const isTrunk = (part: string) => /Pelvis|Spine|Neck|Clavicle|Thigh/.test(part)
 export const isSkull = (_: string, at: THREE.Vector3) => at.y > 1.685 && Math.abs(at.x) < 0.2
-export const isArm = (side: 'L' | 'R') => (part: string) => [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`, `${side}_Clavicle`].includes(part)
+export const isArm = (side: Side) => (part: string) => [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`, `${side}_Clavicle`].includes(part)
 
 export function smooth(radii: number[][], rounds: number, isClosed = true) {
   for (let round = 0; round < rounds; round++) {

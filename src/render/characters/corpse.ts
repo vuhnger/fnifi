@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import type { CharacterName, ClipName } from '../engine/assets.ts'
 import { type Cast, Character } from './character.ts'
-import { bendLimb } from './limb.ts'
 import { bakeSkin } from './bake.ts'
 
 type Point = [x: number, y: number, z: number]
@@ -32,8 +31,8 @@ function strike(character: Character, { clip, hands, feet, bend, head }: Pose) {
   AXES.forEach((axis, index) => character.tilt(character.bone('Head'), head[index]!, axis))
   SIDES.forEach((side, index) => {
     const outward = index ? -1 : 1
-    bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), new THREE.Vector3(...hands[index]!), new THREE.Vector3(outward, -0.4, -0.3))
-    bendLimb(character.bone(`${side}_Thigh`), character.bone(`${side}_Calf`), character.bone(`${side}_Foot`), new THREE.Vector3(...feet[index]!), new THREE.Vector3(outward * 0.7, 0.2, 1))
+    character.bendArm(side, new THREE.Vector3(...hands[index]!), new THREE.Vector3(outward, -0.4, -0.3))
+    character.bendLeg(side, new THREE.Vector3(...feet[index]!), new THREE.Vector3(outward * 0.7, 0.2, 1))
   })
 }
 

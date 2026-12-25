@@ -191,7 +191,7 @@ export class Surgery implements Operation {
     const index = STRIKES.findIndex((at) => time < at + STUCK_SECONDS + 0.12)
     const side = Math.sin((index < 0 ? STRIKES.length : index) * 2.4) * 0.02
     const lifted = smoothstep(time, 1.2, STRIKES[0] - 0.4) * (1 - smoothstep(time, STRIKES[STRIKES.length - 1] + 0.4, WASH.from))
-    stage.place(blade, BLADE).sub(stage.place(spot, [0, 0, 0])).normalize()
+    stage.toward(blade, BLADE)
     camera.getWorldDirection(tip).multiplyScalar(REACH_METRES).add(camera.position).addScaledVector(spot.setFromMatrixColumn(camera.matrixWorld, 0), side)
     tip.addScaledVector(blade, -DRAWN_METRES * (1 - plunge))
     tip.lerp(stage.place(spot, RESTING), 1 - lifted)
@@ -200,7 +200,7 @@ export class Surgery implements Operation {
   private aimCut(stage: DeathStage, cutting: number) {
     const { time } = stage
     this.patient.pointOn(tip, 0, lerp(CUT.top, CUT.bottom, cutting))
-    stage.place(blade, [0.05, 0.75, -0.65]).sub(stage.place(spot, [0, 0, 0])).normalize()
+    stage.toward(blade, [0.05, 0.75, -0.65])
     tip.addScaledVector(blade, 0.05)
     const reach = smoothstep(time, CUT.from - CUT_REACH_SECONDS, CUT.from) * (1 - smoothstep(time, CUT.to, CUT.to + 0.4))
     tip.lerp(stage.place(spot, RESTING), 1 - reach)

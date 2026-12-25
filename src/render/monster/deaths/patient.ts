@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { type Cast, Character } from '../../characters/character.ts'
 import type { DeathStage, Spot } from './deathStage.ts'
-import { bendLimb } from '../../characters/limb.ts'
 import { bindMatrix, type Chunks, patchMaterial, type Uniforms } from '../../characters/skin.ts'
 
 type Limbs = { hand: Spot; foot: Spot }
@@ -14,7 +13,6 @@ const SIDES = [['L', -1], ['R', 1]] as const
 
 const target = new THREE.Vector3()
 const pole = new THREE.Vector3()
-const origin = new THREE.Vector3()
 
 export class Patient {
   readonly root: THREE.Group
@@ -48,15 +46,9 @@ export class Patient {
     root.updateMatrixWorld(true)
     for (const [side, outward] of SIDES) {
       const { hand, foot } = limbsOf(outward)
-      this.bend(stage, [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`], hand, [0, outward, -0.4])
-      this.bend(stage, [`${side}_Thigh`, `${side}_Calf`, `${side}_Foot`], foot, [0, outward * 0.4, 1])
+      body.bendArm(side, stage.place(target, hand), stage.offset(pole, [0, outward, -0.4]))
+      body.bendLeg(side, stage.place(target, foot), stage.offset(pole, [0, outward * 0.4, 1]))
     }
     body.root.updateMatrixWorld(true)
-  }
-
-  private bend(stage: DeathStage, [upper, lower, end]: [string, string, string], at: Spot, elbow: Spot) {
-    stage.place(origin, [0, 0, 0])
-    stage.place(pole, elbow).sub(origin)
-    bendLimb(this.body.bone(upper), this.body.bone(lower), this.body.bone(end), stage.place(target, at), pole)
   }
 }

@@ -3,7 +3,6 @@ import { type Gesture, type GestureView, gestureSeconds } from '../../../shared/
 import { clamp, TAU } from '../../../shared/common/math.ts'
 import type { Character } from '../characters/character.ts'
 import type { Expression } from '../characters/face.ts'
-import { bendLimb } from '../characters/limb.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
 
 type Hand = readonly [outward: number, up: number, ahead: number]
@@ -114,14 +113,13 @@ export class Gesticulation {
   private raise(figure: Character, outward: number, at?: Hand) {
     if (!at) return
     const side = outward > 0 ? 'L' : 'R'
-    const hand = figure.bone(`${side}_Hand`)
     figure.root.updateMatrixWorld(true)
     figure.root.getWorldQuaternion(heading)
     figure.headPosition(head)
     goal.set(at[0] * outward, at[1], at[2]).multiplyScalar(figure.root.scale.x).applyQuaternion(heading).add(head)
-    goal.lerpVectors(hand.getWorldPosition(pole), goal, this.strength)
+    goal.lerpVectors(figure.bone(`${side}_Hand`).getWorldPosition(pole), goal, this.strength)
     pole.set(outward * 0.7, -0.7, -0.25).applyQuaternion(heading)
-    bendLimb(figure.bone(`${side}_UpperArm`), figure.bone(`${side}_Forearm`), hand, goal, pole)
+    figure.bendArm(side, goal, pole)
     const curl = (this.motion.curl ?? 0) * this.strength
     if (curl) for (const finger of [1, 2, 3, 4]) for (const joint of ['', 1, 2]) figure.tilt(figure.bone(`${side}_Finger${finger}${joint}`), -curl)
   }
