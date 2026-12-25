@@ -74,7 +74,7 @@ const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly 
 
 function describeGoal(kind: keyof typeof goals) {
   const [icon, tone] = goals[kind]
-  return createTask(icon, strings.guide[kind], tone)
+  return createTask(icon, kind === 'hide' ? '' : strings.guide[kind], tone)
 }
 
 export function describeTask({ objective, finale, players, possession }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession'>, self: string, guide: Guide | null): Task | null {

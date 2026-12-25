@@ -266,8 +266,8 @@ describe('the task card', () => {
     expect(describeTask({ objective: null, finale: null, possession: null, players }, 'a', null)?.text).toBe(text)
   })
 
-  it('puts an urgent goal before the stage', () => {
-    expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toMatchObject({ icon: 'hide', tone: 'danger', text: strings.guide.hide })
+  it('puts an urgent goal before the stage, and leaves it to the sounds to say that he is coming', () => {
+    expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toMatchObject({ icon: 'hide', tone: 'danger', text: '' })
   })
 
   it('shows every place in the objective, which one is yours and how much time is left', () => {
