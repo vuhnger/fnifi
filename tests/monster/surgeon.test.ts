@@ -63,7 +63,7 @@ describe('the Surgeon', () => {
   })
 
   it('goes after everyone, changes weapon, sets traps, vanishes and comes back', { timeout: 30_000 }, () => {
-    const { sim, team } = teamOf(4, 4, SURGEON_NIGHT)
+    const { sim, team } = teamOf(4, 2, SURGEON_NIGHT)
     const seen = { targets: new Set<string>(), weapons: new Set<string>(), states: new Set<string>() }
     team.play(600, () => {
       const view = sim.surgeon.view()
