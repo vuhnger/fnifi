@@ -290,6 +290,18 @@ const easeRules = (rules: NightRules, ease: number): NightRules => ({
 
 const teamRules = EASE.map((team) => nightRules.map((rules, index) => easeRules(rules, team[index])))
 export const rulesFor = (night: number, players: number) => teamRules[clamp(players, 1, teamRules.length) - 1][night - 1]
+export const ANGER = {
+  closer: 0.6,
+  outbursts: 0.6,
+  growth: { walk: 1.12, run: 1.04, patrolRide: 1.15, ride: 1.06, sight: 1.2, hearing: 1.25, noticeSeconds: 0.75, searchSeconds: 1.3, lockerChance: 1.3 },
+} as const
+
+export function enrage(rules: NightRules, anger: number): NightRules {
+  const angry = { ...rules }
+  for (const key of Object.keys(ANGER.growth) as (keyof typeof ANGER.growth)[]) angry[key] *= 1 + (ANGER.growth[key] - 1) * anger
+  return angry
+}
+
 const TEAM_QUOTAS = [6, 7, 10, 13, 16]
 export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
 

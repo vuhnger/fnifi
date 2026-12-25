@@ -14,7 +14,7 @@ Find bottles, carry up to six at a time to the nearest of the four bottle machin
 
 Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding a machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
 
-At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
+Every bottle you return makes him angrier: faster, sharper and never far away. At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
 Friends on the same team can split up for tasks that pay in bottles, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 

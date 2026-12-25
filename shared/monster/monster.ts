@@ -4,7 +4,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { wrapAngle, distance } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, DRAG, EYE_CROUCHED, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, isBottle, latenessAt } from '../game/rules.ts'
+import { type NightRules, ANGER, DRAG, EYE_CROUCHED, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide } from '../map/world.ts'
@@ -123,7 +123,7 @@ export class Monster extends Walker {
   }
 
   private get rules(): NightRules {
-    return this.sim.rules
+    return enrage(this.sim.rules, this.anger)
   }
 
   view(): MonsterView {
@@ -533,8 +533,8 @@ export class Monster extends Walker {
   private mutter(dt: number) {
     this.muttering -= dt
     if (this.muttering > 0 || this.aloft || !['patrol', 'idle', 'search'].includes(this.state)) return
-    this.muttering = between(this.rng, ...MUTTER_SECONDS)
-    this.sim.emit({ type: 'voice', line: 'mutter' })
+    this.muttering = between(this.rng, ...MUTTER_SECONDS) * (1 - ANGER.outbursts * this.anger)
+    this.sim.emit({ type: 'voice', line: this.rng() < this.anger ? 'rage' : 'mutter' })
   }
 
   private track(dt: number) {
@@ -579,6 +579,11 @@ export class Monster extends Walker {
     }
     if (best && this.aloft && gap(this.body, best.body) > POUNCE) return this.stalk(best, dt)
     if (best && (this.state !== 'chase' || (best.id !== this.target && this.unseen > 1))) this.chase(best)
+  }
+
+  private get anger() {
+    const { finale, deposited, quota } = this.sim
+    return finale || quota === 0 ? 0 : Math.min(1, deposited / quota)
   }
 
   private get lateness() {
@@ -668,7 +673,7 @@ export class Monster extends Walker {
   }
 
   private patrolGoals(): Body[] {
-    const ideal = 6 + this.menace * 50
+    const ideal = 6 + this.menace * 50 * (1 - ANGER.closer * this.anger)
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
     return Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations)))
       .filter((point) => this.isOpen(point))
