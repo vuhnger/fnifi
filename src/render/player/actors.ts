@@ -21,7 +21,7 @@ import { DroneActor } from '../monster/droneActor.ts'
 import { InvigilatorActor } from '../monster/invigilatorActor.ts'
 import { PossessedActor } from '../monster/possessedActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
-import { WatchmanActor } from '../monster/watchmanActor.ts'
+import { GuardRobotActor } from '../monster/guardRobotActor.ts'
 import { variantFor } from '../monster/variants.ts'
 import { Wearer } from './wearer.ts'
 import { Emoter } from './emotes.ts'
@@ -162,7 +162,7 @@ export class Actors {
   private monster: ReturnType<Wardrobe['wear']>
   readonly surgeon: SurgeonActor
   private readonly invigilator: InvigilatorActor
-  readonly watchman: WatchmanActor
+  readonly guardRobot: GuardRobotActor
   readonly drone = new DroneActor()
   readonly possessed: PossessedActor
   readonly bike: Bike
@@ -191,19 +191,19 @@ export class Actors {
     for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.invigilator = new InvigilatorActor(assets)
-    this.watchman = new WatchmanActor(assets)
+    this.guardRobot = new GuardRobotActor()
     this.possessed = new PossessedActor(assets)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
     this.impostors = new Impostors(assets, onStep)
     this.own = new Friend(assets, false)
-    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.possessed.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.guardRobot.body.root, this.drone.root, this.possessed.root, this.bike.root, this.lamp, this.lamp.target, this.guardRobot.light, this.guardRobot.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
     this.monster.root.visible = this.surgeon.body.root.visible = this.invigilator.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
-    this.watchman.clear()
+    this.guardRobot.clear()
     this.drone.clear()
     this.possessed.clear()
     if (this.lookalike) this.lookalike.root.visible = false
@@ -237,7 +237,7 @@ export class Actors {
       this.track.push(snapshot.time, snapshot.monster)
       this.surgeon.push(snapshot)
       this.invigilator.push(snapshot)
-      this.watchman.push(snapshot)
+      this.guardRobot.push(snapshot)
       this.drone.push(snapshot)
       this.impostors.push(snapshot)
       this.possessed.push(snapshot)
@@ -251,7 +251,7 @@ export class Actors {
     this.haunt(dt, snapshot, time, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
     this.invigilator.update(dt, snapshot, time, eye)
-    this.watchman.update(dt, snapshot, time, eye, selfId)
+    this.guardRobot.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
     this.possessed.update(dt, snapshot, time, eye, watchedId)
     this.imitate(dt, snapshot, eye)
@@ -274,7 +274,7 @@ export class Actors {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.watchman.body.distanceAhead(camera), this.possessed.distanceAhead(camera))
+    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.guardRobot.body.distanceAhead(camera), this.possessed.distanceAhead(camera))
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, time: number, pose: Pose, eye: THREE.Vector3, seen: boolean) {

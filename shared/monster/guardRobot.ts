@@ -2,14 +2,14 @@ import { EXIT, doors } from '../map/building.ts'
 import { bearing, distance, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { EYE_STANDING, WATCHMAN, hasWatchman } from '../game/rules.ts'
+import { EYE_STANDING, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import type { GameEvent, WatchmanState, WatchmanView } from '../game/state.ts'
+import type { GameEvent, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
 import type { Body } from '../map/world.ts'
 import { FOOT, Walker, destinations, gap } from './walker.ts'
 
-type Act = Extract<GameEvent, { type: 'watchman' }>['act']
+type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
 
 const REPATH_SECONDS = 0.4
 const RETRY_SECONDS = 4
@@ -17,8 +17,8 @@ const DOOR_GAP = 0.7
 const STOPS = 8
 const NEARBY_STOPS = 0.6
 
-export class Watchman extends Walker {
-  state: WatchmanState = 'absent'
+export class GuardRobot extends Walker {
+  state: GuardRobotState = 'absent'
   readonly bolt: Bolt
   private target: string | null = null
   private lastSeen: Body | null = null
@@ -44,10 +44,10 @@ export class Watchman extends Walker {
     this.body = { ...EXIT }
     this.bolt.reset()
     this.spared.clear()
-    this.timer = WATCHMAN.arrival * this.ease.wait
+    this.timer = GUARD_ROBOT.arrival * this.ease.wait
   }
 
-  view(): WatchmanView | null {
+  view(): GuardRobotView | null {
     const { body, yaw, speed, state, target } = this
     return state === 'absent' ? null : { ...body, yaw, speed, state, target }
   }
@@ -67,7 +67,7 @@ export class Watchman extends Walker {
   }
 
   private get ease() {
-    return this.sim.players.size > 1 ? { pace: 1, wait: 1 } : WATCHMAN.alone
+    return this.sim.players.size > 1 ? { pace: 1, wait: 1 } : GUARD_ROBOT.alone
   }
 
   private get isOffDuty() {
@@ -77,14 +77,14 @@ export class Watchman extends Walker {
   private wait(dt: number) {
     const { night, finale, hasTruce } = this.sim
     this.timer -= dt
-    if (this.timer > 0 || finale || hasTruce || !hasWatchman(night)) return
-    const start = this.hideout(WATCHMAN.startDistance)
+    if (this.timer > 0 || finale || hasTruce || !hasGuardRobot(night)) return
+    const start = this.hideout(GUARD_ROBOT.startDistance)
     if (!start) {
       this.timer = RETRY_SECONDS
       return
     }
     this.body = start
-    this.shift = between(this.rng, ...WATCHMAN.shiftSeconds)
+    this.shift = between(this.rng, ...GUARD_ROBOT.shiftSeconds)
     this.resume()
     this.announce('arrived', null)
   }
@@ -94,7 +94,7 @@ export class Watchman extends Walker {
     this.goal = this.target = this.lastSeen = null
     this.path = []
     this.noticed = 0
-    this.timer = between(this.rng, ...WATCHMAN.restSeconds) * this.ease.wait
+    this.timer = between(this.rng, ...GUARD_ROBOT.restSeconds) * this.ease.wait
   }
 
   private resume() {
@@ -106,7 +106,7 @@ export class Watchman extends Walker {
     this.travel(this.nextStop())
   }
 
-  private stand(state: WatchmanState, seconds: number) {
+  private stand(state: GuardRobotState, seconds: number) {
     this.state = state
     this.timer = seconds
   }
@@ -122,9 +122,9 @@ export class Watchman extends Walker {
       this.timer -= dt
       return
     }
-    if (this.follow(dt, WATCHMAN.walk * this.ease.pace)) {
+    if (this.follow(dt, GUARD_ROBOT.walk * this.ease.pace)) {
       this.travel(this.nextStop())
-      this.timer = between(this.rng, ...WATCHMAN.pauseSeconds)
+      this.timer = between(this.rng, ...GUARD_ROBOT.pauseSeconds)
     }
     this.passDoor()
   }
@@ -138,12 +138,12 @@ export class Watchman extends Walker {
     const door = doors[this.passed]
     if (door && gap(door, this.body) < DOOR_GAP) return
     this.passed = -1
-    if (door && !this.isOffDuty && this.rng() < WATCHMAN.lockChance && this.bolt.fits(door.id)) this.lockUp(door.id)
+    if (door && !this.isOffDuty && this.rng() < GUARD_ROBOT.lockChance && this.bolt.fits(door.id)) this.lockUp(door.id)
   }
 
   private lockUp(door: number) {
     this.passed = door
-    this.stand('lock', WATCHMAN.lockTurnSeconds)
+    this.stand('lock', GUARD_ROBOT.lockTurnSeconds)
   }
 
   private turnKey(dt: number) {
@@ -162,7 +162,7 @@ export class Watchman extends Walker {
     const lit = this.isOffDuty || this.state === 'receipt' ? null : this.nearestLight()
     this.unseen = lit ? 0 : this.unseen + dt
     this.noticed = lit ? this.noticed + dt : Math.max(0, this.noticed - dt)
-    if (!lit || this.noticed < WATCHMAN.noticeSeconds) return
+    if (!lit || this.noticed < GUARD_ROBOT.noticeSeconds) return
     const isNew = this.target !== lit.id
     this.target = lit.id
     this.lastSeen = { ...lit.body }
@@ -178,29 +178,29 @@ export class Watchman extends Walker {
 
   private sees(player: Player) {
     if (player.status !== 'active' || !this.sim.isLit(player) || (this.spared.get(player.id) ?? 0) > 0) return false
-    return gap(player.body, this.body) < WATCHMAN.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return gap(player.body, this.body) < GUARD_ROBOT.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
   }
 
   private approach(dt: number) {
     const player = this.sim.players.get(this.target ?? '')
     const isInSight = player !== undefined && this.sees(player)
-    if (isInSight && gap(player.body, this.body) < WATCHMAN.reach) return this.take(player)
-    if (this.unseen > WATCHMAN.loseSeconds || !this.lastSeen || this.isOffDuty) return this.stand('search', WATCHMAN.searchSeconds)
+    if (isInSight && gap(player.body, this.body) < GUARD_ROBOT.reach) return this.take(player)
+    if (this.unseen > GUARD_ROBOT.loseSeconds || !this.lastSeen || this.isOffDuty) return this.stand('search', GUARD_ROBOT.searchSeconds)
     this.repathIn -= dt
     if (this.repathIn <= 0) {
       this.repathIn = REPATH_SECONDS
       this.travel(this.lastSeen)
     }
-    const pace = WATCHMAN.approach * this.ease.pace
+    const pace = GUARD_ROBOT.approach * this.ease.pace
     if (this.follow(dt, pace) && isInSight) this.closeIn(dt, pace, player.body)
   }
 
   private take(player: Player) {
     this.yaw = bearing(this.body, player.body)
-    this.spared.set(player.id, WATCHMAN.spareSeconds)
+    this.spared.set(player.id, GUARD_ROBOT.spareSeconds)
     const count = this.sim.confiscate(player)
     this.announce(count > 0 ? 'taken' : 'empty', player.id, count)
-    this.stand('receipt', WATCHMAN.receiptSeconds)
+    this.stand('receipt', GUARD_ROBOT.receiptSeconds)
   }
 
   private face(point: { x: number; z: number }, dt: number) {
@@ -209,6 +209,6 @@ export class Watchman extends Walker {
   }
 
   private announce(act: Act, player: string | null, count = 0) {
-    this.sim.emit({ type: 'watchman', act, player, count, ...this.body })
+    this.sim.emit({ type: 'guardRobot', act, player, count, ...this.body })
   }
 }

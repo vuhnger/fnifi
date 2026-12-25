@@ -52,7 +52,7 @@ export class Kidnapping {
     this.sim.setDoor(hall.door.id, false, false)
     this.sim.monster.vanish()
     this.sim.invigilator.reset()
-    this.sim.watchman.leave()
+    this.sim.guardRobot.leave()
   }
 
   cancel() {

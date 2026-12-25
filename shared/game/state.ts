@@ -105,8 +105,8 @@ export type SurgeonWeapon = (typeof surgeonWeapons)[number]
 export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
 export type InvigilatorState = 'absent' | 'roam' | 'listen' | 'rush' | 'strike' | 'leave'
 export type InvigilatorView = Body & { yaw: number; speed: number; state: InvigilatorState; target: string | null }
-export type WatchmanState = 'absent' | 'round' | 'approach' | 'search' | 'receipt' | 'lock'
-export type WatchmanView = Body & { yaw: number; speed: number; state: WatchmanState; target: string | null }
+export type GuardRobotState = 'absent' | 'round' | 'approach' | 'search' | 'receipt' | 'lock'
+export type GuardRobotView = Body & { yaw: number; speed: number; state: GuardRobotState; target: string | null }
 export type DroneState = 'absent' | 'hunt' | 'aim' | 'dive'
 export type DroneView = Body & { yaw: number; speed: number; state: DroneState; target: string | null }
 export type PossessionState = 'waking' | 'hunt' | 'search' | 'stunned' | 'gloat'
@@ -161,7 +161,7 @@ export type Snapshot = {
   lift: LiftView
   surgeon: SurgeonView | null
   invigilator: InvigilatorView | null
-  watchman: WatchmanView | null
+  guardRobot: GuardRobotView | null
   drone: DroneView | null
   possession: PossessionView | null
   traps: TrapView[]
@@ -191,7 +191,7 @@ export type GameEvent =
   | { type: 'stage'; foe: Foe; stage: number }
   | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
   | { type: 'invigilator'; act: 'arrival' | 'heard' | 'raise' | 'hit' | 'miss'; floor: Floor; x: number; z: number }
-  | { type: 'watchman'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
+  | { type: 'guardRobot'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
   | { type: 'drone'; act: 'locked' | 'aim' | 'blast'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'possession'; act: PossessionState | 'over'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }

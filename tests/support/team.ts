@@ -19,8 +19,8 @@ const DANGER = 20
 const REACTION_SECONDS = 0.45
 const AIM_ERROR = 0.2
 const DARK_SECONDS = 9
-const WATCHMAN_GAP = 12
-const WATCHMAN_CLOSE = 5
+const GUARD_ROBOT_GAP = 12
+const GUARD_ROBOT_CLOSE = 5
 const THROW_RANGE = 6
 const HUSH_RANGE = 7
 const HUSH_SECONDS = 20
@@ -85,7 +85,7 @@ export class Team {
 
   private remember(event: GameEvent) {
     this.events.push(event)
-    if (event.type !== 'watchman' || event.act !== 'spotted' || !event.player) return
+    if (event.type !== 'guardRobot' || event.act !== 'spotted' || !event.player) return
     this.spottedAt.set(event.player, this.sim.time + (isFlustered(this.sightings++, event.player) ? DARK_SECONDS : REACTION_SECONDS))
   }
 
@@ -109,7 +109,7 @@ export class Team {
     if (this.handleTrap(player) || this.hush(player)) return
     const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
     if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
-    const goal = refuge ?? this.avoidWatchman(player) ?? this.goalFor(player)
+    const goal = refuge ?? this.avoidGuardRobot(player) ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
@@ -236,16 +236,16 @@ export class Team {
   }
 
   private isCornered(player: Player) {
-    const watchman = this.sim.watchman.view()
-    return watchman !== null && this.isDark(player) && gap(player.body, watchman) < WATCHMAN_CLOSE
+    const guardRobot = this.sim.guardRobot.view()
+    return guardRobot !== null && this.isDark(player) && gap(player.body, guardRobot) < GUARD_ROBOT_CLOSE
   }
 
-  private avoidWatchman(player: Player): Goal | null {
-    const watchman = this.sim.watchman.view()
-    if (!watchman || !this.isDark(player) || gap(player.body, watchman) > WATCHMAN_GAP) return null
+  private avoidGuardRobot(player: Player): Goal | null {
+    const guardRobot = this.sim.guardRobot.view()
+    if (!guardRobot || !this.isDark(player) || gap(player.body, guardRobot) > GUARD_ROBOT_GAP) return null
     const spot = lockers
-      .filter((locker) => gap(watchman, locker) > WATCHMAN_GAP && !this.isShunned(`avoid${locker.id}`))
-      .sort((a, b) => gap(player.body, a) - gap(watchman, a) - gap(player.body, b) + gap(watchman, b))[0]
+      .filter((locker) => gap(guardRobot, locker) > GUARD_ROBOT_GAP && !this.isShunned(`avoid${locker.id}`))
+      .sort((a, b) => gap(player.body, a) - gap(guardRobot, a) - gap(player.body, b) + gap(guardRobot, b))[0]
     return spot ? { key: `avoid${spot.id}`, at: standAt(spot), near: 1, arrive: () => {} } : null
   }
 
@@ -437,7 +437,7 @@ export class Team {
     const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isCornered(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.watchman.view() !== null && !this.isDark(player) })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.guardRobot.view() !== null && !this.isDark(player) })
   }
 }
 

@@ -8,7 +8,7 @@ export type Claim = { priority: number; loudness: number }
 const RENDER_RATE = 24000
 const DULL_RENDER_RATE = 12000
 const dull: ReadonlySet<SoundName> = new Set([
-  'bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac', 'rollName', 'rollAnswer', 'counting', 'keys',
+  'bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac', 'rollName', 'rollAnswer', 'counting', 'servo', 'robotDrive',
   'weeping', 'lecture', 'pipes', 'clocks', 'pipeKnock', 'surfacing', 'bleat', 'maskBreath', 'stingerDrop', 'crawl', 'heartbeat', 'djSet', 'knock', 'longStep', 'knuckles',
   'liftDing', 'chuckle', 'breathing', 'clatter', 'shoutHelp', 'shoutCome', 'powerDown', 'wireTwang', 'doorSlam', 'inhaledSpeech', 'microwaveHum', 'dollCrying',
   'propellers', 'explosion', 'ratchet', 'giantScream', 'spineCreak', 'hollowMoan', 'longBreath', 'gurgle', 'metalMoan', 'scratching', 'giggle', 'patter', 'hello', 'murmur', 'announcement', 'musicBox', 'printing', 'grinding', 'lockerOpen', 'lockerClose', 'doorLocked',
@@ -39,12 +39,12 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   tapRun: effect(0.6, 1, 2), flush: effect(0.8, 1, 2.6), rummage: effect(0.6, 1, 1.8), knock: effect(0.9, 2, 2.6), bookDrop: effect(0.8, 1, 2.6),
   sniff: effect(0.75, 2, 2), chuckle: effect(0.8, 2, 2.6), stab: effect(1, 3), tearing: effect(0.9, 3), boneSaw: effect(1, 3), grinding: effect(0.9, 3), feast: effect(1, 3), caneTap: effect(0.85, 2, 3), hush: effect(1, 3, 3),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
-  keys: effect(0.55, 2, 2.6), counting: effect(0.8, 2, 2.2), explosion: effect(2.4, 5, 14),
+  servo: effect(0.6, 2, 2.6), counting: effect(0.8, 2, 2.2), explosion: effect(2.4, 5, 14),
   stingerCluster: scored(0.95), stingerDrop: effect(0.9, 3), stingerScrape: scored(0.85), heartbeat: scored(1.7, 4),
 }
 
 const loopTraits: Record<LoopName, Trait> = {
-  freewheel: effect(0.75, 3, 2.4), propellers: effect(0.8, 4, 3.4), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
+  freewheel: effect(0.75, 3, 2.4), propellers: effect(0.8, 4, 3.4), robotDrive: effect(0.7, 3, 2.6), chain: effect(0.6, 2, 2.2), robot: effect(0.55, 1, 2.2), lecture: effect(0.6, 1, 3), projector: effect(0.35, 0, 2),
   breathing: scored(0.6, 2), blood: scored(0.6, 2), lampBuzz: ambient(0.3, 0), hvac: ambient(0.55, 1), wind: ambient(0.9, 1, 5), dread: scored(0.55, 1), chase: scored(0.75, 3),
   maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6), microwaveHum: effect(0.55, 1, 2.4), printing: effect(0.5, 1, 2.4), djSet: effect(0.5, 1, 2.4), flies: effect(0.55, 2, 2.6),
   weeping: effect(0.7, 1, 3), childCrying: effect(0.9, 2, 3), dollCrying: effect(0.7, 2, 2.6),

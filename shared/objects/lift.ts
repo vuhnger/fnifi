@@ -81,6 +81,6 @@ export class Lift {
   }
 
   private people() {
-    return [...this.sim.players.values(), this.sim.monster, this.sim.surgeon, this.sim.invigilator, this.sim.watchman, this.sim.possession].map(({ body }) => body)
+    return [...this.sim.players.values(), this.sim.monster, this.sim.surgeon, this.sim.invigilator, this.sim.guardRobot, this.sim.possession].map(({ body }) => body)
   }
 }

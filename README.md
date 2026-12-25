@@ -48,7 +48,7 @@ Most of these are in the tower, and you can carry one of each.
 
 From the third night, someone has lost an access card. It opens Foreningskontoret on the third floor, where the cava is. A full bottle stops him for longer than an empty one, and he is slower for the rest of the night.
 
-The night watchman is back on his round from the third night too. He does not kill anybody and he hears nothing, but he sees light: he comes for a lit flashlight, puts the bottles in your bag back around the building, and now and then locks a door behind him. Switch the light off and he loses you.
+A robot from the lab drives its round from the third night too. It does not kill anybody and it hears nothing, but it sees light: it comes for a lit flashlight, puts the bottles in your bag back around the building, and now and then locks a door behind it. Switch the light off and it loses you.
 
 ## The floor below
 

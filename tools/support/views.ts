@@ -17,7 +17,7 @@ export const VIEWS = {
   robot: 'oddities/oddities.html#kind=robot&beam=1',
   man: 'oddities/haunt.html#form=man&beam=1',
   invigilator: 'oddities/haunt.html#form=man&invigilator=listen&beam=1',
-  watchman: 'oddities/haunt.html#form=man&state=chase&invigilator=listen&watchman=approach&dutyX=80&beam=1',
+  guardRobot: 'oddities/haunt.html#form=man&state=chase&invigilator=listen&guardRobot=approach&dutyX=80&beam=1',
   both: 'oddities/shared.html#form=man&surgeon=hunt&beam=1',
   drone: 'oddities/haunt.html#drone=hunt&beam=1',
   hall: 'objectives/lecture.html#stage=watch',

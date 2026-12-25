@@ -210,7 +210,7 @@ export const INVIGILATOR = {
 }
 export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight && isBottleNight(night)
 
-export const WATCHMAN = {
+export const GUARD_ROBOT = {
   fromNight: 3,
   arrival: 80,
   walk: 1.3,
@@ -235,7 +235,7 @@ export const WATCHMAN = {
   alone: { pace: 0.85, wait: 1.7 },
 }
 
-export const hasWatchman = (night: number) => night >= WATCHMAN.fromNight && isBottleNight(night)
+export const hasGuardRobot = (night: number) => night >= GUARD_ROBOT.fromNight && isBottleNight(night)
 
 export const DRONE = {
   night: 2,

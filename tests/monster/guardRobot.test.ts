@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, rooms } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { FIGHT_NIGHT, type ItemKind, SPEED, WATCHMAN, isBottle, isBottleNight } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, type ItemKind, SPEED, GUARD_ROBOT, isBottle, isBottleNight } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
@@ -11,12 +11,12 @@ import { nights } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
-const NIGHT = WATCHMAN.fromNight
+const NIGHT = GUARD_ROBOT.fromNight
 const GAMES = [1, 2, 3, 4, 5, 6]
 const SHARE = 3
-type Act = Extract<GameEvent, { type: 'watchman' }>['act']
+type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
 
-const actsIn = (events: GameEvent[]): Act[] => events.flatMap((event) => (event.type === 'watchman' ? [event.act] : []))
+const actsIn = (events: GameEvent[]): Act[] => events.flatMap((event) => (event.type === 'guardRobot' ? [event.act] : []))
 const bottlesIn = (sim: Simulation) => [...sim.items.map(({ kind }) => kind), ...[...sim.players.values()].flatMap(({ bag }) => bag)].filter(isBottle).length
 
 function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as ItemKind[] } = {}) {
@@ -27,20 +27,20 @@ function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as Item
   const [player] = sim.standing()
   Object.assign(player, { body: { ...hall, x: hall.x + away }, light: true })
   carry(player, bag, 1)
-  Object.assign(sim.watchman, { body: { ...hall }, yaw: Math.PI / 2, state: 'round', shift: 300, timer: 60 })
+  Object.assign(sim.guardRobot, { body: { ...hall }, yaw: Math.PI / 2, state: 'round', shift: 300, timer: 60 })
   sim.drain()
-  return { sim, player, watchman: sim.watchman }
+  return { sim, player, guardRobot: sim.guardRobot }
 }
 
-describe('the night watchman', () => {
+describe('the guard robot', () => {
   it('walks from the third night on, and never on a night without bottles', { timeout: 60_000 }, () => {
     for (const night of nights) {
       const { sim } = teamOf(2, 5, night)
       sim.monster.arrive = () => undefined
       for (const player of sim.standing()) player.light = false
       let isSeen = false
-      Object.assign(sim.watchman, { timer: 1 })
-      tick(sim, 10, () => (isSeen ||= sim.watchman.view() !== null))
+      Object.assign(sim.guardRobot, { timer: 1 })
+      tick(sim, 10, () => (isSeen ||= sim.guardRobot.view() !== null))
       expect(isSeen, `night ${night}`).toBe(night >= NIGHT && isBottleNight(night))
     }
   })
@@ -49,43 +49,43 @@ describe('the night watchman', () => {
     const lit = meeting()
     tick(lit.sim, 1.5)
     expect(actsIn(lit.sim.drain())).toEqual(['spotted'])
-    expect(lit.watchman.view()).toMatchObject({ state: 'approach', target: lit.player.id })
+    expect(lit.guardRobot.view()).toMatchObject({ state: 'approach', target: lit.player.id })
     const dark = meeting()
     dark.player.light = false
     tick(dark.sim, 5, () => dark.sim.noise(dark.player.body, 30))
     expect(actsIn(dark.sim.drain())).toEqual([])
-    expect(dark.watchman.state).toBe('round')
+    expect(dark.guardRobot.state).toBe('round')
   })
 
   it('loses a player who switches the light off', () => {
-    const { sim, player, watchman } = meeting({ bag: ['bottle'] })
+    const { sim, player, guardRobot } = meeting({ bag: ['bottle'] })
     tick(sim, 1)
     player.light = false
-    tick(sim, WATCHMAN.loseSeconds + 0.3)
-    expect(watchman.state).toBe('search')
-    tick(sim, WATCHMAN.searchSeconds + 0.3)
-    expect(watchman.state).toBe('round')
+    tick(sim, GUARD_ROBOT.loseSeconds + 0.3)
+    expect(guardRobot.state).toBe('search')
+    tick(sim, GUARD_ROBOT.searchSeconds + 0.3)
+    expect(guardRobot.state).toBe('round')
     expect(player.bag).toEqual(['bottle'])
   })
 
   it('is faster than a walk and slower than a sprint', () => {
-    expect(WATCHMAN.approach).toBeGreaterThan(SPEED.walk)
-    expect(WATCHMAN.approach).toBeLessThan(SPEED.sprint * 0.8)
+    expect(GUARD_ROBOT.approach).toBeGreaterThan(SPEED.walk)
+    expect(GUARD_ROBOT.approach).toBeLessThan(SPEED.sprint * 0.8)
   })
 
   it('takes only ordinary bottles, puts every one back far away and then leaves that player alone', () => {
-    const { sim, player, watchman } = meeting({ distance: 3, bag: ['bottle', 'last', 'can', 'socks', 'drink', 'large', 'laptop'] })
+    const { sim, player, guardRobot } = meeting({ distance: 3, bag: ['bottle', 'last', 'can', 'socks', 'drink', 'large', 'laptop'] })
     tick(sim, 3)
     expect(player.bag).toEqual(['last', 'socks', 'drink', 'laptop'])
     expect(sim.items.map(({ kind }) => kind).sort()).toEqual(['bottle', 'can', 'large'])
     expect(player.deliveries).toEqual([])
     expect(sim.items.map(({ machine }) => machine)).toEqual([1, 1, 1])
-    for (const item of sim.items) expect(item.floor !== player.body.floor || distance(item, player.body) > WATCHMAN.scatterDistance).toBe(true)
-    expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'watchman', act: 'taken', player: player.id, count: 3 }))
+    for (const item of sim.items) expect(item.floor !== player.body.floor || distance(item, player.body) > GUARD_ROBOT.scatterDistance).toBe(true)
+    expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'guardRobot', act: 'taken', player: player.id, count: 3 }))
     carry(player, ['bottle'])
-    tick(sim, WATCHMAN.spareSeconds - 10)
+    tick(sim, GUARD_ROBOT.spareSeconds - 10)
     expect(actsIn(sim.drain())).not.toContain('taken')
-    Object.assign(watchman, { body: { ...player.body, x: player.body.x - 3 }, state: 'round', timer: 60, shift: 300 })
+    Object.assign(guardRobot, { body: { ...player.body, x: player.body.x - 3 }, state: 'round', timer: 60, shift: 300 })
     tick(sim, 14)
     expect(actsIn(sim.drain())).toContain('taken')
   })
@@ -98,19 +98,19 @@ describe('the night watchman', () => {
   })
 
   it('keeps out of the last fight, where the flashlights are needed', () => {
-    const { sim, player, watchman } = meeting({ night: FIGHT_NIGHT, distance: 6, bag: ['bottle'] })
+    const { sim, player, guardRobot } = meeting({ night: FIGHT_NIGHT, distance: 6, bag: ['bottle'] })
     sim.credit(sim.quota)
     expect(sim.finale).not.toBeNull()
     tick(sim, 3)
-    expect(watchman.state).not.toBe('approach')
+    expect(guardRobot.state).not.toBe('approach')
     expect(player.bag).toEqual(['bottle'])
     player.body = { ...START, floor: 1, x: 53, z: 16 }
     tick(sim, 1)
-    expect(watchman.view()).toBeNull()
+    expect(guardRobot.view()).toBeNull()
   })
 })
 
-describe('the doors he locks', () => {
+describe('the doors it locks', () => {
   const places = (night: number) => rooms.flatMap((room) => mountsIn(room).map(standAt)).filter((place) => isOpenOn(night, place))
 
   it.each(GAMES)('never cut anyone off, game %i', { timeout: 60_000 }, (seed) => {
@@ -124,7 +124,7 @@ describe('the doors he locks', () => {
     }
     const before = [...sim.world.doorLocked]
     const open = reached()
-    const { bolt } = sim.watchman
+    const { bolt } = sim.guardRobot
     for (const player of sim.standing()) player.body = { ...START }
     let locked = 0
     for (const { id } of doors.filter((door) => door.id % SHARE === seed % SHARE)) {
@@ -142,13 +142,13 @@ describe('the doors he locks', () => {
 
   it('give way to an objective that locks doors of its own, and come back as they were', () => {
     const { sim } = teamOf(2, 3, NIGHT)
-    const { bolt } = sim.watchman
+    const { bolt } = sim.guardRobot
     const [mine, other] = doors.filter(({ id }) => bolt.fits(id)).map(({ id }) => id)
     bolt.lock(mine!)
     sim.lockDoors([other!, mine!], true)
     expect(bolt.door).toBeNull()
     expect([mine!, other!].map((id) => sim.world.doorLocked[id])).toEqual([true, true])
-    tick(sim, WATCHMAN.lockedSeconds[1] + 1)
+    tick(sim, GUARD_ROBOT.lockedSeconds[1] + 1)
     expect(sim.world.doorLocked[mine!]).toBe(true)
     sim.lockDoors([mine!, other!], false)
     expect(sim.world.doorLocked).toEqual(sim.locks)
@@ -158,12 +158,12 @@ describe('the doors he locks', () => {
     expect(sim.world.doorLocked[mine!]).toBe(false)
     bolt.reset()
     bolt.lock(mine!)
-    tick(sim, WATCHMAN.lockedSeconds[1] + 1)
+    tick(sim, GUARD_ROBOT.lockedSeconds[1] + 1)
     expect(sim.world.doorLocked).toEqual(sim.locks)
   })
 })
 
-describe('a whole night with him', () => {
+describe('a whole night with the guard robot', () => {
   it('takes bottles from a team and loses none of them', { timeout: 120_000 }, () => {
     const acts = new Set<Act>()
     for (let seed = 1; seed <= 4 && !acts.has('taken'); seed++) {

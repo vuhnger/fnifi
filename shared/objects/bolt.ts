@@ -2,7 +2,7 @@ import { doors } from '../map/building.ts'
 import { distance } from '../common/math.ts'
 import { findPath } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
-import { WATCHMAN } from '../game/rules.ts'
+import { GUARD_ROBOT } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { doorwaysClear, presentBodies } from '../objectives/objective.ts'
 import { BLISS_DOOR } from '../monster/stench.ts'
@@ -38,7 +38,7 @@ export class Bolt {
     const door = doors[id]
     if (this.door !== null || this.restIn > 0 || finale || exitOpen || !door || door.kind === 'lift' || id === BLISS_DOOR.id || world.doorLocked[id]) return false
     if (objectives.current?.sites.some(({ floor, room }) => floor === door.floor && door.rooms.includes(room))) return false
-    return doorwaysClear(presentBodies(this.sim), [id]) && this.detour(id) < WATCHMAN.lockDetour
+    return doorwaysClear(presentBodies(this.sim), [id]) && this.detour(id) < GUARD_ROBOT.lockDetour
   }
 
   lock(id: number) {
@@ -46,14 +46,14 @@ export class Bolt {
     this.sim.lockDoors([id], true)
     this.door = id
     this.during = this.sim.objectives.current
-    this.left = between(this.rng, ...WATCHMAN.lockedSeconds)
+    this.left = between(this.rng, ...GUARD_ROBOT.lockedSeconds)
   }
 
   release() {
     if (this.door === null) return
     const id = this.door
     this.door = null
-    this.restIn = WATCHMAN.lockRestSeconds
+    this.restIn = GUARD_ROBOT.lockRestSeconds
     this.sim.lockDoors([id], false)
   }
 

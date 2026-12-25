@@ -19,6 +19,12 @@ const lean = new THREE.Quaternion()
 const direction = new THREE.Vector3()
 const IN_VIEW = 0.78
 
+const isAhead = (head: THREE.Vector3, camera: THREE.Camera) => head.sub(camera.position).normalize().dot(camera.getWorldDirection(direction)) > IN_VIEW
+
+export function measureAhead(root: THREE.Object3D, head: THREE.Vector3, camera: THREE.Camera) {
+  return root.visible && isAhead(head, camera) ? distance(root.getWorldPosition(position), camera.position) : Infinity
+}
+
 export class Character {
   readonly root: THREE.Group
   readonly materials: THREE.MeshStandardMaterial[] = []
@@ -89,12 +95,11 @@ export class Character {
   }
 
   isInView(camera: THREE.Camera) {
-    this.headPosition(position).sub(camera.position).normalize()
-    return position.dot(camera.getWorldDirection(direction)) > IN_VIEW
+    return isAhead(this.headPosition(position), camera)
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return this.root.visible && this.isInView(camera) ? distance(this.root.getWorldPosition(position), camera.position) : Infinity
+    return measureAhead(this.root, this.headPosition(position), camera)
   }
 
   ride(bike: Bike) {

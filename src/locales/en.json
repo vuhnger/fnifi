@@ -433,13 +433,13 @@
     "dawn": "It is six. He is done waiting, and he knows where you are. Throw a bottle to lead him away.",
     "quotaLast": "The machine rattled. It gave something back.",
     "returned": "The machine gave back a bottle.",
-    "watchman": {
-      "arrived": "Keys in the corridor. The night watchman is on his round, and he only sees light.",
-      "spotted": "The watchman saw your light. Switch it off and walk away.",
-      "taken": "He signed for your bottles and put them back around the building. He leaves you alone for a while.",
-      "takenOther": "The watchman took the bottles {name} was carrying.",
-      "empty": "Nothing in your bag to sign for. He leaves you alone for a while.",
-      "locked": "A key turned nearby. He never leaves a door locked for long."
+    "guardRobot": {
+      "arrived": "Wheels in the corridor. The robot from the lab is on its round, and it only sees light.",
+      "spotted": "The robot saw your light. Switch it off and walk away.",
+      "taken": "It scanned your bottles and put them back around the building. It leaves you alone for a while.",
+      "takenOther": "The robot took the bottles {name} was carrying.",
+      "empty": "Nothing in your bag to scan. It leaves you alone for a while.",
+      "locked": "A lock clicked nearby. It never leaves a door locked for long."
     },
     "drone": {
       "locked": "He let something else in. The drone is coming for you, and it flies faster than you run. Take corners, close doors, hide where it cannot see you.",

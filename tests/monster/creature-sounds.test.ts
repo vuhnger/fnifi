@@ -3,7 +3,7 @@ import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
-import type { DroneView, InvigilatorView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
+import type { DroneView, InvigilatorView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
@@ -15,7 +15,7 @@ import { InvigilatorSounds } from '../../src/audio/monster/invigilator.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
 import { LectureSounds } from '../../src/audio/objectives/lecture.ts'
 import { PossessedSounds } from '../../src/audio/monster/possessed.ts'
-import { WatchmanSounds } from '../../src/audio/monster/watchman.ts'
+import { GuardRobotSounds } from '../../src/audio/monster/guardRobot.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 
 const listener: SoundscapeState = { night: 3, powered: true, tension: 0, chased: false, floor: 0, x: 98, z: 8, room: 'corridor', stamina: 1, hidden: false }
@@ -317,34 +317,42 @@ describe('the drone', () => {
   })
 })
 
-describe('the night watchman', () => {
-  const watchman: WatchmanView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 1.3, state: 'round', target: null }
+describe('the guard robot', () => {
+  const guardRobot: GuardRobotView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 1.3, state: 'round', target: null }
 
-  function listen(change: Partial<WatchmanView>, speed = 1.3) {
-    const { engine, names } = createStudio()
-    const sounds = new WatchmanSounds(engine, 3)
-    run(20, (time, dt) => sounds.update(dt, { ...watchman, speed, x: 80 + time * speed, ...change }, listener))
-    return (sound: OneShotName) => names().filter((name) => name === sound).length
+  function listen(change: Partial<GuardRobotView>, speed = 1.3) {
+    const { engine, names, started } = createStudio()
+    const sounds = new GuardRobotSounds(engine, 3)
+    run(20, (time, dt) => sounds.update(dt, { ...guardRobot, speed, x: 80 + time * speed, ...change }, listener))
+    return { started, count: (sound: OneShotName) => names().filter((name) => name === sound).length }
   }
 
-  it('is heard by his steps, his keys and his counting on the round', () => {
-    const heard = listen({})
-    expect(heard('hardStep')).toBeGreaterThan(20)
-    expect(heard('keys')).toBeGreaterThan(5)
-    expect(heard('counting')).toBeGreaterThan(0)
+  it('is heard by its wheels, its joints and its counting on the round', () => {
+    const { started, count } = listen({})
+    expect(started).toEqual(['robotDrive'])
+    expect(count('servo')).toBeGreaterThan(3)
+    expect(count('counting')).toBeGreaterThan(0)
   })
 
-  it('stops counting and rattles faster once he has seen a light', () => {
-    const heard = listen({ state: 'approach' }, 3.7)
-    expect(heard('counting')).toBe(0)
-    expect(heard('keys')).toBeGreaterThan(listen({})('keys') * 3)
+  it('stops counting and moves its joints faster once it has seen a light', () => {
+    const { count } = listen({ state: 'approach' }, 3.7)
+    expect(count('counting')).toBe(0)
+    expect(count('servo')).toBeGreaterThan(listen({}).count('servo') * 3)
   })
 
-  it('makes no steps while he stands still, and no sound while he is away', () => {
-    expect(listen({ x: 80, state: 'search' }, 0)('hardStep')).toBe(0)
-    const { engine, names } = createStudio()
-    new WatchmanSounds(engine, 3).update(30, null, listener)
+  it('falls silent when it leaves, goes out of earshot or the night ends', () => {
+    const { engine, names, started, stopped } = createStudio()
+    const sounds = new GuardRobotSounds(engine, 3)
+    sounds.update(30, null, listener)
     expect(names()).toEqual([])
+    expect(started).toEqual([])
+    const leave = [() => sounds.update(0.1, null, listener), () => sounds.update(0.1, { ...guardRobot, x: listener.x - 60 }, listener), () => sounds.end()]
+    for (const [index, stop] of leave.entries()) {
+      sounds.update(0.1, guardRobot, listener)
+      expect(started).toHaveLength(index + 1)
+      stop()
+      expect(stopped).toHaveLength(index + 1)
+    }
   })
 })
 

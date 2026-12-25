@@ -71,7 +71,7 @@ import {
   SPEED,
   SURGEON_NIGHT,
   THEFT,
-  WATCHMAN,
+  GUARD_ROBOT,
   bottleKinds,
   burstOf,
   canWakeAgain,
@@ -105,7 +105,7 @@ import { Trail } from '../player/trail.ts'
 import { Traps } from '../objects/traps.ts'
 import { Turns } from '../monster/turns.ts'
 import { Universe } from '../objectives/voyage.ts'
-import { Watchman } from '../monster/watchman.ts'
+import { GuardRobot } from '../monster/guardRobot.ts'
 import { gap } from '../monster/walker.ts'
 import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
 
@@ -147,7 +147,7 @@ export class Simulation {
   readonly monster: Monster
   readonly surgeon: Surgeon
   readonly invigilator: Invigilator
-  readonly watchman: Watchman
+  readonly guardRobot: GuardRobot
   readonly turns = new Turns(this)
   readonly drone: Drone
   readonly traps: Traps
@@ -218,7 +218,7 @@ export class Simulation {
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
     this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
-    this.watchman = new Watchman(this, createRng((seed ^ 0x3a7c41d) >>> 0))
+    this.guardRobot = new GuardRobot(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
@@ -398,7 +398,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
   }
 
   proceed(id: string) {
@@ -498,7 +498,7 @@ export class Simulation {
     player.bag = player.bag.filter((kind) => !isBottle(kind))
     player.deliveries = []
     if (player.hold?.kind === 'machine') player.hold = null
-    this.scatterFrom(player, taken, this.freeSpots().filter((spot) => gap(spot, player.body) > WATCHMAN.scatterDistance))
+    this.scatterFrom(player, taken, this.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
     return taken.length
   }
 
@@ -546,7 +546,7 @@ export class Simulation {
   }
 
   lockDoors(ids: readonly number[], locked: boolean) {
-    if (locked) this.watchman.bolt.release()
+    if (locked) this.guardRobot.bolt.release()
     for (const id of ids) {
       if (locked) this.setDoor(id, false, true)
       this.world.doorLocked[id] = locked || this.locks[id]
@@ -555,7 +555,7 @@ export class Simulation {
   }
 
   setShutters(shutters: readonly Shutter[]) {
-    if (shutters.length > 0) this.watchman.bolt.release()
+    if (shutters.length > 0) this.guardRobot.bolt.release()
     this.world.shutters = shutters
     this.reroute()
   }
@@ -564,7 +564,7 @@ export class Simulation {
     this.revision++
     this.monster.reroute()
     this.invigilator.reroute()
-    this.watchman.reroute()
+    this.guardRobot.reroute()
     if (this.possession.isActive) this.possession.reroute()
   }
 
@@ -966,7 +966,7 @@ export class Simulation {
     this.abduction.update(dt)
     this.surgeon.update(dt)
     this.invigilator.update(dt)
-    this.watchman.update(dt)
+    this.guardRobot.update(dt)
     this.turns.update(dt)
     this.drone.update(dt)
     this.kidnapping.update(dt)
@@ -977,7 +977,7 @@ export class Simulation {
     if (!this.hasTruce) this.director.update(dt)
     if (this.finale) this.finale.update(dt)
     else if (!this.drone.isFlying) this.objectives.update(dt)
-    this.watchman.bolt.update(dt)
+    this.guardRobot.bolt.update(dt)
     this.universe.update(dt)
     this.sacks.update(dt)
     this.depths.update(dt)
@@ -1216,7 +1216,7 @@ export class Simulation {
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
       invigilator: this.invigilator.view(),
-      watchman: this.watchman.view(),
+      guardRobot: this.guardRobot.view(),
       drone: this.drone.view(),
       possession: this.phase === 'playing' ? this.possession.view() : null,
       traps: this.traps.view(),

@@ -47,14 +47,14 @@ function describeTrail(marks: Mark[]) {
   return marks.length > 0 ? trail.found : trail.nothing
 }
 
-function describeWatchman(event: Extract<GameEvent, { type: 'watchman' }>, audience: Audience): Message | null {
+function describeGuardRobot(event: Extract<GameEvent, { type: 'guardRobot' }>, audience: Audience): Message | null {
   const { act, player } = event
   const isMine = player === audience.self
-  if (act === 'arrived') return { text: toasts.watchman.arrived, seconds: 8 }
-  if (act === 'taken' && !isMine && player) return { text: fill(toasts.watchman.takenOther, { name: nameOf(player, audience) }), seconds: 5 }
+  if (act === 'arrived') return { text: toasts.guardRobot.arrived, seconds: 8 }
+  if (act === 'taken' && !isMine && player) return { text: fill(toasts.guardRobot.takenOther, { name: nameOf(player, audience) }), seconds: 5 }
   const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
   const isHeard = act === 'locked' && listener !== undefined && isInEarshot(event, listener)
-  return isMine || isHeard ? { text: toasts.watchman[act], seconds: 6 } : null
+  return isMine || isHeard ? { text: toasts.guardRobot[act], seconds: 6 } : null
 }
 
 function describeDrone({ act, player }: Extract<GameEvent, { type: 'drone' }>, audience: Audience): Message | null {
@@ -95,7 +95,7 @@ const messages: EventHandlers<Audience, Message | null> = {
     const listener = players.find(({ id }) => id === self)
     return event.act === 'raise' && listener && isInEarshot(event, listener) ? { text: toasts.hush, seconds: 2, isCaption: true } : null
   },
-  watchman: describeWatchman,
+  guardRobot: describeGuardRobot,
   drone: describeDrone,
   possession: describePossession,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),

@@ -77,12 +77,12 @@ describe('messages', () => {
     expect(hear(start, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })).toBeNull()
   })
 
-  it('teaches everybody that the watchman only sees light, and tells who lost bottles to him', () => {
-    const event = { type: 'watchman', count: 3, floor: 0, x: 92, z: 8 } as const
-    expect(hear({ ...event, act: 'arrived', player: null })?.text).toBe(toasts.watchman.arrived)
-    expect(hear({ ...event, act: 'spotted', player: 'a' })?.text).toBe(toasts.watchman.spotted)
+  it('teaches everybody that the guard robot only sees light, and tells who lost bottles to it', () => {
+    const event = { type: 'guardRobot', count: 3, floor: 0, x: 92, z: 8 } as const
+    expect(hear({ ...event, act: 'arrived', player: null })?.text).toBe(toasts.guardRobot.arrived)
+    expect(hear({ ...event, act: 'spotted', player: 'a' })?.text).toBe(toasts.guardRobot.spotted)
     expect(hear({ ...event, act: 'spotted', player: 'a' }, 'b')).toBeNull()
-    expect(hear({ ...event, act: 'taken', player: 'a' })?.text).toBe(toasts.watchman.taken)
+    expect(hear({ ...event, act: 'taken', player: 'a' })?.text).toBe(toasts.guardRobot.taken)
     expect(hear({ ...event, act: 'taken', player: 'a' }, 'b')?.text).toContain('Ada')
     expect(hear({ ...event, act: 'locked', player: null, floor: 4 })).toBeNull()
   })

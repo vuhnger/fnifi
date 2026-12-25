@@ -1,8 +1,9 @@
 import type { Form } from '../../../shared/monster/forms.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
-import type { DroneState, DroneView, InvigilatorState, MonsterView, SurgeonState, SurgeonWeapon, WatchmanState, WatchmanView } from '../../../shared/game/state.ts'
+import type { DroneState, DroneView, InvigilatorState, MonsterView, SurgeonState, SurgeonWeapon, GuardRobotState, GuardRobotView } from '../../../shared/game/state.ts'
 import { Accents } from '../../../src/render/engine/accents.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
+import { exposureReach } from '../../../src/render/player/beam.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
 import { createViewer } from '../viewer.ts'
 
@@ -22,7 +23,7 @@ function show() {
   sim.addPlayer('Ada', 'Ada')
   sim.startNight(5)
   const snapshot = sim.snapshot('Ada')
-  const duty = query.get('watchman') as WatchmanState | null
+  const duty = query.get('guardRobot') as GuardRobotState | null
   const flight = query.get('drone') as DroneState | null
   const monster: MonsterView = {
     ...snapshot.monster,
@@ -38,15 +39,17 @@ function show() {
   const listener = query.get('invigilator') as InvigilatorState | null
   const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
   const { x, z, yaw, speed } = monster
-  const watchman: WatchmanView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
+  const guardRobot: GuardRobotView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
   const pursuer = query.get('surgeon') as SurgeonState | null
   const surgeon = pursuer && { floor, x: number('besideX', 78), z: number('besideZ', 16.2), yaw: number('turned', -Math.PI / 2), speed: number('pace', 0), state: pursuer, weapon: (query.get('weapon') ?? 'saw') as SurgeonWeapon, target: null }
   const drone: DroneView | null = flight && flight !== 'absent' ? { floor, x: number('flyX', 78), z, yaw, speed: number('speed', 6), state: flight, target: 'Ada' } : null
   const burst = number('burst', -1)
   if (burst >= 0) actors.drone.burst({ floor, x: number('flyX', 78), z })
   const bike = { ...snapshot.bike, floor: 4 as const }
-  for (let time = 0; time < (burst >= 0 ? burst : WARM_SECONDS); time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, invigilator, surgeon, watchman, drone, bike }, 'Ada', camera.position, 0, true)
+  for (let time = 0; time < (burst >= 0 ? burst : WARM_SECONDS); time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, invigilator, surgeon, guardRobot, drone, bike }, 'Ada', camera.position, 0, true)
   accents.update(camera.position)
+  viewer.stage.throw = exposureReach(viewer.stage.throw, actors.distanceAhead(camera))
+  viewer.stage.snap()
   viewer.stage.render(0.016)
   document.body.dataset.ready = `calls ${renderer.info.render.calls}`
 }
