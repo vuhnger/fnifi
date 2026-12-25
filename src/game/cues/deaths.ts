@@ -1,6 +1,7 @@
 import { AMPUTATED_AT, FIT, KICK, LIFT, SAWING, SCREWS, SEVERED_AT, SHOW, TOSS } from '../../render/monster/deaths/amputationTimes.ts'
 import { BITE_AT, BITES, GROUND_AT, NIGHT, START_AT, SWALLOW } from '../../render/monster/deaths/grindingTimes.ts'
 import { FALLEN_AT, TUGS, WAKE_AT } from '../../render/monster/deaths/haulTimes.ts'
+import { BARE, FEEDING, OVER_AT, THROWN_AT } from '../../render/monster/deaths/devouringTimes.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import { FLOORED_AT } from '../../render/monster/deaths/blast.ts'
 import { HUSH_AT, SEIZED_AT } from '../../render/monster/deaths/hushing.ts'
@@ -38,6 +39,20 @@ export const hushingSounds: readonly TimedSound[] = [
   ['hush', HUSH_AT + 0.1, 1.2, HUSH_RATE],
   ['stingerDrop', SEIZED_AT, 1.1, 1],
   ['inhaledScream', SEIZED_AT, 1.1, 1.1],
+]
+
+export const devouringSounds: readonly TimedSound[] = [
+  ['stingerDrop', 0, 1, 1],
+  ['bookDrop', THROWN_AT - 0.06, 1, 0.55],
+  ['scuttle', THROWN_AT, 1, 0.9],
+  ['inhaledScream', 0.7, 1, 1.05],
+  ['wetClicks', BARE.from, 1.1, 0.8],
+  ['jointCrack', OVER_AT + 0.2, 0.9, 0.8],
+  ...FEEDING.map((at, index) => ['stab', at - 0.02, 1, 0.8 + (index % 3) * 0.08] as const),
+  ...FEEDING.filter((_, index) => index % 2 === 0).map((at) => ['feast', at + 0.05, 1.1, 1.05] as const),
+  ['agony', FEEDING[0] + 0.05, 1.2, 1.05],
+  ['tearing', FEEDING[2], 0.8, 0.95],
+  ['chokedScream', FEEDING[3], 1, 0.9],
 ]
 
 export const blastSounds: readonly TimedSound[] = [

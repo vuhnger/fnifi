@@ -3,6 +3,7 @@ import { type Side, facings } from '../../../../shared/map/surfaces.ts'
 import type { Cast } from '../../characters/character.ts'
 import { type Breed, breeds } from '../../../../shared/monster/forms.ts'
 import { type Design, designs } from './breeds.ts'
+import { growFangs } from './fangs.ts'
 import { Footholds } from './footholds.ts'
 import { Grafted } from './grafted.ts'
 import { AHEAD } from '../../engine/geometry.ts'
@@ -16,8 +17,11 @@ const ahead = new THREE.Vector3(0, -0.05, 1).normalize()
 
 export class Spider extends Grafted {
   side: Side = 'up'
+  height: number | null = null
+  bared = 0
   private readonly design: Design
   private readonly footholds: Footholds
+  private readonly bareFangs: (bared: number) => void
   private readonly up = new THREE.Vector3(0, 1, 0)
   private readonly forward = new THREE.Vector3(0, 0, 1)
   private readonly motion = new THREE.Vector3()
@@ -31,6 +35,7 @@ export class Spider extends Grafted {
     const design = designs[breed]
     super(assets, design.blueprint)
     this.design = design
+    this.bareFangs = growFangs(this)
     this.root.rotation.order = 'YXZ'
     this.footholds = new Footholds(design.blueprint.homes, design.tread)
   }
@@ -39,6 +44,7 @@ export class Spider extends Grafted {
     this.turn(dt, this.root.rotation.y)
     this.stillFor = speed > 0.1 ? 0 : this.stillFor + dt
     super.update(dt, speed)
+    this.bareFangs(this.bared)
   }
 
   private turn(dt: number, yaw: number) {
@@ -73,7 +79,7 @@ export class Spider extends Grafted {
     const { ride, tremble } = this.design
     const breath = Math.sin(this.breath * 2.1)
     const shiver = Math.sin(this.breath * 47) * tremble * (1 - this.haste)
-    this.layTrunk(lerp(lerp(ride.still, ride.moving, this.haste), ride.slump, this.slump) + breath * 0.008 + shiver, 0.3 - this.lean.z, supine)
+    this.layTrunk((this.height ?? lerp(lerp(ride.still, ride.moving, this.haste), ride.slump, this.slump)) + breath * 0.008 + shiver, 0.3 - this.lean.z, supine)
     this.tilt(this.bone(''), -0.12 - this.haste * 0.1)
     this.tilt(this.bone(''), this.lean.x * 1.2, AHEAD)
     this.tilt(this.bone('Spine'), 0.1 + breath * 0.02)
@@ -82,7 +88,7 @@ export class Spider extends Grafted {
     this.tilt(this.bone('Neck'), 0.2)
     if (!this.isStunned) this.aimHead(2.7, ahead)
     this.tilt(this.bone('Head'), nod)
-    this.tilt(this.bone('Head'), roll * 2.4, AHEAD)
+    this.tilt(this.bone('Head'), roll * 2.4 * (1 - this.bared), AHEAD)
     this.limbs.forEach((_, i) => this.plant(i))
   }
 

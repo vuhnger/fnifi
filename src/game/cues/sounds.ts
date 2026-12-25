@@ -28,7 +28,7 @@ import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
-import { blastSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
+import { blastSounds, devouringSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 const BLAST_HUSH_SECONDS = 2.5
@@ -168,6 +168,10 @@ export class Sounds {
 
   shush() {
     this.perform(hushingSounds)
+  }
+
+  devour() {
+    this.perform(devouringSounds)
   }
 
   stagger() {

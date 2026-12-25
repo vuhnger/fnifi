@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { OPERATION_MERCY_SECONDS, OPERATION_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { MERCY_SECONDS, OPERATION_MERCY_SECONDS, OPERATION_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { teamOf } from '../support/team.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { oneShotNames } from '../../src/audio/engine/synth.ts'
-import { DeathDeck, blastSounds, deathSounds, operationSounds } from '../../src/game/cues/deaths.ts'
+import { DeathDeck, blastSounds, deathSounds, devouringSounds, operationSounds } from '../../src/game/cues/deaths.ts'
 import { deathNames, deathOf } from '../../src/render/monster/deaths/deaths.ts'
 import { chooseYaw, glanceAt } from '../../src/render/monster/deaths/deathStage.ts'
 import * as amputation from '../../src/render/monster/deaths/amputationTimes.ts'
@@ -12,9 +12,12 @@ import { eatenAt, grindingLight } from '../../src/render/monster/deaths/grinding
 import * as grinding from '../../src/render/monster/deaths/grindingTimes.ts'
 import { HAUL, TUGS, WAKE_AT } from '../../src/render/monster/deaths/haulTimes.ts'
 import { operationNames } from '../../src/render/monster/deaths/operations.ts'
+import { biteAt, devouringLight } from '../../src/render/monster/deaths/devouring.ts'
+import { BARE, DEVOUR_SECONDS, EATEN_AT, FEEDING, OVER_AT, THROWN_AT } from '../../src/render/monster/deaths/devouringTimes.ts'
 import { FLOORED_AT, blastLight } from '../../src/render/monster/deaths/blast.ts'
 import { joltAt, plungeAt, struggleAt, surgeryLight } from '../../src/render/monster/deaths/surgery.ts'
 import { CUT, DARK_AT, FALL_SECONDS, LOWER, PULL, STRIKES, STROKES, WASH } from '../../src/render/monster/deaths/surgeryTimes.ts'
+import { attackSeconds } from '../../src/game/player/attack.ts'
 import { FACE_SECONDS } from '../../src/render/monster/scares.ts'
 
 const FRAME = 1 / 120
@@ -189,6 +192,44 @@ describe('the grinding', () => {
     expect(starts[0]).toBe(BITE_AT)
     starts.slice(1).forEach((wait, index) => expect(wait - starts[index]).toBeLessThan(1))
     expect(SWALLOW.to - starts.at(-1)!).toBeLessThan(1.2)
+  })
+})
+
+describe('the devouring', () => {
+  it('throws the player down, climbs over, bares the fangs and feeds before a spared player gets up', () => {
+    const moments = [THROWN_AT, OVER_AT, ...listEnds(BARE), ...FEEDING, EATEN_AT, DEVOUR_SECONDS, MERCY_SECONDS]
+    expect(moments).toEqual(moments.toSorted((a, b) => a - b))
+  })
+
+  it('has the fangs in at every bite and pulls them out in between', () => {
+    expect(biteAt(BARE.to)).toBe(0)
+    FEEDING.forEach((at, index) => {
+      expect(biteAt(at)).toBeCloseTo(1)
+      const next = FEEDING[index + 1]
+      if (next) expect(Math.min(...Array.from({ length: 20 }, (_, step) => biteAt(at + ((next - at) * step) / 20)))).toBeLessThan(0.1)
+    })
+  })
+
+  it('is heard at every bite and names only existing sounds within the scene', () => {
+    for (const at of FEEDING) expect(devouringSounds.some(([name, wait]) => name === 'stab' && Math.abs(wait - at) < 0.05)).toBe(true)
+    for (const [name, wait] of devouringSounds) {
+      expect(oneShotNames).toContain(name)
+      expect(wait).toBeLessThan(EATEN_AT)
+    }
+  })
+
+  it('never flickers and ends in the dark', () => {
+    expect(countFlashes(devouringLight, FRAME)).toBe(0)
+    expect(devouringLight(DEVOUR_SECONDS - FRAME)).toBe(0)
+  })
+
+  it('is only for the ones the spider catches', () => {
+    const { sim } = teamOf(1, 1, 2)
+    const { monster, night } = sim.snapshot()
+    const spider = { night, monster: { ...monster, form: 'spider', breed: 'widow' } } as const
+    expect(attackSeconds(spider)).toBe(DEVOUR_SECONDS)
+    expect(attackSeconds(spider, 'drone')).toBe(FACE_SECONDS)
+    expect(attackSeconds({ night, monster })).toBe(FACE_SECONDS)
   })
 })
 

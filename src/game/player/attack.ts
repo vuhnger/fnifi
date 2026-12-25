@@ -1,9 +1,11 @@
 import { distance } from '../../../shared/common/math.ts'
 import { pick } from '../../../shared/common/rng.ts'
 import { OPERATION_SECONDS, SURGEON_NIGHT } from '../../../shared/game/rules.ts'
-import { type Catcher, type PlayerView, canDrink } from '../../../shared/game/state.ts'
+import { type Catcher, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
+import type { Breed } from '../../../shared/monster/forms.ts'
 import type { World } from '../../../shared/map/world.ts'
 import { operationNames } from '../../render/monster/deaths/operations.ts'
+import { DEVOUR_SECONDS } from '../../render/monster/deaths/devouringTimes.ts'
 import { FACE_SECONDS } from '../../render/monster/scares.ts'
 import type { View } from '../../render/view.ts'
 import { DeathDeck } from '../cues/deaths.ts'
@@ -14,7 +16,14 @@ const DEATH_ROOM = 4
 const DRINK_SECONDS = 6
 const SEIZED_SECONDS = 1.8
 
-export const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
+type Scene = Pick<Snapshot, 'night' | 'monster'>
+
+const devourerOf = ({ monster: { form, breed } }: Scene, by?: Catcher) => (!by && form === 'spider' ? breed : undefined)
+
+export function attackSeconds(scene: Scene, by?: Catcher) {
+  if (by === 'surgeon' || scene.night === SURGEON_NIGHT) return OPERATION_SECONDS
+  return devourerOf(scene, by) ? DEVOUR_SECONDS : FACE_SECONDS
+}
 
 export class Attack {
   isSeized = false
@@ -39,11 +48,11 @@ export class Attack {
     this.isSeized = false
   }
 
-  start(night: number, self: PlayerView, world: World, by?: Catcher) {
+  start(scene: Scene, self: PlayerView, world: World, by?: Catcher) {
     this.isSeized = by === 'possessed'
-    this.left = this.isSeized ? SEIZED_SECONDS : attackSeconds(night, by)
+    this.left = this.isSeized ? SEIZED_SECONDS : attackSeconds(scene, by)
     if (this.isSeized) return this.sounds.seize()
-    this.play((yaw) => distance(self, world.reach(self.floor, self, yaw, DEATH_ROOM)), by)
+    this.play((yaw) => distance(self, world.reach(self.floor, self, yaw, DEATH_ROOM)), devourerOf(scene, by), by)
   }
 
   update(dt: number, self: PlayerView) {
@@ -57,10 +66,13 @@ export class Attack {
     this.sounds.clearShots()
   }
 
-  private play(reachFrom: (yaw: number) => number, by?: Catcher) {
+  private play(reachFrom: (yaw: number) => number, breed?: Breed, by?: Catcher) {
     const { scares, stage: { camera } } = this.view
     const { calm } = this.settings
-    if (by === 'invigilator') {
+    if (breed) {
+      scares.devour(camera, breed, reachFrom, calm)
+      this.sounds.devour()
+    } else if (by === 'invigilator') {
       scares.shush(camera, reachFrom, calm)
       this.sounds.shush()
     } else if (by === 'drone') {

@@ -1,4 +1,5 @@
 import type { ScareKind } from '../../../shared/game/state.ts'
+import { breeds } from '../../../shared/monster/forms.ts'
 import { exposureReach } from '../../../src/render/player/beam.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
 import { deathNames, deathOf } from '../../../src/render/monster/deaths/deaths.ts'
@@ -24,9 +25,11 @@ function show() {
   const death = deathNames.find((name) => name === query.get('caught'))
   const isCalm = query.has('calm')
   const operation = operationNames.find((name) => name === query.get('caught'))
+  const breed = breeds.find((name) => name === query.get('caught'))
   if (death) scares.attack(camera, death, () => number('room', 4), isCalm)
   else if (operation) scares.operate(camera, operation, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'invigilator') scares.shush(camera, () => number('room', 4), isCalm)
+  else if (breed) scares.devour(camera, breed, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'drone') scares.blast(camera, () => number('room', 4), isCalm)
   else scares.play({
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,

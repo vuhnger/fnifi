@@ -128,10 +128,10 @@ export class Game {
       this.disturbLamps(event.floor, event.x, event.z, 2.5)
     },
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
-    caught: ({ player, by }, { night, players }) => {
-      const self = players.find(({ id }) => id === player)
-      if (this.curtain > 0) this.curtain = attackSeconds(night, by)
-      if (self && player === this.session?.id) this.attack.start(night, self, this.world, by)
+    caught: ({ player, by }, snapshot) => {
+      const self = snapshot.players.find(({ id }) => id === player)
+      if (this.curtain > 0) this.curtain = attackSeconds(snapshot, by)
+      if (self && player === this.session?.id) this.attack.start(snapshot, self, this.world, by)
     },
   }
 
@@ -279,7 +279,7 @@ export class Game {
     this.controls.enable(false)
     this.hud.show(false)
     if (from === null || snapshot.phase === 'lobby') return this.onCurtain(snapshot.phase, snapshot)
-    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? attackSeconds(snapshot.night) : CURTAIN_SECONDS
+    this.curtain = snapshot.phase === 'lost' && snapshot.loss === 'caught' ? attackSeconds(snapshot) : CURTAIN_SECONDS
   }
 
   private startNight(snapshot: Snapshot, self: PlayerView | undefined) {
