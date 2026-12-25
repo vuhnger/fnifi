@@ -15,6 +15,7 @@ function firstNight(name = 'a') {
   const sim = new Simulation(3)
   sim.addPlayer(name, name)
   sim.startNight(1)
+  sim.layBottles()
   const snapshot = sim.snapshot(name)
   return { snapshot, self: snapshot.players[0], items: sim.worldState().items }
 }

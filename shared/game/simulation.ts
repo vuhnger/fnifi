@@ -24,6 +24,7 @@ import { isOpenOn } from '../map/nav.ts'
 import { Objectives, isForObjective } from '../objectives/objectives.ts'
 import { Oddities } from '../oddities/oddities.ts'
 import type { OddityPlayer, Site } from '../oddities/oddity.ts'
+import { VIEW_CONE, isFacing } from '../oddities/oddityBehaviours.ts'
 import { Penguins } from '../oddities/penguins.ts'
 import { Pond } from '../oddities/pond.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
@@ -180,6 +181,7 @@ export class Simulation {
   finale: Finale | null = null
 
   private dispatcher!: Dispatcher
+  private hasBottles = false
   private readonly seed: number
   locks: readonly boolean[] = []
   private readonly rng: Rng
@@ -389,6 +391,7 @@ export class Simulation {
     const isRematch = this.finale !== null && isBottleNight(this.night)
     this.startNight(this.night)
     if (!isRematch) return
+    this.layBottles()
     this.deposited = this.quota
     this.quotaReached()
   }
@@ -396,9 +399,30 @@ export class Simulation {
   private scatter() {
     this.items = []
     this.dispatcher = new Dispatcher(createRng((this.seed ^ (this.night * 0x6c8e9cf5)) >>> 0), this.night)
-    const open = shuffled(this.rng, itemSpots.filter((spot) => isOpenOn(this.night, spot)))
+    this.hasBottles = false
+    const batteries = BATTERIES.always + BATTERIES.perPlayer * this.players.size
+    const spots = this.spreadSpots()
+    const reserved = new Set(chooseBottleSpots(this.stash, spots, this.quota))
+    const free = spots.filter((spot) => !reserved.has(spot))
+    let index = 0
+    for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
+    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', free[index++], note)
+    if (isBottleNight(this.night)) this.lay('socks', homes.socks)
+    this.scatterGadgets(free.slice(index))
+  }
+
+  layBottles() {
+    this.hasBottles = true
+    const watchers = this.onlookers()
+    const byView = Map.groupBy(this.spreadSpots(), (spot) => watchers.some((player) => isFacing(this.world, player, spot, Infinity, VIEW_CONE)))
+    const spots = [false, true].flatMap((isSeen) => byView.get(isSeen) ?? [])
+    for (const spot of chooseBottleSpots(this.stash, spots, this.quota)) this.lay(pick(this.rng, bottleKinds), spot)
+    this.revision++
+  }
+
+  private spreadSpots() {
     const perRoom = new Map<string, number>()
-    const spread = open
+    return shuffled(this.rng, this.freeSpots())
       .map((spot) => {
         const key = `${spot.floor}${spot.room}`
         const order = perRoom.get(key) ?? 0
@@ -406,16 +430,7 @@ export class Simulation {
         return { spot, order }
       })
       .sort((a, b) => a.order - b.order)
-      .map((entry) => entry.spot)
-    const batteries = BATTERIES.always + BATTERIES.perPlayer * this.players.size
-    const bottles = new Set(chooseBottleSpots(this.stash, spread, this.quota))
-    for (const spot of bottles) this.lay(pick(this.rng, bottleKinds), spot)
-    const free = spread.filter((spot) => !bottles.has(spot))
-    let index = 0
-    for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
-    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', free[index++], note)
-    if (isBottleNight(this.night)) this.lay('socks', homes.socks)
-    this.scatterGadgets(free.slice(index))
+      .map(({ spot }) => spot)
   }
 
   freeSpots() {
@@ -496,7 +511,7 @@ export class Simulation {
 
   private replaceSmashed() {
     const missing = this.quota - this.deposited + SPARE_BOTTLES - this.countBottles()
-    if (!this.finale && missing > 0) this.spread('bottle', missing)
+    if (this.hasBottles && !this.finale && missing > 0) this.spread('bottle', missing)
   }
 
   setDoor(id: number, open: boolean, slam: boolean) {
@@ -910,6 +925,7 @@ export class Simulation {
 
   private passMilestones(before: number) {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
+    if (!this.hasBottles && this.elapsed >= this.rules.arrival) this.layBottles()
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
     if (isBottleNight(this.night) && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
     if (this.elapsed >= (this.rules.blackouts[this.blackoutsPassed] ?? Infinity)) this.blackout()
@@ -922,9 +938,13 @@ export class Simulation {
     if (this.curtainIn <= 0) this.startNight(this.night + 1)
   }
 
+  private onlookers(): OddityPlayer[] {
+    return this.standing().map((player) => ({ ...player.body, id: player.id, yaw: player.yaw, light: this.isLit(player) }))
+  }
+
   private haunt(dt: number) {
     if (!this.oddities || !this.pond || !this.penguins) return
-    const players = this.standing().map((player) => ({ ...player.body, id: player.id, yaw: player.yaw, light: this.isLit(player) }))
+    const players = this.onlookers()
     const { body, state } = this.monster
     this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state } })
     for (const event of this.oddities.drain()) this.emit(event)

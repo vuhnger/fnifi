@@ -234,6 +234,11 @@ describe('the task card', () => {
     expect(describeTask({ ...finale(3), players }, 'a', null)?.text).toBe(strings.finale.pantemannen[3].carried)
   })
 
+  it.each([['active', strings.guide.collect], ['hidden', undefined], ['downed', undefined]])('tells a player who is %s what to do before there is a bottle to point at', (status, text) => {
+    const players = [{ id: 'a', status, bag: [] }] as unknown as PlayerView[]
+    expect(describeTask({ objective: null, finale: null, players }, 'a', null)?.text).toBe(text)
+  })
+
   it('puts an urgent goal before the stage', () => {
     expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toMatchObject({ icon: 'hide', tone: 'danger', text: strings.guide.hide })
   })

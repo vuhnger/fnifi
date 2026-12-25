@@ -60,6 +60,7 @@ describe('the access card', () => {
   it('is the only way to the cava, and nothing else lies behind the door', () => {
     for (const night of cardNights) {
       const { sim, player } = playing(night)
+      sim.layBottles()
       const behind = sim.items.filter((item) => !canReach(sim)(item))
       expect(behind.filter(({ kind }) => isBottle(kind))).toEqual([])
       expect(lying(sim, 'cava').every((item) => behind.includes(item))).toBe(true)

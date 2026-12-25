@@ -36,6 +36,7 @@ describe('a fair night', () => {
   it('can still be won when every bottle has been thrown', () => {
     const { sim } = teamOf(2, 1, 2)
     sim.monster.arrive = () => undefined
+    sim.layBottles()
     const [player] = sim.standing()
     sim.items = sim.items.filter(({ kind }) => !isBottle(kind))
     carry(player, ['can'])

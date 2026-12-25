@@ -22,6 +22,8 @@ const STOPS = 3
 const EARSHOT = 18
 const LECTURE_END = 150
 
+export const VIEW_CONE = 1.1
+
 export function isFacing(world: Surroundings, player: OddityPlayer, target: Body, range: number, cone: number) {
   if (player.floor !== target.floor || distance(player, target) > range) return false
   return Math.abs(wrapAngle(bearing(player, target) - player.yaw)) < cone && world.clear(target.floor, player, target, 1.5)

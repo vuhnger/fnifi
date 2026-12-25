@@ -60,13 +60,16 @@ const createTask = (icon: IconName, text: string, tone: Tone, share: number | nu
 const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
   createTask(stageIcons[foe][stage], describeStage(strings.finale[foe][stage], players), 'goal', progress || null)
 
+function describeGoal(kind: keyof typeof goals) {
+  const [icon, tone] = goals[kind]
+  return createTask(icon, strings.guide[kind], tone)
+}
+
 export function describeTask({ objective, finale, players }: Pick<Snapshot, 'objective' | 'finale' | 'players'>, self: string, guide: Guide | null): Task | null {
-  if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') {
-    const [icon, tone] = goals[guide.kind]
-    return createTask(icon, strings.guide[guide.kind], tone)
-  }
+  if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
   if (objective) return describeObjective(objective, players, self, guide)
-  return finale && describeFinale(finale, players)
+  if (finale) return describeFinale(finale, players)
+  return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
 }
 
 export function describeWay(guide: Guide, floor: number): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
