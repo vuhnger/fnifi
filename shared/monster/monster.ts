@@ -33,6 +33,7 @@ const SCENT_SECONDS = 2
 const REPATH_SECONDS = 0.3
 const MUTTER_SECONDS = [45, 90] as const
 const DECOY_REACH = 24
+const AWAY_SECONDS = 12
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor'
@@ -88,6 +89,8 @@ export class Monster extends Walker {
   private wanted: Body | null = null
   private thief: Player | null = null
   private hunted: Player | null = null
+  private comeBack: (() => void) | null = null
+  private isStaged = false
   private parkedLeft = 0
   private parkRest = 0
   private readonly awareness = new Map<string, number>()
@@ -131,6 +134,10 @@ export class Monster extends Walker {
   }
 
   arrive() {
+    if (this.sim.hasTruce) {
+      this.comeBack = () => this.arrive()
+      return
+    }
     this.body = insideExit(1)
     this.yaw = INWARD_YAW
     this.riding = true
@@ -159,6 +166,8 @@ export class Monster extends Walker {
     this.wounds = 0
     this.lured = null
     this.captive = false
+    this.comeBack = null
+    this.isStaged = false
     this.demand(null, null)
     this.hunted = null
     this.parkedLeft = 0
@@ -240,6 +249,45 @@ export class Monster extends Walker {
   summon() {
     if (this.state === 'absent') this.place(this.hideout(45) ?? insideExit(1), false)
     this.retreat()
+  }
+
+  get isCalm() {
+    return !this.isEntranced && !this.wanted && ['absent', 'patrol', 'idle', 'investigate', 'search', 'retreat'].includes(this.state)
+  }
+
+  pose(body: Body, yaw: number, speed: number, state: 'patrol' | 'attack' | 'drag') {
+    if (!this.isStaged) this.vanish()
+    this.isStaged = true
+    this.body = { ...body }
+    this.yaw = yaw
+    this.speed = speed
+    this.state = state
+  }
+
+  vanish() {
+    if (this.state !== 'absent' && !this.isStaged) this.comeBack = () => this.summon()
+    this.isStaged = false
+    this.dismount()
+    this.stand()
+    this.enter('absent')
+    this.target = null
+    this.awareness.clear()
+  }
+
+  private keepAway(dt: number) {
+    if (this.state !== 'retreat') {
+      this.letGo()
+      this.retreat()
+    }
+    this.follow(dt, this.rules.run)
+    this.hold(dt)
+    if (this.stateTime > AWAY_SECONDS || !this.present().some((player) => this.watching(player, this.body))) this.vanish()
+  }
+
+  private returnFromTruce() {
+    const { comeBack } = this
+    this.comeBack = null
+    comeBack?.()
   }
 
   provoke() {
@@ -380,12 +428,14 @@ export class Monster extends Walker {
   }
 
   update(dt: number) {
+    if (this.isStaged) return
     this.speed = 0
-    if (this.state === 'absent') return
+    if (this.state === 'absent') return this.sim.hasTruce ? undefined : this.returnFromTruce()
     if (this.captive) return this.paceCell(dt)
     if (this.isPeering) return this.touch()
     this.stateTime += dt
     if (this.state === 'drag') return this.haul(dt)
+    if (this.sim.hasTruce) return this.keepAway(dt)
     this.fury = Math.max(0, this.fury - dt)
     this.slip = Math.max(0, this.slip - dt)
     this.climbRest = Math.max(0, this.climbRest - dt)

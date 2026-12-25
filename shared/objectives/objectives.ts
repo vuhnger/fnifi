@@ -74,7 +74,7 @@ export class Objectives {
     if (this.current || !everyoneUp || this.sim.standing().length === 0) return this.postpone()
     const objective = launchers[kind](this.setting(destination))
     if (!objective) return this.postpone()
-    this.moveOn()
+    this.moveOn(kind === 'lecture' ? destination : null)
     this.start(objective)
     return true
   }
@@ -102,14 +102,14 @@ export class Objectives {
 
   private postpone() {
     this.calm = RETRY_SECONDS
-    if (++this.attempts >= LAUNCH_ATTEMPTS) this.moveOn()
+    if (++this.attempts >= LAUNCH_ATTEMPTS && this.plan[0] !== 'lecture') this.moveOn()
     return false
   }
 
-  private moveOn() {
+  private moveOn(destination: Destination | null = null) {
     this.attempts = 0
     this.plan.shift()
-    this.destination = null
+    this.destination = destination
   }
 
   private finish(objective: Objective, state: Ending) {

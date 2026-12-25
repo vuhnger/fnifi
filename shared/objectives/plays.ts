@@ -1,4 +1,5 @@
 import { Delivery } from './delivery.ts'
+import { launchLecture } from './lecture.ts'
 import { Objective, type Setting, type Site, doorwaysClear, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from '../common/rng.ts'
 import { CARRY, RELAY_NOISE, RING_SECONDS, isBottleNight } from '../game/rules.ts'
@@ -272,6 +273,7 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
   vault: launchVault,
   shutter: launchShutter,
   call: launchCall,
+  lecture: launchLecture,
   delivery: (setting) => {
     const sites = pair(setting, ['load', 'desk'], CARRY.apart.together, CARRY.apart.alone, isSolo(setting.sim) ? CARRY.farthest.alone : CARRY.farthest.together)
     return sites && new Delivery(setting, sites)
@@ -279,16 +281,16 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
   rollcall: launchRollCall,
 }
 
-const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall'])
+const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall', 'lecture'])
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   const one = (...kinds: PlannedKind[]) => pick(rng, kinds)
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
-  if (night === 3) return [one('call', 'switches', 'delivery'), 'vault']
-  if (night === 4) return [one('code', 'rounds', 'switches', 'delivery'), 'shutter', one('vault', 'call', 'rollcall')]
+  if (night === 3) return [one('call', 'switches', 'delivery'), one('vault', 'lecture')]
+  if (night === 4) return ['lecture', one('code', 'rounds', 'switches', 'delivery'), one('shutter', 'vault', 'call', 'rollcall')]
   if (!isBottleNight(night)) return []
-  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call', 'rollcall'), 'shutter'])
+  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call', 'rollcall', 'lecture'), 'shutter'])
   const opener = plan.find((kind) => !staysPut.has(kind))!
   return [opener, ...plan.filter((kind) => kind !== opener)]
 }

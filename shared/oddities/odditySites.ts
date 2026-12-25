@@ -19,7 +19,7 @@ const inRoom = (room: string, floor: Floor, model: Prop['model']) => props.filte
 const doorsOf = (floor: Floor, room: string) => doors.filter((door) => door.floor === floor && door.rooms.includes(room))
 const lectureHalls = rooms.filter((room) => (room.kind === 'seminar' || room.kind === 'auditorium') && props.some((prop) => prop.room === room.id && prop.floor === room.floor && (prop.model === 'whiteboard' || prop.model === 'board')))
 
-function seatsOf(floor: Floor, room: string): Seat[] {
+export function seatsOf(floor: Floor, room: string): Seat[] {
   const chairs = inRoom(room, floor, 'chair').map(({ x, z, yaw }) => ({ x, z, yaw }))
   const benches = inRoom(room, floor, 'seatRow').flatMap((row) => Array.from({ length: 5 }, (_, seat) => ({ ...inFront(row, seat * 0.64 - 1.28, 0.2), yaw: row.yaw + Math.PI })))
   return [...chairs, ...benches]

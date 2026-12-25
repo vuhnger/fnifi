@@ -117,7 +117,7 @@ export class Invigilator extends Walker {
   update(dt: number) {
     this.since += dt
     this.speed = 0
-    if (this.sim.finale) return this.withdraw(dt)
+    if (this.sim.finale || this.sim.hasTruce) return this.withdraw(dt)
     if (this.state === 'absent') return this.waitOutside(dt)
     if (this.loseHeart(dt)) return this.leave()
     if (this.state === 'roam') this.roam(dt)

@@ -71,13 +71,13 @@ export class Watchman extends Walker {
   }
 
   private get isOffDuty() {
-    return this.sim.finale !== null || this.shift <= 0
+    return this.sim.finale !== null || this.sim.hasTruce || this.shift <= 0
   }
 
   private wait(dt: number) {
-    const { night, finale } = this.sim
+    const { night, finale, hasTruce } = this.sim
     this.timer -= dt
-    if (this.timer > 0 || finale || !hasWatchman(night)) return
+    if (this.timer > 0 || finale || hasTruce || !hasWatchman(night)) return
     const start = this.hideout(WATCHMAN.startDistance)
     if (!start) {
       this.timer = RETRY_SECONDS
@@ -89,7 +89,7 @@ export class Watchman extends Walker {
     this.announce('arrived', null)
   }
 
-  private leave() {
+  leave() {
     this.state = 'absent'
     this.goal = this.target = this.lastSeen = null
     this.path = []

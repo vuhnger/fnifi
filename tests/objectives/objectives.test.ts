@@ -21,8 +21,8 @@ import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
 
-const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4 }
-const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !== 'rounds' && kind !== 'rollcall')
+const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4 }
+const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['rounds', 'rollcall', 'lecture'].includes(kind))
 
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 

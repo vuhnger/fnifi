@@ -35,6 +35,8 @@ const action = z.union([
   z.strictObject({ type: z.literal('door'), id: identifier }),
   z.strictObject({ type: z.literal('locker'), id: identifier }),
   z.strictObject({ type: z.literal('unhide') }),
+  z.strictObject({ type: z.literal('rise') }),
+  z.strictObject({ type: z.literal('struggle') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('machine') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('breaker') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('microwave') }),

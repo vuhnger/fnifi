@@ -11,6 +11,7 @@ import type { Finale } from '../objectives/finale.ts'
 import { type Spot, lockers } from '../map/furniture/furniture.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Invigilator } from '../monster/invigilator.ts'
+import { Kidnapping } from '../monster/kidnapping.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
 import { canHide, inFrontOf } from '../player/hiding.ts'
@@ -28,6 +29,7 @@ import { Oddities } from '../oddities/oddities.ts'
 import type { OddityPlayer, Site } from '../oddities/oddity.ts'
 import { VIEW_CONE, isFacing } from '../oddities/oddityBehaviours.ts'
 import { Penguins } from '../oddities/penguins.ts'
+import { Possession } from '../monster/possession.ts'
 import { Pond } from '../oddities/pond.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
@@ -107,8 +109,9 @@ import { Watchman } from '../monster/watchman.ts'
 import { gap } from '../monster/walker.ts'
 import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
 
-export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote' | 'laden'> & {
+export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote' | 'laden' | 'seat'> & {
   body: Body
+  seat: Seated | null
   hold: Hold | null
   resume: PlayerStatus | null
   wounded: number
@@ -120,6 +123,7 @@ export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged
   torchBackAt: number
 }
 
+type Seated = { yaw: number; stand: Body }
 type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string; kind: ThrownKind }
 
 const THROW_SPEED = 11
@@ -166,6 +170,8 @@ export class Simulation {
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
+  readonly kidnapping: Kidnapping
+  readonly possession: Possession
   readonly lift = new Lift(this)
   readonly universe: Universe
   readonly sacks = new Sacks(this)
@@ -219,6 +225,8 @@ export class Simulation {
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
     this.abduction = new Abduction(this, seed + 3)
+    this.kidnapping = new Kidnapping(this)
+    this.possession = new Possession(this, createRng((seed ^ 0x3b9aca07) >>> 0))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
     this.depths = new Depths(this, (seed ^ 0x6c8e9cf5) >>> 0)
@@ -237,6 +245,10 @@ export class Simulation {
     return this.deposited >= this.quota && (this.night !== FIGHT_NIGHT || this.lastBottle === 'done')
   }
 
+  get hasTruce() {
+    return this.possession.isActive || this.kidnapping.isActive || (this.objectives.current?.needsPeace ?? false)
+  }
+
   emit(event: GameEvent) {
     this.events.push(event)
   }
@@ -248,10 +260,10 @@ export class Simulation {
   }
 
   standing() {
-    return this.unharmed().filter(({ body }) => !isOutOfReach(body))
+    return this.unharmed().filter(({ body, taken }) => !isOutOfReach(body) && taken !== 'possessed')
   }
 
-  private unharmed() {
+  unharmed() {
     return [...this.players.values()].filter(isUnharmed)
   }
 
@@ -282,6 +294,7 @@ export class Simulation {
   disconnect(id: string) {
     const player = this.players.get(id)
     if (!player) return
+    this.rise(player)
     markAway(player)
     passHost(this.players.values())
   }
@@ -313,6 +326,7 @@ export class Simulation {
       wounded: 0,
       drugged: 0,
       taken: null,
+      seat: null,
       concussed: 0,
       stench: 0,
       recovering: false,
@@ -385,7 +399,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
   }
 
   proceed(id: string) {
@@ -552,6 +566,7 @@ export class Simulation {
     this.monster.reroute()
     this.invigilator.reroute()
     this.watchman.reroute()
+    if (this.possession.isActive) this.possession.reroute()
   }
 
   nearestOpenDoor(body: Body, min: number, max: number): Door | null {
@@ -566,11 +581,11 @@ export class Simulation {
   applyInput(id: string, input: Input): Correction | null {
     const player = this.players.get(id)
     if (!player) return null
-    player.yaw = input.yaw
-    player.pitch = input.pitch
-    player.crouched = input.crouched
-    player.light = input.light
-    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held && !player.taken
+    if (player.taken !== 'possessed') {
+      const { yaw, pitch, crouched, light } = input
+      Object.assign(player, { yaw, pitch, crouched, light })
+    }
+    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held && !player.taken && !player.seat
     if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
     const lift = liftBetween(player.height, input.height)
     player.height = canMove ? input.height : 0
@@ -600,8 +615,11 @@ export class Simulation {
       return
     }
     if (action.type === 'unhide') return this.leaveLocker(player)
+    if (action.type === 'struggle') return this.possession.struggle(player)
+    if (player.taken === 'possessed') return
     if (action.type === 'shout') return this.shouting.shout(player, action.call)
-    if (player.taken) return
+    if (action.type === 'rise' && !this.kidnapping.isActive) return this.rise(player)
+    if (player.taken || player.seat) return
     if (action.type === 'drink') return this.drink(player)
     if (!this.canDo(player, action)) return
     if (isForObjective(action)) return this.objectives.act(player, action)
@@ -708,6 +726,7 @@ export class Simulation {
     if ([...this.players.values()].some((other) => other.locker === id)) return
     this.monster.sawHide(player, id)
     this.surgeon.sawHide(player)
+    this.possession.sawHide(player, id)
     player.status = 'hidden'
     player.locker = id
     player.speed = 0
@@ -720,6 +739,19 @@ export class Simulation {
     if (player.status !== 'hidden' || player.locker === null) return
     this.releaseLocker(player)
     player.status = 'active'
+  }
+
+  sit(player: Player, { x, z, yaw, stand }: Seated & { x: number; z: number }) {
+    player.hold = null
+    player.speed = 0
+    player.seat = { yaw, stand }
+    player.body = { floor: stand.floor, x, z }
+  }
+
+  private rise(player: Player) {
+    if (!player.seat) return
+    player.body = { ...player.seat.stand }
+    player.seat = null
   }
 
   private releaseLocker(player: Player) {
@@ -787,6 +819,7 @@ export class Simulation {
   }
 
   private strike(flight: Flight) {
+    if (this.possession.isActive && isNear(this.possession.body, flight, 0.85)) return this.possession.stun(flight.kind === 'cava')
     if (this.surgeon.state !== 'absent' && isNear(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner, flight.kind)
     if (this.monster.state === 'absent' || !isNear(this.monster.body, flight, 0.85)) return false
     if (flight.kind === 'printed') return true
@@ -806,6 +839,7 @@ export class Simulation {
 
   release(player: Player) {
     this.leaveLocker(player)
+    this.rise(player)
     player.hold = null
   }
 
@@ -930,10 +964,12 @@ export class Simulation {
     this.watchman.update(dt)
     this.turns.update(dt)
     this.drone.update(dt)
+    this.kidnapping.update(dt)
+    this.possession.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
-    this.director.update(dt)
+    if (!this.hasTruce) this.director.update(dt)
     if (this.finale) this.finale.update(dt)
     else if (!this.drone.isFlying) this.objectives.update(dt)
     this.watchman.bolt.update(dt)
@@ -977,7 +1013,7 @@ export class Simulation {
     this.touches.update(dt)
     this.cameras.update(dt)
     this.trail.update(dt)
-    if (!this.director.isQuiet) this.mishaps.update(dt, players)
+    if (!this.director.isQuiet && !this.hasTruce) this.mishaps.update(dt, players)
   }
 
   seatSleeper(site: Site) {
@@ -1006,8 +1042,8 @@ export class Simulation {
     return this.objectives.current?.bearer === id
   }
 
-  isLit({ id, light, battery, torchBackAt }: Pick<Player, 'id' | 'light' | 'battery' | 'torchBackAt'>) {
-    return light && battery > 0 && this.time >= torchBackAt && !this.isLaden({ id })
+  isLit({ id, light, battery, torchBackAt, taken }: Pick<Player, 'id' | 'light' | 'battery' | 'torchBackAt' | 'taken'>) {
+    return light && taken !== 'possessed' && battery > 0 && this.time >= torchBackAt && !this.isLaden({ id })
   }
 
   private updateMourners(dt: number, players: OddityPlayer[]) {
@@ -1118,7 +1154,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed, seat } = player
       return {
         id,
         name,
@@ -1130,7 +1166,7 @@ export class Simulation {
         speed,
         crouched,
         height,
-        light: this.isLit({ id, light, battery, torchBackAt }),
+        light: this.isLit({ id, light, battery, torchBackAt, taken }),
         battery,
         bag: [...bag],
         deliveries: [...deliveries],
@@ -1140,6 +1176,7 @@ export class Simulation {
         recovering,
         ...this.ailments(player),
         taken,
+        seat: seat && seat.yaw,
         concussed: Math.ceil(concussed),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) },
@@ -1176,6 +1213,7 @@ export class Simulation {
       invigilator: this.invigilator.view(),
       watchman: this.watchman.view(),
       drone: this.drone.view(),
+      possession: this.phase === 'playing' ? this.possession.view() : null,
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),

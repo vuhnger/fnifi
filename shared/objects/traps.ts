@@ -84,7 +84,7 @@ export class Traps {
   }
 
   private touches(trap: Trap, player: Player) {
-    if (player.status !== 'active' || gap(trap, player.body) > TRAP.wireHalfWidth) return false
+    if (player.status !== 'active' || player.taken || player.seat || gap(trap, player.body) > TRAP.wireHalfWidth) return false
     if (trap.kind !== 'wire') return gap(trap, player.body) < TRAP.radius
     if (player.height > TRAP.wireHeight) return false
     const dx = player.body.x - trap.x
@@ -112,7 +112,7 @@ export class Traps {
       if (captive?.status !== 'active') this.release(trap)
       return
     }
-    if (trap.kind === 'gas') for (const player of this.sim.players.values()) if (player.status === 'active' && gap(player.body, trap) < TRAP.gasRadius) player.drugged = DRUG_SECONDS
+    if (trap.kind === 'gas') for (const player of this.sim.players.values()) if (player.status === 'active' && player.taken !== 'possessed' && gap(player.body, trap) < TRAP.gasRadius) player.drugged = DRUG_SECONDS
     if (trap.since > (trap.kind === 'gas' ? TRAP.gasSeconds : TRAP.wireSeconds)) trap.state = 'spent'
   }
 

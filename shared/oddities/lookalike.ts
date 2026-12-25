@@ -67,8 +67,8 @@ export class Lookalike {
   }
 
   private isCalm() {
-    const { night, finale, monster, players } = this.sim
-    return night >= LOOKALIKE.fromNight && !finale && calmStates.includes(monster.state) && ![...players.values()].some(({ status }) => status === 'downed')
+    const { night, finale, hasTruce, monster, players } = this.sim
+    return night >= LOOKALIKE.fromNight && !finale && !hasTruce && calmStates.includes(monster.state) && ![...players.values()].some(({ status }) => status === 'downed')
   }
 
   private wait(dt: number, players: readonly OddityPlayer[]) {

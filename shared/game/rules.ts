@@ -260,6 +260,40 @@ export const DRONE = {
   bottleReach: 0.5,
 }
 
+export const LECTURE = {
+  fromNight: 3,
+  seconds: 30,
+  spareSeconds: 45,
+  gatherSeconds: 45,
+  sitSeconds: 0.6,
+  standReach: 1.1,
+  lookAwaySeconds: 1.2,
+  cone: { yaw: 0.8, pitch: 0.6 },
+}
+export const KIDNAPPING = { doorAt: 1.4, enterAt: 2, walkSeconds: 4, grabSeconds: 1, haulSeconds: 3.4, restSeconds: 0.9, armLength: 1 }
+export const POSSESSION = {
+  seconds: 55,
+  secondsAlone: 30,
+  wakeSeconds: 5,
+  wakeDistance: 22,
+  run: 5.3,
+  lope: 3,
+  runSeconds: [3.5, 5.5] as [number, number],
+  lopeSeconds: [1.8, 2.8] as [number, number],
+  sight: 22,
+  crouchedSight: 9,
+  cone: 1.9,
+  loseSeconds: 2.2,
+  sawHideSeconds: 0.8,
+  searchSeconds: 2.6,
+  blur: 7,
+  reach: 1,
+  gloatSeconds: 3,
+  stunSeconds: 3,
+  confusedSeconds: 16,
+  struggle: { gain: 0.17, fadePerSecond: 0.5, slowdown: 0.65, restSeconds: 0.07 },
+}
+
 export const TRAP = {
   limit: 10,
   distance: 9,

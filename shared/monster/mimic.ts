@@ -22,8 +22,8 @@ export class Mimic {
   }
 
   update(dt: number) {
-    const { night, finale, monster } = this.sim
-    if (night < MIMIC.fromNight || finale || (monster.state !== 'patrol' && monster.state !== 'idle')) return
+    const { night, finale, monster, hasTruce } = this.sim
+    if (night < MIMIC.fromNight || finale || hasTruce || (monster.state !== 'patrol' && monster.state !== 'idle')) return
     this.untilCall -= dt
     if (this.untilCall > 0) return
     const player = this.chooseVoice()

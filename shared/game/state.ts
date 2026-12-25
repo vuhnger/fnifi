@@ -29,10 +29,10 @@ export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === '
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
-export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall'] as const
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -57,7 +57,8 @@ export type PlayerView = Body & {
   wounded: boolean
   drugged: boolean
   laden: boolean
-  taken: 'dragged' | 'out' | null
+  taken: 'dragged' | 'out' | 'possessed' | null
+  seat: number | null
   concussed: number
   stench: number
   hold: (Hold & { pace: number }) | null
@@ -90,10 +91,14 @@ export type ObjectiveView = {
   named: string | null
   code: string | null
   roll: RollView | null
+  lecture: LectureView | null
   sites: SiteView[]
 }
 
-export type Catcher = 'invigilator' | 'surgeon' | 'drone'
+export type LectureStage = 'gather' | 'watch' | 'cut' | 'hunt'
+export type LectureView = { stage: LectureStage; floor: Floor; room: string; shown: number; missing: string[]; victim: string | null }
+
+export type Catcher = 'invigilator' | 'surgeon' | 'drone' | 'possessed'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -104,6 +109,8 @@ export type WatchmanState = 'absent' | 'round' | 'approach' | 'search' | 'receip
 export type WatchmanView = Body & { yaw: number; speed: number; state: WatchmanState; target: string | null }
 export type DroneState = 'absent' | 'hunt' | 'aim' | 'dive'
 export type DroneView = Body & { yaw: number; speed: number; state: DroneState; target: string | null }
+export type PossessionState = 'waking' | 'hunt' | 'search' | 'stunned' | 'gloat'
+export type PossessionView = Body & { name: string; look: Look; yaw: number; speed: number; state: PossessionState; left: number; grip: number }
 export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
@@ -156,6 +163,7 @@ export type Snapshot = {
   invigilator: InvigilatorView | null
   watchman: WatchmanView | null
   drone: DroneView | null
+  possession: PossessionView | null
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
@@ -185,6 +193,7 @@ export type GameEvent =
   | { type: 'invigilator'; act: 'arrival' | 'heard' | 'raise' | 'hit' | 'miss'; floor: Floor; x: number; z: number }
   | { type: 'watchman'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
   | { type: 'drone'; act: 'locked' | 'aim' | 'blast'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'possession'; act: PossessionState | 'over'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }
@@ -235,6 +244,8 @@ export type Action =
   | { type: 'locker'; id: number }
   | { type: 'lift'; floor: Floor }
   | { type: 'unhide' }
+  | { type: 'rise' }
+  | { type: 'struggle' }
   | { type: 'hold'; kind: 'machine' }
   | { type: 'hold'; kind: 'breaker' }
   | { type: 'hold'; kind: 'microwave' }

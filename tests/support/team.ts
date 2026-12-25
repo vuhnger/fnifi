@@ -1,6 +1,8 @@
 import { EXIT, MACHINES, NEST, descents, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
+import { bearing } from '../../shared/common/math.ts'
+import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, itemSpots, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
@@ -95,6 +97,7 @@ export class Team {
   }
 
   private act(player: Player) {
+    if (player.seat) return this.watch(player)
     if (player.status === 'hidden') {
       if (!this.hunted(player, player.body)) this.sim.act(player.id, { type: 'unhide' })
       return
@@ -108,6 +111,13 @@ export class Team {
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
+  }
+
+  private watch(player: Player) {
+    const { current } = this.sim.objectives
+    const isNeeded = current instanceof Lecture && current.stage !== 'hunt' && !this.hunted(player, player.body)
+    if (!isNeeded) return this.sim.act(player.id, { type: 'rise' })
+    this.sim.applyInput(player.id, { ...player.body, yaw: bearing(player.body, current.hall), pitch: 0, crouched: false, height: 0, light: false })
   }
 
   private hush(player: Player) {
@@ -130,6 +140,8 @@ export class Team {
   private foe(player: Player): Foe {
     const drone = this.sim.drone.view()
     if (drone) return { isSurgeon: false, body: drone, target: drone.target, isPresent: true, isChasing: true, sees: (seen) => this.isInView(drone, seen) }
+    const demon = this.demon()
+    if (demon) return demon
     const { night } = this.sim
     const foes = [...(night === SURGEON_NIGHT ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
     const urgency = ({ isPresent, isChasing, target, body }: Foe) => (isPresent ? 0 : 2000) + (isChasing ? 0 : 1000) + (target === player.id ? 0 : 500) + gap(body, player.body)
@@ -138,6 +150,13 @@ export class Team {
 
   private isInView(from: Body, { body }: Player) {
     return gap(from, body) < 20 && this.sim.world.clear(from.floor, from, body, EYE_STANDING)
+  }
+
+  private demon(): Foe | null {
+    const demon = this.sim.possession.view()
+    if (!demon) return null
+    const nearest = [...this.sim.standing()].sort((a, b) => gap(a.body, demon) - gap(b.body, demon))[0]
+    return { isSurgeon: false, body: demon, target: nearest?.id ?? null, isPresent: true, isChasing: demon.state === 'hunt', sees: (player) => this.isInView(demon, player) }
   }
 
   private collector(): Foe {
@@ -201,6 +220,7 @@ export class Team {
   private hunted(player: Player, body: Body) {
     if (this.stage() === 'choice') return false
     const foe = this.foe(player)
+    if (this.sim.possession.isActive) return player.status === 'hidden' || !this.isFreeToHelp(foe.body)
     return (foe.isChasing || (player.status === 'hidden' && foe.isPresent)) && gap(body, foe.body) < (player.status === 'hidden' ? FEAR : DANGER) && !this.sim.world.barred(body, foe.body)
   }
 
@@ -223,10 +243,14 @@ export class Team {
     return spot ? { key: `avoid${spot.id}`, at: standAt(spot), near: 1, arrive: () => {} } : null
   }
 
+  private isFreeToHelp(foe: Body) {
+    return [...this.sim.players.values()].some(({ status, body }) => status === 'downed' && gap(body, foe) > DANGER)
+  }
+
   private refuge(player: Player): Goal | null {
     const foe = this.foe(player)
     if (this.stage() === 'bait' && !foe.isSurgeon && player.bag.some(isBottle)) return null
-    if (!this.hunted(player, player.body) || (foe.target !== player.id && gap(player.body, foe.body) > FEAR)) return null
+    if (!this.hunted(player, player.body) || (!this.sim.possession.isActive && foe.target !== player.id && gap(player.body, foe.body) > FEAR)) return null
     const spot = lockers
       .map((locker) => ({ locker, cost: gap(player.body, locker) - gap(foe.body, locker) * 0.7 }))
       .filter(({ locker }) => gap(foe.body, locker) > 6 && !this.isShunned(`locker${locker.id}`))
@@ -322,6 +346,7 @@ export class Team {
       } else if (player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
     }
     if (site.kind === 'load') return { key: `site${site.id}`, at: site, near: 0.9, arrive }
+    if (site.kind === 'seat') return { key: `site${site.id}`, at: site, near: REACH * 0.9, arrive }
     return { key: `site${site.id}`, at: standAt(site), near: 0.5, arrive }
   }
 

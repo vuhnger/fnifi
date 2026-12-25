@@ -151,6 +151,14 @@ export abstract class Objective {
     return null
   }
 
+  get needsPeace() {
+    return false
+  }
+
+  protected get lecture(): ObjectiveView['lecture'] {
+    return null
+  }
+
   protected get named(): string | null {
     return null
   }
@@ -283,6 +291,7 @@ export abstract class Objective {
       named: this.named,
       code: this.codeFor(viewer),
       roll: this.roll,
+      lecture: this.lecture,
       sites: this.sites.map((site) => ({
         id: site.id,
         kind: site.kind,
