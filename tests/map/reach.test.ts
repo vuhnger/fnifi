@@ -27,10 +27,10 @@ describe.each(nights)('night %i', (night) => {
 
   it('joins every player, bottle, note, hiding place, site and spawn to the way out, and only the cava lies behind a lock', () => {
     sim.monster.arrive()
-    const places = [...sim.standing().map(({ body }) => body), ...sim.items.filter(({ kind }) => kind !== 'cava'), ...sites, ...hiding, ...bottles, ...open, ...MACHINES.filter((machine) => isOpenOn(night, machine)), BREAKER, sim.monster.body]
+    const places = [...sim.standing().map(({ body }) => body), ...sim.supplies.items.filter(({ kind }) => kind !== 'cava'), ...sites, ...hiding, ...bottles, ...open, ...MACHINES.filter((machine) => isOpenOn(night, machine)), BREAKER, sim.monster.body]
     if (isOpenOn(night, NEST)) places.push(NEST)
     expect(places.filter((place) => !isReached(place))).toEqual([])
-    expect(sim.items.filter((item) => item.kind === 'cava' && isReached(item))).toEqual([])
+    expect(sim.supplies.items.filter((item) => item.kind === 'cava' && isReached(item))).toEqual([])
   })
 
   it('leaves a way back out of every open room', () => {

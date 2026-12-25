@@ -33,7 +33,7 @@ export class Theft {
 
   rob(player: Player) {
     if (!this.accepts(player)) return
-    for (let i = 0; i < THEFT.bottles && hasRoom(player.bag, 'bottle'); i++) stow(player, this.sim.address(pick(this.rng, bottleKinds), player.body))
+    for (let i = 0; i < THEFT.bottles && hasRoom(player.bag, 'bottle'); i++) stow(player, this.sim.supplies.address(pick(this.rng, bottleKinds), player.body))
     this.isLooted = true
     this.thief = player.id
     this.sinceTaken = 0

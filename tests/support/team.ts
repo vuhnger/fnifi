@@ -298,13 +298,13 @@ export class Team {
     if (objective?.kind === 'cage') return this.leaveCage(player, objective)
     if (this.stage() === 'bait' && player.bag.some(isBottle)) return { key: 'bait', at: sim.monster.body, near: 5, arrive: () => {} }
     if (!isBottleNight(sim.night)) return this.gather(player)
-    const last = sim.items.find((item) => item.kind === 'last')
+    const last = sim.supplies.items.find((item) => item.kind === 'last')
     return last ? this.fetch(player, last) : this.collect(player, objective)
   }
 
   private wayOut(player: Player): Goal | null {
     const { sim } = this
-    const key = sim.items.find((item) => item.kind === 'key')
+    const key = sim.supplies.items.find((item) => item.kind === 'key')
     if (key && this.isNearest(player, key)) return this.fetch(player, key)
     return sim.exitOpen || player.bag.includes('key') ? this.exit(player) : null
   }
@@ -321,7 +321,7 @@ export class Team {
     const item = bottles >= BAG_SIZE || (enough && bottles > 0) ? null : this.nextItem(player, objective)
     if (item) return this.fetch(player, item)
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
-    if (bottles === 0) return sim.items.some(({ kind }) => isBottle(kind)) ? null : this.search(player)
+    if (bottles === 0) return sim.supplies.items.some(({ kind }) => isBottle(kind)) ? null : this.search(player)
     const [machine] = player.deliveries.toSorted((a, b) => gap(player.body, MACHINES[a]) - gap(player.body, MACHINES[b]))
     return { key: `machine${machine}`, at: inFrontOfMachine(machine), near: 0.7, arrive: () => this.hold(player, 'machine') }
   }
@@ -393,7 +393,7 @@ export class Team {
     const phone = objective?.kind === 'call' ? objective.sites[0] : null
     const taken = new Set([...this.walks].filter(([id]) => id !== player.id).map(([, walk]) => walk.key))
     const current = this.walks.get(player.id)?.key
-    return this.sim.items
+    return this.sim.supplies.items
       .filter((item) => this.wants(player, item) && !this.isShunned(`item${item.id}`) && !taken.has(`item${item.id}`) && !(phone && gap(phone, item) < 14))
       .map((item) => ({ item, cost: `item${item.id}` === current ? 0 : gap(player.body, item) }))
       .sort((a, b) => a.cost - b.cost)[0]?.item

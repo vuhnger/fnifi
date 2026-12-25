@@ -14,7 +14,7 @@ function together() {
 describe('a player who drops', () => {
   it('keeps their bag and place', () => {
     const { sim, bo } = together()
-    bo.bag.push(...sim.items.slice(0, 1).map(({ kind }) => kind))
+    bo.bag.push(...sim.supplies.items.slice(0, 1).map(({ kind }) => kind))
     const { bag, body } = structuredClone({ bag: bo.bag, body: bo.body })
     sim.disconnect('b')
     sim.update(1 / 30)

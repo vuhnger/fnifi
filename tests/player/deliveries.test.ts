@@ -17,7 +17,7 @@ function start(night: number, seed = 1, players = 1) {
   sim.layBottles()
   sim.monster.arrive = () => undefined
   const player = sim.players.get('p0')!
-  const bottles = () => sim.items.filter(({ kind }) => isBottle(kind))
+  const bottles = () => sim.supplies.items.filter(({ kind }) => isBottle(kind))
   return { sim, player, bottles }
 }
 
@@ -106,9 +106,9 @@ describe('carrying bottles', () => {
     player.deliveries[0] = 0
     sim.act('p0', { type: 'throw', yaw: 0, pitch: 0 })
     expect(player).toMatchObject({ bag: ['large', 'bottle'], deliveries: [TOWER, TOWER] })
-    const before = new Set(sim.items.map(({ id }) => id))
+    const before = new Set(sim.supplies.items.map(({ id }) => id))
     sim.capture(player)
-    expect(sim.items.filter(({ id }) => !before.has(id)).map(({ kind, machine }) => ({ kind, machine }))).toEqual([{ kind: 'large', machine: TOWER }, { kind: 'bottle', machine: TOWER }])
+    expect(sim.supplies.items.filter(({ id }) => !before.has(id)).map(({ kind, machine }) => ({ kind, machine }))).toEqual([{ kind: 'large', machine: TOWER }, { kind: 'bottle', machine: TOWER }])
     expect(player).toMatchObject({ bag: [], deliveries: [] })
   })
 
@@ -118,10 +118,10 @@ describe('carrying bottles', () => {
     sim.capture(player)
     carry(player, ['can'], TOWER)
     player.bleed = 0.05
-    const before = new Set(sim.items.map(({ id }) => id))
+    const before = new Set(sim.supplies.items.map(({ id }) => id))
     tick(sim, 0.2)
     expect(player).toMatchObject({ status: 'dead', bag: [], deliveries: [] })
-    expect(sim.items.filter(({ id }) => !before.has(id))).toMatchObject([{ kind: 'can', machine: TOWER }])
+    expect(sim.supplies.items.filter(({ id }) => !before.has(id))).toMatchObject([{ kind: 'can', machine: TOWER }])
   })
 
   it('gives the bottles from his bike a machine too', () => {

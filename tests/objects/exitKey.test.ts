@@ -17,7 +17,7 @@ function afterQuota(night: number, size = 1) {
   return { sim, players: sim.standing() }
 }
 
-const loose = (sim: Simulation) => sim.items.filter(({ kind }) => kind === 'key')
+const loose = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => kind === 'key')
 
 function take(sim: Simulation, player: Player) {
   const [key] = loose(sim)
@@ -59,7 +59,7 @@ describe('the key to the main entrance', () => {
       const [key] = loose(sim)
       const isAt = (spot: { x: number; z: number }) => Math.hypot(spot.x - key!.x, spot.z - key!.z) < 0.01
       expect(remoteDumpsters.some(isAt)).toBe(true)
-      expect(sim.items.filter(({ kind }) => kind === 'sack').some(isAt)).toBe(false)
+      expect(sim.supplies.items.filter(({ kind }) => kind === 'sack').some(isAt)).toBe(false)
       expect(findPath(START, key!, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })!.at(-1)!.floor).toBe(key!.floor)
     }
   })

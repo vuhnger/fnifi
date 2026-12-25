@@ -23,7 +23,7 @@ class BurnStage extends GoadStage {
   update(dt: number) {
     if (this.progress === 1) return true
     const { monster } = this.sim
-    this.sim.restock('battery', BURN.batteries)
+    this.sim.supplies.restock('battery', BURN.batteries)
     this.isVulnerable = !['retreat', 'attack'].includes(monster.state)
     this.goad(dt, BURN.provokeSeconds)
     if (!this.isVulnerable) return false
@@ -65,7 +65,7 @@ class ChoiceStage extends Stage {
 export function startFight(sim: Simulation) {
   sim.objectives.lapse()
   sim.setPower(true)
-  sim.restock('can', BURN.cans)
+  sim.supplies.restock('can', BURN.cans)
   sim.monster.summon()
   return new Finale(sim, 'pantemannen', [
     () => new TaskStage(sim, launchers.switches),

@@ -38,11 +38,11 @@ describe('a fair night', () => {
     sim.monster.arrive = () => undefined
     sim.layBottles()
     const [player] = sim.standing()
-    sim.items = sim.items.filter(({ kind }) => !isBottle(kind))
+    sim.supplies.items = sim.supplies.items.filter(({ kind }) => !isBottle(kind))
     carry(player, ['can'])
     sim.act(player.id, { type: 'throw', yaw: 0, pitch: 0 })
     tick(sim, 3)
-    expect(sim.items.filter(({ kind }) => isBottle(kind)).length).toBeGreaterThanOrEqual(sim.quota)
+    expect(sim.supplies.items.filter(({ kind }) => isBottle(kind)).length).toBeGreaterThanOrEqual(sim.quota)
   })
 })
 

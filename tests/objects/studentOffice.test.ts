@@ -19,7 +19,7 @@ function playing(night: number, seed = 7, size = 1) {
   return { sim, player: sim.players.get('p0')! }
 }
 
-const lying = (sim: Simulation, kind: string) => sim.items.filter((item) => item.kind === kind)
+const lying = (sim: Simulation, kind: string) => sim.supplies.items.filter((item) => item.kind === kind)
 const canReach = (sim: Simulation) => regionFrom(START, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
 function facing(night = 3) {
   const { sim, player } = playing(night)
@@ -61,7 +61,7 @@ describe('the access card', () => {
     for (const night of cardNights) {
       const { sim, player } = playing(night)
       sim.layBottles()
-      const behind = sim.items.filter((item) => !canReach(sim)(item))
+      const behind = sim.supplies.items.filter((item) => !canReach(sim)(item))
       expect(behind.filter(({ kind }) => isBottle(kind))).toEqual([])
       expect(lying(sim, 'cava').every((item) => behind.includes(item))).toBe(true)
       player.bag.push('card')

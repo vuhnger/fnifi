@@ -236,9 +236,9 @@ describe('the gate', () => {
     const { sim, players: [player] } = crew(2)
     enter(sim, player)
     carry(player, ['last', 'can'])
-    const before = sim.items.length
+    const before = sim.supplies.items.length
     sim.removePlayer(player.id)
-    expect(sim.items.slice(before).map(({ floor }) => floor)).toEqual([GATE_FRONT.floor, GATE_FRONT.floor])
+    expect(sim.supplies.items.slice(before).map(({ floor }) => floor)).toEqual([GATE_FRONT.floor, GATE_FRONT.floor])
   })
 })
 

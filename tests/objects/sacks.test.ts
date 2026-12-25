@@ -13,7 +13,7 @@ function play(night: number, seed = 4) {
   sim.startNight(night)
   sim.layBottles()
   sim.drain()
-  const sacks = () => sim.items.filter(({ kind }) => kind === 'sack')
+  const sacks = () => sim.supplies.items.filter(({ kind }) => kind === 'sack')
   const feed = (machine = 0) => {
     ada.body = inFrontOfMachine(machine)
     sim.act('a', { type: 'hold', kind: 'machine' })
@@ -75,7 +75,7 @@ describe('the sack of bottles', () => {
 
   it('leaves a way to win without it', () => {
     const { sim } = play(2)
-    const loose = sim.items.filter(({ kind, floor }) => isBottle(kind) && floor > UNDERGROUND)
+    const loose = sim.supplies.items.filter(({ kind, floor }) => isBottle(kind) && floor > UNDERGROUND)
     expect(loose.length).toBeGreaterThanOrEqual(sim.quota)
   })
 

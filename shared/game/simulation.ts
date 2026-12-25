@@ -1,14 +1,14 @@
 import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
-import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
+import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, INWARD_YAW, MACHINES, NEST, START, doors } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
-import { type Load, Dispatcher, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
+import { canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
 import { Director } from './director.ts'
 import { startFight } from '../objectives/fight.ts'
 import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
-import { type Spot, lockers } from '../map/furniture/furniture.ts'
+import { lockers } from '../map/furniture/furniture.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Invigilator } from '../monster/invigilator.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
@@ -23,28 +23,23 @@ import { Mimic } from '../monster/mimic.ts'
 import { Mishaps } from '../oddities/mishaps.ts'
 import { Monster } from '../monster/monster.ts'
 import { Mourners } from '../oddities/mourners.ts'
-import { isOpenOn } from '../map/nav.ts'
 import { Objectives, isForObjective } from '../objectives/objectives.ts'
 import { Oddities } from '../oddities/oddities.ts'
 import type { OddityPlayer, Site } from '../oddities/oddity.ts'
-import { VIEW_CONE, isFacing } from '../oddities/oddityBehaviours.ts'
 import { Penguins } from '../oddities/penguins.ts'
 import { Possession } from '../monster/possession.ts'
 import { Pond } from '../oddities/pond.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
-import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
+import { type Rng, createRng } from '../common/rng.ts'
 import {
   type Item,
   type ItemKind,
-  type ThrownKind,
   ACTION_REACH,
-  BATTERIES,
   BATTERY_SECONDS,
   BLEED_SECONDS,
   BREAKER,
   BREAKER_SECONDS,
   CARRY,
-  CAVA,
   CUT_BLEED_SECONDS,
   DEPOSIT_SECONDS,
   FALSE_ENDING_SECONDS,
@@ -67,28 +62,23 @@ import {
   RESPAWN_SECONDS,
   REVIVE_SECONDS,
   SHELTER_SECONDS,
-  SPARE_BOTTLES,
   SPEED,
   SURGEON_NIGHT,
   THEFT,
   GUARD_ROBOT,
-  bottleKinds,
   burstOf,
   canWakeAgain,
-  gadgetShelves,
   hasRoom,
   isBottle,
   isBottleNight,
   isReturnable,
-  isTowerSpot,
-  itemSpots,
   liftBetween,
   pantValue,
   quotaFor,
   rulesFor,
   sackedIn,
 } from './rules.ts'
-import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
+import { type StashArea, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
 import { FilamentPrinter } from '../objects/filamentPrinter.ts'
 import { Emoting } from '../player/emotes.ts'
@@ -97,6 +87,8 @@ import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { ExitKey } from '../objects/exitKey.ts'
 import { Sacks } from '../objects/sacks.ts'
+import { Supplies } from '../objects/supplies.ts'
+import { Throws } from '../objects/throws.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
 import { StudentOffice } from '../objects/studentOffice.ts'
@@ -124,22 +116,13 @@ export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged
 }
 
 type Seated = { yaw: number; stand: Body }
-type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; left: number; owner: string; kind: ThrownKind }
 
-const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const ODDITY_RANGE = 60
 const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'printed', 'place', 'snap', 'shine', 'emote'])
 
-const homes = {
-  last: { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 },
-  socks: SOCKS,
-}
-
 const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
 const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
-
-type Place = Pick<Item, 'floor' | 'x' | 'y' | 'z'>
 
 export class Simulation {
   readonly world = new World()
@@ -176,7 +159,8 @@ export class Simulation {
   private readonly exitKey = new ExitKey(this)
   readonly sacks = new Sacks(this)
   private readonly depths: Depths
-  items: Item[] = []
+  readonly supplies: Supplies
+  private readonly throws = new Throws(this)
   notes: number[] = []
   phase: Phase = 'lobby'
   night = 1
@@ -193,8 +177,6 @@ export class Simulation {
   mercy = false
   finale: Finale | null = null
 
-  private dispatcher!: Dispatcher
-  private hasBottles = false
   private readonly seed: number
   locks: readonly boolean[] = []
   private readonly rng: Rng
@@ -203,9 +185,7 @@ export class Simulation {
   private pond: Pond | null = null
   private penguins: Penguins | null = null
   private events: GameEvent[] = []
-  private flights: Flight[] = []
   private revision = 0
-  private nextItem = 1
   private blackoutsPassed = 0
   private banked = 0
   private curtainIn = 0
@@ -213,6 +193,7 @@ export class Simulation {
   constructor(seed: number) {
     this.seed = seed
     this.rng = createRng(seed)
+    this.supplies = new Supplies(this, this.rng, seed)
     this.monster = new Monster(this, this.rng, seed)
     this.theft = new Theft(this, this.rng)
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
@@ -285,7 +266,7 @@ export class Simulation {
   removePlayer(id: string) {
     const player = this.players.get(id)
     if (!player) return
-    for (const load of listLoads(player)) this.drop(load, this.universe.returnFrom(player.body))
+    this.supplies.drop(listLoads(player), this.universe.returnFrom(player.body))
     this.players.delete(id)
     passHost(this.players.values())
     this.settle()
@@ -354,7 +335,7 @@ export class Simulation {
     this.ending = null
     this.mercy = false
     this.finale = null
-    this.flights = []
+    this.throws.reset()
     this.clearThreats()
     this.director.reset()
     this.intrusion.reset()
@@ -377,12 +358,12 @@ export class Simulation {
     this.cameras.reset((this.seed ^ (this.night * 0x1b873593)) >>> 0)
     this.mishaps.reset((this.seed ^ (this.night * 0x38b34ae5)) >>> 0)
     this.trail.reset((this.seed ^ (this.night * 0x5bd1e995)) >>> 0)
-    this.scatter()
+    this.supplies.scatter()
     this.office.stock((this.seed ^ (this.night * 0x27d4eb2f)) >>> 0)
     this.exitKey.reset((this.seed ^ (this.night * 0x2f6e2b1)) >>> 0)
     this.sacks.reset()
     this.revision++
-    this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.freeSpots() : [])
+    this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.supplies.freeSpots() : [])
     this.emit({ type: 'night', night: this.night })
     if (this.night === SURGEON_NIGHT) this.finale = startSixthNight(this)
     if (this.night === LAST_NIGHT) this.finale = startLastNight(this)
@@ -421,78 +402,9 @@ export class Simulation {
     this.finale = startFight(this)
   }
 
-  private scatter() {
-    this.items = []
-    this.dispatcher = new Dispatcher(createRng((this.seed ^ (this.night * 0x6c8e9cf5)) >>> 0), this.night)
-    this.hasBottles = false
-    const batteries = BATTERIES.always + BATTERIES.perPlayer * this.players.size
-    const spots = this.spreadSpots()
-    const reserved = new Set(chooseBottleSpots(this.stash, spots, this.quota))
-    const free = spots.filter((spot) => !reserved.has(spot))
-    let index = 0
-    for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
-    for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', free[index++], note)
-    if (isBottleNight(this.night)) this.lay('socks', homes.socks)
-    this.scatterGadgets(free.slice(index))
-  }
-
   layBottles() {
-    this.hasBottles = true
-    const watchers = this.onlookers()
-    const byView = Map.groupBy(this.spreadSpots(), (spot) => watchers.some((player) => isFacing(this.world, player, spot, Infinity, VIEW_CONE)))
-    const spots = [false, true].flatMap((isSeen) => byView.get(isSeen) ?? [])
-    for (const spot of chooseBottleSpots(this.stash, spots, this.quota)) this.lay(pick(this.rng, bottleKinds), spot)
+    this.supplies.layBottles(this.onlookers())
     this.sacks.stock((this.seed ^ (this.night * 0x165667b1)) >>> 0)
-    this.revision++
-  }
-
-  private spreadSpots() {
-    const perRoom = new Map<string, number>()
-    return shuffled(this.rng, this.freeSpots())
-      .map((spot) => {
-        const key = `${spot.floor}${spot.room}`
-        const order = perRoom.get(key) ?? 0
-        perRoom.set(key, order + 1)
-        return { spot, order }
-      })
-      .sort((a, b) => a.order - b.order)
-      .map(({ spot }) => spot)
-  }
-
-  freeSpots() {
-    return itemSpots.filter((spot) => isOpenOn(this.night, spot) && !this.items.some((item) => isNear(item, spot, 0.1)))
-  }
-
-  restock(kind: ItemKind, count: number) {
-    const missing = count - this.items.filter((item) => item.kind === kind).length
-    if (missing > 0) this.spread(kind, missing)
-  }
-
-  private spread(kind: ItemKind, count: number) {
-    for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, count)) this.lay(kind, spot)
-  }
-
-  address(kind: ItemKind, from: Body): Load {
-    return { kind, machine: isBottle(kind) ? this.dispatcher.choose(from) : null }
-  }
-
-  lay(kind: ItemKind, spot: Place, note = 0) {
-    this.put(this.address(kind, spot), spot, note)
-  }
-
-  private put(load: Load, { floor, x, y, z }: Place, note = 0) {
-    this.items.push({ id: this.nextItem++, ...load, floor, x, y, z, note })
-    this.revision++
-  }
-
-  private scatterGadgets(spots: Spot[]) {
-    const inTower = spots.filter(isTowerSpot)
-    const elsewhere = spots.filter((spot) => !isTowerSpot(spot))
-    for (const kinds of gadgetShelves) {
-      const kindAt = (index: number) => kinds[index % kinds.length]!
-      for (const spot of elsewhere.splice(0, 1)) this.lay(kindAt(this.night), spot)
-      for (const [index, spot] of inTower.splice(0, 1 + Math.ceil(this.players.size / 2)).entries()) this.lay(kindAt(index), spot)
-    }
   }
 
   confiscate(player: Player) {
@@ -500,44 +412,8 @@ export class Simulation {
     player.bag = player.bag.filter((kind) => !isBottle(kind))
     player.deliveries = []
     if (player.hold?.kind === 'machine') player.hold = null
-    this.scatterFrom(player, taken, this.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
+    this.supplies.scatterFrom(player.body, taken, this.supplies.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
     return taken.length
-  }
-
-  private scatterFrom(player: Player, loads: readonly Load[], free: readonly Spot[]) {
-    const spots = shuffled(this.rng, free)
-    for (const load of loads) {
-      const spot = load.kind === 'last' || load.kind === 'socks' ? homes[load.kind] : load.kind === 'key' ? null : spots.pop()
-      if (spot) this.put(load, spot)
-      else this.drop(load, player.body)
-    }
-    this.revision++
-  }
-
-  private drop(load: Load, body: Body) {
-    const angle = this.rng() * Math.PI * 2
-    const at = this.world.reach(body.floor, body, angle, 0.7)
-    this.put(load, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })
-  }
-
-  removeItem(id: number) {
-    this.items = this.items.filter((item) => item.id !== id)
-    this.revision++
-  }
-
-  private countBottles() {
-    const loose = this.items.filter((item) => isBottle(item.kind)).length
-    const carried = [...this.players.values()].reduce((sum, player) => sum + player.bag.filter(isBottle).length, 0)
-    return loose + carried
-  }
-
-  canSpareBottle() {
-    return this.countBottles() > (this.quota - this.deposited) * 1.3 + 1
-  }
-
-  private replaceSmashed() {
-    const missing = this.quota - this.deposited + SPARE_BOTTLES - this.countBottles()
-    if (this.hasBottles && !this.finale && missing > 0) this.spread('bottle', missing)
   }
 
   setDoor(id: number, open: boolean, slam: boolean) {
@@ -696,7 +572,7 @@ export class Simulation {
   }
 
   private pickUp(player: Player, id: number) {
-    const item = this.items.find((entry) => entry.id === id)
+    const item = this.supplies.items.find((entry) => entry.id === id)
     if (item && isNear(player.body, item)) this.receive(player, item)
   }
 
@@ -707,7 +583,7 @@ export class Simulation {
       this.emit({ type: 'full', player: player.id, kind: item.kind })
       return false
     } else stow(player, item)
-    this.removeItem(item.id)
+    this.supplies.remove(item.id)
     this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note, machine: item.machine })
     if (isBottle(item.kind)) this.noise(player.body, 5)
     return true
@@ -785,13 +661,8 @@ export class Simulation {
 
   private throwBottle(player: Player, taken: ItemKind | null, yaw: number) {
     if (!taken) return
-    const kind = taken === 'cava' || taken === 'printed' ? taken : 'bottle'
     this.objectives.current?.disturb(player)
-    const { floor, x, z } = player.body
-    const end = this.world.reach(floor, { x, z }, yaw, 13)
-    const distance = Math.hypot(end.x - x, end.z - z)
-    this.flights.push({ floor, x, z, dirX: Math.sin(yaw), dirZ: Math.cos(yaw), left: distance, owner: player.id, kind })
-    this.emit({ type: 'throw', player: player.id, floor, x, y: 1.4, z, toX: end.x, toZ: end.z, seconds: distance / THROW_SPEED, kind })
+    this.throws.start(player, taken === 'cava' || taken === 'printed' ? taken : 'bottle', yaw)
   }
 
   private placeLaptop(player: Player, yaw: number) {
@@ -805,38 +676,6 @@ export class Simulation {
     player.bag = player.bag.filter((kind) => kind !== 'drink')
     this.emit({ type: 'drink', player: player.id })
     this.recover(player)
-  }
-
-  private fly(dt: number) {
-    for (const flight of this.flights) {
-      const travelled = Math.min(flight.left, THROW_SPEED * dt)
-      flight.x += flight.dirX * travelled
-      flight.z += flight.dirZ * travelled
-      flight.left -= travelled
-      const hit = this.strike(flight)
-      if (hit || this.drone.intercept(flight)) {
-        flight.left = 0
-      } else if (flight.left <= 0 && !isUnderground(flight)) {
-        this.monster.distract(flight)
-        this.noise(flight, 22)
-      }
-      if (flight.left > 0) continue
-      this.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit, kind: flight.kind })
-      this.replaceSmashed()
-    }
-    this.flights = this.flights.filter((flight) => flight.left > 0)
-  }
-
-  private strike(flight: Flight) {
-    if (this.possession.isActive && isNear(this.possession.body, flight, 0.85)) return this.possession.stun(flight.kind === 'cava')
-    if (this.surgeon.state !== 'absent' && isNear(this.surgeon.body, flight, 0.85)) return this.surgeon.strikeBack(flight.owner, flight.kind)
-    if (this.monster.state === 'absent' || !isNear(this.monster.body, flight, 0.85)) return false
-    if (flight.kind === 'printed') return true
-    this.monster.stun(flight.kind === 'cava' ? CAVA.stunSeconds : undefined)
-    if (flight.kind !== 'cava') return true
-    this.monster.cripple()
-    this.finale?.hurt()
-    return true
   }
 
   noise(source: Body, radius: number) {
@@ -868,11 +707,11 @@ export class Simulation {
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
-      this.scatterFrom(player, listLoads(player), this.freeSpots())
+      this.supplies.scatterFrom(player.body, listLoads(player), this.supplies.freeSpots())
       this.monster.sate()
       this.invigilator.leave()
       if (this.turns.isShared) this.surgeon.withdraw()
-    } else for (const load of listLoads(player)) this.drop(load, player.body)
+    } else this.supplies.drop(listLoads(player), player.body)
     player.bag = saved
     player.deliveries = []
     this.turns.rest()
@@ -939,7 +778,7 @@ export class Simulation {
 
   offerLastBottle() {
     this.lastBottle = 'loose'
-    this.lay('last', homes.last)
+    this.supplies.layHome('last')
     this.emit({ type: 'returned' })
   }
 
@@ -961,7 +800,7 @@ export class Simulation {
     for (const player of this.players.values()) this.updatePlayer(player, dt)
     if (this.phase !== 'playing') return
     this.passMilestones(before)
-    this.fly(dt)
+    this.throws.update(dt)
     this.microwave.update(dt)
     this.printer.update(dt)
     this.laptops.update(dt)
@@ -994,7 +833,7 @@ export class Simulation {
 
   private passMilestones(before: number) {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
-    if (!this.hasBottles && this.elapsed >= this.rules.arrival) this.layBottles()
+    if (!this.supplies.hasBottles && this.elapsed >= this.rules.arrival) this.layBottles()
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
     if (isBottleNight(this.night) && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
     if (this.elapsed >= (this.rules.blackouts[this.blackoutsPassed] ?? Infinity)) this.blackout()
@@ -1091,7 +930,7 @@ export class Simulation {
   }
 
   private bleedOut(player: Player) {
-    for (const load of listLoads(player)) this.drop(load, player.body)
+    this.supplies.drop(listLoads(player), player.body)
     Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS, bag: [], deliveries: [] })
     this.settle()
   }
@@ -1238,10 +1077,10 @@ export class Simulation {
   }
 
   worldState(): WorldState {
-    return { revision: this.revision, doors: [...this.world.doorOpen], locked: [...this.world.doorLocked], shutters: [...this.world.shutters], items: this.items, notes: [...this.notes] }
+    return { revision: this.worldRevision, doors: [...this.world.doorOpen], locked: [...this.world.doorLocked], shutters: [...this.world.shutters], items: this.supplies.items, notes: [...this.notes] }
   }
 
   get worldRevision() {
-    return this.revision
+    return this.revision + this.supplies.revision
   }
 }

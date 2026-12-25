@@ -121,7 +121,7 @@ describe('the gadgets in the building', () => {
     for (const id of ['a', 'b', 'c']) sim.addPlayer(id, id)
     sim.startNight(2)
     for (const kind of gadgetKinds) {
-      const spots = sim.items.filter((item) => item.kind === kind)
+      const spots = sim.supplies.items.filter((item) => item.kind === kind)
       expect(spots.filter((spot) => isInTower(roomAt(spot.floor, spot.x, spot.z)!)).length).toBeGreaterThan(spots.length / 2)
     }
   })
@@ -131,7 +131,7 @@ describe('the gadgets in the building', () => {
       const sim = new Simulation(5)
       for (let i = 0; i < size; i++) sim.addPlayer(`p${i}`, `p${i}`)
       sim.startNight(night)
-      const count = (...kinds: GadgetKind[]) => sim.items.filter((item) => isGadget(item.kind) && kinds.includes(item.kind)).length
+      const count = (...kinds: GadgetKind[]) => sim.supplies.items.filter((item) => isGadget(item.kind) && kinds.includes(item.kind)).length
       const others = count('camera', 'uvLamp')
       expect(others).toBeGreaterThan(0)
       expect([count('drink'), count('laptop')]).toEqual([others * 2, others * 2])
@@ -141,8 +141,8 @@ describe('the gadgets in the building', () => {
   it('take no room from the bottles, and each player carries one of each', () => {
     const { sim, player } = startWith(['drink', 'laptop'])
     sim.layBottles()
-    const take = (accepts: (kind: (typeof sim.items)[number]['kind']) => boolean) => {
-      const item = sim.items.find(({ kind }) => accepts(kind))!
+    const take = (accepts: (kind: (typeof sim.supplies.items)[number]['kind']) => boolean) => {
+      const item = sim.supplies.items.find(({ kind }) => accepts(kind))!
       player.body = { floor: item.floor, x: item.x, z: item.z }
       sim.act('a', { type: 'item', id: item.id })
     }

@@ -14,7 +14,7 @@ class DisarmStage extends Stage {
 
   update() {
     const { surgeon } = this.sim
-    this.sim.restock('bottle', DISARM_BOTTLES)
+    this.sim.supplies.restock('bottle', DISARM_BOTTLES)
     this.isVulnerable = surgeon.isExposed
     this.progress = 1 - surgeon.armament / this.weapons
     return surgeon.armament === 0

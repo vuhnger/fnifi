@@ -73,7 +73,7 @@ export class Lift {
   }
 
   private arrive(goal: Floor) {
-    for (const body of [...this.people(), ...this.sim.items]) if (body.floor === this.floor && isInLift(body)) body.floor = goal
+    for (const body of [...this.people(), ...this.sim.supplies.items]) if (body.floor === this.floor && isInLift(body)) body.floor = goal
     this.floor = goal
     this.clock = -DWELL_SECONDS
     this.stops.shift()

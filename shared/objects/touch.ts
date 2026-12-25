@@ -198,7 +198,7 @@ export class Touches {
 
   private find(player: Player, isWanted: (kind: ItemKind) => boolean) {
     if (this.finds <= 0) return false
-    const hidden = this.sim.items.filter((item) => isWanted(item.kind) && this.sim.standing().every(({ body }) => body.floor !== item.floor || distance(body, item) > TOUCH.findsFrom))
+    const hidden = this.sim.supplies.items.filter((item) => isWanted(item.kind) && this.sim.standing().every(({ body }) => body.floor !== item.floor || distance(body, item) > TOUCH.findsFrom))
     if (hidden.length === 0 || !this.sim.receive(player, pick(this.rng, hidden))) return false
     this.finds--
     return true

@@ -743,10 +743,10 @@ export class Monster extends Walker {
   }
 
   private steal() {
-    if (this.aloft || !this.rules.thief || !this.sim.canSpareBottle()) return
-    const loot = this.sim.items.find((item) => isBottle(item.kind) && gap(item, this.body) < 3.5)
+    if (this.aloft || !this.rules.thief || !this.sim.supplies.canSpareBottle()) return
+    const loot = this.sim.supplies.items.find((item) => isBottle(item.kind) && gap(item, this.body) < 3.5)
     if (!loot) return
-    this.sim.removeItem(loot.id)
+    this.sim.supplies.remove(loot.id)
     this.sim.emit({ type: 'voice', line: 'steal' })
   }
 

@@ -28,7 +28,7 @@ describe('a night', () => {
     while (sim.deposited < sim.quota && sim.phase === 'playing') {
       while (ada.bag.length < Math.min(BAG_SIZE, sim.quota - sim.deposited) && sim.phase === 'playing') {
         const distance = (item: { floor: number; x: number; z: number }) => Math.hypot(item.x - ada.body.x, item.z - ada.body.z) + (item.floor === ada.body.floor ? 0 : 60)
-        const item = sim.items.filter((entry) => isBottle(entry.kind)).sort((a, b) => distance(a) - distance(b))[0]
+        const item = sim.supplies.items.filter((entry) => isBottle(entry.kind)).sort((a, b) => distance(a) - distance(b))[0]
         walkTo(sim, 'a', item, 4)
         const before = ada.bag.length
         sim.act('a', { type: 'item', id: item.id })
@@ -70,7 +70,7 @@ describe('a night', () => {
     for (let seed = 0; seed < 12; seed++) {
       const { sim } = solo(1, seed)
       sim.layBottles()
-      const reachable = sim.items.filter((item) => isBottle(item.kind) && !(item.floor === 1 && item.x < 0))
+      const reachable = sim.supplies.items.filter((item) => isBottle(item.kind) && !(item.floor === 1 && item.x < 0))
       expect(reachable.length).toBeGreaterThanOrEqual(sim.quota)
     }
   })
@@ -112,7 +112,7 @@ describe('players', () => {
   it('cannot pick up things out of reach or carry more than the bag holds', () => {
     const { sim, ada } = solo()
     sim.layBottles()
-    const item = sim.items.find((entry) => isBottle(entry.kind))!
+    const item = sim.supplies.items.find((entry) => isBottle(entry.kind))!
     sim.act('a', { type: 'item', id: item.id })
     expect(ada.bag).toEqual([])
     carry(ada, Array<ItemKind>(BAG_SIZE).fill('can'))
@@ -155,11 +155,11 @@ describe('players', () => {
     sim.startNight(1)
     quiet(sim)
     carry(ada, ['bottle', 'can'])
-    const before = sim.items.length
+    const before = sim.supplies.items.length
     sim.capture(ada)
     expect(sim.phase).toBe('playing')
     expect(ada.status).toBe('downed')
-    expect(sim.items.length).toBe(before + 2)
+    expect(sim.supplies.items.length).toBe(before + 2)
     bo.body = { ...ada.body, x: ada.body.x + 1 }
     sim.act('b', { type: 'hold', kind: 'revive', player: 'a' })
     tick(sim, 3.3)
@@ -214,7 +214,7 @@ describe('the last bottle', () => {
     unlockEntrance(sim)
     ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
     while (sim.finale!.view().stage < finaleStages.pantemannen.indexOf('choice')) sim.finale!.next()
-    const last = sim.items.find((item) => item.kind === 'last')!
+    const last = sim.supplies.items.find((item) => item.kind === 'last')!
     expect(sim.exitOpen).toBe(false)
     sim.act('a', { type: 'item', id: last.id })
     expect(ada.bag).toEqual(['last'])

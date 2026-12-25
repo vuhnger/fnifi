@@ -17,12 +17,12 @@ const SHARE = 3
 type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
 
 const actsIn = (events: GameEvent[]): Act[] => events.flatMap((event) => (event.type === 'guardRobot' ? [event.act] : []))
-const bottlesIn = (sim: Simulation) => [...sim.items.map(({ kind }) => kind), ...[...sim.players.values()].flatMap(({ bag }) => bag)].filter(isBottle).length
+const bottlesIn = (sim: Simulation) => [...sim.supplies.items.map(({ kind }) => kind), ...[...sim.players.values()].flatMap(({ bag }) => bag)].filter(isBottle).length
 
 function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as ItemKind[] } = {}) {
   const { sim } = teamOf(size, 1, night)
   sim.monster.arrive = () => undefined
-  sim.items = []
+  sim.supplies.items = []
   for (const other of sim.standing().slice(1)) Object.assign(other, { light: false, body: { ...START, floor: 1, x: 53, z: 16 } })
   const [player] = sim.standing()
   Object.assign(player, { body: { ...hall, x: hall.x + away }, light: true })
@@ -78,10 +78,10 @@ describe('the guard robot', () => {
     const { sim, player, guardRobot } = meeting({ distance: 3, bag: ['bottle', 'last', 'can', 'socks', 'drink', 'large', 'laptop'] })
     tick(sim, 3)
     expect(player.bag).toEqual(['last', 'socks', 'drink', 'laptop'])
-    expect(sim.items.map(({ kind }) => kind).sort()).toEqual(['bottle', 'can', 'large'])
+    expect(sim.supplies.items.map(({ kind }) => kind).sort()).toEqual(['bottle', 'can', 'large'])
     expect(player.deliveries).toEqual([])
-    expect(sim.items.map(({ machine }) => machine)).toEqual([1, 1, 1])
-    for (const item of sim.items) expect(item.floor !== player.body.floor || distance(item, player.body) > GUARD_ROBOT.scatterDistance).toBe(true)
+    expect(sim.supplies.items.map(({ machine }) => machine)).toEqual([1, 1, 1])
+    for (const item of sim.supplies.items) expect(item.floor !== player.body.floor || distance(item, player.body) > GUARD_ROBOT.scatterDistance).toBe(true)
     expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'guardRobot', act: 'taken', player: player.id, count: 3 }))
     carry(player, ['bottle'])
     tick(sim, GUARD_ROBOT.spareSeconds - 10)

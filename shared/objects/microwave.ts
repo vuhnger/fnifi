@@ -57,13 +57,13 @@ export class Microwave {
     if (this.stage === 'running' && this.sim.powered) this.cook(dt)
     if (!this.isWanted) return
     const carrier = this.sim.standing().find((player) => player.bag.includes('socks')) ?? null
-    const dropped = this.sim.items.find((item) => item.kind === 'socks')
+    const dropped = this.sim.supplies.items.find((item) => item.kind === 'socks')
     const spot = this.stage !== 'empty' ? FRONT : (carrier?.body ?? dropped ?? null)
     if (!spot || this.sim.finale) return this.release()
     const { monster } = this.sim
     monster.demand(spot, carrier)
     if (carrier || !monster.canReclaim || gap(monster.body, spot) > RECLAIM_REACH) return
-    if (dropped) this.sim.removeItem(dropped.id)
+    if (dropped) this.sim.supplies.remove(dropped.id)
     this.stage = 'empty'
     this.satisfy()
     monster.retreat()

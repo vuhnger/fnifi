@@ -23,7 +23,7 @@ class DarkStage extends TaskStage {
     super(sim, launchers.switches)
     this.arrival = isAlone(sim) ? LAST_ARRIVAL.monster.alone : LAST_ARRIVAL.monster.together
     sim.setPower(false)
-    sim.restock('bottle', BAIT.bottles)
+    sim.supplies.restock('bottle', BAIT.bottles)
   }
 
   update(dt: number) {
@@ -61,7 +61,7 @@ class BaitStage extends GoadStage {
 
   update(dt: number) {
     const { monster, surgeon } = this.sim
-    this.sim.restock('bottle', BAIT.bottles)
+    this.sim.supplies.restock('bottle', BAIT.bottles)
     const isNear = surgeon.canOperate && gap(surgeon.body, monster.body) < BAIT.reach
     this.isVulnerable = isNear && !UNTOUCHABLE.includes(monster.state)
     if (isNear && monster.state === 'stunned') this.offer()

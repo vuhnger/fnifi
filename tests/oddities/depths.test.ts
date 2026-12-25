@@ -127,7 +127,7 @@ describe('being taken below', () => {
     const { sim, ada, isTaken, wait, haunts } = surrender()
     expect(isTaken).toBe(true)
     expect(ada).toMatchObject({ taken: 'out', status: 'active', bag: ['bottle'] })
-    expect(sim.items.filter(({ kind }) => kind === 'sack')).toHaveLength(2)
+    expect(sim.supplies.items.filter(({ kind }) => kind === 'sack')).toHaveLength(2)
     const { x, z } = haunts('taken')[0]!
     ada.light = true
     expect(wait(DEPTHS.blackSeconds + 0.2, () => ada.taken === null)).toBe(true)

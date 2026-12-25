@@ -59,15 +59,15 @@ describe('mercy for a lone player', () => {
   it('puts the bottles from the bag back out in the building', () => {
     const { sim, first } = playing(['ada'])
     carry(first, ['bottle', 'can', 'large'])
-    const before = new Set(sim.items.map((item) => item.id))
+    const before = new Set(sim.supplies.items.map((item) => item.id))
     sim.capture(first)
     expect(first.bag).toEqual([])
-    const returned = sim.items.filter((item) => !before.has(item.id))
+    const returned = sim.supplies.items.filter((item) => !before.has(item.id))
     expect(returned.map((item) => item.kind).sort()).toEqual(['bottle', 'can', 'large'])
     for (const item of returned) {
       expect(isBottle(item.kind)).toBe(true)
       expect(itemSpots.some((spot) => spot.floor === item.floor && spot.x === item.x && spot.z === item.z)).toBe(true)
-      expect(sim.items.filter((other) => other.floor === item.floor && other.x === item.x && other.y === item.y && other.z === item.z)).toHaveLength(1)
+      expect(sim.supplies.items.filter((other) => other.floor === item.floor && other.x === item.x && other.y === item.y && other.z === item.z)).toHaveLength(1)
     }
   })
 
@@ -75,7 +75,7 @@ describe('mercy for a lone player', () => {
     const { sim, first } = playing(['ada'], FIGHT_NIGHT)
     first.bag = ['last']
     sim.capture(first)
-    const last = sim.items.find((item) => item.kind === 'last')!
+    const last = sim.supplies.items.find((item) => item.kind === 'last')!
     expect(last.floor).toBe(MACHINE.floor)
     expect(Math.hypot(last.x - MACHINE.x, last.z - MACHINE.z)).toBeLessThan(2)
   })

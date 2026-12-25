@@ -34,7 +34,7 @@ export class ExitKey {
 
   offer() {
     if (!this.isLocked) return
-    this.sim.lay('key', keyPlaceOn(this.sim.night) === 'tub' ? TUB_KEY : chooseDumpster(this.rng, this.sim.items.filter(isUnderground), DUMPSTER_WIDTH))
+    this.sim.supplies.lay('key', keyPlaceOn(this.sim.night) === 'tub' ? TUB_KEY : chooseDumpster(this.rng, this.sim.supplies.items.filter(isUnderground), DUMPSTER_WIDTH))
     this.sim.monster.sate()
     this.sim.mercy = false
   }

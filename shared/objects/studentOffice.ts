@@ -28,9 +28,9 @@ export class StudentOffice {
 
   stock(seed: number) {
     if (!isOpenOn(this.sim.night, OFFICE_DOORSTEP)) return
-    const spots = this.sim.freeSpots().filter((spot) => spot.floor < CARD_DOOR.floor && !isTowerSpot(spot))
-    this.sim.lay('card', pick(createRng(seed), spots))
-    for (const spot of cavaSpots) this.sim.lay('cava', spot)
+    const spots = this.sim.supplies.freeSpots().filter((spot) => spot.floor < CARD_DOOR.floor && !isTowerSpot(spot))
+    this.sim.supplies.lay('card', pick(createRng(seed), spots))
+    for (const spot of cavaSpots) this.sim.supplies.lay('cava', spot)
     this.announceIn = CARD.announceSeconds
   }
 
@@ -51,7 +51,7 @@ export class StudentOffice {
     this.announceIn -= dt
     if (this.announceIn > 0) return
     this.announceIn = Infinity
-    const card = this.sim.items.find(({ kind }) => kind === 'card')
+    const card = this.sim.supplies.items.find(({ kind }) => kind === 'card')
     if (card) this.sim.emit({ type: 'card', act: 'lost', floor: card.floor, x: card.x, z: card.z })
   }
 

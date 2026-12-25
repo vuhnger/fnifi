@@ -30,7 +30,7 @@ export class Sacks {
   }
 
   hide(from?: Body) {
-    this.sim.lay('sack', chooseDumpster(this.rng, from ? [from] : [], SACK.apart))
+    this.sim.supplies.lay('sack', chooseDumpster(this.rng, from ? [from] : [], SACK.apart))
   }
 
   update(dt: number) {
@@ -43,6 +43,6 @@ export class Sacks {
     if (this.clinkIn > 0) return
     this.clinkIn = between(this.rng, SACK.clinkSeconds.least, SACK.clinkSeconds.most)
     if (![...this.sim.players.values()].some(({ body }) => isUnderground(body))) return
-    for (const { kind, floor, x, z } of this.sim.items) if (kind === 'sack' && isUnderground({ floor, x, z })) this.sim.emit({ type: 'sack', act: 'clinked', floor, x, z })
+    for (const { kind, floor, x, z } of this.sim.supplies.items) if (kind === 'sack' && isUnderground({ floor, x, z })) this.sim.emit({ type: 'sack', act: 'clinked', floor, x, z })
   }
 }

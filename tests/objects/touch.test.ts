@@ -26,7 +26,7 @@ function startAt(kind: TouchKind) {
 }
 
 const touchesIn = (sim: Simulation) => sim.drain().filter((event): event is TouchEvent => event.type === 'touch')
-const bottlesIn = (sim: Simulation) => sim.items.filter(({ kind }) => isBottle(kind)).length + [...sim.players.values()].reduce((sum, { bag }) => sum + bag.filter(isBottle).length, 0)
+const bottlesIn = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind)).length + [...sim.players.values()].reduce((sum, { bag }) => sum + bag.filter(isBottle).length, 0)
 
 describe('touching the building', () => {
   it('answers once until the thing has calmed down', () => {

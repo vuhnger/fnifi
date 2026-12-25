@@ -21,7 +21,7 @@ function playing(night = 3) {
   return { sim, player, print: () => sim.act('ada', { type: 'print' }) }
 }
 
-const printed = (sim: Simulation) => sim.items.filter(({ kind }) => kind === 'printed')
+const printed = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => kind === 'printed')
 const stage = (sim: Simulation) => sim.printer.view().stage
 
 function throwAt(state: 'charge' | 'attack' | 'hunt') {
@@ -99,7 +99,7 @@ describe('the printed bottle', () => {
     const { sim, player } = playing()
     expect(isBottle('printed')).toBe(false)
     player.body = { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw), z: MACHINE.z + Math.cos(MACHINE.yaw) }
-    stow(player, sim.address('printed', player.body))
+    stow(player, sim.supplies.address('printed', player.body))
     expect(MACHINES.some((_, machine) => canReturn(player, machine))).toBe(false)
     sim.act('ada', { type: 'hold', kind: 'machine' })
     tick(sim, 6)
@@ -121,7 +121,7 @@ describe('the printed bottle', () => {
     player.body = { ...LOBBY }
     const hitWith = (kind: 'printed' | 'bottle') => {
       sim.monster.place({ ...LOBBY, z: LOBBY.z + 1.5 }, false)
-      stow(player, sim.address(kind, player.body))
+      stow(player, sim.supplies.address(kind, player.body))
       sim.act('ada', kind === 'printed' ? { type: 'printed', yaw: 0 } : { type: 'throw', yaw: 0, pitch: 0 })
       let isStunned = false
       tick(sim, 0.5, () => (isStunned ||= sim.monster.state === 'stunned'))

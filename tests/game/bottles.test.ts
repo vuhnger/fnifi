@@ -6,7 +6,7 @@ import { tick, unlockEntrance } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
-const bottlesIn = (sim: Simulation) => sim.items.filter(({ kind }) => isBottle(kind))
+const bottlesIn = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind))
 
 describe('the bottles of a night', () => {
   it.each(bottleNights.flatMap((night) => teamSizes.map((size) => ({ night, size }))))('come with him on night $night with $size players', ({ night, size }) => {
@@ -25,7 +25,7 @@ describe('the bottles of a night', () => {
   it('never appear where somebody is looking or on top of something else', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { sim } = teamOf(3, seed, 1)
-      const others = [...sim.items]
+      const others = [...sim.supplies.items]
       sim.standing().forEach((player, index) => {
         const { floor, x, z } = itemSpots[(seed * 31 + index * 57) % itemSpots.length]
         Object.assign(player, { body: { floor, x, z }, yaw: seed + index })

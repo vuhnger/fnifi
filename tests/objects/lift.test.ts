@@ -24,8 +24,8 @@ function visit(night = 3, floor: Floor = 0) {
 describe('the lift', () => {
   it('carries whoever and whatever is in the cab, and opens on arrival', () => {
     const { sim, ada, isOpen } = visit()
-    sim.items.push({ ...sim.items[0], id: 9999, ...cab(0) })
-    const left = sim.items.find((item) => !isInLift(item))!.floor
+    sim.supplies.items.push({ ...sim.supplies.items[0], id: 9999, ...cab(0) })
+    const left = sim.supplies.items.find((item) => !isInLift(item))!.floor
     expect(isOpen(0)).toBe(true)
     sim.act('a', { type: 'lift', floor: 3 })
     tick(sim, 3)
@@ -34,8 +34,8 @@ describe('the lift', () => {
     tick(sim, 6)
     expect(ada.body.floor).toBe(3)
     expect(isOpen(3)).toBe(true)
-    expect(sim.items.find(({ id }) => id === 9999)!.floor).toBe(3)
-    expect(sim.items.find((item) => !isInLift(item))!.floor).toBe(left)
+    expect(sim.supplies.items.find(({ id }) => id === 9999)!.floor).toBe(3)
+    expect(sim.supplies.items.find((item) => !isInLift(item))!.floor).toBe(left)
   })
 
   it('comes when it is called from a landing, and only to that landing', () => {

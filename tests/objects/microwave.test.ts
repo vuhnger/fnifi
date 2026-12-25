@@ -21,7 +21,7 @@ function playing(names: string[], night = 1, seed = 7) {
 }
 
 function takeSocks(sim: Simulation, player: Player) {
-  sim.removeItem(sim.items.find(({ kind }) => kind === 'socks')!.id)
+  sim.supplies.remove(sim.supplies.items.find(({ kind }) => kind === 'socks')!.id)
   player.bag.push('socks')
 }
 
@@ -44,7 +44,7 @@ describe('the socks', () => {
   it('lie within reach of the microwave every night, one pair', () => {
     for (const night of bottleNights) {
       const { sim, players: [ada] } = playing(['ada'], night, night)
-      const socks = sim.items.filter(({ kind }) => kind === 'socks')
+      const socks = sim.supplies.items.filter(({ kind }) => kind === 'socks')
       expect(socks).toHaveLength(1)
       away(ada, FRONT)
       sim.act('ada', { type: 'item', id: socks[0].id })
@@ -59,7 +59,7 @@ describe('the socks', () => {
     takeSocks(sim, ada)
     away(ada, LOBBY)
     sim.capture(ada)
-    expect(sim.items.find(({ kind }) => kind === 'socks')).toMatchObject(SOCKS)
+    expect(sim.supplies.items.find(({ kind }) => kind === 'socks')).toMatchObject(SOCKS)
   })
 
   it('are not a bottle the machine takes', () => {
@@ -146,7 +146,7 @@ describe('the microwave', () => {
     sim.capture(ada)
     expect(sim.microwave.view().wanted).toBe(false)
     expect(ada.bag).not.toContain('socks')
-    expect(sim.items.some(({ kind }) => kind === 'socks')).toBe(false)
+    expect(sim.supplies.items.some(({ kind }) => kind === 'socks')).toBe(false)
     expect(sim.drain()).toContainEqual({ type: 'microwave', state: 'returned' })
   })
 
@@ -167,6 +167,6 @@ describe('the microwave', () => {
     summon(sim, ada)
     sim.startNight(2)
     expect(sim.microwave.view()).toEqual({ stage: 'empty', left: 0, wanted: false })
-    expect(sim.items.filter(({ kind }) => kind === 'socks')).toHaveLength(1)
+    expect(sim.supplies.items.filter(({ kind }) => kind === 'socks')).toHaveLength(1)
   })
 })
