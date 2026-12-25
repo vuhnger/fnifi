@@ -7,6 +7,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent, MonsterView } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { teamOf } from '../support/team.ts'
+import { carry } from '../support/bot.ts'
 
 const STEP = 0.05
 const HEAD_ROOM = 2.13
@@ -128,7 +129,7 @@ describe('crawling', () => {
 
   it('falls down when a bottle hits him and lies there until the stun is over', () => {
     const { sim, ada } = aloft(5, 9)
-    ada.bag = ['bottle']
+    carry(ada, ['bottle'])
     sim.act('a', { type: 'throw', yaw: -Math.PI / 2, pitch: 0 })
     let hit = false
     let stunnedDown = 0

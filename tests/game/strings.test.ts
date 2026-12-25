@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { MACHINE, MACHINES } from '../../shared/map/building.ts'
 import { props } from '../../shared/map/furniture/furniture.ts'
 import { ROBOT_LINES } from '../../shared/oddities/oddity.ts'
-import { LAST_NIGHT } from '../../shared/game/rules.ts'
+import { LAST_NIGHT, isTowerSpot } from '../../shared/game/rules.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { labelled } from '../../src/render/map/signs/signs.ts'
@@ -16,6 +17,14 @@ describe('the texts', () => {
   it('have one entry per night and robot line', () => {
     expect(strings.nights).toHaveLength(LAST_NIGHT)
     expect(strings.robot.lines).toHaveLength(ROBOT_LINES)
+  })
+
+  it('name every bottle machine by the floor it stands on, the canteen or the tower', () => {
+    expect(strings.machines).toHaveLength(MACHINES.length)
+    MACHINES.forEach((machine, index) => {
+      const place = isTowerSpot(machine) ? 'tower' : machine === MACHINE ? 'canteen' : `floor ${machine.floor + 1}`
+      expect(strings.machines[index]).toContain(place)
+    })
   })
 
   it('tell two notes and a new sheet on every clipboard each night', () => {

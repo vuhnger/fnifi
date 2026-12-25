@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START } from '../../shared/map/building.ts'
 import { BLEED_SECONDS, FIGHT_NIGHT, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
-import { tick } from '../support/bot.ts'
+import { carry, tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
 
@@ -38,7 +38,7 @@ describe('a fair night', () => {
     sim.monster.arrive = () => undefined
     const [player] = sim.standing()
     sim.items = sim.items.filter(({ kind }) => !isBottle(kind))
-    player.bag = ['can']
+    carry(player, ['can'])
     sim.act(player.id, { type: 'throw', yaw: 0, pitch: 0 })
     tick(sim, 3)
     expect(sim.items.filter(({ kind }) => isBottle(kind)).length).toBeGreaterThanOrEqual(sim.quota)

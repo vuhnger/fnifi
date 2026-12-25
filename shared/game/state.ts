@@ -46,6 +46,7 @@ export type PlayerView = Body & {
   light: boolean
   battery: number
   bag: ItemKind[]
+  deliveries: number[]
   status: PlayerStatus
   locker: number | null
   bleed: number
@@ -164,7 +165,7 @@ export type GameEvent =
   | { type: 'arrival' }
   | { type: 'door'; door: number; open: boolean; slam: boolean }
   | { type: 'locked'; player: string }
-  | { type: 'pickup'; player: string; kind: ItemKind; note: number }
+  | { type: 'pickup'; player: string; kind: ItemKind; note: number; machine: number | null }
   | { type: 'full'; player: string; kind: ItemKind }
   | { type: 'deposit'; player: string; kind: ItemKind; machine: number; deposited: number }
   | { type: 'quota' }

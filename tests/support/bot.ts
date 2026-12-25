@@ -1,7 +1,7 @@
-import { MACHINE, doors, heightAt } from '../../shared/map/building.ts'
+import { MACHINES, doors, heightAt } from '../../shared/map/building.ts'
 import { findPath, walkableLine } from '../../shared/map/nav.ts'
-import { JUMP_HEIGHT, LEDGE, PLAYER_RADIUS } from '../../shared/game/rules.ts'
-import type { Simulation } from '../../shared/game/simulation.ts'
+import { type ItemKind, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, isBottle } from '../../shared/game/rules.ts'
+import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Body } from '../../shared/map/world.ts'
 
 const STEP = 1 / 20
@@ -42,8 +42,20 @@ export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, lim
   return false
 }
 
+export function carry(player: Player, bag: ItemKind[], machine = 0) {
+  player.bag = [...bag]
+  player.deliveries = bag.filter(isBottle).map(() => machine)
+}
+
+export const inFrontOfMachine = (index: number): Body => {
+  const { floor, x, z, yaw } = MACHINES[index]
+  return { floor, x: x + Math.sin(yaw) * 1.2, z: z + Math.cos(yaw) * 1.2 }
+}
+
 export function depositAll(sim: Simulation, id: string) {
-  walkTo(sim, id, { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z })
-  sim.act(id, { type: 'hold', kind: 'machine' })
-  tick(sim, 6)
+  for (const machine of new Set(sim.players.get(id)!.deliveries)) {
+    walkTo(sim, id, inFrontOfMachine(machine))
+    sim.act(id, { type: 'hold', kind: 'machine' })
+    tick(sim, 6)
+  }
 }

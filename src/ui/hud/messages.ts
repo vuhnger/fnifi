@@ -13,7 +13,7 @@ import { describeAnswer } from './universe.ts'
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale' | 'monster'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe, roll } = strings
+const { machines, trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe, roll } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -61,7 +61,11 @@ const messages: EventHandlers<Audience, Message | null> = {
     return listener && isInEarshot(monster, listener) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null
   },
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player }, { self }) => (player === self && (isFind(kind) || isGadget(kind)) ? { text: toasts[kind], seconds: 7 } : null),
+  pickup: ({ kind, player, machine }, { self, snapshot: { finale } }) => {
+    if (player !== self) return null
+    if (machine !== null) return finale ? null : { text: fill(toasts.deliver, { place: machines[machine] }), seconds: 5 }
+    return isFind(kind) || isGadget(kind) ? { text: toasts[kind], seconds: 7 } : null
+  },
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
   card: (event) => ({ text: event.act === 'used' ? toasts.cardUsed : fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1, office: CARD_DOOR.floor + 1 }), seconds: 9 }),

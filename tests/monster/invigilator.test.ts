@@ -46,6 +46,20 @@ describe('the Invigilator', () => {
     expect(FIGHT_NIGHT).toBeLessThan(SURGEON_NIGHT)
   })
 
+  it('checks a phone that keeps ringing once, and still comes for a sound somewhere else', () => {
+    const { sim } = meeting(60)
+    const phone = { ...hall, x: hall.x + 6 }
+    const ringFor = (seconds: number, spot: Body) => {
+      for (let time = 0; time < seconds; time += 6) {
+        sim.noise({ ...spot }, 40)
+        tick(sim, 6)
+      }
+      return actsOf(sim).filter((act) => act === 'heard').length
+    }
+    expect(ringFor(60, phone)).toBe(1)
+    expect(ringFor(6, { ...hall, x: hall.x - 8 })).toBe(1)
+  })
+
   it('arrives out of sight and far from everyone, and later for someone alone', () => {
     const arrivals = [1, 4].map((size) => {
       const { sim } = teamOf(size, 3, NIGHT)

@@ -1,8 +1,9 @@
-import { isBottle, type ItemKind } from '../../../shared/game/rules.ts'
+import type { PlayerView } from '../../../shared/game/state.ts'
 import type { Target } from '../../game/player/targets.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { siteText } from './objectives.ts'
 
+type Carrier = Pick<PlayerView, 'bag' | 'deliveries'>
 type TargetOf<Kind extends Target['kind']> = Extract<Target, { kind: Kind }>
 
 const { prompts, universe } = strings
@@ -21,9 +22,9 @@ function describeLift({ floor, state }: TargetOf<'lift'>) {
   return fill(prompts.lift[state], { floor: floor + 1 })
 }
 
-function describeMachine({ ready }: TargetOf<'machine'>, bag: ItemKind[]) {
-  if (ready === 'feed') return hold(fill(prompts.machineFeed, { count: bag.filter(isBottle).length }))
-  return ready === 'dark' ? prompts.machineDark : prompts.machineIdle
+function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliveries }: Carrier) {
+  if (ready === 'feed') return hold(bag.includes('last') ? prompts.machineLast : fill(prompts.machineFeed, { count: deliveries.filter((other) => other === machine).length }))
+  return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle }[ready]
 }
 
 const isMicrowaveUsable = (ready: TargetOf<'microwave'>['ready']) => ready === 'load' || ready === 'take'
@@ -44,13 +45,13 @@ function describeTrap(target: TargetOf<'trap'>) {
   return target.use === 'struggle' ? prompts.trapStruggle : prompts.trapDisarm
 }
 
-export function describeTarget(target: Target, bag: ItemKind[]): string {
+export function describeTarget(target: Target, carrier: Carrier): string {
   switch (target.kind) {
     case 'item': return prompts.items[target.item.kind]
     case 'door': return describeDoor(target)
     case 'lift': return describeLift(target)
     case 'locker': return describeLocker(target)
-    case 'machine': return describeMachine(target, bag)
+    case 'machine': return describeMachine(target, carrier)
     case 'microwave': return describeMicrowave(target)
     case 'breaker': return hold(prompts.breaker)
     case 'bike': return hold(prompts.bike)

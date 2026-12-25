@@ -4,6 +4,7 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { distancesFrom } from '../../shared/map/nav.ts'
 import { MICROWAVE_LOAD_SECONDS, MICROWAVE_SECONDS } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
+import { stow } from '../../shared/player/deliveries.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { bottleNights } from '../support/nights.ts'
 
@@ -72,7 +73,7 @@ describe('the socks', () => {
     away(ada, { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z })
     sim.act('ada', { type: 'hold', kind: 'machine' })
     expect(ada.hold).toBeNull()
-    ada.bag.push('can')
+    stow(ada, { kind: 'can', machine: 0 })
     sim.act('ada', { type: 'hold', kind: 'machine' })
     run(sim, 3)
     expect(ada.bag).toEqual(['socks'])
@@ -146,7 +147,7 @@ describe('the microwave', () => {
     const { sim, players: [ada] } = playing(['ada', 'bob'])
     summon(sim, ada)
     load(sim, ada)
-    ada.bag.push('can')
+    stow(ada, { kind: 'can', machine: 0 })
     sim.capture(ada)
     expect(sim.microwave.view().wanted).toBe(false)
     expect(ada.bag).not.toContain('socks')

@@ -148,6 +148,7 @@
     "Textures and models: Poly Haven",
     "Pantemannen is fictional."
   ],
+  "machines": ["in the canteen", "on floor 2", "on floor 3", "in the master tower"],
   "hud": {
     "night": "Night {night}",
     "goal": "Return {quota} bottles, then leave by the main entrance. After six he hunts you.",
@@ -168,6 +169,7 @@
       "load": "Set the terminal down"
     },
     "quota": "{count} of {quota} bottles returned",
+    "delivery": "{count} {place}",
     "exitOpen": "The main entrance is open",
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
@@ -197,7 +199,7 @@
     "leave": "Leave by the main entrance",
     "last": "Give it to him, or a machine",
     "power": "Turn the power back on",
-    "deposit": "Return your bottles",
+    "deposit": "Deliver your bottles",
     "socks": "Put his socks in the microwave",
     "collect": "Find bottles",
     "office": "Unlock Foreningskontoret",
@@ -319,6 +321,8 @@
     "lockerLaden": "Set the terminal down before you hide",
     "lockerLeave": "Get out of the locker",
     "machineFeed": "Return {count} bottles",
+    "machineLast": "Feed it the last bottle",
+    "machineElsewhere": "Your bottles belong in other machines",
     "machineDark": "The machine has no power",
     "machineIdle": "The machine wants bottles",
     "breaker": "Turn the power back on",
@@ -387,7 +391,8 @@
   },
   "toasts": {
     "last": "It is warm. He wants it back. So does the machine.",
-    "full": "Your bag is full. Return the bottles in the nearest machine.",
+    "full": "Your bag is full. Deliver some bottles first.",
+    "deliver": "Deliver it to the machine {place}.",
     "fullGadget": "You already carry one.",
     "drink": "Still cold. It gets you back on your feet, once, without anyone's help.",
     "laptop": "A master's student never went home. Their last recording is still open. Play it and he comes looking for them.",

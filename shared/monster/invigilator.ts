@@ -20,6 +20,7 @@ export class Invigilator extends Walker {
   private pause = 0
   private interest = 0
   private heardAt = 0
+  private checked: Body | null = null
   private besideSilent = 0
   private retryIn = 0
 
@@ -32,6 +33,7 @@ export class Invigilator extends Walker {
     this.path = []
     this.target = null
     this.interest = this.besideSilent = this.retryIn = 0
+    this.checked = null
   }
 
   private enter(state: InvigilatorState, pause = 0) {
@@ -64,12 +66,14 @@ export class Invigilator extends Walker {
     if (maker) this.besideSilent = 0
     if (this.state === 'strike') return this.track(maker)
     if (maker && this.reaches(maker, INVIGILATOR.raiseReach)) return this.raise(maker)
+    if (!maker && this.checked && gap(source, this.checked) === 0) return
     if (this.state !== 'rush') {
       this.enter('rush')
       this.announce('heard')
     } else if (loudness < this.interest) return
     this.interest = loudness
     this.target = maker?.id ?? null
+    if (!maker) this.checked = { ...source }
     this.travel(this.blurred(source))
   }
 

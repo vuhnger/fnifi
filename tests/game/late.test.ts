@@ -4,7 +4,7 @@ import { distance } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/nav.ts'
 import { LATE, NIGHT_SECONDS, SPEED, latenessAt, nightRules } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { tick, walkTo } from '../support/bot.ts'
+import { carry, tick, walkTo } from '../support/bot.ts'
 
 const FAR = { floor: 0, x: 104, z: 15 } as const
 const WATCHED_SECONDS = 60
@@ -81,7 +81,7 @@ describe('after six', () => {
       .find((spot) => isWalkable(spot) && distance(spot, HALL) > 8 && !sim.monster.sees({ ...ada, body: spot }))!
     ada.body = hidden
     tick(sim, 0.2)
-    ada.bag = ['bottle']
+    carry(ada, ['bottle'])
     sim.act('a', { type: 'throw', yaw: 0, pitch: 0 })
     tick(sim, 1.4)
     expect(['search', 'investigate']).toContain(sim.monster.state)

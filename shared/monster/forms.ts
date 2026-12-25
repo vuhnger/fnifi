@@ -18,7 +18,7 @@ export const gaits: Record<Form, Gait> = {
 
 const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3, dragger: 4 }
 const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
-const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90], other: [40, 65] }
+const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [75, 115], other: [40, 65] }
 export const ROAMING_HASTE = 1.3
 const HUNTING_STILLNESS = 0.45
 

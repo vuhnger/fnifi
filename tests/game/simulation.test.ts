@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, MACHINES, NEST, START, doors, floors } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { BAG_SIZE, BREAKER, FIGHT_NIGHT, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
+import { type ItemKind, BAG_SIZE, BREAKER, FIGHT_NIGHT, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
-import { depositAll, tick, walkTo } from '../support/bot.ts'
+import { depositAll, tick, walkTo, carry } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 
 function solo(night = 1, seed = 7) {
@@ -111,7 +111,7 @@ describe('players', () => {
     const item = sim.items.find((entry) => isBottle(entry.kind))!
     sim.act('a', { type: 'item', id: item.id })
     expect(ada.bag).toEqual([])
-    ada.bag = Array(BAG_SIZE).fill('can')
+    carry(ada, Array<ItemKind>(BAG_SIZE).fill('can'))
     ada.body = { floor: item.floor, x: item.x, z: item.z }
     sim.act('a', { type: 'item', id: item.id })
     expect(ada.bag.length).toBe(BAG_SIZE)
@@ -122,7 +122,7 @@ describe('players', () => {
     const { sim, ada } = solo(3)
     quiet(sim)
     ada.body = { floor, x: x + Math.sin(yaw), z: z + Math.cos(yaw) }
-    ada.bag = ['can']
+    carry(ada, ['can'], index)
     sim.act('a', { type: 'hold', kind: 'machine' })
     tick(sim, 2)
     expect(sim.deposited).toBe(1)
@@ -133,7 +133,7 @@ describe('players', () => {
     const { sim, ada } = solo(3)
     quiet(sim)
     sim.powered = false
-    ada.bag = ['can']
+    carry(ada, ['can'])
     ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
     sim.act('a', { type: 'hold', kind: 'machine' })
     tick(sim, 3)
@@ -150,7 +150,7 @@ describe('players', () => {
     const bo = sim.addPlayer('b', 'Bo')!
     sim.startNight(1)
     quiet(sim)
-    ada.bag = ['bottle', 'can']
+    carry(ada, ['bottle', 'can'])
     const before = sim.items.length
     sim.capture(ada)
     expect(sim.phase).toBe('playing')
@@ -208,7 +208,7 @@ describe('the last bottle', () => {
     const { sim, ada } = solo(5)
     quiet(sim)
     sim.deposited = sim.quota - 1
-    ada.bag = ['can']
+    carry(ada, ['can'])
     ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
     sim.act('a', { type: 'hold', kind: 'machine' })
     tick(sim, 1)
@@ -263,7 +263,7 @@ describe('Pantemannen', () => {
 
   it('can be stunned by a thrown bottle', () => {
     const { sim, ada } = corridor()
-    ada.bag = ['bottle']
+    carry(ada, ['bottle'])
     sim.act('a', { type: 'throw', yaw: Math.atan2(58 - 70, 14.6 - 15), pitch: 0 })
     tick(sim, 1.4)
     expect(sim.drain().some((event) => event.type === 'smash' && event.hit)).toBe(true)

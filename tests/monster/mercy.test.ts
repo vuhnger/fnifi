@@ -4,6 +4,7 @@ import { distancesFrom, isWalkable } from '../../shared/map/nav.ts'
 import { MERCY_SECONDS, FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { bottleNights } from '../support/nights.ts'
+import { carry } from '../support/bot.ts'
 
 function playing(names: string[], night = 1, seed = 7) {
   const sim = new Simulation(seed)
@@ -57,7 +58,7 @@ describe('mercy for a lone player', () => {
 
   it('puts the bottles from the bag back out in the building', () => {
     const { sim, first } = playing(['ada'])
-    first.bag = ['bottle', 'can', 'large']
+    carry(first, ['bottle', 'can', 'large'])
     const before = new Set(sim.items.map((item) => item.id))
     sim.capture(first)
     expect(first.bag).toEqual([])

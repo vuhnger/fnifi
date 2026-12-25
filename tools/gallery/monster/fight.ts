@@ -2,6 +2,7 @@ import { MACHINE } from '../../../shared/map/building.ts'
 import { FIGHT_NIGHT } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { finaleStages } from '../../../shared/game/state.ts'
+import { stow } from '../../../shared/player/deliveries.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
 import { exposureReach } from '../../../src/render/player/beam.ts'
 import { Items, Prototypes } from '../../../src/render/objects/items.ts'
@@ -22,7 +23,7 @@ function fightAt(name: string, seed: number, players: number) {
   sim.startNight(FIGHT_NIGHT)
   sim.deposited = sim.quota - 1
   const [player] = sim.standing()
-  player.bag = ['can']
+  stow(player, { kind: 'can', machine: 0 })
   player.body = { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }
   sim.act(player.id, { type: 'hold', kind: 'machine' })
   while (!sim.finale) sim.update(FRAME)

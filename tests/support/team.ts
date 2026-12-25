@@ -1,13 +1,13 @@
 import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
+import { findPath, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { jumpOnto } from './bot.ts'
+import { inFrontOfMachine, jumpOnto } from './bot.ts'
 
 const STEP = 0.1
 const WALK = 3.2
@@ -266,8 +266,8 @@ export class Team {
     if (item) return this.fetch(player, item)
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
     if (bottles === 0) return null
-    const machine = MACHINES.filter((place) => isOpenOn(sim.night, place)).sort((a, b) => gap(player.body, a) - gap(player.body, b))[0]
-    return { key: 'machine', at: { floor: machine.floor, x: machine.x + Math.sin(machine.yaw) * 1.2, z: machine.z + Math.cos(machine.yaw) * 1.2 }, near: 0.7, arrive: () => this.hold(player, 'machine') }
+    const [machine] = player.deliveries.toSorted((a, b) => gap(player.body, MACHINES[a]) - gap(player.body, MACHINES[b]))
+    return { key: `machine${machine}`, at: inFrontOfMachine(machine), near: 0.7, arrive: () => this.hold(player, 'machine') }
   }
 
   private gather(player: Player): Goal | null {

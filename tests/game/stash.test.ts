@@ -36,7 +36,7 @@ describe('a stash of bottles', () => {
       for (const seed of seeds) {
         const sim = start(seed, bottleNights.find((night) => stashOn(seed, night, size) === area)!, size)
         const bottles = sim.items.filter(({ kind }) => isBottle(kind))
-        const isInside = (item: (typeof bottles)[number]) => (area === 'tower' ? isTowerSpot({ ...item, room: '' }) : roomAt(item.floor, item.x, item.z)?.kind === 'library')
+        const isInside = (item: (typeof bottles)[number]) => (area === 'tower' ? isTowerSpot(item) : roomAt(item.floor, item.x, item.z)?.kind === 'library')
         expect(sim.snapshot().stash).toBe(area)
         expect(bottles).toHaveLength(sim.quota + SPARE_BOTTLES)
         expect(bottles.every((item) => isOpenOn(sim.night, item))).toBe(true)

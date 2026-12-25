@@ -3,11 +3,12 @@ import { type Door, type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, d
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
-import { BREAKER, type Item, hasRoom, REACH, nextReturn } from '../../../shared/game/rules.ts'
+import { BREAKER, type Item, hasRoom, REACH } from '../../../shared/game/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
+import { canReturn } from '../../../shared/player/deliveries.ts'
 import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
@@ -25,7 +26,7 @@ export type Target =
   | { kind: 'door'; open: boolean; locked: boolean; card: 'held' | 'missing' | null; action: Action }
   | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
   | { kind: 'locker'; isLaden: boolean; action: Action }
-  | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
+  | { kind: 'machine'; machine: number; ready: 'feed' | 'elsewhere' | 'empty' | 'dark'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'breaker'; action: Action }
   | { kind: 'bike'; action: Action }
@@ -110,9 +111,14 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 
+function machineReady(self: PlayerView, machine: number, powered: boolean) {
+  if (!powered) return 'dark'
+  if (canReturn(self, machine)) return 'feed'
+  return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
+}
+
 function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave }: Surroundings) {
-  const ready = !powered ? 'dark' : nextReturn(self.bag) ? 'feed' : 'empty'
-  for (const machine of MACHINES) consider({ ...machine, y: 0 }, 0.7, () => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(self, machine, powered), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })

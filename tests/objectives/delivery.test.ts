@@ -16,6 +16,7 @@ import { useTool } from '../../src/game/player/tools.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep } from '../../src/ui/hud/objectives.ts'
+import { carry } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
 
 const STEP = 1 / 30
@@ -71,7 +72,7 @@ describe('lifting the terminal', () => {
     const { sim } = start(2)
     const player = playerOf(sim, 'p0')
     player.light = true
-    player.bag = ['bottle', 'cava', 'laptop', 'camera', 'uvLamp']
+    carry(player, ['bottle', 'cava', 'laptop', 'camera', 'uvLamp'])
     lift(sim, 'p0')
     expect(viewOf(sim, 'p0').light).toBe(false)
     expect(paceOf(viewOf(sim, 'p0'))).toBeCloseTo(CARRY.pace)

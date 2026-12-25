@@ -14,6 +14,7 @@ import type { Body } from '../../shared/map/world.ts'
 import { goalsFor } from '../../src/game/player/guide.ts'
 import { strings } from '../../src/locales/strings.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
+import { carry } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
 
 const STEP = 0.1
@@ -112,7 +113,7 @@ describe('the roll call', () => {
     const { index } = rollOf(sim)
     const player = sim.players.get('p0')!
     const make = () => {
-      player.bag = ['bottle']
+      carry(player, ['bottle'])
       if (noise === 'shout') sim.act('p0', { type: 'shout', call: 'help' })
       else if (noise === '67') sim.act('p0', { type: 'emote', emote: 'sixSeven' })
       else if (noise === 'throw') sim.act('p0', { type: 'throw', yaw: site.yaw, pitch: 0 })

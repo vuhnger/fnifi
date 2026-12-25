@@ -4,6 +4,7 @@ import { isWalkable } from '../../shared/map/nav.ts'
 import { CONCUSSED_SECONDS, DRAG, type ItemKind, SHELTER_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
+import { carry } from '../support/bot.ts'
 
 const STEP = 0.05
 const SEEDS = 40
@@ -41,7 +42,7 @@ function dragged(names = ['ada']) {
   for (let seed = 1; seed <= SEEDS; seed++) {
     const { sim, ada } = playing(seed, names)
     for (const [index, name] of names.slice(1).entries()) sim.players.get(name)!.body = { floor: 2, x: ada.body.x + index, z: ada.body.z }
-    ada.bag = [...BAG]
+    carry(ada, BAG)
     if (has(attack(sim, ada), 'dragged')) return { sim, ada, from: { ...ada.body } }
   }
   throw new Error('nobody was dragged')
@@ -120,7 +121,7 @@ describe('being dragged away', () => {
     const { sim, ada } = dragged(['ada', 'bo'])
     const bo = sim.players.get('bo')!
     bo.body = { ...sim.monster.body }
-    bo.bag = ['bottle']
+    carry(bo, ['bottle'])
     sim.act('bo', { type: 'throw', yaw: 0, pitch: 0 })
     run(sim, 1, () => ada.taken === null)
     expect(ada).toMatchObject({ status: 'active', taken: null, concussed: 0, bag: BAG })

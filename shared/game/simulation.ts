@@ -2,6 +2,7 @@ import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
 import { type Door, type Floor, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
+import { type Load, Dispatcher, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Director } from './director.ts'
 import { startFight } from '../objectives/fight.ts'
 import type { Finale } from '../objectives/finale.ts'
@@ -75,7 +76,6 @@ import {
   isTowerSpot,
   itemSpots,
   liftBetween,
-  nextReturn,
   pantValue,
   quotaFor,
   rulesFor,
@@ -127,6 +127,9 @@ const homes = {
 
 const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
 const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
+const machineBy = (body: Body, reach = ACTION_REACH) => MACHINES.findIndex((machine) => isNear(body, machine, reach))
+
+type Place = Pick<Item, 'floor' | 'x' | 'y' | 'z'>
 
 export class Simulation {
   readonly world = new World()
@@ -173,6 +176,7 @@ export class Simulation {
   mercy = false
   finale: Finale | null = null
 
+  private dispatcher!: Dispatcher
   private readonly seed: number
   locks: readonly boolean[] = []
   private readonly rng: Rng
@@ -255,7 +259,7 @@ export class Simulation {
   removePlayer(id: string) {
     const player = this.players.get(id)
     if (!player) return
-    for (const kind of player.bag) this.drop(kind, this.universe.returnFrom(player.body))
+    for (const load of listLoads(player)) this.drop(load, this.universe.returnFrom(player.body))
     this.players.delete(id)
     passHost(this.players.values())
     this.settle()
@@ -287,6 +291,7 @@ export class Simulation {
       light: true,
       battery: 1,
       bag: [] as ItemKind[],
+      deliveries: [] as number[],
       status: 'active' as PlayerStatus,
       locker: null,
       bleed: 0,
@@ -387,6 +392,7 @@ export class Simulation {
 
   private scatter() {
     this.items = []
+    this.dispatcher = new Dispatcher(createRng((this.seed ^ (this.night * 0x6c8e9cf5)) >>> 0), this.night)
     const open = shuffled(this.rng, itemSpots.filter((spot) => isOpenOn(this.night, spot)))
     const perRoom = new Map<string, number>()
     const spread = open
@@ -423,8 +429,16 @@ export class Simulation {
     this.revision++
   }
 
-  lay(kind: ItemKind, { floor, x, y, z }: Pick<Item, 'floor' | 'x' | 'y' | 'z'>, note = 0) {
-    this.items.push({ id: this.nextItem++, kind, floor, x, y, z, note })
+  address(kind: ItemKind, from: Body): Load {
+    return { kind, machine: isBottle(kind) ? this.dispatcher.choose(from) : null }
+  }
+
+  lay(kind: ItemKind, spot: Place, note = 0) {
+    this.put(this.address(kind, spot), spot, note)
+  }
+
+  private put(load: Load, { floor, x, y, z }: Place, note = 0) {
+    this.items.push({ id: this.nextItem++, ...load, floor, x, y, z, note })
   }
 
   private scatterGadgets(spots: Spot[]) {
@@ -438,27 +452,28 @@ export class Simulation {
   }
 
   confiscate(player: Player) {
-    const taken = player.bag.filter(isBottle)
+    const taken = listLoads(player).filter(({ kind }) => isBottle(kind))
     player.bag = player.bag.filter((kind) => !isBottle(kind))
+    player.deliveries = []
     if (player.hold?.kind === 'machine') player.hold = null
     this.scatterFrom(player, taken, this.freeSpots().filter((spot) => gap(spot, player.body) > WATCHMAN.scatterDistance))
     return taken.length
   }
 
-  private scatterFrom(player: Player, kinds: readonly ItemKind[], free: readonly Spot[]) {
+  private scatterFrom(player: Player, loads: readonly Load[], free: readonly Spot[]) {
     const spots = shuffled(this.rng, free)
-    for (const kind of kinds) {
-      const spot = kind === 'last' || kind === 'socks' ? homes[kind] : spots.pop()
-      if (spot) this.lay(kind, spot)
-      else this.drop(kind, player.body)
+    for (const load of loads) {
+      const spot = load.kind === 'last' || load.kind === 'socks' ? homes[load.kind] : spots.pop()
+      if (spot) this.put(load, spot)
+      else this.drop(load, player.body)
     }
     this.revision++
   }
 
-  private drop(kind: ItemKind, body: Body) {
+  private drop(load: Load, body: Body) {
     const angle = this.rng() * Math.PI * 2
     const at = this.world.reach(body.floor, body, angle, 0.7)
-    this.lay(kind, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })
+    this.put(load, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })
     this.revision++
   }
 
@@ -582,9 +597,9 @@ export class Simulation {
       case 'nest':
         return this.bringHome(player)
       case 'throw':
-        return this.throwBottle(player, player.bag.findIndex(isBottle), action.yaw)
+        return this.throwBottle(player, takeAnyBottle(player), action.yaw)
       case 'cava':
-        return this.throwBottle(player, player.bag.indexOf('cava'), action.yaw)
+        return this.throwBottle(player, takeKind(player.bag, 'cava'), action.yaw)
       case 'place':
         return this.placeLaptop(player, action.yaw)
       case 'snap':
@@ -612,7 +627,7 @@ export class Simulation {
   }
 
   private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && MACHINES.some((machine) => isNear(player.body, machine)) && nextReturn(player.bag)) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'machine' && canReturn(player, machineBy(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
@@ -633,9 +648,9 @@ export class Simulation {
     else if (!hasRoom(player.bag, item.kind)) {
       this.emit({ type: 'full', player: player.id, kind: item.kind })
       return false
-    } else player.bag.push(item.kind)
+    } else stow(player, item)
     this.removeItem(item.id)
-    this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note })
+    this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note, machine: item.machine })
     if (isBottle(item.kind)) this.noise(player.body, 5)
     return true
   }
@@ -696,9 +711,9 @@ export class Simulation {
     return player.hold?.kind === 'revive' && this.canRevive(player, player.hold.subject!)
   }
 
-  private throwBottle(player: Player, index: number, yaw: number) {
-    if (index < 0) return
-    const isCava = player.bag.splice(index, 1)[0] === 'cava'
+  private throwBottle(player: Player, kind: ItemKind | null, yaw: number) {
+    if (!kind) return
+    const isCava = kind === 'cava'
     this.objectives.current?.disturb(player)
     const { floor, x, z } = player.body
     const end = this.world.reach(floor, { x, z }, yaw, 13)
@@ -777,12 +792,13 @@ export class Simulation {
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
-      this.scatterFrom(player, player.bag, this.freeSpots())
+      this.scatterFrom(player, listLoads(player), this.freeSpots())
       this.monster.sate()
       this.invigilator.leave()
       if (this.turns.isShared) this.surgeon.withdraw()
-    } else for (const kind of player.bag) this.drop(kind, player.body)
+    } else for (const load of listLoads(player)) this.drop(load, player.body)
     player.bag = saved
+    player.deliveries = []
     this.turns.rest()
     this.settle(cause)
   }
@@ -813,13 +829,13 @@ export class Simulation {
   }
 
   private deposit(player: Player) {
-    const kind = nextReturn(player.bag)
+    const machine = machineBy(player.body)
+    const kind = takeReturn(player, machine)
     if (!kind) return
-    player.bag.splice(player.bag.indexOf(kind), 1)
     if (kind === 'last') return this.finish('heir')
     this.deposited++
     if (isBottle(kind)) this.money += pantValue[kind]
-    this.emit({ type: 'deposit', player: player.id, kind, machine: MACHINES.findIndex((machine) => isNear(player.body, machine, ACTION_REACH)), deposited: this.deposited })
+    this.emit({ type: 'deposit', player: player.id, kind, machine, deposited: this.deposited })
     this.noise(player.body, 22)
     if (this.deposited === this.quota) this.quotaReached()
   }
@@ -980,8 +996,8 @@ export class Simulation {
   }
 
   private bleedOut(player: Player) {
-    for (const kind of player.bag) this.drop(kind, player.body)
-    Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS, bag: [] })
+    for (const load of listLoads(player)) this.drop(load, player.body)
+    Object.assign(player, { status: 'dead', bleed: RESPAWN_SECONDS, bag: [], deliveries: [] })
     this.settle()
   }
 
@@ -1037,7 +1053,7 @@ export class Simulation {
     hold.progress = 0
     if (hold.kind === 'machine') {
       this.deposit(player)
-      if (!nextReturn(player.bag)) player.hold = null
+      if (!canReturn(player, machineBy(player.body))) player.hold = null
       return
     }
     player.hold = null
@@ -1056,7 +1072,7 @@ export class Simulation {
 
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed } = player
       return {
         id,
         name,
@@ -1071,6 +1087,7 @@ export class Simulation {
         light: this.isLit({ id, light, battery, torchBackAt }),
         battery,
         bag: [...bag],
+        deliveries: [...deliveries],
         status,
         locker,
         bleed,

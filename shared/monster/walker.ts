@@ -13,6 +13,7 @@ export const FOOT = { radius: 0.27, turn: 9 }
 const BIKE = { radius: 0.3, turn: 2.8 }
 export const MOUNT_SECONDS = 0.7
 export const WATCH_RANGE = 45
+export const LOOK_AHEAD = 9
 const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 
@@ -133,7 +134,7 @@ export abstract class Walker {
     while (this.step < this.path.length && gap(this.path[this.step], this.body) < 0.5) this.step++
     if (this.step >= this.path.length) return true
     let aim = this.step
-    for (let ahead = this.step; ahead < Math.min(this.path.length, this.step + 9); ahead++) {
+    for (let ahead = this.step; ahead < Math.min(this.path.length, this.step + LOOK_AHEAD); ahead++) {
       if (this.path[ahead].floor !== this.body.floor || !walkableLine(this.body.floor, this.body, this.path[ahead])) break
       aim = ahead
     }

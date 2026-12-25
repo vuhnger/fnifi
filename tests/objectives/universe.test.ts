@@ -12,6 +12,7 @@ import { PANT_LOOT, QUESTIONS_PER_PLANET, WRONG_ANSWER_CHARGE } from '../../shar
 import { type Body, World } from '../../shared/map/world.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { strings } from '../../src/locales/strings.ts'
+import { carry } from '../support/bot.ts'
 
 function crew(count: number, night = 1) {
   const sim = new Simulation(7)
@@ -234,7 +235,7 @@ describe('the gate', () => {
   it('leaves the bag of someone who quits in space in the building', () => {
     const { sim, players: [player] } = crew(2)
     enter(sim, player)
-    player.bag = ['last', 'can']
+    carry(player, ['last', 'can'])
     const before = sim.items.length
     sim.removePlayer(player.id)
     expect(sim.items.slice(before).map(({ floor }) => floor)).toEqual([GATE_FRONT.floor, GATE_FRONT.floor])

@@ -7,6 +7,7 @@ import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../.
 import type { Target } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeQuota } from '../../src/ui/hud/bottleCount.ts'
+import { describeDeliveries } from '../../src/ui/hud/deliveries.ts'
 import { describeCondition } from '../../src/ui/hud/hud.ts'
 import { messageFor } from '../../src/ui/hud/messages.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
@@ -29,6 +30,20 @@ describe('messages', () => {
     expect(hear({ type: 'full', player: 'a', kind: 'bottle' })?.text).toBe(toasts.full)
     expect(hear({ type: 'full', player: 'a', kind: 'laptop' })?.text).toBe(toasts.fullGadget)
     expect(hear({ type: 'full', player: 'b', kind: 'bottle' })).toBeNull()
+  })
+
+  it('says which machine a bottle goes to, only to whoever picked it up and never during a finale', () => {
+    const pickup: GameEvent = { type: 'pickup', player: 'a', kind: 'can', note: 0, machine: 3 }
+    expect(hear(pickup)?.text).toContain(strings.machines[3])
+    expect(hear(pickup, 'b')).toBeNull()
+    expect(hear(pickup, 'a', { finale: {} as FinaleView })).toBeNull()
+  })
+
+  it('lists what is left to deliver, one entry per machine', () => {
+    const list = (deliveries: number[], finale: FinaleView | null = null) => describeDeliveries({ finale }, { deliveries })
+    expect(list([3, 1, 3])).toEqual([`1 ${strings.machines[1]}`, `2 ${strings.machines[3]}`])
+    expect(list([])).toEqual([])
+    expect(list([3], {} as FinaleView)).toEqual([])
   })
 
   it('names the teammate who was caught and stays silent about yourself', () => {
@@ -113,39 +128,41 @@ describe('messages', () => {
 })
 
 describe('prompts', () => {
+  const empty = { bag: [], deliveries: [] }
   const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, card: null, action: { type: 'door', id: 0 } })
-  const machine = (ready: 'feed' | 'empty' | 'dark'): Target => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } })
+  const machine = (ready: 'feed' | 'elsewhere' | 'empty' | 'dark'): Target => ({ kind: 'machine', machine: 1, ready, action: { type: 'hold', kind: 'machine' } })
   const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, assigned: null, holder: null }
   const place = (usable: boolean): Target => ({ kind: 'site', site, objective: 'switches', usable, action: { type: 'hold', kind: 'objective', site: 1 } })
 
   it('describes a door by what using it does', () => {
-    expect(describeTarget(door(false), [])).toBe(prompts.doorOpen)
-    expect(describeTarget(door(false, true), [])).toBe(prompts.doorClose)
-    expect(describeTarget(door(true), [])).toBe(prompts.doorLocked)
+    expect(describeTarget(door(false), empty)).toBe(prompts.doorOpen)
+    expect(describeTarget(door(false, true), empty)).toBe(prompts.doorClose)
+    expect(describeTarget(door(true), empty)).toBe(prompts.doorLocked)
   })
 
   it('says whether the access card for the office is in the bag', () => {
     const office = (card: 'held' | 'missing') => ({ ...door(true), card }) as Target
-    expect(describeTarget(office('missing'), [])).toBe(prompts.card.missing)
-    expect(describeTarget(office('held'), ['card'])).toBe(prompts.card.held)
+    expect(describeTarget(office('missing'), empty)).toBe(prompts.card.missing)
+    expect(describeTarget(office('held'), { bag: ['card'], deliveries: [] })).toBe(prompts.card.held)
   })
 
-  it('counts only bottles at the machine', () => expect(describeTarget(machine('feed'), ['can', 'note', 'bottle'])).toContain('2'))
+  it('counts only the bottles that belong in the machine', () => expect(describeTarget(machine('feed'), { bag: ['can', 'note', 'bottle', 'can'], deliveries: [1, 1, 3] })).toContain('2'))
 
   it('says why a machine or a place cannot be used', () => {
-    expect(describeTarget(machine('dark'), [])).toBe(prompts.machineDark)
-    expect(describeTarget(place(false), [])).not.toBe(describeTarget(place(true), []))
+    expect(describeTarget(machine('dark'), empty)).toBe(prompts.machineDark)
+    expect(describeTarget(machine('elsewhere'), { bag: ['can'], deliveries: [3] })).toBe(prompts.machineElsewhere)
+    expect(describeTarget(place(false), empty)).not.toBe(describeTarget(place(true), empty))
   })
 
   it('names the floor a lift button leads to, and offers the key only when the lift will go', () => {
     const lift = (state: Extract<Target, { kind: 'lift' }>['state']): Target => ({ kind: 'lift', floor: 6, state, action: { type: 'lift', floor: 6 } })
-    expect(describeTarget(lift('ride'), [])).toContain('7')
+    expect(describeTarget(lift('ride'), empty)).toContain('7')
     expect((['call', 'ride', 'coming', 'locked', 'dark'] as const).filter((state) => canUse(lift(state)))).toEqual(['call', 'ride'])
   })
 
   it('offers the key only for what can be used', () => {
     expect([door(false), machine('feed'), place(true)].map(canUse)).toEqual([true, true, true])
-    expect([door(true), machine('dark'), machine('empty'), place(false)].map(canUse)).toEqual([false, false, false, false])
+    expect([door(true), machine('dark'), machine('empty'), machine('elsewhere'), place(false)].map(canUse)).toEqual([false, false, false, false, false])
   })
 })
 

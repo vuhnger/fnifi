@@ -54,7 +54,7 @@ export const takes: Record<ShotName, Take> = {
   bottles: {
     x: 60, z: 15.6, yaw: EAST, fov: 42, eye: 0.34, pitch: -0.05,
     stage: (view) => {
-      view.items.sync(litter.map(([kind, along, side], id): Item => ({ id, kind, floor: GROUND, x: 61.2 + along, y: 0, z: 15.6 + side, note: 0 })))
+      view.items.sync(litter.map(([kind, along, side], id): Item => ({ id, kind, floor: GROUND, x: 61.2 + along, y: 0, z: 15.6 + side, note: 0, machine: null })))
       return (time, dt) => {
         if (time > 3.4) appear(view, dt, 'stare', { x: 66.6, z: 15.7, yaw: WEST })
         return { ahead: time * 0.42, beam: time > 3.2 && time < 3.6 ? 0 : flutter(time), shake: 0.3, dread: 0.3 + steadily(time, 3.4, 5) * 0.5, isBlack: time > 5.2 }

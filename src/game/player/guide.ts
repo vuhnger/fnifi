@@ -74,10 +74,10 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
-    [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
+    [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', self.deliveries.map((machine) => MACHINES[machine])],
     [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
-    [isIdle && bottles > 0, 'deposit', MACHINES],
+    [isIdle && bottles > 0, 'deposit', self.deliveries.map((machine) => MACHINES[machine])],
   ]
   return goals.flatMap(([applies, kind, places]) => (applies && places.length > 0 ? [{ kind, places }] : []))
 }

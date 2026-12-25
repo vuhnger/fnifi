@@ -56,8 +56,8 @@ function walkToNearest(world: World, start: Body, places: Goal['places'], sway =
 
 describe('the next goal', () => {
   it('sends an empty-handed player to bottles', () => expect(firstGoal({})?.kind).toBe('collect'))
-  it('sends a full bag to the machine', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can') })).toEqual({ kind: 'deposit', places: MACHINES }))
-  it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'] })?.kind).toBe('deposit'))
+  it('sends a full bag to the machines its bottles belong in', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can'), deliveries: [1, 1, 3, 3, 3, 3] })).toEqual({ kind: 'deposit', places: [1, 1, 3, 3, 3, 3].map((machine) => MACHINES[machine]) }))
+  it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'], deliveries: [1] })?.kind).toBe('deposit'))
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))
   it('puts the power before bottles', () => expect(firstGoal({ powered: false })).toEqual({ kind: 'power', places: [BREAKER] }))

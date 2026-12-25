@@ -6,7 +6,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { teamSizes } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
-import { tick, walkTo } from '../support/bot.ts'
+import { tick, walkTo, carry } from '../support/bot.ts'
 
 const cardNights = bottleNights.filter((night) => isOpenOn(night, OFFICE_DOORSTEP))
 const HALL = { floor: 0, x: 92, z: 8 }
@@ -28,7 +28,7 @@ function facing(night = 3) {
   const place = () => sim.monster.place({ ...HALL, z: HALL.z + 4 }, false)
   const hit = (kind: 'cava' | 'bottle' = 'cava') => {
     place()
-    player.bag = [kind]
+    carry(player, [kind])
     sim.act('p0', kind === 'cava' ? { type: 'cava', yaw: 0 } : { type: 'throw', yaw: 0, pitch: 0 })
     for (let time = 0; time < 1 && sim.monster.state !== 'stunned'; time += 0.05) sim.update(0.05)
   }

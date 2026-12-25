@@ -21,7 +21,8 @@ sim.monster.arrive = () => undefined
 sim.objectives.plan = []
 sim.deposited = number('returned', 0)
 if (kind) sim.objectives.launch(kind)
-for (const player of sim.players.values()) player.bag = query.get('bag')?.split(',') as typeof player.bag ?? []
+const machines = query.get('machines')?.split(',').map(Number) ?? []
+for (const player of sim.players.values()) Object.assign(player, { bag: query.get('bag')?.split(',') ?? machines.map(() => 'can'), deliveries: machines })
 
 const run = (seconds: number) => {
   for (let time = 0; time < seconds; time += 0.05) sim.update(0.05)

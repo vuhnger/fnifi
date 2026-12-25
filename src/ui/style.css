@@ -87,6 +87,9 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .bottles { display: flex; flex-wrap: wrap; gap: 0.15rem; max-width: 15rem; margin: 0.5rem 0 0.4rem -0.3rem; }
 .bottles svg { width: 1.6rem; height: 1.6rem; opacity: 0.6; }
 .bottles .returned { fill: var(--lit); opacity: 1; }
+.deliveries { list-style: none; margin: 0 0 0.4rem; padding: 0; }
+.deliveries li { display: flex; gap: 0.4rem; align-items: center; }
+.deliveries svg { flex: none; width: 1.3rem; height: 1.3rem; margin-left: -0.15rem; }
 .task { --tone: var(--lit); display: grid; justify-items: center; gap: 0.3rem; padding-top: 0.9rem; text-align: center; opacity: 0; transition: opacity 0.4s; }
 .task[data-tone='goal'] { --tone: var(--goal); }
 .task[data-tone='danger'] { --tone: #ff8a7d; }

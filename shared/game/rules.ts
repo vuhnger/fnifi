@@ -3,6 +3,7 @@ import { type Spot, spots } from '../map/furniture/furniture.ts'
 import { clamp } from '../common/math.ts'
 import { distanceToWalkable } from '../map/nav.ts'
 import { isInTower } from '../map/tower.ts'
+import type { Body } from '../map/world.ts'
 
 export const BAG_SIZE = 6
 export const SPARE_BOTTLES = 3
@@ -38,7 +39,7 @@ export const THEFT = { bottles: 3, holdSeconds: 1.8, silenceSeconds: 2.5, speed:
 export const BATTERIES = { always: 4, perPlayer: 2 } as const
 export const CARD = { announceSeconds: 15 } as const
 export const CAVA = { stunSeconds: 6, wounds: 3, slowdown: 0.08, burn: 0.12 } as const
-export const PARKING = { seconds: [35, 60], restSeconds: 60 } as const
+export const PARKING = { seconds: [35, 60], restSeconds: 100 } as const
 export const CUT_BLEED_SECONDS = 15
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
@@ -267,7 +268,7 @@ export const LAST_NIGHT = nightRules.length
 export const lastKnownNight = (night: number) => (night <= FIGHT_NIGHT ? FIGHT_NIGHT : LAST_NIGHT)
 
 const EASE = [
-  [1, 1, 1.2, 1.2, 1.1, 0, 1.1, 1.6],
+  [1, 1, 1.2, 1.2, 1.4, 0, 1.4, 1.6],
   [0.5, 0.5, 0.9, 0.9, 1, 0, 1, 1.5],
   [0, 0, 0.3, 0.4, 0.4, 0, 0.4, 0.5],
   [0, 0, 0, 0, 0, 0, 0, 0],
@@ -297,7 +298,7 @@ export type GadgetKind = (typeof gadgetKinds)[number]
 export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp'], ['drink'], ['laptop']]
 export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
-export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number }
+export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number; machine: number | null }
 
 export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
@@ -305,10 +306,11 @@ export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as 
 export const isGadget = (kind: ItemKind): kind is GadgetKind => (gadgetKinds as readonly string[]).includes(kind)
 export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (isGadget(kind) ? !bag.includes(kind) : bag.filter((carried) => !isGadget(carried)).length < BAG_SIZE)
 
-export const nextReturn = (bag: readonly ItemKind[]) => (bag.includes('last') ? 'last' : bag.find(isBottle))
-
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
-export const isTowerSpot = ({ floor, x, z }: Spot) => isInTower(roomAt(floor, x, z)!)
+export function isTowerSpot({ floor, x, z }: Body) {
+  const room = roomAt(floor, x, z)
+  return room !== null && isInTower(room)
+}
 
 export const clockHours = (elapsed: number) => (elapsed / NIGHT_SECONDS) * DAWN_HOUR
 export const latenessAt = (elapsed: number) => clamp((elapsed - NIGHT_SECONDS) / LATE.worstAfter, 0, 1)

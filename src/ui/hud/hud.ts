@@ -16,6 +16,7 @@ import { listFirstKeys } from '../keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { BottleCount } from './bottleCount.ts'
+import { DeliveryList } from './deliveries.ts'
 import { describeTask } from './task.ts'
 import { TaskCard } from './taskCard.ts'
 import { Print } from './print.ts'
@@ -67,6 +68,7 @@ export class Hud {
   readonly print = new Print()
   private readonly lids = h('div', { class: 'lids' })
   private readonly bottles = new BottleCount()
+  private readonly deliveries = new DeliveryList()
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
   private readonly question = new QuestionPanel()
@@ -101,7 +103,7 @@ export class Hud {
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
@@ -160,6 +162,7 @@ export class Hud {
     this.plan.update(dt, { ...state, night: snapshot.night, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
     this.bottles.update(snapshot)
+    this.deliveries.update(snapshot, self)
     text(this.view, describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
@@ -187,7 +190,7 @@ export class Hud {
   private updatePrompt({ self, target, digits }: HudState) {
     const isHidden = self.status === 'hidden'
     const isTyping = target?.kind === 'keypad'
-    const label = isHidden ? prompts.lockerLeave : target ? describeTarget(target, self.bag) : ''
+    const label = isHidden ? prompts.lockerLeave : target ? describeTarget(target, self) : ''
     this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
     this.key.hidden = !isHidden && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)

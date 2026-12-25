@@ -39,7 +39,7 @@ export class Microwave {
     if (this.stage === 'done') {
       this.stage = 'empty'
       player.bag.push('socks')
-      return this.sim.emit({ type: 'pickup', player: player.id, kind: 'socks', note: 0 })
+      return this.sim.emit({ type: 'pickup', player: player.id, kind: 'socks', note: 0, machine: null })
     }
     player.bag.splice(player.bag.indexOf('socks'), 1)
     this.stage = 'running'

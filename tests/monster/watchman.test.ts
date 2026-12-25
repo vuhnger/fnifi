@@ -6,7 +6,7 @@ import { FIGHT_NIGHT, type ItemKind, SPEED, WATCHMAN, isBottle, isBottleNight } 
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
-import { tick } from '../support/bot.ts'
+import { carry, tick } from '../support/bot.ts'
 import { nights } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
@@ -25,7 +25,8 @@ function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as Item
   sim.items = []
   for (const other of sim.standing().slice(1)) Object.assign(other, { light: false, body: { ...START, floor: 1, x: 53, z: 16 } })
   const [player] = sim.standing()
-  Object.assign(player, { body: { ...hall, x: hall.x + away }, light: true, bag: [...bag] })
+  Object.assign(player, { body: { ...hall, x: hall.x + away }, light: true })
+  carry(player, bag, 1)
   Object.assign(sim.watchman, { body: { ...hall }, yaw: Math.PI / 2, state: 'round', shift: 300, timer: 60 })
   sim.drain()
   return { sim, player, watchman: sim.watchman }
@@ -77,9 +78,11 @@ describe('the night watchman', () => {
     tick(sim, 3)
     expect(player.bag).toEqual(['last', 'socks', 'drink', 'laptop'])
     expect(sim.items.map(({ kind }) => kind).sort()).toEqual(['bottle', 'can', 'large'])
+    expect(player.deliveries).toEqual([])
+    expect(sim.items.map(({ machine }) => machine)).toEqual([1, 1, 1])
     for (const item of sim.items) expect(item.floor !== player.body.floor || distance(item, player.body) > WATCHMAN.scatterDistance).toBe(true)
     expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'watchman', act: 'taken', player: player.id, count: 3 }))
-    player.bag = ['bottle']
+    carry(player, ['bottle'])
     tick(sim, WATCHMAN.spareSeconds - 10)
     expect(actsIn(sim.drain())).not.toContain('taken')
     Object.assign(watchman, { body: { ...player.body, x: player.body.x - 3 }, state: 'round', timer: 60, shift: 300 })

@@ -6,6 +6,7 @@ import { BAG_SIZE, NIGHT_SECONDS, SPEED, THEFT, isBottle, nightRules } from '../
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
+import { carry } from '../support/bot.ts'
 
 const LOBBY = { floor: 0, x: 92, z: 8 }
 const FAR = { floor: 0, x: 60, z: 8 }
@@ -74,12 +75,12 @@ describe('stealing from his bike', () => {
 
   it('never gives more than the bag has room for', () => {
     const { sim, players: [ada] } = playing(['ada'])
-    ada.bag = Array.from({ length: BAG_SIZE - 1 }, () => 'can')
+    carry(ada, Array.from({ length: BAG_SIZE - 1 }, () => 'can'))
     leaveBike(sim)
     hold(sim, ada)
     expect(ada.bag).toHaveLength(BAG_SIZE)
     const full = playing(['ada'])
-    full.players[0].bag = Array.from({ length: BAG_SIZE }, () => 'can')
+    carry(full.players[0], Array.from({ length: BAG_SIZE }, () => 'can'))
     leaveBike(full.sim)
     full.sim.act('ada', { type: 'hold', kind: 'bike' })
     expect(full.players[0].hold).toBeNull()
@@ -87,7 +88,7 @@ describe('stealing from his bike', () => {
 
   it('counts no gadgets against the room for bottles', () => {
     const { sim, players: [ada] } = playing(['ada'])
-    ada.bag = ['drink', 'laptop', ...Array.from({ length: BAG_SIZE - THEFT.bottles }, () => 'can' as const)]
+    carry(ada, ['drink', 'laptop', ...Array.from({ length: BAG_SIZE - THEFT.bottles }, () => 'can' as const)])
     leaveBike(sim)
     hold(sim, ada)
     expect(bottlesOf(ada)).toBe(BAG_SIZE)

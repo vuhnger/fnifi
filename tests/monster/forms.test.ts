@@ -10,6 +10,7 @@ import { FormSounds } from '../../src/audio/monster/forms.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
 import { Footing } from '../../src/render/monster/forms/footing.ts'
 import { teamOf } from '../support/team.ts'
+import { carry } from '../support/bot.ts'
 
 const STEP = 0.05
 const strange = forms.filter((form) => form !== 'man')
@@ -110,7 +111,7 @@ describe('forms', () => {
     const sim = become(form, 5)
     const ada = sim.players.get('a')!
     ada.status = 'active'
-    ada.bag = ['bottle']
+    carry(ada, ['bottle'])
     ada.body = { ...sim.monster.body }
     for (const angle of [0, 1, 2, 3].map((turn) => (turn * Math.PI) / 2)) {
       const spot = sim.world.reach(sim.monster.body.floor, sim.monster.body, angle, 3)

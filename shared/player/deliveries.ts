@@ -1,0 +1,65 @@
+import { type Rng, shuffled } from '../common/rng.ts'
+import { MACHINES } from '../map/building.ts'
+import { isOpenOn } from '../map/nav.ts'
+import type { Body } from '../map/world.ts'
+import { type ItemKind, isBottle, isTowerSpot } from '../game/rules.ts'
+import type { PlayerView } from '../game/state.ts'
+
+type Carrier = Pick<PlayerView, 'bag' | 'deliveries'>
+export type Load = { kind: ItemKind; machine: number | null }
+
+const towerMachine = MACHINES.findIndex(isTowerSpot)
+
+const isNearby = (machine: number, body: Body) => (isTowerSpot(body) ? machine === towerMachine : machine !== towerMachine && MACHINES[machine].floor === body.floor)
+
+export class Dispatcher {
+  private readonly rng: Rng
+  private readonly open: number[]
+  private readonly sent = MACHINES.map(() => 0)
+
+  constructor(rng: Rng, night: number) {
+    this.rng = rng
+    this.open = MACHINES.flatMap((machine, index) => (isOpenOn(night, machine) ? [index] : []))
+  }
+
+  choose(from: Body) {
+    const far = this.open.filter((machine) => !isNearby(machine, from))
+    const load = (machine: number) => this.sent[machine] / (machine === towerMachine ? this.open.length - 1 : 1)
+    const [machine] = shuffled(this.rng, far).sort((a, b) => load(a) - load(b))
+    this.sent[machine]++
+    return machine
+  }
+}
+
+export function stow({ bag, deliveries }: Carrier, { kind, machine }: Load) {
+  bag.push(kind)
+  if (machine !== null) deliveries.push(machine)
+}
+
+export function takeKind(bag: ItemKind[], kind: ItemKind): ItemKind | null {
+  const index = bag.indexOf(kind)
+  return index < 0 ? null : bag.splice(index, 1)[0]
+}
+
+function takeBottle({ bag, deliveries }: Carrier, order: number): ItemKind {
+  const index = bag.flatMap((kind, i) => (isBottle(kind) ? [i] : []))[order]
+  deliveries.splice(order, 1)
+  return bag.splice(index, 1)[0]
+}
+
+export const takeAnyBottle = (carrier: Carrier) => (carrier.deliveries.length > 0 ? takeBottle(carrier, 0) : null)
+
+export const canReturn = ({ bag, deliveries }: Carrier, machine: number) => machine >= 0 && (bag.includes('last') || deliveries.includes(machine))
+
+export function takeReturn(carrier: Carrier, machine: number): ItemKind | null {
+  const { bag, deliveries } = carrier
+  const last = takeKind(bag, 'last')
+  if (last) return last
+  const order = deliveries.indexOf(machine)
+  return order < 0 ? null : takeBottle(carrier, order)
+}
+
+export function listLoads({ bag, deliveries }: Carrier): Load[] {
+  let order = 0
+  return bag.map((kind) => ({ kind, machine: isBottle(kind) ? deliveries[order++] : null }))
+}

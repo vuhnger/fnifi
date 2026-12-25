@@ -3,6 +3,7 @@ import { REACH, THEFT, bottleKinds, hasRoom } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../game/state.ts'
 import { gap } from '../monster/walker.ts'
+import { stow } from './deliveries.ts'
 
 type Scene = { bike: Pick<Snapshot['bike'], 'isLooted'>; monster: Pick<MonsterView, 'state' | 'riding'>; finale?: unknown }
 
@@ -32,7 +33,7 @@ export class Theft {
 
   rob(player: Player) {
     if (!this.accepts(player)) return
-    for (let i = 0; i < THEFT.bottles && hasRoom(player.bag, 'bottle'); i++) player.bag.push(pick(this.rng, bottleKinds))
+    for (let i = 0; i < THEFT.bottles && hasRoom(player.bag, 'bottle'); i++) stow(player, this.sim.address(pick(this.rng, bottleKinds), player.body))
     this.isLooted = true
     this.thief = player.id
     this.sinceTaken = 0

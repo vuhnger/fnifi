@@ -10,14 +10,14 @@ import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide } from '../map/world.ts'
 import { DOOR_HEIGHT } from '../map/shapes.ts'
 import { isSafe } from './stench.ts'
-import { MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
+import { LOOK_AHEAD, MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
 
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
 const HEARING_THROUGH_FLOOR = 0.45
-const OFFSCREEN_BIKE_SECONDS = 1
+const OFFSCREEN_BIKE_SECONDS = 0.3
 const RIDE_STEPS = { calm: 16, chase: 34 }
-const RIDE_STATES = ['patrol', 'investigate', 'retreat', 'chase']
+const RIDE_STATES = ['search', 'patrol', 'investigate', 'retreat', 'chase']
 export const CRAWL_NIGHT = 4
 const DOOR_EASE = 0.6
 const RISE_SECONDS = 0.6
@@ -719,19 +719,20 @@ export class Monster extends Walker {
       this.yaw = wrapAngle(this.yaw + Math.sin(this.stateTime * 1.7) * dt * 1.4)
       return
     }
-    if (this.searchLeft <= 0) {
+    const spot = this.goal ?? this.nextSearchPoint()
+    if (this.searchLeft <= 0 || !spot) {
       this.target = null
       if (!this.aloft) this.sim.emit({ type: 'voice', line: 'lost' })
       return this.enter('patrol')
     }
-    if (!this.goal) this.travel(this.nextSearchPoint())
+    if (!this.goal) this.travel(spot)
     if (!this.follow(dt, this.rules.walk * 1.5)) return
     this.goal = null
     this.pause = between(this.rng, 0.8, 1.8)
     this.checkLocker()
   }
 
-  private nextSearchPoint(): Body {
+  private nextSearchPoint(): Body | null {
     const around = this.lastSeen ?? this.body
     const locker = lockers.find((entry) => !this.visited.has(entry.id) && gap(entry, around) < 9 && this.rng() < 0.5)
     if (locker) {
@@ -742,7 +743,7 @@ export class Monster extends Walker {
       const point = { floor: around.floor, x: around.x + between(this.rng, -9, 9), z: around.z + between(this.rng, -9, 9) }
       if (this.isOpen(point)) return point
     }
-    return around
+    return null
   }
 
   private checkLocker() {
@@ -860,9 +861,13 @@ export class Monster extends Walker {
     return this.form !== 'man' || this.hunted !== null || this.parkedLeft > 0
   }
 
+  private get canMount() {
+    if (this.riding || this.isAfoot || this.grip !== 'none' || this.path.length - this.step < this.rideSteps) return false
+    return [this.body, ...this.path.slice(this.step, this.step + LOOK_AHEAD)].every((place) => place.floor === this.body.floor && canRide(place))
+  }
+
   protected considerRiding() {
-    if (this.riding || this.isAfoot || this.state === 'drag' || this.grip !== 'none' || this.path.length < this.rideSteps || !canRide(this.body)) return
-    if (gap(this.body, this.bike) > 2.2) return
+    if (this.state === 'drag' || !this.canMount || gap(this.body, this.bike) > 2.2) return
     this.riding = true
     this.body = { floor: this.bike.floor, x: this.bike.x, z: this.bike.z }
     this.doorTimer = -MOUNT_SECONDS
@@ -875,7 +880,7 @@ export class Monster extends Walker {
   }
 
   private recoverBike(dt: number) {
-    const useful = !this.riding && !this.isAfoot && this.grip === 'none' && RIDE_STATES.includes(this.state) && canRide(this.body) && this.path.length - this.step > this.rideSteps && gap(this.body, this.bike) > 2.2
+    const useful = RIDE_STATES.includes(this.state) && gap(this.body, this.bike) > 2.2 && this.canMount
     const isWatched = () => this.isBikeWatched() || this.sim.standing().some((player) => this.watching(player, this.body))
     this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return
