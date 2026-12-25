@@ -14,6 +14,7 @@ function start(seed: number, night: number, size: number) {
   const sim = new Simulation(seed)
   for (let index = 0; index < size; index++) sim.addPlayer(`p${index}`, `P${index}`)
   sim.startNight(night)
+  sim.layBottles()
   return sim
 }
 

@@ -290,7 +290,8 @@ const easeRules = (rules: NightRules, ease: number): NightRules => ({
 
 const teamRules = EASE.map((team) => nightRules.map((rules, index) => easeRules(rules, team[index])))
 export const rulesFor = (night: number, players: number) => teamRules[clamp(players, 1, teamRules.length) - 1][night - 1]
-export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? 1 + 3 * clamp(players, 1, MAX_PLAYERS) : 0)
+const TEAM_QUOTAS = [6, 7, 10, 13, 16]
+export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
 export type BottleKind = (typeof bottleKinds)[number]

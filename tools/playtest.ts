@@ -28,6 +28,7 @@ async function followArrow(page: Page) {
     if (time > turnedAt) walker.yaw -= parseFloat(arrow.style.rotate)
     return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', isAtDoor: document.querySelector('.prompt.on')?.textContent?.includes(doorOpen) ?? false }
   }, [strings.prompts.doorOpen, seen] as const)
+  await page.evaluate(() => (window as unknown as { fnifi: { session: LocalSession } }).fnifi.session.sim.layBottles())
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
   const start = await read()
   const deadline = start.time + start.distance / SPEED.walk + DOOR_SECONDS

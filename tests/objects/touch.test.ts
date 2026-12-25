@@ -11,6 +11,7 @@ function startAt(kind: TouchKind) {
   const sim = new Simulation(7)
   const player = sim.addPlayer('a', 'Ada')!
   sim.startNight(1)
+  sim.layBottles()
   sim.mercy = true
   const touchable = touchables.find((other) => other.kind === kind)!
   const stand = () => (player.body = { floor: touchable.floor, x: touchable.x + Math.sin(touchable.yaw) * 0.8, z: touchable.z + Math.cos(touchable.yaw) * 0.8 })

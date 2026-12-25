@@ -3,7 +3,7 @@ import { roomAt, roomById } from '../map/building.ts'
 import { bearing, clamp, distance, roundToHundredths } from '../common/math.ts'
 import { findPath } from '../map/nav.ts'
 import type { OddityPlayer } from './oddity.ts'
-import { type Surroundings, isFacing } from './oddityBehaviours.ts'
+import { type Surroundings, VIEW_CONE, isFacing } from './oddityBehaviours.ts'
 import { createRng, shuffled } from '../common/rng.ts'
 import { MOURNERS } from '../game/rules.ts'
 import type { Body, World } from '../map/world.ts'
@@ -17,7 +17,6 @@ export const WEEPING_SPOT: Body = { floor: -1, x: 53.2, z: 11.3 }
 const ARCHIVE = roomById(WEEPING_SPOT.floor, 'archive')
 const PLACES: Body[] = [[60.6, 11.4], [71.9, 11.5], [66.2, 6.3], [54, 6.4], [63.6, 16.5], [51, 16.5], [71.6, 16.4]].map(([x, z]) => ({ floor: WEEPING_SPOT.floor, x, z }))
 const VIEW_RANGE = 40
-const VIEW_CONE = 1.1
 const HALF_WIDTH = 0.35
 const RADIUS = 0.3
 const PATH_EVERY = 0.6

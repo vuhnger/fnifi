@@ -140,6 +140,7 @@ describe('the gadgets in the building', () => {
 
   it('take no room from the bottles, and each player carries one of each', () => {
     const { sim, player } = startWith(['drink', 'laptop'])
+    sim.layBottles()
     const take = (accepts: (kind: (typeof sim.items)[number]['kind']) => boolean) => {
       const item = sim.items.find(({ kind }) => accepts(kind))!
       player.body = { floor: item.floor, x: item.x, z: item.z }

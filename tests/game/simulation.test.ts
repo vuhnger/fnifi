@@ -23,6 +23,7 @@ describe('a night', () => {
   it('is winnable by collecting, depositing and leaving', () => {
     const { sim, ada } = solo()
     quiet(sim)
+    sim.layBottles()
     while (sim.deposited < sim.quota && sim.phase === 'playing') {
       while (ada.bag.length < Math.min(BAG_SIZE, sim.quota - sim.deposited) && sim.phase === 'playing') {
         const distance = (item: { floor: number; x: number; z: number }) => Math.hypot(item.x - ada.body.x, item.z - ada.body.z) + (item.floor === ada.body.floor ? 0 : 60)
@@ -67,6 +68,7 @@ describe('a night', () => {
   it('never hides quota bottles behind the locked door', () => {
     for (let seed = 0; seed < 12; seed++) {
       const { sim } = solo(1, seed)
+      sim.layBottles()
       const reachable = sim.items.filter((item) => isBottle(item.kind) && !(item.floor === 1 && item.x < 0))
       expect(reachable.length).toBeGreaterThanOrEqual(sim.quota)
     }
@@ -92,7 +94,7 @@ describe('a lone player', () => {
 describe('the quota', () => {
   it('depends on the team alone and is the same every night until the last bottle is returned', () => {
     for (const night of bottleNights) {
-      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([4, 7, 10, 13, 16])
+      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([6, 7, 10, 13, 16])
     }
     expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
   })
@@ -108,6 +110,7 @@ describe('players', () => {
 
   it('cannot pick up things out of reach or carry more than the bag holds', () => {
     const { sim, ada } = solo()
+    sim.layBottles()
     const item = sim.items.find((entry) => isBottle(entry.kind))!
     sim.act('a', { type: 'item', id: item.id })
     expect(ada.bag).toEqual([])
