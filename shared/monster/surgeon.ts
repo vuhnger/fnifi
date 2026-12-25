@@ -1,10 +1,11 @@
 import { lockers } from '../map/furniture/furniture.ts'
-import { wrapAngle, distance } from '../common/math.ts'
+import { bearing, wrapAngle, distance } from '../common/math.ts'
 import { walkableLine } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
-import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, WOUND_SECONDS, weaponRules, weaponCount } from '../game/rules.ts'
+import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, TURNS, WOUND_SECONDS, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { type GameEvent, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
+import { isAlone } from '../game/pacing.ts'
 import { inFrontOf } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker, gap } from './walker.ts'
@@ -27,7 +28,9 @@ export class Surgeon extends Walker {
   private chargeIn = 0
   private stunSeconds = 0
   private hasStruck = false
+  private chased = 0
   private isApparition = false
+  private operation: (() => void) | null = null
   private knownHider: string | null = null
   private readonly hiddenFor = new Map<string, number>()
 
@@ -42,6 +45,7 @@ export class Surgeon extends Walker {
     this.target = null
     this.returnIn = Infinity
     this.isApparition = false
+    this.operation = null
     this.knownHider = null
     this.hiddenFor.clear()
   }
@@ -63,6 +67,29 @@ export class Surgeon extends Walker {
     return this.state === 'charge' || (this.state === 'attack' && !this.hasStruck)
   }
 
+  get prey() {
+    return this.rushing || this.state === 'attack' ? this.target : null
+  }
+
+  private mayTake(player: Player) {
+    return !isSafe(player) && this.mayHunt(player)
+  }
+
+  private mayHunt(player: Player) {
+    return this.sim.turns.allows('surgeon', player)
+  }
+
+  get canOperate() {
+    return this.operation === null && !this.isApparition && ['stalk', 'hunt', 'charge', 'vanish'].includes(this.state)
+  }
+
+  operate(whenDone: () => void) {
+    this.operation = whenDone
+    this.target = null
+    this.announce('scream')
+    this.enter('hunt')
+  }
+
   private enter(state: SurgeonState) {
     this.state = state
     this.since = 0
@@ -81,12 +108,19 @@ export class Surgeon extends Walker {
   }
 
   private chooseTarget() {
-    const standing = this.sim.standing()
+    const everyone = this.sim.standing()
+    const free = everyone.filter((player) => this.mayHunt(player))
+    const standing = free.length > 0 ? free : everyone
     const others = standing.filter((player) => player.id !== this.target && player.status === 'active')
     const pool = others.length > 0 ? others : standing
-    const cost = (player: Player) => (gap(player.body, this.body) === Infinity ? SURGEON.floorCost : gap(player.body, this.body)) * between(this.rng, 0.6, 1.4) - (player.held ? SURGEON.heldAppeal : 0)
+    const cost = (player: Player) => (gap(player.body, this.body) === Infinity ? SURGEON.floorCost : gap(player.body, this.body)) * between(this.rng, 0.6, 1.4) - (player.held ? SURGEON.heldAppeal : 0) + this.companyCost(player)
     this.target = pool.map((player) => ({ id: player.id, cost: cost(player) })).sort((a, b) => a.cost - b.cost)[0]?.id ?? null
     this.switchIn = between(this.rng, ...SURGEON.switchSeconds)
+  }
+
+  private companyCost({ body }: Player) {
+    const isGuarded = this.sim.turns.isShared && !isAlone(body, this.sim.standing().map((player) => player.body))
+    return isGuarded ? TURNS.companyCost : 0
   }
 
   private isWatched() {
@@ -108,7 +142,9 @@ export class Surgeon extends Walker {
 
   hear(source: Body, radius: number) {
     if (this.isApparition || this.state !== 'stalk' || gap(this.body, source) > radius * SURGEON.hearing) return
-    this.target = this.nearestTo(source)?.id ?? this.target
+    const noisy = this.nearestTo(source)
+    if (noisy && !this.mayHunt(noisy)) return
+    this.target = noisy?.id ?? this.target
     this.hunt()
   }
 
@@ -118,6 +154,7 @@ export class Surgeon extends Walker {
 
   strikeBack(thrower: string, isCava: boolean) {
     if (this.state === 'absent' || this.isApparition) return false
+    this.operation = null
     const isDisarmed = this.isExposed
     if (isDisarmed) {
       this.announce('disarmed')
@@ -138,6 +175,7 @@ export class Surgeon extends Walker {
 
   withdraw() {
     if (this.state === 'absent') return
+    this.operation = null
     this.enter('retreat')
     this.travel(this.hideout(SURGEON.withdrawDistance) ?? this.body)
   }
@@ -147,8 +185,10 @@ export class Surgeon extends Walker {
     this.since += dt
     this.switchIn -= dt
     this.chargeIn -= dt
+    this.chased = this.prey === null ? 0 : this.chased + dt
     if (this.state === 'absent') this.waitOutside(dt)
     else if (this.isApparition) this.haunt()
+    else if (this.operation) this.treat(dt, this.operation)
     else if (this.state === 'stalk') this.stalk(dt)
     else if (this.state === 'hunt') this.pursue(dt)
     else if (this.state === 'charge') this.charge(dt)
@@ -156,6 +196,33 @@ export class Surgeon extends Walker {
     else if (this.state === 'set-trap') this.setTrap()
     else if (this.state === 'stunned') this.recover()
     else this.leave(dt)
+  }
+
+  private treat(dt: number, whenDone: () => void) {
+    const { monster } = this.sim
+    if (monster.state !== 'stunned') return this.withdraw()
+    if (this.state === 'attack') {
+      if (this.since < weaponRules[this.weapon].windUp) return
+      this.announce('hit')
+      monster.cripple()
+      monster.recoil()
+      whenDone()
+      return this.withdraw()
+    }
+    if (gap(this.body, monster.body) < SURGEON.operateReach) {
+      this.yaw = bearing(this.body, monster.body)
+      return this.windUp()
+    }
+    this.head(dt, monster.body, SURGEON.operateRun)
+  }
+
+  private head(dt: number, goal: Body, speed: number) {
+    this.repathIn -= dt
+    if (this.repathIn <= 0) {
+      this.repathIn = REPATH_SECONDS
+      this.travel(goal)
+    }
+    return this.follow(dt, speed)
   }
 
   private trackHiders(dt: number) {
@@ -192,8 +259,8 @@ export class Surgeon extends Walker {
 
   private stalk(dt: number) {
     const { quarry } = this
-    if (!quarry) return this.chooseTarget()
-    if (this.since > SURGEON.stalkSeconds || (this.since > SURGEON.noticeSeconds && this.canSee(quarry))) return this.hunt()
+    if (!quarry || (this.switchIn <= 0 && !this.mayHunt(quarry))) return this.chooseTarget()
+    if (this.mayHunt(quarry) && (this.since > SURGEON.stalkSeconds || (this.since > SURGEON.noticeSeconds && this.canSee(quarry)))) return this.hunt()
     this.repathIn -= dt
     if (this.repathIn <= 0) {
       this.repathIn = SURGEON.flankSeconds
@@ -212,6 +279,7 @@ export class Surgeon extends Walker {
   }
 
   private hunt() {
+    if (this.quarry && !this.mayHunt(this.quarry)) return this.vanish()
     if (this.state !== 'charge') this.announce('scream')
     const others = this.weapons.filter((weapon) => weapon !== this.weapon)
     this.weapon = pick(this.rng, others.length > 0 ? others : surgeonWeapons)
@@ -221,24 +289,19 @@ export class Surgeon extends Walker {
   private pursue(dt: number) {
     if (this.switchIn <= 0) this.chooseTarget()
     const { quarry } = this
-    if (!quarry) return this.vanish()
-    if (this.since > SURGEON.huntSeconds) return this.vanish()
+    if (!quarry || !this.mayHunt(quarry)) return this.vanish()
+    if (this.since > SURGEON.huntSeconds || (this.sim.turns.isShared && this.chased > TURNS.chaseSeconds)) return this.vanish()
     if (quarry.status === 'hidden' && !this.knowsHider(quarry)) return this.lose(quarry)
     if (gap(this.body, quarry.body) < weaponRules[this.weapon].reach * SURGEON.commitShare && this.reaches(quarry)) return this.windUp()
     if (this.canCharge(quarry)) {
       this.enter('charge')
       return this.announce('charge')
     }
-    this.repathIn -= dt
-    if (this.repathIn <= 0) {
-      this.repathIn = REPATH_SECONDS
-      this.travel(this.doorstepOf(quarry))
-    }
-    if (this.follow(dt, this.huntSpeed) && quarry.status === 'active') this.closeIn(dt, this.huntSpeed, quarry.body)
+    if (this.head(dt, this.doorstepOf(quarry), this.huntSpeed) && quarry.status === 'active') this.closeIn(dt, this.huntSpeed, quarry.body)
   }
 
   private lose(quarry: Player) {
-    if (this.sim.standing().some((player) => player.status === 'active' && player !== quarry)) return this.chooseTarget()
+    if (this.sim.standing().some((player) => player.status === 'active' && player !== quarry && this.mayHunt(player))) return this.chooseTarget()
     if (this.rng() < SURGEON.searchChance) this.knownHider = quarry.id
     else this.vanish()
   }
@@ -294,8 +357,8 @@ export class Surgeon extends Walker {
 
   private reaches(player: Player) {
     const { reach } = weaponRules[this.weapon]
-    if (player.status === 'hidden') return this.knownHider === player.id && gap(this.body, this.doorstepOf(player)) < reach
-    return player.status === 'active' && !isSafe(player) && gap(this.body, player.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    if (player.status === 'hidden') return this.knownHider === player.id && this.mayHunt(player) && gap(this.body, this.doorstepOf(player)) < reach
+    return player.status === 'active' && this.mayTake(player) && gap(this.body, player.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
   }
 
   private attack(dt: number) {
@@ -315,7 +378,7 @@ export class Surgeon extends Walker {
     const isInArc = ({ body }: Player) => Math.abs(wrapAngle(Math.atan2(body.x - this.body.x, body.z - this.body.z) - this.yaw)) < arc
     const victims = [...this.sim.players.values()].filter((player) => this.reaches(player) && (player.status === 'hidden' || isInArc(player)))
     this.announce(victims.length > 0 ? 'hit' : 'miss')
-    for (const victim of victims) this.wound(victim)
+    for (const victim of victims) if (this.mayHunt(victim)) this.wound(victim)
   }
 
   private wound(player: Player) {
@@ -327,7 +390,7 @@ export class Surgeon extends Walker {
       player.wounded = WOUND_SECONDS
       return
     }
-    this.sim.capture(player)
+    this.sim.capture(player, 'caught', 'surgeon')
     if (this.sim.standing().length === 0) return this.withdraw()
     this.chooseTarget()
     this.hunt()

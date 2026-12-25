@@ -13,7 +13,7 @@ import { LAST_NIGHT } from '../../../../shared/game/rules.ts'
 const SEED = 23
 const PATH_SEED = 41
 const CLOSING = 1 / wrongnessOf(LAST_NIGHT)
-const STEPS = 40
+const STEPS = 60
 const OPEN_GROUND = 6
 const FRONTS_TO_CHOOSE = 6
 const KINDS = [

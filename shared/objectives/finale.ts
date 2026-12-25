@@ -1,8 +1,9 @@
 import type { Objective, Setting } from './objective.ts'
 import type { Simulation } from '../game/simulation.ts'
-import type { FinaleView, Foe } from '../game/state.ts'
+import type { FinaleView, Foe, MonsterState } from '../game/state.ts'
 
 const RELAUNCH_SECONDS = 2
+const RESTLESS: readonly MonsterState[] = ['patrol', 'idle', 'search', 'investigate']
 
 export abstract class Stage {
   progress = 0
@@ -19,6 +20,18 @@ export abstract class Stage {
   hurt() {}
 
   end() {}
+}
+
+export abstract class GoadStage extends Stage {
+  private quiet = 0
+
+  protected goad(dt: number, patience: number) {
+    const { monster } = this.sim
+    this.quiet = RESTLESS.includes(monster.state) ? this.quiet + dt : 0
+    if (this.quiet < patience) return
+    this.quiet = 0
+    monster.provoke()
+  }
 }
 
 export class TaskStage extends Stage {

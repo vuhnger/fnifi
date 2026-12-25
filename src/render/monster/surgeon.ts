@@ -107,6 +107,7 @@ export class Surgeon extends Creature {
     this.curls = [...measureCurls(this, 'L', () => CLAW), ...measureCurls(this, 'R', () => FIST)]
     this.arm()
     this.reshape(shape)
+    this.bound()
   }
 
   private arm() {

@@ -90,7 +90,7 @@ export type ObjectiveView = {
   sites: SiteView[]
 }
 
-export type Catcher = 'invigilator'
+export type Catcher = 'invigilator' | 'surgeon'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -103,7 +103,7 @@ export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
 
-export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'] } as const
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'] } as const
 export type Foe = keyof typeof finaleStages
 export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean }
 

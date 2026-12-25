@@ -74,7 +74,6 @@ export function createWeapons() {
   const create = (weapon: SurgeonWeapon) => {
     const mesh = new THREE.Mesh(merged(makers[weapon]()), material)
     mesh.castShadow = true
-    mesh.frustumCulled = false
     return mesh
   }
   return { knife: create('knife'), saw: create('saw'), syringe: create('syringe') }

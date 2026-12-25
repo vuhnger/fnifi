@@ -40,9 +40,9 @@ function pace(sim: Simulation, id: string, metresPerSecond: number, crouched = f
 }
 
 describe('the Invigilator', () => {
-  it('comes on every night from the fourth except the Surgeon\'s own', () => {
+  it('comes on every night from the fourth except the Surgeon\'s two', () => {
     const nights = Array.from({ length: SURGEON_NIGHT + 2 }, (_, index) => index + 1)
-    expect(nights.filter(hasInvigilator)).toEqual([4, 5, 7, 8])
+    expect(nights.filter(hasInvigilator)).toEqual([4, 5, 7])
     expect(FIGHT_NIGHT).toBeLessThan(SURGEON_NIGHT)
   })
 

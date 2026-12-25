@@ -52,6 +52,7 @@ import {
   MOURNERS,
   MOVE_BURST,
   FIGHT_NIGHT,
+  LAST_BLEED_SECONDS,
   LAST_NIGHT,
   NIGHT_SECONDS,
   REACH,
@@ -82,6 +83,7 @@ import {
 import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
 import { Emoting } from '../player/emotes.ts'
+import { startLastNight } from '../objectives/lastNight.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Stench } from '../monster/stench.ts'
@@ -91,6 +93,7 @@ import { Theft } from '../player/theft.ts'
 import { Touches } from '../objects/touch.ts'
 import { Trail } from '../player/trail.ts'
 import { Traps } from '../objects/traps.ts'
+import { Turns } from '../monster/turns.ts'
 import { isInSpace } from '../map/universe.ts'
 import { Universe } from '../objectives/voyage.ts'
 import { Watchman } from '../monster/watchman.ts'
@@ -132,6 +135,7 @@ export class Simulation {
   readonly surgeon: Surgeon
   readonly invigilator: Invigilator
   readonly watchman: Watchman
+  readonly turns = new Turns(this)
   readonly traps: Traps
   readonly director: Director
   readonly objectives: Objectives
@@ -211,7 +215,7 @@ export class Simulation {
   }
 
   get exitOpen() {
-    if (this.night === SURGEON_NIGHT) return this.finale?.opensExit ?? false
+    if (!isBottleNight(this.night)) return this.finale?.opensExit ?? false
     return this.deposited >= this.quota && (this.night !== FIGHT_NIGHT || this.lastBottle === 'done')
   }
 
@@ -346,6 +350,7 @@ export class Simulation {
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.freeSpots() : [])
     this.emit({ type: 'night', night: this.night })
     if (this.night === SURGEON_NIGHT) this.finale = startSixthNight(this)
+    if (this.night === LAST_NIGHT) this.finale = startLastNight(this)
   }
 
   toLobby() {
@@ -360,7 +365,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -764,7 +769,8 @@ export class Simulation {
     const fatal = alone && !spared && saved.length === 0
     player.bag = player.bag.filter((kind) => kind !== 'drink')
     player.status = 'downed'
-    const [mercy, bleed] = this.night === SURGEON_NIGHT ? [OPERATION_MERCY_SECONDS, CUT_BLEED_SECONDS] : [MERCY_SECONDS, BLEED_SECONDS]
+    const longest = this.night === LAST_NIGHT ? LAST_BLEED_SECONDS[this.players.size - 1] : BLEED_SECONDS
+    const [mercy, bleed] = by === 'surgeon' || this.night === SURGEON_NIGHT ? [OPERATION_MERCY_SECONDS, Math.min(CUT_BLEED_SECONDS, longest)] : [MERCY_SECONDS, longest]
     player.bleed = spared ? mercy : bleed
     player.recovering = spared
     this.emit({ type: cause, player: player.id, fatal, ...(by && { by }) })
@@ -774,8 +780,10 @@ export class Simulation {
       this.scatterFrom(player, player.bag, this.freeSpots())
       this.monster.sate()
       this.invigilator.leave()
+      if (this.turns.isShared) this.surgeon.withdraw()
     } else for (const kind of player.bag) this.drop(kind, player.body)
     player.bag = saved
+    this.turns.rest()
     this.settle(cause)
   }
 
@@ -866,6 +874,7 @@ export class Simulation {
     this.surgeon.update(dt)
     this.invigilator.update(dt)
     this.watchman.update(dt)
+    this.turns.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
@@ -978,6 +987,11 @@ export class Simulation {
 
   private ailments({ id, held, wounded, drugged }: Player) {
     return { held, wounded: wounded > 0, drugged: drugged > 0, laden: this.isLaden({ id }) }
+  }
+
+  giveSecondChances() {
+    if (this.players.size === 1) this.mercy = false
+    for (const player of this.players.values()) if (player.status === 'dead') this.respawn(player)
   }
 
   private respawn(player: Player) {

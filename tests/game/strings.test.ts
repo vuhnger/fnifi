@@ -26,6 +26,7 @@ describe('the texts', () => {
   it('have one entry per stage of a finale', () => {
     expect(strings.finale.pantemannen).toHaveLength(finaleStages.pantemannen.length)
     expect(strings.finale.surgeon).toHaveLength(finaleStages.surgeon.length)
+    expect(strings.finale.both).toHaveLength(finaleStages.both.length)
   })
 
   it('are English without dashes or placeholder stars', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { seatLook } from '../../../../shared/player/look.ts'
 import { bearing, wrapAngle } from '../../../../shared/common/math.ts'
-import { EYE_STANDING, SURGEON_NIGHT } from '../../../../shared/game/rules.ts'
+import { EYE_STANDING, isBottleNight } from '../../../../shared/game/rules.ts'
 import type { Snapshot } from '../../../../shared/game/state.ts'
 import { type Body, groundAt } from '../../../../shared/map/world.ts'
 import type { Assets } from '../../engine/assets.ts'
@@ -74,7 +74,7 @@ export class Echoes {
     if (this.encounter.stage !== 'facing') this.moment = snapshot.elapsed
     if (this.encounter.stage === 'gone') this.chosen = this.nearest(glance.eye)
     const { chosen, moment } = this
-    const seen = snapshot.phase === 'playing' && snapshot.night !== SURGEON_NIGHT ? chosen?.trace.at(moment) : null
+    const seen = snapshot.phase === 'playing' && isBottleNight(snapshot.night) ? chosen?.trace.at(moment) : null
     const stage = this.encounter.update(dt, seen ? this.sight(seen, glance) : null)
     for (const echo of this.echoes) echo.root.visible = echo === chosen && stage !== 'gone'
     if (seen && stage !== 'gone') chosen!.show(dt, seen, stage === 'facing' ? glance.eye : null)

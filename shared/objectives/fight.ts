@@ -1,5 +1,5 @@
 import { launchCage } from './cage.ts'
-import { Finale, Stage, TaskStage } from './finale.ts'
+import { Finale, GoadStage, Stage, TaskStage } from './finale.ts'
 import { bearing, wrapAngle } from '../common/math.ts'
 import { launchers } from './plays.ts'
 import { BEAM, BURN, CAVA, EYE_STANDING } from '../game/rules.ts'
@@ -7,7 +7,6 @@ import type { Player, Simulation } from '../game/simulation.ts'
 import type { Body } from '../map/world.ts'
 import { gap } from '../monster/walker.ts'
 
-const PROVOKABLE = ['patrol', 'idle', 'search', 'investigate']
 const DRAG = { full: 0.35, partial: 0.75 }
 
 function isLitBy(sim: Simulation, player: Player, target: Body) {
@@ -15,9 +14,7 @@ function isLitBy(sim: Simulation, player: Player, target: Body) {
   return Math.abs(wrapAngle(bearing(player.body, target) - player.yaw)) < BEAM.angle && sim.world.clear(target.floor, player.body, target, EYE_STANDING)
 }
 
-class BurnStage extends Stage {
-  private quiet = 0
-
+class BurnStage extends GoadStage {
   constructor(sim: Simulation) {
     super(sim)
     sim.setPower(false)
@@ -29,7 +26,7 @@ class BurnStage extends Stage {
     const { monster } = this.sim
     this.sim.restock('battery', BURN.batteries)
     this.isVulnerable = !['retreat', 'attack'].includes(monster.state)
-    this.provoke(dt)
+    this.goad(dt, BURN.provokeSeconds)
     if (!this.isVulnerable) return false
     const standing = this.sim.standing()
     const beams = standing.filter((player) => isLitBy(this.sim, player, monster.body)).length
@@ -47,14 +44,6 @@ class BurnStage extends Stage {
 
   hurt() {
     if (this.isVulnerable) this.progress = Math.min(1, this.progress + CAVA.burn)
-  }
-
-  private provoke(dt: number) {
-    const { monster } = this.sim
-    this.quiet = PROVOKABLE.includes(monster.state) ? this.quiet + dt : 0
-    if (this.quiet < BURN.provokeSeconds) return
-    this.quiet = 0
-    monster.provoke()
   }
 
   end() {

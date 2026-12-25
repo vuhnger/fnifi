@@ -21,7 +21,7 @@ class DisarmStage extends Stage {
   }
 }
 
-class EscapeStage extends Stage {
+export class EscapeStage extends Stage {
   readonly opensExit = true
 
   constructor(sim: Simulation) {
@@ -30,6 +30,7 @@ class EscapeStage extends Stage {
     sim.surgeon.rearm()
   }
 
+  update(dt: number): boolean
   update() {
     return false
   }

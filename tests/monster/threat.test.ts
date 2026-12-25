@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterView, SurgeonView } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
-import { easeTension, occlusionOf, senseInvigilator, senseThreat, worstOf } from '../../src/game/fear/threat.ts'
+import { easeTension, huntersOf, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, worstOf } from '../../src/game/fear/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -44,6 +44,18 @@ describe('the threat', () => {
     expect(senseSurgeon({})).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
     expect(senseSurgeon({ target: 'b' }).isChasing).toBe(false)
     expect(senseSurgeon({ state: 'stalk' }).isChasing).toBe(false)
+  })
+
+  it('is each of them for himself on the night they share', () => {
+    const [monster, surgeon] = [{ ...idle, state: 'patrol' as const, floor: 0 as const, x: 95, z: 15.4 }, { floor: 0 as const, x: 80, z: 15.4, yaw: 0, speed: 0, state: 'hunt' as const, weapon: 'saw' as const, target: 'a' }]
+    const finale = { foe: 'both' as const, stage: 0, stages: 5, progress: 0, vulnerable: false }
+    const sensed = senseSurgeon({ surgeon, finale }, 'a', 0, eye, east, new World())
+    expect(sensed).toMatchObject({ isChasing: true, distance: 5 })
+    expect(senseThreat({ monster, surgeon }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })
+    expect(senseSurgeon({ surgeon, finale: null }, 'a', 0, eye, east, new World())).toBeNull()
+    expect(huntersOf({ monster, surgeon }, 'a')).toEqual([surgeon])
+    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon }, 'a')).toHaveLength(2)
+    expect(huntersOf({ monster, surgeon }, 'b')).toEqual([])
   })
 
   it('is the Invigilator too, who never chases by sight', () => {

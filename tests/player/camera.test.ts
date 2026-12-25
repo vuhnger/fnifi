@@ -78,7 +78,7 @@ describe('the instant camera', () => {
   })
 
   it('writes a distance only when he is there', () => {
-    expect(describeSnapshot({ him: { yaw: 0, distance: 33.6 }, trick: 'near', line: 0 })).toBe('34 m')
+    expect(describeSnapshot({ him: { yaw: 0, distance: 33.6, isSurgeon: false }, trick: 'near', line: 0 })).toBe('34 m')
     for (const trick of trickNames) for (const line of strings.snapshots[trick].keys()) expect(describeSnapshot({ him: null, trick, line })).not.toMatch(/\d m\b/)
   })
 })

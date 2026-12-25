@@ -10,7 +10,7 @@ import { Flies } from '../../audio/map/flies.ts'
 import { GestureSounds } from '../../audio/monster/gestures.ts'
 import { Groans } from '../../audio/monster/groans.ts'
 import { Illusions } from '../../audio/oddities/illusions.ts'
-import { spotAbove as at } from '../../audio/engine/places.ts'
+import { occlusionBetween, spotAbove as at } from '../../audio/engine/places.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MicrowaveSounds } from '../../audio/objects/microwave.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
@@ -50,6 +50,7 @@ export class Sounds {
   private monster: SoundOptions = {}
   private isCrawling = false
   private wall = 0
+  private surgeonWall = 0
   private ringing = 0
 
   constructor(volume: number) {
@@ -99,8 +100,9 @@ export class Sounds {
     this.scape = this.illusions = this.calls = this.surgeon = this.watchman = this.weeping = this.crying = this.forms = this.freewheel = this.chain = null
   }
 
-  step({ monster, speed, ...spot }: Footfall) {
-    if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.wall })
+  step({ monster, isSurgeon, speed, ...spot }: Footfall) {
+    if (isSurgeon) this.engine.play('monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.surgeonWall })
+    else if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.wall })
     else this.engine.play('footstep', { ...spot, gain: speed > 3.4 ? 0.9 : 0.5 })
   }
 
@@ -115,6 +117,7 @@ export class Sounds {
 
   update(dt: number, { monster, surgeon, invigilator, watchman, traps, microwave, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
+    this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)

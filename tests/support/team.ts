@@ -2,7 +2,7 @@ import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/m
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
@@ -28,6 +28,7 @@ export const teamSizes = Array.from({ length: MAX_PLAYERS }, (_, index) => index
 export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
+type Foe = { isSurgeon: boolean; body: Body; target: string | null; isPresent: boolean; isChasing: boolean; sees: (player: Player) => boolean }
 type Walk = { key: string; barriers: string; path: Body[]; index: number; stalled: number; last: Body }
 
 const isLocked = (site: SiteView, { kind }: ObjectiveView) => kind === 'code' && (site.state === 'waiting' || site.state === 'denied')
@@ -122,16 +123,28 @@ export class Team {
     return finale ? finaleStages[finale.foe][finale.stage] : null
   }
 
-  private foe() {
-    const { monster, surgeon, night, world } = this.sim
-    if (night !== SURGEON_NIGHT) return { body: monster.body, target: monster.target, isPresent: monster.state !== 'absent', isChasing: monster.state === 'chase', sees: (player: Player) => monster.sees(player) }
+  private foe(player: Player): Foe {
+    const { night } = this.sim
+    const foes = [...(night === SURGEON_NIGHT ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
+    const urgency = ({ isPresent, isChasing, target, body }: Foe) => (isPresent ? 0 : 2000) + (isChasing ? 0 : 1000) + (target === player.id ? 0 : 500) + gap(body, player.body)
+    return foes.sort((a, b) => urgency(a) - urgency(b))[0]
+  }
+
+  private collector(): Foe {
+    const { monster } = this.sim
+    return { isSurgeon: false, body: monster.body, target: monster.target, isPresent: monster.state !== 'absent', isChasing: monster.state === 'chase', sees: (player) => monster.sees(player) }
+  }
+
+  private butcher(): Foe {
+    const { surgeon, world } = this.sim
     const { body } = surgeon
     return {
+      isSurgeon: true,
       body,
       target: surgeon.view()?.target ?? null,
       isPresent: surgeon.state !== 'absent',
       isChasing: ['hunt', 'charge', 'attack'].includes(surgeon.state),
-      sees: (player: Player) => gap(body, player.body) < 20 && world.clear(body.floor, body, player.body, EYE_STANDING),
+      sees: (player) => gap(body, player.body) < 20 && world.clear(body.floor, body, player.body, EYE_STANDING),
     }
   }
 
@@ -166,17 +179,18 @@ export class Team {
   }
 
   private defend(player: Player) {
-    const { world, night } = this.sim
-    const { body, isChasing } = this.foe()
-    const isTimely = night !== SURGEON_NIGHT || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
+    const { world } = this.sim
+    const isBaited = this.sim.finale?.view().vulnerable && this.stage() === 'bait'
+    const { body, isChasing, isSurgeon } = isBaited ? { ...this.collector(), isChasing: true } : this.foe(player)
+    const isTimely = !isSurgeon || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
     if (!isChasing || !isTimely || !player.bag.some(isBottle) || gap(player.body, body) > FEAR) return
     if (!world.clear(player.body.floor, player.body, body, 1.4)) return
-    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (night !== SURGEON_NIGHT ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
+    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (!isSurgeon ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
   }
 
   private hunted(player: Player, body: Body) {
     if (this.stage() === 'choice') return false
-    const foe = this.foe()
+    const foe = this.foe(player)
     return (foe.isChasing || (player.status === 'hidden' && foe.isPresent)) && gap(body, foe.body) < (player.status === 'hidden' ? FEAR : DANGER) && !this.sim.world.barred(body, foe.body)
   }
 
@@ -200,7 +214,8 @@ export class Team {
   }
 
   private refuge(player: Player): Goal | null {
-    const foe = this.foe()
+    const foe = this.foe(player)
+    if (this.stage() === 'bait' && !foe.isSurgeon && player.bag.some(isBottle)) return null
     if (!this.hunted(player, player.body) || (foe.target !== player.id && gap(player.body, foe.body) > FEAR)) return null
     const spot = lockers
       .map((locker) => ({ locker, cost: gap(player.body, locker) - gap(foe.body, locker) * 0.7 }))
@@ -213,7 +228,7 @@ export class Team {
   private enterLocker(player: Player, spot: (typeof lockers)[number]): Goal {
     const at = { floor: spot.floor, x: spot.x + Math.sin(spot.yaw) * 0.8, z: spot.z + Math.cos(spot.yaw) * 0.8 }
     const arrive = () => {
-      if (this.foe().sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
+      if (this.foe(player).sees(player)) this.shunned.set(`locker${spot.id}`, this.sim.time + 6)
       else this.sim.act(player.id, { type: 'locker', id: spot.id })
     }
     return { key: `locker${spot.id}`, at, near: 1, arrive }
@@ -236,6 +251,8 @@ export class Team {
     if (duty) return duty
     if (sim.night === SURGEON_NIGHT) return this.gather(player)
     if (objective?.kind === 'cage') return this.leaveCage(player, objective)
+    if (this.stage() === 'bait' && player.bag.some(isBottle)) return { key: 'bait', at: sim.monster.body, near: 5, arrive: () => {} }
+    if (!isBottleNight(sim.night)) return this.gather(player)
     const last = sim.items.find((item) => item.kind === 'last')
     return last ? this.fetch(player, last) : this.collect(player, objective)
   }

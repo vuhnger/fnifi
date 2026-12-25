@@ -7,7 +7,7 @@ import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
-import { isHunted } from '../fear/threat.ts'
+import { huntersOf } from '../fear/threat.ts'
 import { clamp, distance } from '../../../shared/common/math.ts'
 
 export type GoalKind = 'trapped' | 'socks' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
@@ -47,10 +47,12 @@ const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][fin
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
   const { monster, surgeon, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
   const stage = stageOf(snapshot)
-  const isFleeing = isHunted(snapshot, self.id) && !isFacedOff(stage)
-  const isWithinReach = (locker: Body) => separation(self, locker) < separation(surgeon ?? monster, locker)
-  const isIdle = objective === null && finale === null
   const bottles = self.bag.filter(isBottle).length
+  const isBaiting = stage === 'bait'
+  const hunters = isFacedOff(stage) ? [] : huntersOf(snapshot, self.id).filter((foe) => !isBaiting || bottles === 0 || foe === surgeon)
+  const isFleeing = hunters.length > 0
+  const isWithinReach = (locker: Body) => hunters.every((foe) => separation(self, locker) < separation(foe, locker))
+  const isIdle = objective === null && finale === null
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const captives = players.filter(({ id, held }) => id !== self.id && held)
@@ -69,7 +71,8 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [true, 'objective', sites.filter(({ assigned }) => assigned === self.id)],
     [true, 'objective', sites],
     [stage === 'light', 'stage', [monster]],
-    [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
+    [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
+    [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
     [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
     [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],

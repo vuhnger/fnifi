@@ -47,7 +47,7 @@ describe.each(nights)('night %i', (night) => {
   it('takes both the stairs and the lift to every open floor of the tower', () => {
     const cabs = open.filter(({ kind }) => kind === 'lift')
     const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
-    expect(cabs.length).toBe([0, 4, 4, 7, 10, 10, 10][night - 1])
+    expect(cabs.length).toBe([0, 4, 4, 7, 10, 10, 10, 10][night - 1])
     expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
   })
 })

@@ -3,6 +3,7 @@ import { EXIT, NEST } from '../../shared/map/building.ts'
 import { FALSE_ENDING_SECONDS, FIGHT_NIGHT, LAST_NIGHT, type NightRules, SURGEON_NIGHT, isBottleNight, lastKnownNight, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
 import { formsOn, forms } from '../../shared/monster/forms.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
+import { finaleStages } from '../../shared/game/state.ts'
 import { planFor } from '../../shared/objectives/plays.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { tick } from '../support/bot.ts'
@@ -38,6 +39,15 @@ describe('the nights from the fight to the morning', () => {
     sim.proceed('p0')
     expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: 7, quota: quotaFor(7, size), surgeon: null, finale: null })
     winBottles(sim)
+    expect(sim.snapshot()).toMatchObject({ phase: 'won', night: 7, ending: null })
+    sim.proceed('p0')
+    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: LAST_NIGHT, quota: 0, finale: { foe: 'both', stage: 0 } })
+    for (let stage = 1; stage < finaleStages.both.length; stage++) {
+      leave(sim)
+      expect(sim.phase).toBe('playing')
+      sim.finale!.next()
+    }
+    leave(sim)
     expect(sim.snapshot()).toMatchObject({ phase: 'ending', night: LAST_NIGHT, ending: 'morning' })
     tick(sim, FALSE_ENDING_SECONDS + 2)
     expect(sim.phase).toBe('ending')
@@ -93,7 +103,7 @@ describe('the seventh night', () => {
   })
 })
 
-it('counts every night but the Surgeon as a night for bottles', () => {
+it('counts every night but the Surgeon\'s two as a night for bottles', () => {
   expect(bottleNights).toEqual([1, 2, 3, 4, 5, 7])
-  expect(isBottleNight(SURGEON_NIGHT)).toBe(false)
+  expect([SURGEON_NIGHT, LAST_NIGHT].map(isBottleNight)).toEqual([false, false])
 })

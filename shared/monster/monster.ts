@@ -114,6 +114,14 @@ export class Monster extends Walker {
     return this.hunted !== null && this.pause > 0
   }
 
+  get prey() {
+    return this.state === 'chase' || this.state === 'attack' ? this.target : null
+  }
+
+  private mayTake(player: Player) {
+    return !isSafe(player) && this.sim.turns.allows('monster', player)
+  }
+
   private get rules(): NightRules {
     return this.sim.rules
   }
@@ -226,7 +234,7 @@ export class Monster extends Walker {
 
   alert(player: Player) {
     if (this.isEntranced || this.state === 'absent' || this.state === 'attack' || this.state === 'stunned') return
-    this.chase(player)
+    if (this.sim.turns.allows('monster', player)) this.chase(player)
   }
 
   summon() {
@@ -322,6 +330,13 @@ export class Monster extends Walker {
     this.stand()
     this.enter('search')
     this.muttering = 0
+  }
+
+  release() {
+    if (!this.captive) return
+    this.captive = false
+    this.fury = 8
+    this.beginSearch(this.body)
   }
 
   private paceCell(dt: number) {
@@ -529,7 +544,7 @@ export class Monster extends Walker {
   }
 
   sees(player: Player): boolean {
-    if (player.status !== 'active' || isSafe(player)) return false
+    if (player.status !== 'active' || !this.mayTake(player)) return false
     const distance = gap(this.body, player.body)
     const lit = player.light && player.battery > 0
     const range = this.rules.sight * (lit ? 1.25 : player.crouched ? 0.45 : 0.75) * (this.state === 'chase' ? 1.5 : 1)
@@ -733,7 +748,7 @@ export class Monster extends Walker {
   private checkLocker() {
     if (this.harmless) return
     for (const player of this.sim.players.values()) {
-      if (player.status !== 'hidden' || player.locker === null || gap(this.body, lockers[player.locker]) > 1.8) continue
+      if (player.status !== 'hidden' || player.locker === null || !this.mayTake(player) || gap(this.body, lockers[player.locker]) > 1.8) continue
       if (this.rng() < this.rules.lockerChance * 2.2) this.grab(player)
     }
   }
@@ -754,6 +769,7 @@ export class Monster extends Walker {
       this.target = null
       return this.beginSearch(this.body)
     }
+    if (!this.sim.turns.allows('monster', player)) return this.retreat()
     if (this.knownLocker !== null && player.status === 'hidden') return this.openLocker(lockers[this.knownLocker], player, dt)
     this.knownLocker = null
     this.unseen = this.sees(player) ? 0 : this.unseen + dt
@@ -807,7 +823,7 @@ export class Monster extends Walker {
   }
 
   private reaches(player: Player) {
-    if (player.status !== 'active' || isSafe(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot * gaits[this.form].reach)) return false
+    if (player.status !== 'active' || !this.mayTake(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot * gaits[this.form].reach)) return false
     return this.state === 'chase' ? this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING) : this.sees(player)
   }
 

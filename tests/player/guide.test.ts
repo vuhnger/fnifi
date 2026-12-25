@@ -4,7 +4,7 @@ import { EXIT, MACHINE, MACHINES, NEST, START, doors } from '../../shared/map/bu
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { findPath, isWalkable } from '../../shared/map/nav.ts'
-import { BAG_SIZE, BREAKER, LAST_NIGHT, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
 import { type Body, World } from '../../shared/map/world.ts'
@@ -126,7 +126,7 @@ describe('the way', () => {
   })
 
   const starts = [START, itemSpots.find(({ floor }) => floor === 1)!]
-  it.each(starts.flatMap((start) => [1, 3, LAST_NIGHT].map((night) => ({ start, night }))))('never turns back while a player walks towards the nearest of many bottles on night $night', ({ start, night }) => {
+  it.each(starts.flatMap((start) => [1, 3, 7].map((night) => ({ start, night }))))('never turns back while a player walks towards the nearest of many bottles on night $night', ({ start, night }) => {
     const world = new World()
     const locked = chooseLocks(night, night)
     world.sync({ doors: locked.map((isLocked) => !isLocked), locked, shutters: [] })

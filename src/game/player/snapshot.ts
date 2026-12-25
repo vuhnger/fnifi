@@ -36,10 +36,10 @@ export function takeSnapshot(view: View, world: World, night: number, snap: Snap
     return { floor: snap.floor, x: snap.x + Math.sin(yaw) * room, z: snap.z + Math.cos(yaw) * room }
   }
   const stand = (poses: Pose[]) => mourners.sync(poses.map((pose) => ({ ...spotAt(pose), yaw: pose.yaw + Math.PI, reveal: 1 })), eye)
-  const haunt = (pose: Pose, state: MonsterView['state'] = 'idle') => {
+  const haunt = (pose: Pose, state: MonsterView['state'] = 'idle', isSurgeon = night === SURGEON_NIGHT) => {
     const place = state === 'attack' ? { floor: snap.floor, x: snap.x + Math.sin(pose.yaw) * pose.away, z: snap.z + Math.cos(pose.yaw) * pose.away } : spotAt(pose)
     const him: MonsterView = { ...place, yaw: pose.yaw + Math.PI, speed: 0, state, riding: false, berserk: false, target: null, cling: 0, form: 'man' }
-    if (night === SURGEON_NIGHT) phantom.pose(0, him, actors.surgeon.body, eye)
+    if (isSurgeon) phantom.pose(0, him, actors.surgeon.body, eye)
     else phantom.play(0, him, actors.wardrobe.man.variant, eye, true, () => undefined)
   }
   const expose = (strength = 1) => {
@@ -71,7 +71,7 @@ export function takeSnapshot(view: View, world: World, night: number, snap: Snap
   Object.assign(stage, { beam: FLASH.beam, throw: FLASH.throw, beat: 0 })
   mourners.sync([], eye)
   if (snap.him) {
-    haunt({ yaw: snap.him.yaw, away: snap.him.distance })
+    haunt({ yaw: snap.him.yaw, away: snap.him.distance }, 'idle', snap.him.isSurgeon)
     expose()
   } else tricks[snap.trick]()
   camera.rotation.copy(before)

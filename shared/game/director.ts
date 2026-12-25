@@ -1,4 +1,4 @@
-import { Pacing, isAlone } from './pacing.ts'
+import { Pacing, type Threat, isAlone } from './pacing.ts'
 import { type Rng, between, pick, shuffled } from '../common/rng.ts'
 import { SCARE } from './rules.ts'
 import type { Player, Simulation } from './simulation.ts'
@@ -34,10 +34,11 @@ export class Director {
   }
 
   update(dt: number) {
-    const { body, state, target } = this.sim.monster
-    const isChasing = state === 'chase'
-    this.pacing.update(dt, this.sim.standing(), state === 'absent' ? null : { ...body, hunted: isChasing ? target : null })
-    if (!this.escalated && !isChasing && state !== 'absent' && this.sim.deposited >= this.sim.quota * SCARE.escalateAt) return this.escalate()
+    const { state } = this.sim.monster
+    const threat = this.findThreat()
+    const isChasing = threat !== null && threat.hunted !== null
+    this.pacing.update(dt, this.sim.standing(), threat)
+    if (!this.escalated && !isChasing && state !== 'absent' && this.sim.quota > 0 && this.sim.deposited >= this.sim.quota * SCARE.escalateAt) return this.escalate()
     this.wait -= dt
     if (this.wait > 0) return
     this.isQuiet = !this.isQuiet && this.rng() < SCARE.lull.chance
@@ -45,6 +46,12 @@ export class Director {
     if (isChasing) return
     const player = this.choosePlayer()
     if (player) this.scare(player)
+  }
+
+  private findThreat(): Threat | null {
+    const { monster, surgeon, turns } = this.sim
+    if (turns.isShared && surgeon.prey !== null) return { ...surgeon.body, hunted: surgeon.prey }
+    return monster.state === 'absent' ? null : { ...monster.body, hunted: monster.state === 'chase' ? monster.target : null }
   }
 
   private escalate() {

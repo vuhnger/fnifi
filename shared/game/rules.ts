@@ -10,7 +10,7 @@ export const MAX_PLAYERS = 5
 export const RETURN_SECONDS = 90
 export const FIGHT_NIGHT = 5
 export const SURGEON_NIGHT = 6
-export const isBottleNight = (night: number) => night !== SURGEON_NIGHT
+export const isBottleNight = (night: number) => night !== SURGEON_NIGHT && night !== LAST_NIGHT
 export const FALSE_ENDING_SECONDS = 11
 export const REACH = 2.3
 export const ACTION_REACH = REACH + 0.6
@@ -43,8 +43,9 @@ export const CUT_BLEED_SECONDS = 15
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
+export const LAST_BLEED_SECONDS = [25, 28, 11, 8, 6] as const
 export const RESPAWN_SECONDS = 60
-export const canWakeAgain = (night: number) => night !== SURGEON_NIGHT
+export const canWakeAgain = (night: number) => isBottleNight(night)
 export const SHELTER_SECONDS = 6
 export const WARNING_SECONDS = 0.8
 export const MERCY_SECONDS = 7
@@ -80,10 +81,17 @@ export const ROLL_CALL = { openSeconds: 2, nameSeconds: 3.8, names: { alone: 4, 
 export const BEAM = { range: 11, angle: 0.32 }
 export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSeconds: 4, batteries: 3, cans: 6, minimumBattery: 0.5 }
 export const LURE_SECONDS = 45
-export const MOURNERS = { perNight: [2, 2, 3, 4, 5, 6, 7], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
+export const MOURNERS = { perNight: [2, 2, 3, 4, 5, 6, 7, 8], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
 export const SURGEON_ARRIVAL = 38
 export const DISARM_BOTTLES = 8
+
+export const LAST_ARRIVAL = { monster: { alone: 50, together: 20 }, surgeon: { alone: 120, together: 70 } } as const
+export const BEACON_SECONDS = { alone: 12, together: 5 } as const
+export const BAIT = { rounds: [1, 2, 3, 4, 5], reach: 28, seconds: 14, provokeSeconds: 6, bottles: 14 } as const
+export const RELEASE_SECONDS = { alone: 45, together: 20 } as const
+export const TURNS = { restSeconds: { alone: 20, together: 4 }, truceSeconds: [25, 14, 5, 3, 2], companyCost: 18, chaseSeconds: 60 } as const
+
 export const GLIMPSE = { fromNight: 4, at: 210 }
 export const POND = { wait: [40, 100] as [number, number], near: 26, sight: 45, cone: 1.1, seen: 1, unseen: 4, patience: 40 }
 export const PENGUINS = { sight: 24, cone: 1.1, unseen: 3, space: 1.6, alarm: 18, calm: 6, call: [8, 20] as [number, number] }
@@ -113,6 +121,8 @@ export const SURGEON = {
   charge: 7.2,
   lunge: 4.2,
   nearest: 0.8,
+  operateReach: 1.3,
+  operateRun: 5.4,
   sight: 24,
   hearing: 1.3,
   noticeSeconds: 1.2,
@@ -174,7 +184,7 @@ export const INVIGILATOR = {
   leaveSeconds: 20,
   leaveDistance: 40,
 }
-export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight && night !== SURGEON_NIGHT
+export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight && isBottleNight(night)
 
 export const WATCHMAN = {
   fromNight: 3,
@@ -201,7 +211,7 @@ export const WATCHMAN = {
   alone: { pace: 0.85, wait: 1.7 },
 }
 
-export const hasWatchman = (night: number) => night >= WATCHMAN.fromNight && night !== SURGEON_NIGHT
+export const hasWatchman = (night: number) => night >= WATCHMAN.fromNight && isBottleNight(night)
 
 export const TRAP = {
   limit: 10,
@@ -241,6 +251,7 @@ export type NightRules = {
 }
 
 const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackouts: [100], rush: true, thief: true }
+const huntNightRules: NightRules = { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false }
 
 export const nightRules: NightRules[] = [
   { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackouts: [], rush: false, thief: false },
@@ -248,18 +259,19 @@ export const nightRules: NightRules[] = [
   { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackouts: [170], rush: true, thief: true },
   { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackouts: [130], rush: true, thief: true },
   fightNightRules,
-  { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false },
+  huntNightRules,
   { arrival: 40, walk: 2, run: 4.8, patrolRide: 4, ride: 7.2, sight: 18, noticeSeconds: 0.62, hearing: 1.3, lockerChance: 0.38, searchSeconds: 27, scareGap: [32, 56], blackouts: [55, 190, 330], rush: true, thief: true },
+  { ...huntNightRules, walk: 2.1, run: 4.8, patrolRide: 4.1, ride: 7.3, sight: 19, noticeSeconds: 0.55, hearing: 1.35, lockerChance: 0.4, searchSeconds: 28 },
 ]
 export const LAST_NIGHT = nightRules.length
 export const lastKnownNight = (night: number) => (night <= FIGHT_NIGHT ? FIGHT_NIGHT : LAST_NIGHT)
 
 const EASE = [
-  [1, 1, 1.2, 1.2, 1.1, 0, 1.1],
-  [0.5, 0.5, 0.9, 0.9, 1, 0, 1],
-  [0, 0, 0.3, 0.4, 0.4, 0, 0.4],
-  [0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0],
+  [1, 1, 1.2, 1.2, 1.1, 0, 1.1, 1.6],
+  [0.5, 0.5, 0.9, 0.9, 1, 0, 1, 1.5],
+  [0, 0, 0.3, 0.4, 0.4, 0, 0.4, 0.5],
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0],
 ]
 
 const easeRules = (rules: NightRules, ease: number): NightRules => ({

@@ -1,5 +1,5 @@
 import { CODE_DIGITS } from '../../../shared/objectives/plays.ts'
-import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LOW_BATTERY } from '../../../shared/game/rules.ts'
+import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LAST_NIGHT, LOW_BATTERY } from '../../../shared/game/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
@@ -49,7 +49,7 @@ export function describeCondition({ snapshot, self, spectating, isReconnecting }
   if (status === 'downed') return describeDowned({ snapshot, self }, helpKey, drinkKey)
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
-  if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
+  if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : snapshot.night === LAST_NIGHT ? hud.spectatingStage : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
 

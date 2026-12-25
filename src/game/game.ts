@@ -37,7 +37,7 @@ import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget, isHold } from './player/targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './player/tools.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseInvigilator, senseThreat, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -54,7 +54,7 @@ const INTRO_SECONDS = 5
 const DEATH_ROOM = 4
 const DRINK_SECONDS = 6
 
-const attackSeconds = (night: number) => (night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
+const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
 
 const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
@@ -118,6 +118,7 @@ export class Game {
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
     caught: ({ player, by }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
+      if (this.curtain > 0) this.curtain = attackSeconds(night, by)
       if (self && player === this.session?.id) this.startAttack(night, self, by)
     },
   }
@@ -309,11 +310,11 @@ export class Game {
   private startAttack(night: number, self: PlayerView, by?: Catcher) {
     const { scares, stage: { camera } } = this.view
     const reachFrom = (yaw: number) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM))
-    this.attack = attackSeconds(night)
+    this.attack = attackSeconds(night, by)
     if (by === 'invigilator') {
       scares.shush(camera, reachFrom, this.settings.calm)
       this.sounds.shush()
-    } else if (night !== SURGEON_NIGHT) {
+    } else if (by !== 'surgeon') {
       const death = this.deaths.draw()
       scares.attack(camera, death, reachFrom, this.settings.calm)
       this.sounds.attack(death)
@@ -353,7 +354,8 @@ export class Game {
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
     const listener = senseInvigilator(snapshot, watched.floor, camera.position, facing, this.world)
-    const worst = worstOf(worstOf(threat, listener), this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
+    const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
+    const worst = worstOf(worstOf(worstOf(threat, surgeon), listener), this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = easeTension(this.tension, felt, dt)
     this.flicker(moment, felt)

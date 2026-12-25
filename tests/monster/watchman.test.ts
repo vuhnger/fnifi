@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, rooms } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { FIGHT_NIGHT, type ItemKind, SPEED, SURGEON_NIGHT, WATCHMAN, isBottle } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, type ItemKind, SPEED, WATCHMAN, isBottle, isBottleNight } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
@@ -32,7 +32,7 @@ function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as Item
 }
 
 describe('the night watchman', () => {
-  it('walks from the third night on, and never on the operation night', { timeout: 60_000 }, () => {
+  it('walks from the third night on, and never on a night without bottles', { timeout: 60_000 }, () => {
     for (const night of nights) {
       const { sim } = teamOf(2, 5, night)
       sim.monster.arrive = () => undefined
@@ -40,7 +40,7 @@ describe('the night watchman', () => {
       let isSeen = false
       Object.assign(sim.watchman, { timer: 1 })
       tick(sim, 10, () => (isSeen ||= sim.watchman.view() !== null))
-      expect(isSeen, `night ${night}`).toBe(night >= NIGHT && night !== SURGEON_NIGHT)
+      expect(isSeen, `night ${night}`).toBe(night >= NIGHT && isBottleNight(night))
     }
   })
 

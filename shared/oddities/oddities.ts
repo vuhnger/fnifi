@@ -30,6 +30,7 @@ export const oddityNights: NightPlan[] = [
   busiest,
   busiest,
   { ...busiest, smallGap: [20, 34], spacing: 8, lure: 0.35 },
+  busiest,
 ]
 
 const isBig = (kind: OddityKind): kind is Big => kind === 'lecture' || kind === 'robot'

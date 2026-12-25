@@ -184,7 +184,7 @@ export function mural(night: number) {
     }
   }
   if (night === 5) figure(context, 720, 3050, 3000, 5)
-  if (night === 7) for (let i = 0; i < 7; i++) figure(context, 150 + i * 205, 752, 380 + i * 48, i + 1)
+  if (night >= 7) for (let i = 0; i < 7; i++) figure(context, 150 + i * 205, 752, 380 + i * 48, i + 1)
   for (let i = 0; i < 40; i++) {
     const x = rng() * 1536
     const run = context.createLinearGradient(0, 0, 0, between(rng, 120, 700))

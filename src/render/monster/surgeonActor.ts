@@ -22,7 +22,6 @@ export class SurgeonActor {
 
   constructor(assets: Assets, light: THREE.SpotLight, onStep: (footfall: Footfall) => void) {
     this.body = new Surgeon(assets)
-    this.body.root.traverse((part) => (part.castShadow = true))
     this.body.root.visible = false
     this.light = light
     this.onStep = onStep
@@ -45,8 +44,8 @@ export class SurgeonActor {
     body.watch(seen || distance < WATCH_DISTANCE ? eye : null)
     body.lamp.value = dark.includes(surgeon.state) ? 0 : 1
     if (body.root.visible) body.update(dt, pose.speed)
-    if (body.lamp.value > 0) this.shine(pose)
-    if (this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.3 : 0.7)) this.onStep({ monster: true, x: pose.x, y: body.root.position.y, z: pose.z, speed: pose.speed })
+    if (body.lamp.value > 0 && (this.light.intensity === 0 || distance < this.light.position.distanceTo(eye))) this.shine(pose)
+    if (this.stride.step(pose.speed * dt, pose.speed > 3 ? 1.3 : 0.7)) this.onStep({ monster: true, isSurgeon: true, x: pose.x, y: body.root.position.y, z: pose.z, speed: pose.speed })
   }
 
   private shine({ yaw }: Pose) {

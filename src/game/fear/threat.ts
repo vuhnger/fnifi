@@ -1,7 +1,7 @@
 import { heightAt } from '../../../shared/map/building.ts'
 import { approach, distance } from '../../../shared/common/math.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
-import type { Snapshot, SurgeonState } from '../../../shared/game/state.ts'
+import type { MonsterView, Snapshot, SurgeonState, SurgeonView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 
 type Vector = { x: number; y: number; z: number }
@@ -16,8 +16,9 @@ const RISE_RATE = 2.5
 const CALM_RATE = 0.35
 const PURSUITS = new Set<SurgeonState>(['hunt', 'charge', 'attack'])
 
-export const isHunted = ({ monster, surgeon }: Foes, self: string) =>
-  (monster.state === 'chase' && monster.target === self) || (surgeon !== null && PURSUITS.has(surgeon.state) && surgeon.target === self)
+const isPursuing = (foe: MonsterView | SurgeonView, self: string) => foe.target === self && ('weapon' in foe ? PURSUITS.has(foe.state) : foe.state === 'chase')
+
+export const huntersOf = ({ monster, surgeon }: Foes, self: string): Body[] => [monster, surgeon].flatMap((foe) => (foe && isPursuing(foe, self) ? [foe] : []))
 
 function isAhead(target: Vector, eye: Vector, facing: Vector) {
   const [x, y, z] = [target.x - eye.x, target.y - eye.y, target.z - eye.z]
@@ -30,8 +31,12 @@ export function occlusionOf(place: Body, floor: number, isVisible: boolean) {
 }
 
 export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
-  return sensePlace(monster.state === 'absent' && surgeon ? surgeon : monster, isHunted({ monster, surgeon }, self), floor, eye, facing, world)
+  const foe = monster.state === 'absent' && surgeon ? surgeon : monster
+  return sensePlace(foe, isPursuing(foe, self), floor, eye, facing, world)
 }
+
+export const senseSurgeon = ({ surgeon, finale }: Pick<Snapshot, 'surgeon' | 'finale'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
+  surgeon && finale?.foe === 'both' ? sensePlace(surgeon, isPursuing(surgeon, self), floor, eye, facing, world) : null
 
 export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
   invigilator && sensePlace(invigilator, false, floor, eye, facing, world)

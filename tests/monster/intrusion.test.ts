@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INTRUSION, FIGHT_NIGHT, LAST_NIGHT, STENCH } from '../../shared/game/rules.ts'
+import { INTRUSION, FIGHT_NIGHT, STENCH } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/monster/stench.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
@@ -70,7 +70,7 @@ describe('the one time he opens Bliss', () => {
   it('comes back on the later nights', () => {
     const { sim, ada } = shelter(FIGHT_NIGHT)
     run(sim, visit)
-    sim.startNight(LAST_NIGHT)
+    sim.startNight(7)
     sim.monster.place(FAR, false)
     sim.world.doorOpen[BLISS_DOOR.id] = false
     ada.body = { ...DEEP }

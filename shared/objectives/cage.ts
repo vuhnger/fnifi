@@ -1,4 +1,4 @@
-import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, playerBodies } from './objective.ts'
+import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, bystanderBodies } from './objective.ts'
 import { LURE_SECONDS, RING_SECONDS } from '../game/rules.ts'
 import { type Placement, doorsOf, place, standAt, walkBetween } from './sites.ts'
 import { clamp } from '../common/math.ts'
@@ -38,7 +38,7 @@ class Cage extends Objective {
 
   private hasCaught(doorIds: readonly number[]) {
     const [phone] = this.sites
-    const bodies = playerBodies(this.sim)
+    const bodies = bystanderBodies(this.sim)
     return gap(this.sim.monster.body, standAt(phone)) < 1 && bodies.every((body) => !inRoom(body, phone)) && doorwaysClear(bodies, doorIds)
   }
 

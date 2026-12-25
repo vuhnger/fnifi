@@ -179,6 +179,7 @@
     "outWith": "You got out. Watching through {name} until the night ends",
     "spectating": "Watching through {name}. You wake up by the entrance in {seconds} s",
     "spectatingLast": "Watching through {name}. Nobody wakes up a second time tonight",
+    "spectatingStage": "Watching through {name}. You wake up by the entrance when they finish this part",
     "needsHelp": "{name} needs help",
     "isGone": "{name} is gone",
     "isAway": "{name} lost the connection",
@@ -447,7 +448,8 @@
     { "intro": "If something drips, do not look up.", "won": "Now it drips at home too." },
     { "intro": "The last bottle is in here somewhere.", "won": "" },
     { "intro": "It is past six. The doors are still locked.", "won": "It was light when you got out. By four it was dark, and somebody was cycling." },
-    { "intro": "The position has been filled. The new one is wearing the old one's coat.", "won": "" }
+    { "intro": "The position has been filled. The new one is wearing the old one's coat.", "won": "You carried the bottles out. He had already counted you." },
+    { "intro": "Two on shift tonight. One collects, one mends.", "won": "" }
   ],
   "caught": [
     "He took the bottles. Then he took the rest.",
@@ -495,7 +497,9 @@
     { "from": "Appointment card", "hand": false, "text": "You are expected at three. Do not eat beforehand. Bring nobody. The theatre is wherever you are when the lights come on." },
     { "from": "Pencil, almost rubbed out", "hand": true, "text": "I got out. He is not a doctor. He only mends what the machine wants back. Do not let him measure you." },
     { "from": "Student administration, this morning", "hand": false, "text": "The position of collector has been filled from among those present. We cannot see that anybody applied. The shift begins where the last one ended." },
-    { "from": "Pencil, a different hand", "hand": true, "text": "I only stayed behind to carry some bottles. They gave me his bicycle, his coat and a list of your names. Yesterday the sleeves were too long." }
+    { "from": "Pencil, a different hand", "hand": true, "text": "I only stayed behind to carry some bottles. They gave me his bicycle, his coat and a list of your names. Yesterday the sleeves were too long." },
+    { "from": "Shift plan, 24 December", "hand": false, "text": "Two on duty. The collector goes where there is light and noise. The other one goes to whoever is alone. They have not been introduced." },
+    { "from": "The different hand, in a hurry", "hand": true, "text": "He mends whatever lies still. He does not look at who it is. If I go down close to him, he will start on me, and I will not be so quick afterwards. Please hurry. I can feel the sleeves getting shorter." }
   ],
   "microwaveNotice": ["No socks!", "He smells them", "from anywhere."],
   "captions": {
@@ -587,6 +591,13 @@
       { "text": "Call for help", "started": "That is not him. Get to a telephone." },
       { "text": "Throw bottles when he attacks", "started": "Help is an hour away. Knock the tools out of his hands." },
       { "text": "Run out, jump the wires", "started": "The front door is open. He has more tools." }
+    ],
+    "both": [
+      { "text": "Get the lights back", "started": "They are both on shift. One comes to light, the other to whoever is alone." },
+      { "text": "Finish the round", "started": "The lights are back. The other one saw them too." },
+      { "text": "Hit the collector near the Surgeon", "started": "The Surgeon mends whatever lies still. Give him the collector." },
+      { "text": "Lure the collector into the cage", "started": "There is not much left of the collector. Lock him in." },
+      { "text": "Run out, jump the wires", "started": "The front door is open. That lock will not hold him for long." }
     ]
   },
   "steps": {
@@ -697,7 +708,8 @@
         ["Refund printed tonight:", "one name, no amount.", "Nobody has claimed it."],
         ["Short by one.", "The doors open when", "the count is right."],
         ["Nothing missing tonight.", "Collector: none.", "The position is vacant."],
-        ["Position filled at 03:00.", "Collector: new.", "Hands: as before."]
+        ["Position filled at 03:00.", "Collector: new.", "Hands: as before."],
+        ["Collectors: two. Bottles: none.", "It has stopped printing", "receipts. It is hungry."]
       ]
     },
     "kitchen": {
@@ -710,7 +722,8 @@
         ["Somebody set the cold", "room to 2 degrees.", "Food is kept at 4."],
         ["Steel counter scrubbed", "before I came. Drain wet.", "We served nothing today."],
         ["Knives: all here, all clean.", "One is not ours.", "It is the sharpest."],
-        ["Seven ladles again.", "One is bent to fit", "a much longer hand."]
+        ["Seven ladles again.", "One is bent to fit", "a much longer hand."],
+        ["Knives: one short.", "Ladles: all bent now.", "Somebody set a table for two."]
       ]
     },
     "computers": {
@@ -723,7 +736,8 @@
         ["Print job 4: a drawing.", "An arm, with measurements.", "Not sent by any user."],
         ["One page short.", "He went to print it and", "left his bottle by the machine."],
         ["He has logged out.", "Somebody else is typing.", "He wears gloves."],
-        ["New user, made tonight.", "It knew the old password.", "Thesis opened. Page one."]
+        ["New user, made tonight.", "It knew the old password.", "Thesis opened. Page one."],
+        ["Two users, one keyboard.", "One types with gloves on.", "Thesis: last page printing."]
       ]
     },
     "seminars": {
@@ -736,7 +750,8 @@
         ["Please return the table", "from seminar room 4.", "It has been washed."],
         ["Group 3: nobody signed out.", "Their coats are still here.", "The lecturer stopped asking."],
         ["All rooms: waiting room.", "Sit down until you", "are called."],
-        ["Group 3 is one short.", "Do not wait for him.", "He has found work here."]
+        ["Group 3 is one short.", "Do not wait for him.", "He has found work here."],
+        ["Cancelled: all of it.", "Group 3, take the front door.", "Do not take each other's coats."]
       ]
     },
     "bridge": {
@@ -749,7 +764,8 @@
         ["A trolley on the bridge.", "Steel, on rubber wheels.", "We do not own one."],
         ["Went to hand in my keys.", "Got a receipt for them", "and one for me."],
         ["When the door opens, run.", "Mind the wires.", "Do not stop for me."],
-        ["My keys are back on the", "hook. They are warm.", "They fit nothing I own."]
+        ["My keys are back on the", "hook. They are warm.", "They fit nothing I own."],
+        ["Four went in tonight.", "I have left the front door", "to you. I am going home."]
       ]
     },
     "library": {
@@ -762,7 +778,8 @@
         ["Same borrower every time.", "The card is signed", "in black thread."],
         ["His thesis: one copy.", "Lent to nobody. Read by", "nobody. We are sorry."],
         ["Fines are cancelled.", "The borrower has come", "to collect in person."],
-        ["New borrower, old card.", "The name is crossed out", "and written in again."]
+        ["New borrower, old card.", "The name is crossed out", "and written in again."],
+        ["Counting Without Loss:", "returned, complete.", "The card has no more lines."]
       ]
     },
     "thirdFloor": {
@@ -775,7 +792,8 @@
         ["Two walking tonight.", "One pushes something", "on wheels."],
         ["The second one stands", "still outside your door", "until you move."],
         ["One walking.", "Not the one we know.", "Does not hurry."],
-        ["02:14 One person cycling.", "Not steady yet.", "02:50 Steady."]
+        ["02:14 One person cycling.", "Not steady yet.", "02:50 Steady."],
+        ["One cycling. One walking.", "They passed each other", "and did not say hello."]
       ]
     },
     "basement": {
@@ -788,7 +806,8 @@
         ["Do not carry parcels in.", "Leave them at the stairs.", "He washes his hands at three."],
         ["When the collector is", "finished, a new one is", "made from what is here."],
         ["No more deliveries.", "He has what he needs", "and knows your size."],
-        ["One coat, collected.", "Let out at both sleeves.", "It fits the new one."]
+        ["One coat, collected.", "Let out at both sleeves.", "It fits the new one."],
+        ["One coat, sent back.", "The arms were never his.", "Both of them want it."]
       ]
     }
   },

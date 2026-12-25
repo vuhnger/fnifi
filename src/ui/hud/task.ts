@@ -31,6 +31,7 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
 const stageIcons: Record<Foe, readonly IconName[]> = {
   pantemannen: ['power', 'flashlight', 'cage', 'last'],
   surgeon: ['power', 'phone', 'bottle', 'leave'],
+  both: ['power', 'clock', 'bottle', 'cage', 'leave'],
 }
 
 function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
