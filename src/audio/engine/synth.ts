@@ -16,6 +16,7 @@ import { haul, rattle } from '../monster/dragger.ts'
 import { stab, tearing } from '../monster/flesh.ts'
 import { caneTap, hush } from '../monster/invigilator.ts'
 import { chuckle, sniff } from '../monster/mouth.ts'
+import { counting, keys } from '../monster/keys.ts'
 import { knuckles, longStep } from '../monster/giant.ts'
 import { jointCrack, skitter } from '../monster/skitter.ts'
 import { bell, blood, chase, dread, heartbeat, stingerCluster, stingerDrop, stingerScrape, wind } from '../player/score.ts'
@@ -42,6 +43,7 @@ const oneShots = {
   tapRun, flush, rummage, knock, bookDrop,
   sniff, chuckle, stab, tearing, caneTap, hush,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
+  keys, counting,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
@@ -60,7 +62,7 @@ const variants: Partial<Record<SoundName, number>> = {
   rollName: 2,
   footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 3, pipeKnock: 2, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, cough: 3,
   scream: 4, shriek: 2, bellow: 2, inhaledScream: 2, chokedScream: 2, manyScreams: 2, fallingScream: 2,
-  surfacing: 2, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, haul: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2, bookDrop: 2, stab: 4,
+  surfacing: 2, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, haul: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2, bookDrop: 2, stab: 4, keys: 3, counting: 2,
 }
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1

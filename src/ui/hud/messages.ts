@@ -45,6 +45,16 @@ function describeTrail(marks: Mark[]) {
   return marks.length > 0 ? trail.found : trail.nothing
 }
 
+function describeWatchman(event: Extract<GameEvent, { type: 'watchman' }>, audience: Audience): Message | null {
+  const { act, player } = event
+  const isMine = player === audience.self
+  if (act === 'arrived') return { text: toasts.watchman.arrived, seconds: 8 }
+  if (act === 'taken' && !isMine && player) return { text: fill(toasts.watchman.takenOther, { name: nameOf(player, audience) }), seconds: 5 }
+  const listener = audience.snapshot.players.find(({ id }) => id === audience.self)
+  const isHeard = act === 'locked' && listener !== undefined && isInEarshot(event, listener)
+  return isMine || isHeard ? { text: toasts.watchman[act], seconds: 6 } : null
+}
+
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }, { self, snapshot: { monster, players } }) => {
     const listener = players.find(({ id }) => id === self)
@@ -67,6 +77,7 @@ const messages: EventHandlers<Audience, Message | null> = {
     const listener = players.find(({ id }) => id === self)
     return event.act === 'raise' && listener && isInEarshot(event, listener) ? { text: toasts.hush, seconds: 2, isCaption: true } : null
   },
+  watchman: describeWatchman,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),

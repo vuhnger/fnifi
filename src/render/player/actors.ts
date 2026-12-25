@@ -18,6 +18,7 @@ import { bendLimb } from '../characters/limb.ts'
 import { type Footfall, gaitOf, isRunning, lay, place, Stride } from '../characters/motion.ts'
 import { InvigilatorActor } from '../monster/invigilatorActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
+import { WatchmanActor } from '../monster/watchmanActor.ts'
 import { variantFor } from '../monster/variants.ts'
 import { Wearer } from './wearer.ts'
 import { Emoter } from './emotes.ts'
@@ -141,6 +142,7 @@ export class Actors {
   private monster: ReturnType<Wardrobe['wear']>
   readonly surgeon: SurgeonActor
   private readonly invigilator: InvigilatorActor
+  readonly watchman: WatchmanActor
   readonly bike: Bike
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
@@ -165,14 +167,16 @@ export class Actors {
     for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.invigilator = new InvigilatorActor(assets)
+    this.watchman = new WatchmanActor(assets)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
-    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
     this.monster.root.visible = this.surgeon.body.root.visible = this.invigilator.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
+    this.watchman.clear()
     if (this.lookalike) this.lookalike.root.visible = false
   }
 
@@ -197,6 +201,7 @@ export class Actors {
       this.track.push(snapshot.time, snapshot.monster)
       this.surgeon.push(snapshot)
       this.invigilator.push(snapshot)
+      this.watchman.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
@@ -204,6 +209,7 @@ export class Actors {
     this.haunt(dt, snapshot, time, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
     this.invigilator.update(dt, snapshot, time, eye)
+    this.watchman.update(dt, snapshot, time, eye, selfId)
     this.imitate(dt, snapshot, eye)
   }
 

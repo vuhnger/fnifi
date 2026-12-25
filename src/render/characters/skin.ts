@@ -143,5 +143,5 @@ vec3 pull = vec3(-sign(vBind.x) * (sunken * 0.019 + temple * 0.011) - below * 0.
 transformed += (inverse(toBind) * vec4(pull, 0.0)).xyz;
 `
 
-export const patchSkin = (material: THREE.Material, uniforms: Uniforms, cut = '') =>
-  patchMaterial(material, uniforms, { cut, vertex: warp, facing: eyeWeight, color: skin, gloss, bump: pores, emissive: light, last: scatter })
+export const patchSkin = (material: THREE.Material, uniforms: Uniforms, own: Chunks = {}) =>
+  patchMaterial(material, uniforms, { vertex: warp, facing: eyeWeight, color: skin, gloss, bump: pores, emissive: light, last: scatter, ...own })

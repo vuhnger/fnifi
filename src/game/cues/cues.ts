@@ -58,6 +58,14 @@ const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act']
   crash: (spot) => [['doorSlam', { ...at(spot), rate: 0.6 }]],
 }
 
+const watchmanCues: Record<Extract<GameEvent, { type: 'watchman' }>['act'], (spot: Listener) => Cue[]> = {
+  arrived: (spot) => [['keys', { ...at(spot), occluded: 0.4 }]],
+  spotted: () => [],
+  taken: (spot) => [['clink', at(spot)], ['clink', { ...at(spot), rate: 0.9 }, 0.35], ['crinkle', at(spot), 0.9]],
+  empty: (spot) => [['crinkle', at(spot)]],
+  locked: (spot) => [['doorLocked', { ...at(spot), gain: 1.3, rate: 0.7 }]],
+}
+
 const shoutSounds: Record<Shout, OneShotName> = { come: 'shoutCome', danger: 'shoutDanger', help: 'shoutHelp', quiet: 'shoutQuiet' }
 
 const rollCues: Record<Extract<GameEvent, { type: 'roll' }>['act'], (spot: Listener) => Cue[]> = {
@@ -116,6 +124,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
   invigilator: (event) => (event.act === 'hit' ? [['chokedScream', { ...at(event, 1.4), gain: 0.9 }]] : []),
+  watchman: (event) => watchmanCues[event.act](event),
   mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.15 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
   theft: ({ act, player }, { self }) => {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]

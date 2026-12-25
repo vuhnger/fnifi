@@ -60,7 +60,7 @@ export abstract class Creature extends Character {
   }
 
   protected patchHead(material: THREE.Material, uniforms: Uniforms, cut?: string) {
-    patchSkin(material, uniforms, cut)
+    patchSkin(material, uniforms, { cut })
   }
 
   protected reshape(shape: Shape) {

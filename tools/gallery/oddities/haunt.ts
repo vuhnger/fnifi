@@ -1,6 +1,6 @@
 import type { Form } from '../../../shared/monster/forms.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
-import type { InvigilatorState, MonsterView } from '../../../shared/game/state.ts'
+import type { InvigilatorState, MonsterView, WatchmanState, WatchmanView } from '../../../shared/game/state.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
 import { createViewer } from '../viewer.ts'
@@ -33,8 +33,11 @@ function show() {
   }
   const listener = query.get('invigilator') as InvigilatorState | null
   const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
+  const { x, z, yaw, speed } = monster
+  const duty = query.get('watchman') as WatchmanState | null
+  const watchman: WatchmanView | null = duty && { floor, x, z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
   const bike = { ...snapshot.bike, floor: 4 as const }
-  for (let time = 0; time < WARM_SECONDS; time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, invigilator, bike }, 'Ada', camera.position, 0, true)
+  for (let time = 0; time < WARM_SECONDS; time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster: duty ? { ...monster, state: 'absent' } : monster, invigilator, watchman, bike }, 'Ada', camera.position, 0, true)
   viewer.stage.render(0.016)
   document.body.dataset.ready = `calls ${renderer.info.render.calls}`
 }
