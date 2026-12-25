@@ -81,7 +81,7 @@ legend { padding: 0; }
 fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }
 .reading.hand p { font: 400 1.9rem/1.05 'Reenie Beanie', cursive; }
 
-.hud { pointer-events: none; font-size: 0.95rem; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+.hud { pointer-events: none; font-size: 0.95rem; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000; }
 .hud .top { position: absolute; inset: 1.1rem var(--edge) auto; display: grid; grid-template-columns: 1fr minmax(0, 30rem) 1fr; gap: 1rem; align-items: start; }
 .clock { font: 900 1.7rem/1 'Doto Variable', monospace; }
 .bottles { display: flex; flex-wrap: wrap; gap: 0.15rem; max-width: 15rem; margin: 0.5rem 0 0.4rem -0.3rem; }
@@ -143,8 +143,8 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .prompt, .progress, .caption, .spectating { position: absolute; left: 50%; translate: -50% 0; text-align: center; }
 .prompt { top: calc(50% + 2.2rem); width: max-content; max-width: 88vw; text-wrap: balance; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
-.progress { top: calc(50% + 2.6rem); width: 9rem; height: 5px; background: #0008; opacity: 0; }
-.radio { position: absolute; left: 50%; top: calc(50% + 3.9rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }
+.progress { top: calc(50% + min(2.6rem, 5vh)); width: 9rem; height: 5px; background: #0008; opacity: 0; }
+.radio { position: absolute; left: 50%; top: calc(67vh + 0.5rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }
 .radio.on { display: flex; }
 .caption { bottom: 8.6rem; font-style: italic; opacity: 0; width: min(90vw, 34rem); }
 .toast { margin-top: 0.8rem; text-align: center; opacity: 0; transition: opacity 0.4s; font-size: 1.1rem; text-wrap: balance; }
