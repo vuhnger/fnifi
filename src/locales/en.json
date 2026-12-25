@@ -37,14 +37,17 @@
   },
   "look": {
     "title": "Your look",
-    "parts": { "figure": "Outfit", "skin": "Skin", "hair": "Hair", "headwear": "Headwear", "jacket": "Top", "trousers": "Trousers", "bag": "Bag" },
+    "parts": { "figure": "Outfit", "costume": "Costume", "skin": "Skin", "hair": "Hair", "beard": "Facial hair", "glasses": "Glasses", "headwear": "Headwear", "jacket": "Top", "trousers": "Trousers", "bag": "Bag" },
     "choices": {
       "figure": ["Track top", "T-shirt", "Zip jacket", "Blazer"],
+      "costume": ["Own clothes", "Afterski", "Preppy", "Hobo", "Underwear"],
       "skin": ["Pale", "Light", "Tan", "Brown", "Dark"],
-      "hair": ["Black", "Dark brown", "Brown", "Red", "Blonde", "Grey", "Blue"],
-      "headwear": ["Nothing extra", "Beanie", "Cap", "Hood"],
-      "jacket": ["Dark red", "Navy", "Green", "Mustard", "Grey", "Black", "Pink", "Orange"],
-      "trousers": ["Black", "Denim", "Dark blue", "Khaki", "Grey", "Brown"],
+      "hair": ["Black", "Dark brown", "Brown", "Red", "Blonde", "Grey", "Blue", "Pink", "Platinum"],
+      "beard": ["None", "Moustache", "Beard", "Long beard"],
+      "glasses": ["None", "Thin metal", "Thick black", "Sunglasses"],
+      "headwear": ["Nothing extra", "Beanie", "Cap", "Hood", "Bobble hat", "Headband", "Ski goggles"],
+      "jacket": ["Dark red", "Navy", "Green", "Mustard", "Grey", "Black", "Pink", "Orange", "White", "Light blue", "Purple", "Teal"],
+      "trousers": ["Black", "Denim", "Dark blue", "Khaki", "Grey", "Brown", "Beige", "Olive", "White"],
       "bag": ["None", "Backpack"]
     }
   },

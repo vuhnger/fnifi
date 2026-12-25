@@ -3,7 +3,11 @@ import type { Look } from '../../../shared/player/look.ts'
 import { type Torso, createBackpack } from './backpack.ts'
 import { Character, type Cast } from '../characters/character.ts'
 import { mergeByMaterial, mergeGeometries } from '../engine/geometry.ts'
-import { type Skull, createBeanie, createCap, createHood } from './headwear.ts'
+import { type Skull, createBeanie, createCap, createHeadband, createHood, createPompom } from './headwear.ts'
+import { createGlasses, createGoggles } from './eyewear.ts'
+import { createBeard } from './beards.ts'
+import { costumeOf, wornLook } from './costumes.ts'
+import { createSweater } from './sweater.ts'
 import { type Box, CAP, clothColor, repaintFigure } from './repaint.ts'
 import { withoutParts } from './trim.ts'
 
@@ -19,22 +23,36 @@ const builds: { torso: Torso; skull: Skull }[] = [
 const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1]]
 const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
 const identity = new THREE.Matrix4()
+const SWEATER = 0x22304d
 
 export class Wearer extends Character {
   private readonly owned: { dispose(): void }[]
 
-  constructor(assets: Cast, look: Look) {
-    super(assets, `student${look.figure + 1}` as 'student1')
-    this.owned = [...repaintFigure(this.materials, look), ...this.materials]
+  constructor(assets: Cast, chosen: Look) {
+    super(assets, `student${chosen.figure + 1}` as 'student1')
+    const look = wornLook(chosen)
+    this.root.updateMatrixWorld(true)
+    this.owned = [...repaintFigure(this.root, this.materials, look), ...this.materials]
     const boxes = hidden[`${look.figure}/${look.headwear}`]
     if (boxes) this.hide(boxes)
     const { torso, skull } = builds[look.figure]
-    this.root.updateMatrixWorld(true)
-    const cloth = (part: 'jacket' | 'trousers') => new THREE.MeshStandardMaterial({ color: clothColor(part, look), roughness: 0.95, side: THREE.DoubleSide })
-    if (look.headwear === 1) this.fasten('Head', createBeanie(skull), cloth('trousers'), true)
-    if (look.headwear === 2) this.fasten('Head', mergeGeometries(createCap(skull).map((geometry) => ({ geometry, matrix: identity }))), cloth('trousers'), true)
-    if (look.headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
+    this.wearHeadwear(look, skull)
+    for (const { geometry, material } of createGlasses(look.glasses, skull)) this.fasten('Head', geometry, material, true)
+    const beard = createBeard(look.beard, skull)
+    if (beard) this.fasten('Head', beard, new THREE.MeshStandardMaterial({ color: clothColor('hair', look), roughness: 1 }), true)
+    if (costumeOf(look).hasSweater) this.fasten('Spine2', createSweater(torso), new THREE.MeshStandardMaterial({ color: SWEATER, roughness: 1 }), false)
     if (look.bag) for (const { geometry, material } of mergeByMaterial(createBackpack(torso))) this.fasten('Spine2', geometry, material, false)
+  }
+
+  private wearHeadwear(look: Look, skull: Skull) {
+    const cloth = (part: 'jacket' | 'trousers') => new THREE.MeshStandardMaterial({ color: clothColor(part, look), roughness: 0.95, side: THREE.DoubleSide })
+    const { headwear } = look
+    if (headwear === 1 || headwear === 4) this.fasten('Head', createBeanie(skull), cloth('trousers'), true)
+    if (headwear === 4) this.fasten('Head', createPompom(skull), cloth('jacket'), true)
+    if (headwear === 2) this.fasten('Head', mergeGeometries(createCap(skull).map((geometry) => ({ geometry, matrix: identity }))), cloth('trousers'), true)
+    if (headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
+    if (headwear === 5) this.fasten('Head', createHeadband(skull), cloth('jacket'), true)
+    if (headwear === 6) for (const { geometry, material } of createGoggles(skull)) this.fasten('Head', geometry, material, true)
   }
 
   dispose() {

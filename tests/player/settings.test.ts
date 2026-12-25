@@ -20,8 +20,13 @@ describe('saved settings', () => {
   })
 
   it('keeps everything that was saved', () => {
-    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, quality: 'high', frames: 30, calm: false, captions: false, hasSeenIntro: true, night: 4, look: { figure: 2, skin: 3, hair: 4, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
+    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, quality: 'high', frames: 30, calm: false, captions: false, hasSeenIntro: true, night: 4, look: { figure: 2, costume: 3, skin: 3, hair: 4, beard: 2, glasses: 1, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
     expect(read(saved)).toEqual(saved)
+  })
+
+  it('upgrades a look saved before costumes', () => {
+    const look = { figure: 2, skin: 3, hair: 4, headwear: 1, jacket: 6, trousers: 5, bag: 1 }
+    expect(read({ look }).look).toEqual({ ...look, costume: 0, beard: 0, glasses: 0 })
   })
 
   it('repairs values that are out of range or of the wrong type', () => {

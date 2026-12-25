@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
 import { canvasOf } from '../engine/canvas.ts'
+import { costumeOf } from './costumes.ts'
+import { measureHeights } from './heights.ts'
 
 type Rgb = [number, number, number]
 export type Box = [left: number, top: number, right: number, bottom: number]
@@ -13,9 +15,9 @@ type Dye = { cloths: Uint8Array; weights: Uint8Array; averages: Rgb[] }
 
 const PALETTE: Record<Cloth, number[]> = {
   skin: [0xe8bf9f, 0xd9a47e, 0xc08a62, 0x8a5a3c, 0x5a3a28],
-  hair: [0x14110f, 0x2f1f16, 0x56392a, 0x7a3520, 0xc09a5c, 0x8e8a85, 0x2f5f8a],
-  jacket: [0x7a1f22, 0x1f2c4a, 0x2f4a33, 0xb5862c, 0x6c6e70, 0x1e1e20, 0xb0677a, 0xa5502a],
-  trousers: [0x222226, 0x3d5a78, 0x26344a, 0x8a7a5a, 0x5d5f63, 0x4a3828],
+  hair: [0x14110f, 0x2f1f16, 0x56392a, 0x7a3520, 0xc09a5c, 0x8e8a85, 0x2f5f8a, 0xb0607e, 0xd8ceb4],
+  jacket: [0x7a1f22, 0x1f2c4a, 0x2f4a33, 0xb5862c, 0x6c6e70, 0x1e1e20, 0xb0677a, 0xa5502a, 0xd4d2cc, 0x8eb0d2, 0x4e3570, 0x2a6e6c],
+  trousers: [0x222226, 0x3d5a78, 0x26344a, 0x8a7a5a, 0x5d5f63, 0x4a3828, 0xc4ae86, 0x4c5232, 0xd2cfc6],
 }
 const BRIGHTEST = 1.9
 const BRIGHTEST_SKIN = 1.25
@@ -86,8 +88,22 @@ function dye({ data, width, height }: ImageData, sort: Sort): Dye {
   return { cloths, weights, averages: sums.map(([red, green, blue, weight]) => [red, green, blue].map((value) => value / Math.max(1, weight)) as Rgb) }
 }
 
-function repaint({ data }: ImageData, { cloths, weights, averages }: Dye, look: Look) {
-  const targets = CLOTHS.map((cloth) => channels(PALETTE[cloth][look[cloth]]))
+function paintOf(cloth: Cloth, look: Look) {
+  const paint = cloth === 'jacket' || cloth === 'trousers' ? costumeOf(look)[cloth] : undefined
+  return paint === 'skin' ? PALETTE.skin[look.skin] : (paint ?? PALETTE[cloth][look[cloth]])
+}
+
+function chooseTargets(look: Look, heights: Float32Array | null): (cloth: number, i: number) => Rgb {
+  const targets = CLOTHS.map((cloth) => channels(paintOf(cloth, look)))
+  const { band } = costumeOf(look)
+  if (!band || !heights) return (cloth) => targets[cloth]
+  const banded = CLOTHS.indexOf(band.cloth)
+  const stripe = channels(band.color)
+  return (cloth, i) => (cloth === banded && heights[i] >= band.from && heights[i] <= band.to ? stripe : targets[cloth])
+}
+
+function repaint({ data }: ImageData, { cloths, weights, averages }: Dye, look: Look, heights: Float32Array | null) {
+  const targetOf = chooseTargets(look, heights)
   const lights = averages.map(luminance)
   const skin = CLOTHS.indexOf('skin')
   const color: Rgb = [0, 0, 0]
@@ -95,11 +111,12 @@ function repaint({ data }: ImageData, { cloths, weights, averages }: Dye, look: 
     const weight = weights[i] / 255
     if (weight === 0) continue
     const cloth = cloths[i]
+    const target = targetOf(cloth, i)
     for (let j = 0; j < 3; j++) color[j] = data[i * 4 + j]
     const light = data[i * 4 + 3] > 127 ? Math.min(BRIGHTEST, luminance(color) / lights[cloth]) : 1
     for (let j = 0; j < 3; j++) {
       const share = cloth === skin ? Math.min(BRIGHTEST_SKIN, color[j] / Math.max(1, averages[cloth][j])) : light
-      data[i * 4 + j] = color[j] * (1 - weight) + targets[cloth][j] * share * weight
+      data[i * 4 + j] = color[j] * (1 - weight) + target[j] * share * weight
     }
   }
 }
@@ -115,14 +132,30 @@ function dyeOf(figure: number, name: string, pixels: ImageData) {
   return known
 }
 
-export const clothColor = (cloth: Cloth, look: Look) => PALETTE[cloth][look[cloth]]
+export const clothColor = paintOf
 
-export function repaintFigure(materials: THREE.MeshStandardMaterial[], look: Look) {
+const heightMaps = new Map<string, Float32Array>()
+
+function heightsOf(root: THREE.Object3D, figure: number, material: THREE.Material, { width, height }: ImageData) {
+  const key = `${figure}/${material.name}`
+  let heights = heightMaps.get(key)
+  if (heights) return heights
+  let mesh: THREE.SkinnedMesh | null = null
+  root.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && object.material === material) mesh = object
+  })
+  heights = mesh ? measureHeights(mesh, width, height) : new Float32Array(width * height).fill(-1)
+  heightMaps.set(key, heights)
+  return heights
+}
+
+export function repaintFigure(root: THREE.Object3D, materials: THREE.MeshStandardMaterial[], look: Look) {
+  const hasBand = costumeOf(look).band !== undefined
   return materials.flatMap((material) => {
     const { map, name } = material
     if (!map) return []
     const pixels = readPixels(map.image as HTMLCanvasElement)
-    repaint(pixels, dyeOf(look.figure, name, pixels), look)
+    repaint(pixels, dyeOf(look.figure, name, pixels), look, hasBand && name === 'body' ? heightsOf(root, look.figure, material, pixels) : null)
     const texture = new THREE.DataTexture(pixels.data, pixels.width, pixels.height)
     texture.colorSpace = map.colorSpace
     texture.wrapS = map.wrapS
