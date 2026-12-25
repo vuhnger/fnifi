@@ -293,7 +293,7 @@ export const rulesFor = (night: number, players: number) => teamRules[clamp(play
 export const ANGER = {
   closer: 0.6,
   outbursts: 0.6,
-  growth: { walk: 1.12, run: 1.04, patrolRide: 1.15, ride: 1.06, sight: 1.2, hearing: 1.25, noticeSeconds: 0.75, searchSeconds: 1.3, lockerChance: 1.3 },
+  growth: { walk: 1.08, run: 1.04, patrolRide: 1.15, ride: 1.06, sight: 1.2, hearing: 1.25, noticeSeconds: 0.75, searchSeconds: 1.3, lockerChance: 1.3 },
 } as const
 
 export function enrage(rules: NightRules, anger: number): NightRules {
