@@ -2,7 +2,7 @@ import { EXIT, doors } from '../map/building.ts'
 import { bearing, closest, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
-import { GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
+import { type ItemKind, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { EventOf, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
@@ -21,6 +21,7 @@ export class GuardRobot extends Walker {
   state: GuardRobotState = 'absent'
   readonly bolt: Bolt
   private target: string | null = null
+  private loot: readonly ItemKind[] = []
   private lastSeen: Body | null = null
   private timer = 0
   private shift = 0
@@ -47,8 +48,8 @@ export class GuardRobot extends Walker {
   }
 
   view(): GuardRobotView | null {
-    const { body, yaw, speed, state, target } = this
-    return state === 'absent' ? null : { ...body, yaw, speed, state, target }
+    const { body, yaw, speed, state, target, loot } = this
+    return state === 'absent' ? null : { ...body, yaw, speed, state, target, loot }
   }
 
   update(dt: number) {
@@ -62,7 +63,9 @@ export class GuardRobot extends Walker {
     this.timer -= dt
     if (this.state === 'lock') return this.turnKey(dt)
     if (this.state === 'search') this.yaw = wrapAngle(this.yaw + Math.sin(this.timer * 1.7) * dt)
-    if (this.timer <= 0) this.resume()
+    if (this.timer > 0) return
+    if (this.state === 'seize') this.stand('receipt', GUARD_ROBOT.receiptSeconds)
+    else this.resume()
   }
 
   private get ease() {
@@ -91,6 +94,7 @@ export class GuardRobot extends Walker {
   leave() {
     this.state = 'absent'
     this.goal = this.target = this.lastSeen = null
+    this.loot = []
     this.path = []
     this.noticed = 0
     this.timer = between(this.rng, ...GUARD_ROBOT.restSeconds) * this.ease.wait
@@ -99,6 +103,7 @@ export class GuardRobot extends Walker {
   private resume() {
     this.state = 'round'
     this.target = null
+    this.loot = []
     this.noticed = 0
     this.passed = -1
     this.timer = 0
@@ -158,7 +163,7 @@ export class GuardRobot extends Walker {
 
   private watch(dt: number) {
     for (const [id, left] of this.spared) this.spared.set(id, left - dt)
-    const lit = this.isOffDuty || this.state === 'receipt' ? null : this.nearestLight()
+    const lit = this.isOffDuty || this.state === 'seize' || this.state === 'receipt' ? null : this.nearestLight()
     this.unseen = lit ? 0 : this.unseen + dt
     this.noticed = lit ? this.noticed + dt : Math.max(0, this.noticed - dt)
     if (!lit || this.noticed < GUARD_ROBOT.noticeSeconds) return
@@ -193,9 +198,12 @@ export class GuardRobot extends Walker {
   private take(player: Player) {
     this.yaw = bearing(this.body, player.body)
     this.spared.set(player.id, GUARD_ROBOT.spareSeconds)
-    const count = this.sim.confiscate(player)
+    this.target = player.id
+    this.loot = this.sim.confiscate(player)
+    const count = this.loot.length
     this.announce(count > 0 ? 'taken' : 'empty', player.id, count)
-    this.stand('receipt', GUARD_ROBOT.receiptSeconds)
+    if (count > 0) this.stand('seize', GUARD_ROBOT.seizeSeconds)
+    else this.stand('receipt', GUARD_ROBOT.receiptSeconds)
   }
 
   private announce(act: Act, player: string | null, count = 0) {

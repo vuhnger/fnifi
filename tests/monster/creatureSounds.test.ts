@@ -324,7 +324,7 @@ describe('the drone', () => {
 })
 
 describe('the guard robot', () => {
-  const guardRobot: GuardRobotView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 1.3, state: 'round', target: null }
+  const guardRobot: GuardRobotView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 1.3, state: 'round', target: null, loot: [] }
 
   function listen(change: Partial<GuardRobotView>, speed = 1.3) {
     const { engine, names, started } = createStudio()

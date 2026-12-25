@@ -41,7 +41,7 @@ export class Actors {
     for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.invigilator = new InvigilatorActor(assets)
-    this.guardRobot = new GuardRobotActor()
+    this.guardRobot = new GuardRobotActor(prototypes)
     this.possessed = new PossessedActor(assets)
     const bike = createBike((kind) => prototypes.create(kind))
     this.pantemannen = new PantemannenActor(this.wardrobe, bike, this.lamp, onStep)

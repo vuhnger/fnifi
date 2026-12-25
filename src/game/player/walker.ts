@@ -1,4 +1,4 @@
-import { approach, bearing, clamp, wrapAngle } from '../../../shared/common/math.ts'
+import { type Point, approach, bearing, clamp, wrapAngle } from '../../../shared/common/math.ts'
 import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../../shared/game/rules.ts'
 import type { Correction } from '../../../shared/game/state.ts'
 import { type Body, type World, groundAt } from '../../../shared/map/world.ts'
@@ -68,6 +68,12 @@ export class Walker {
     this.place({ floor, x: body.x + (x - body.x) * ease, z: body.z + (z - body.z) * ease }, this.yaw + wrapAngle(yaw - this.yaw) * turn)
     this.pitch += (pitch - this.pitch) * turn
     this.speed = this.sway = 0
+  }
+
+  face(dt: number, at: Point) {
+    const turn = approach(dt, MOVED.turn)
+    this.yaw += wrapAngle(bearing(this.body, at) - this.yaw) * turn
+    this.pitch -= this.pitch * turn
   }
 
   jump() {

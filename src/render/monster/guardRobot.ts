@@ -26,6 +26,7 @@ import {
   createTorso,
   createUpperArm,
 } from './guardRobotParts.ts'
+import { Loot } from './loot.ts'
 
 const joints = ['lift', 'swing', 'shoulder', 'elbow', 'wrist', 'roll', 'grip'] as const
 type Pose = Record<(typeof joints)[number], number>
@@ -33,11 +34,18 @@ type Pose = Record<(typeof joints)[number], number>
 const folded: Pose = { lift: 0.17, swing: 0.62, shoulder: 0.12, elbow: -1.72, wrist: -1.2, roll: 0.5, grip: 0.9 }
 const reaching: Pose = { lift: 0.74, swing: 0.16, shoulder: -1.2, elbow: -0.42, wrist: 0.12, roll: 0, grip: -0.12 }
 
+const GRASP = { after: 1.15, grip: 0.62 }
+const CARRY = { roll: 1.5, grip: GRASP.grip }
+const READING = { shoulder: -0.75, elbow: -1.05, wrist: 0 }
+const LABELS = new THREE.Vector3(0, -0.13, 0.07)
+const STOW = { after: 1.15, emptied: 1.8 }
+
 const poses: Record<GuardRobotState, Pose> = {
   absent: folded,
   round: folded,
   search: { ...folded, lift: 0.4 },
   approach: reaching,
+  seize: { ...reaching, lift: 0.52, shoulder: -1.3, elbow: -0.2, wrist: 0, roll: CARRY.roll },
   receipt: { ...reaching, lift: 0.8, shoulder: -0.75, elbow: -1.25, wrist: -0.35, grip: 1.25 },
   lock: { ...reaching, lift: 0.22, shoulder: -1, elbow: -0.6, grip: 1 },
 }
@@ -54,7 +62,7 @@ const GLANCE_SECONDS = 1.7
 const WIDEST_GLANCE = 1.25
 const TREMOR = 0.012
 const NOD = { most: 0.7, round: 0.16 }
-const alarmed: readonly GuardRobotState[] = ['approach', 'receipt']
+const alarmed: readonly GuardRobotState[] = ['approach', 'seize', 'receipt']
 
 const plastic: Chunks = {
   color: `
@@ -105,6 +113,7 @@ function createBody(root: THREE.Object3D, parts: readonly (readonly [THREE.Bone,
 }
 
 const target = new THREE.Vector3()
+const label = new THREE.Vector3()
 
 export class GuardRobot {
   readonly root = new THREE.Group()
@@ -121,9 +130,11 @@ export class GuardRobot {
   private readonly thumb: THREE.Bone
   private readonly watched = new THREE.Vector3()
   private readonly pose = { ...folded }
+  private readonly loot = new Loot()
   private isWatching = false
   private state: GuardRobotState = 'round'
   private time = 0
+  private stateTime = 0
   private alarm = 0
 
   constructor() {
@@ -134,7 +145,7 @@ export class GuardRobot {
     this.neck = jointAt(NECK_AT, this.head)
     this.fingers = jointAt(KNUCKLES)
     this.thumb = jointAt(THUMB_AT)
-    this.wrist = jointAt(new THREE.Vector3(0, -FOREARM, 0), this.fingers, this.thumb)
+    this.wrist = jointAt(new THREE.Vector3(0, -FOREARM, 0), this.fingers, this.thumb, this.loot.root)
     this.elbow = jointAt(new THREE.Vector3(0, -UPPER_ARM, 0), this.wrist)
     this.shoulder = jointAt(SHOULDER_AT, this.elbow)
     this.torso = jointAt(new THREE.Vector3(0, BELLOWS_FOOT + folded.lift, 0), this.neck, this.shoulder)
@@ -154,7 +165,14 @@ export class GuardRobot {
   }
 
   act(state: GuardRobotState) {
+    if (state === this.state) return
     this.state = state
+    this.stateTime = 0
+    if (state !== 'receipt') this.loot.drop()
+  }
+
+  seize(bottles: readonly THREE.Object3D[], from: THREE.Vector3) {
+    this.loot.take(bottles, from)
   }
 
   watch(at: THREE.Vector3 | null) {
@@ -176,6 +194,7 @@ export class GuardRobot {
 
   update(dt: number) {
     this.time += dt
+    this.stateTime += dt
     const isAlarmed = alarmed.includes(this.state)
     this.alarm += (Number(isAlarmed) - this.alarm) * approach(dt, JOINT_SPEED)
     this.bend(dt)
@@ -184,11 +203,22 @@ export class GuardRobot {
     this.glow.color.lerpColors(AMBER, RED, this.alarm).multiplyScalar(pulse)
     this.gaze.color.lerpColors(COLD, RED, this.alarm).multiplyScalar(1.6)
     this.root.updateMatrixWorld(true)
+    this.loot.update(dt)
+    if (this.state === 'receipt' && this.stateTime > STOW.emptied) this.loot.drop()
+  }
+
+  private goal(): Pose {
+    const { state, stateTime, loot } = this
+    if (state === 'seize' && stateTime > GRASP.after) return { ...poses.seize, grip: GRASP.grip }
+    if (state !== 'receipt') return poses[state]
+    const pose = stateTime > STOW.after ? folded : poses.receipt
+    if (loot.isEmpty) return pose
+    return { ...pose, ...(pose === folded ? {} : READING), ...CARRY }
   }
 
   private bend(dt: number) {
     const { pose, alarm } = this
-    const goal = poses[this.state]
+    const goal = this.goal()
     for (const joint of joints) pose[joint] += (goal[joint] - pose[joint]) * approach(dt, JOINT_SPEED)
     const tremor = Math.sin(this.time * 47) * TREMOR * alarm
     this.bellows.scale.y = pose.lift
@@ -200,6 +230,10 @@ export class GuardRobot {
     this.thumb.rotation.set(-pose.grip * 0.4, pose.grip * 0.7, 0)
   }
 
+  private get isReading() {
+    return this.state === 'receipt' && this.stateTime < STOW.after && !this.loot.isEmpty
+  }
+
   private turnHead(dt: number) {
     const { neck, head } = this
     const share = approach(dt, NECK_SPEED)
@@ -208,14 +242,14 @@ export class GuardRobot {
       head.rotation.x += (0 - head.rotation.x) * share
       return
     }
-    const { yaw, nod, roll } = this.isWatching ? this.aim() : this.glance()
+    const { yaw, nod, roll } = this.isReading ? this.aim(this.wrist.localToWorld(label.copy(LABELS))) : this.isWatching ? this.aim(this.watched) : this.glance()
     neck.rotation.y += wrapAngle(yaw - neck.rotation.y) * share
     head.rotation.x += (nod - head.rotation.x) * share
     head.rotation.z += (roll - head.rotation.z) * share
   }
 
-  private aim() {
-    this.torso.worldToLocal(target.copy(this.watched)).sub(NECK_AT).sub(HEAD_AT)
+  private aim(at: THREE.Vector3) {
+    this.torso.worldToLocal(target.copy(at)).sub(NECK_AT).sub(HEAD_AT)
     const nod = -Math.atan2(target.y - EYES_AT.y, Math.hypot(target.x, target.z))
     return { yaw: Math.atan2(target.x, target.z), nod: clamp(nod, -NOD.most, NOD.most), roll: 0.34 }
   }

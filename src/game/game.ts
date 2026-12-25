@@ -406,6 +406,8 @@ export class Game {
     if (self.taken === 'possessed') return walker.beMoved(dt, self, self.yaw, 0)
     if (this.paused || self.taken) return
     walker.look(turn, tilt)
+    const { guardRobot, monster } = snapshot
+    if (guardRobot?.state === 'seize' && guardRobot.target === self.id && monster.target !== self.id) walker.face(dt, guardRobot)
     if (!isActive || this.isSeated) return
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()

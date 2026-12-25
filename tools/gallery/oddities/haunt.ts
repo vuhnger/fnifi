@@ -43,7 +43,7 @@ function show() {
   const listener = query.get('invigilator') as InvigilatorState | null
   const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
   const { x, z, yaw, speed } = monster
-  const guardRobot: GuardRobotView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
+  const guardRobot: GuardRobotView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null, loot: [] }
   const pursuer = query.get('surgeon') as SurgeonState | null
   const surgeon = pursuer && { floor, x: number('besideX', 78), z: number('besideZ', 16.2), yaw: number('turned', -Math.PI / 2), speed: number('pace', 0), state: pursuer, weapon: choose<SurgeonWeapon>('weapon', 'saw'), target: null }
   const drone: DroneView | null = flight && flight !== 'absent' ? { floor, x: number('flyX', 78), z, yaw, speed: number('speed', 6), state: flight, target: 'Ada' } : null

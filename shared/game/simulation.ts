@@ -413,7 +413,7 @@ export class Simulation {
     player.deliveries = []
     if (player.hold?.kind === 'machine') player.hold = null
     this.supplies.scatterFrom(player.body, taken, this.supplies.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
-    return taken.length
+    return taken.map(({ kind }) => kind)
   }
 
   setDoor(id: number, open: boolean, slam: boolean) {

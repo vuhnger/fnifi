@@ -91,6 +91,16 @@ describe('the guard robot', () => {
     expect(actsIn(sim.drain())).toContain('taken')
   })
 
+  it('shows which bottles it takes from whom, reads them and rolls on', () => {
+    const { sim, player, guardRobot } = meeting({ distance: 3, bag: ['bottle', 'socks', 'can'] })
+    for (let time = 0; time < 5 && player.bag.length === 3; time += 0.05) tick(sim, 0.05)
+    expect(guardRobot.view()).toMatchObject({ state: 'seize', target: player.id, loot: ['bottle', 'can'] })
+    tick(sim, GUARD_ROBOT.seizeSeconds + 0.1)
+    expect(guardRobot.view()).toMatchObject({ state: 'receipt', loot: ['bottle', 'can'] })
+    tick(sim, GUARD_ROBOT.receiptSeconds + 0.1)
+    expect(guardRobot.view()).toMatchObject({ state: 'round', loot: [] })
+  })
+
   it('never harms anyone or stops the return of bottles for good', () => {
     const { sim, player } = meeting({ distance: 3, bag: ['bottle'] })
     player.hold = { kind: 'machine', progress: 0.5, subject: null }
