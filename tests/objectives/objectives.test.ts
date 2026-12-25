@@ -31,6 +31,7 @@ const outcomes = (events: readonly GameEvent[]): Outcome[] => events.flatMap((ev
 function started(kind: PlannedKind, size: number, seed = 1) {
   const { sim, team } = teamOf(size, seed, nightOf[kind])
   sim.monster.arrive = () => undefined
+  sim.layBottles()
   expect(sim.objectives.launch(kind)).toBe(true)
   sim.objectives.plan = []
   return { sim, team }

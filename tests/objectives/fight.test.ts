@@ -10,6 +10,7 @@ const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStage
 
 function fightOf(size: number, seed: number, stage = 0) {
   const { sim, team } = teamOf(size, seed, 5)
+  sim.layBottles()
   sim.deposited = sim.quota - 1
   const [player] = sim.standing()
   carry(player, ['can'])
