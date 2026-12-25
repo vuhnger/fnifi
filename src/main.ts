@@ -88,9 +88,9 @@ const menu = new Menu(settings, {
   },
   dress: (look) => game?.session?.dress(look),
   portray: (canvas, look, framing) => portraits?.draw(canvas, look, framing),
-  apply: ({ volume, quality }) => {
+  apply: ({ volume, quality, frames }) => {
     sounds.engine.setVolume(volume)
-    game?.retune(quality)
+    game?.retune({ quality, frames })
   },
   countFrames: () => Math.round(game?.view.framesPerSecond ?? 0),
 })

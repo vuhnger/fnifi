@@ -15,9 +15,8 @@ import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import type { Assets } from '../render/engine/assets.ts'
 import { beamLength, exposureReach } from '../render/player/beam.ts'
-import { type QualityChoice } from '../render/engine/quality.ts'
 import { FACE_SECONDS } from '../render/monster/scares.ts'
-import { View } from '../render/view.ts'
+import { type GraphicsChoice, View } from '../render/view.ts'
 import type { Hud } from '../ui/hud/hud.ts'
 import { cueArrangement } from './cues/arrangementCues.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
@@ -125,7 +124,7 @@ export class Game {
     this.settings = settings
     this.onCurtain = onCurtain
     this.controls = new Controls(host, settings)
-    this.view = new View(host, assets, settings.quality, frameCap, (footfall) => sounds.step(footfall))
+    this.view = new View(host, assets, settings, frameCap, (footfall) => sounds.step(footfall))
     this.hallucination = new Hallucination(this.view, sounds, (...spot) => this.disturbLamps(...spot))
     this.worsening = new Worsening(hud, this.view.building)
     showBackdrop(this.view)
@@ -139,7 +138,7 @@ export class Game {
       if (!isFrameDue(cadence, now - this.last)) return
       const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
-      if (cadence === 'playing') this.view.pace(elapsed)
+      if (typeof cadence === 'number') this.view.pace(elapsed)
       if (cadence === 'menu') prepareObjectives()
       this.frame(Math.min(elapsed, MAX_STEP))
     }
@@ -152,7 +151,8 @@ export class Game {
 
   private get cadence(): Cadence {
     const isWatched = this.phase === 'playing' ? !this.paused : this.curtain > 0
-    if (isWatched || this.view.isRetuning) return 'playing'
+    if (isWatched) return this.settings.frames
+    if (this.view.isRetuning) return 60
     return this.isFrozen ? 'frozen' : 'menu'
   }
 
@@ -187,8 +187,8 @@ export class Game {
     this.onCurtain(on ? 'paused' : 'playing', this.session.snapshot)
   }
 
-  retune(quality: QualityChoice) {
-    this.view.choose(quality)
+  retune(choice: GraphicsChoice) {
+    this.view.choose(choice)
   }
 
   frame(dt: number) {

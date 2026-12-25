@@ -20,6 +20,8 @@ import { MishapField } from './oddities/mishaps/mishaps.ts'
 import { TouchField } from './objects/touches/touches.ts'
 import { Traps } from './objects/traps.ts'
 
+export type GraphicsChoice = { quality: QualityChoice; frames: number }
+
 const PRIMING_SCALE = 0.1
 const REHEARSAL_FRAMES = 2
 
@@ -43,7 +45,7 @@ export class View {
   readonly phantom: Phantom
   pacer: Pacer
   framesPerSecond = 0
-  private choice: QualityChoice
+  private choice: GraphicsChoice
   actors: Actors
   private readonly assets: Assets
   private readonly frameCap: number
@@ -56,13 +58,13 @@ export class View {
   private rehearsal: (() => void) | null = null
   private accents: Accents
 
-  constructor(host: HTMLElement, assets: Assets, choice: QualityChoice, frameCap: number, onStep: (footfall: Footfall) => void) {
+  constructor(host: HTMLElement, assets: Assets, { quality: picked, frames }: GraphicsChoice, frameCap: number, onStep: (footfall: Footfall) => void) {
     host.replaceChildren(this.canvas)
     this.assets = assets
     this.frameCap = frameCap
-    this.choice = choice
+    this.choice = { quality: picked, frames }
     this.pacer = this.createPacer()
-    this.name = chooseQuality(choice)
+    this.name = chooseQuality(picked)
     this.onStep = onStep
     this.stage = new Stage(this.canvas, assets, this.name)
     const { quality, scene } = this.stage
@@ -114,15 +116,16 @@ export class View {
   }
 
   private createPacer() {
-    return new Pacer(this.frameCap, this.choice !== 'auto')
+    const { quality, frames } = this.choice
+    return new Pacer(Math.max(this.frameCap, 1 / frames), quality !== 'auto')
   }
 
-  choose(choice: QualityChoice) {
-    if (choice === this.choice) return
-    this.choice = choice
+  choose({ quality, frames }: GraphicsChoice) {
+    if (quality === this.choice.quality && frames === this.choice.frames) return
+    this.choice = { quality, frames }
     this.pacer = this.createPacer()
     this.stage.rescale(this.pacer.scale)
-    void this.retune(chooseQuality(choice))
+    void this.retune(chooseQuality(quality))
   }
 
   async retune(name: QualityName) {
@@ -202,7 +205,7 @@ export class View {
     if (this.rehearsal) return
     if (this.pacer.frame(seconds)) this.stage.rescale(this.pacer.scale)
     const lower = lowerQuality(this.name)
-    if (this.choice === 'auto' && this.pacer.exhausted && lower) void this.retune(lower)
+    if (this.choice.quality === 'auto' && this.pacer.exhausted && lower) void this.retune(lower)
   }
 
   render(dt: number) {

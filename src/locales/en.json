@@ -113,6 +113,7 @@
     "volume": "Volume",
     "sensitivity": "Look speed",
     "quality": "Graphics",
+    "frames": "Frame limit",
     "calm": "Less flashing and shaking",
     "captions": "Captions when he speaks",
     "card": "Graphics card",

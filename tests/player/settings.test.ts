@@ -11,7 +11,7 @@ describe('saved settings', () => {
   afterEach(() => void vi.unstubAllGlobals())
 
   it('falls back to the detected defaults when nothing usable is stored', () => {
-    const fresh = { name: '', volume: 0.8, sensitivity: 1, quality: 'auto', calm: true, captions: true, night: 1, bindings: defaultBindings }
+    const fresh = { name: '', volume: 0.8, sensitivity: 1, quality: 'auto', frames: 60, calm: true, captions: true, night: 1, bindings: defaultBindings }
     for (const raw of [null, '', '{broken', 'null', '7', '[]']) {
       const { look, ...rest } = parseSettings(raw, defaults)
       expect(rest).toEqual(fresh)
@@ -20,15 +20,15 @@ describe('saved settings', () => {
   })
 
   it('keeps everything that was saved', () => {
-    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, quality: 'high', calm: false, captions: false, night: 4, look: { figure: 2, skin: 3, hair: 4, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
+    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, quality: 'high', frames: 30, calm: false, captions: false, night: 4, look: { figure: 2, skin: 3, hair: 4, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
     expect(read(saved)).toEqual(saved)
   })
 
   it('repairs values that are out of range or of the wrong type', () => {
-    const { look, ...rest } = read({ name: 'x'.repeat(80), volume: 9, sensitivity: '3', quality: 'ultra', calm: 'yes', captions: 0, night: 99, look: { figure: 40 }, bindings: 7 })
+    const { look, ...rest } = read({ name: 'x'.repeat(80), volume: 9, sensitivity: '3', quality: 'ultra', frames: 45, calm: 'yes', captions: 0, night: 99, look: { figure: 40 }, bindings: 7 })
     expect(lookSchema.parse(look)).toEqual(look)
     expect(rest)
-      .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, quality: 'auto', calm: true, captions: true, night: 1, bindings: defaultBindings })
+      .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, quality: 'auto', frames: 60, calm: true, captions: true, night: 1, bindings: defaultBindings })
     expect(read({ night: 2.6 }).night).toBe(3)
   })
 

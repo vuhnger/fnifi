@@ -15,7 +15,11 @@ const drawnPerSecond = (cadence: Cadence, hertz: number) => {
 
 describe('isFrameDue', () => {
   it.each([[60, 60], [75, 75], [100, 100], [120, 60], [144, 72], [165, 82], [240, 80]])('draws a night on a %d Hz screen %d times a second', (hertz, frames) => {
-    expect(drawnPerSecond('playing', hertz)).toBe(frames)
+    expect(drawnPerSecond(60, hertz)).toBe(frames)
+  })
+
+  it.each([[30, 30], [60, 30], [75, 25], [120, 30], [144, 28], [165, 33], [240, 30]])('draws a limited night on a %d Hz screen %d times a second', (hertz, frames) => {
+    expect(drawnPerSecond(30, hertz)).toBe(frames)
   })
 
   it.each([60, 120, 144])('rests in the menu and while the night stands still on a %d Hz screen', (hertz) => {

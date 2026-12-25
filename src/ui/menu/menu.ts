@@ -2,6 +2,7 @@ import { CODE_LENGTH, NAME_LENGTH } from '../../../shared/game/protocol.ts'
 import { type Look, lookParts, withNext } from '../../../shared/player/look.ts'
 import { MAX_PLAYERS, NIGHTS } from '../../../shared/game/rules.ts'
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { frameLimits } from '../../game/cadence.ts'
 import type { Curtain } from '../../game/game.ts'
 import { type KeyAction, type Bindings, actions as keyActions, defaultBindings, isBindable, readKey, rebind } from '../../game/player/bindings.ts'
 import { type Settings, saveSettings } from '../../game/session/settings.ts'
@@ -342,12 +343,15 @@ export class Menu {
         settings[key] = (event.target as HTMLInputElement).checked
         changed()
       } }))
-    const quality = h('fieldset', {}, h('legend', {}, options.quality), ...(['auto', ...qualityNames] as const).map((name) =>
-      h('label', {}, h('input', { type: 'radio', name: 'quality', value: name, checked: name === settings.quality, change: () => {
-        settings.quality = name
-        changed()
-      } }), options.qualities[name])))
-    this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, check('calm', options.calm), check('captions', options.captions),
+    const choose = <Key extends 'quality' | 'frames'>(key: Key, values: readonly Settings[Key][], nameOf: (value: Settings[Key]) => string) =>
+      h('fieldset', {}, h('legend', {}, options[key]), ...values.map((value) =>
+        h('label', {}, h('input', { type: 'radio', name: key, value, checked: value === settings[key], change: () => {
+          settings[key] = value
+          changed()
+        } }), nameOf(value))))
+    const quality = choose('quality', ['auto', ...qualityNames], (name) => options.qualities[name])
+    const frames = choose('frames', frameLimits, String)
+    this.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, frames, check('calm', options.calm), check('captions', options.captions),
       h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), escapeRow(menu.back, back))
   }
 }
