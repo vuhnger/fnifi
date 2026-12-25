@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import { AHEAD, UP } from '../../engine/geometry.ts'
 import { bearing } from '../../../../shared/common/math.ts'
-import { type Room, heightAt, roomAt } from '../../../../shared/map/building.ts'
-import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
+import { heightAt, roomAt } from '../../../../shared/map/building.ts'
 import type { OddityView, Seat } from '../../../../shared/oddities/oddity.ts'
 import { lectureSeats } from '../../../../shared/oddities/odditySites.ts'
 import { strings } from '../../../locales/strings.ts'
@@ -11,38 +10,14 @@ import { Character } from '../../characters/character.ts'
 import { SEAT_BACK } from '../../characters/motion.ts'
 import { HAND } from '../../engine/fonts.ts'
 import { type Figure, gloom, sculpt } from '../../characters/figures.ts'
-import { Beam, Screen } from './screen.ts'
+import { Screen } from './screen.ts'
 import type { Act, Glow } from './act.ts'
-import { at, ease, flicker, levelOf, turnTo } from '../../engine/shapes.ts'
+import { at, ease, flicker, turnTo } from '../../engine/shapes.ts'
 
 const CROWD = 26
 const LINES = 7
-const HUNG = 0.14
 
 type Chorus = { figure: Figure; body: THREE.InstancedMesh; head: THREE.InstancedMesh; eyes: THREE.Vector3[]; seats: (Seat & { y: number; size: number; delay: number })[] }
-
-const boardIn = (room: Room) => {
-  const inside = (model: Prop['model']) => props.find((prop) => prop.model === model && prop.room === room.id && prop.floor === room.floor)
-  return { board: inside('board') ?? inside('whiteboard'), projector: inside('projector') }
-}
-
-export function screenFor(view: Pick<OddityView, 'floor' | 'x' | 'z'>, screen: Screen, beam: Beam, isPaper = false): THREE.Vector3 | null {
-  const room = roomAt(view.floor, view.x, view.z)
-  const { board, projector } = room ? boardIn(room) : {}
-  if (!board) return null
-  const chalk = board.model === 'board'
-  const [width, height] = chalk ? [6.2, 1.7] : [2.9, 1.14]
-  const forward = at(Math.sin(board.yaw), 0, Math.cos(board.yaw))
-  const middle = at(board.x, levelOf(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
-  screen.cover(width, height, chalk && !isPaper)
-  screen.mesh.position.copy(middle).addScaledVector(forward, isPaper ? HUNG : chalk ? 0.09 : 0.03)
-  screen.mesh.rotation.y = board.yaw
-  const lens = projector ? at(projector.x, levelOf(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(levelOf(board.floor) + 2.95)
-  const { x: wide, y: tall } = screen.mesh.scale
-  const right = at(forward.z, 0, -forward.x)
-  beam.aim(lens, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, up]) => screen.mesh.position.clone().addScaledVector(right, (side * wide) / 2).setY(middle.y + (up * tall) / 2)))
-  return middle.addScaledVector(forward, chalk ? 2.6 : 1.9).setY(levelOf(board.floor) + 1.05)
-}
 
 function glintPoints() {
   const material = new THREE.PointsMaterial({ color: new THREE.Color(0.62, 0.6, 0.5), size: 0.013 })
@@ -60,7 +35,6 @@ export class Lecture implements Act {
   readonly root = new THREE.Group()
   readonly glow: Glow = { position: at(0, 0, 0), color: 0xa9c6d6, intensity: 0, distance: 20 }
   private readonly screen = new Screen()
-  private readonly beam = new Beam()
   private readonly glints = glintPoints()
   private readonly chorus: Chorus[]
   private readonly lecturer: Character
@@ -96,7 +70,7 @@ export class Lecture implements Act {
     this.lecturer.update(0.01)
     this.neckRest.copy(this.lecturer.bone('Neck').quaternion)
     this.headRest.copy(this.lecturer.bone('Head').quaternion)
-    this.root.add(this.lecturer.root, this.screen.mesh, this.beam.mesh)
+    this.root.add(this.lecturer.root, ...this.screen.meshes)
     this.root.visible = false
   }
 
@@ -122,7 +96,7 @@ export class Lecture implements Act {
       group.seats.forEach((seat, index) => group.body.setMatrixAt(index, this.sit(group.figure, seat)))
       group.body.instanceMatrix.needsUpdate = true
     })
-    const spot = screenFor(view, this.screen, this.beam)
+    const spot = this.screen.hang(view)
     if (spot) this.glow.position.copy(spot)
     this.lecturer.root.position.set(view.x, heightAt(view.floor, view.x, view.z), view.z)
     this.lecturer.root.rotation.y = view.yaw
@@ -228,7 +202,6 @@ export class Lecture implements Act {
     this.pose(time, dt, turned, eye)
     const power = turning ? Math.max(0, 1.25 + (this.since < 0.1 ? 1 : 0) - Math.max(0, this.since - 2.2)) : flicker(time, view.id) * ease(this.since * 0.8)
     this.screen.shine(power, time, turning ? 0.12 : 0.02)
-    this.beam.shine(power, time)
     this.glow.intensity = power * 26
   }
 }

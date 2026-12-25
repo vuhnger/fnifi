@@ -11,8 +11,7 @@ import { noise } from '../../engine/noise.ts'
 import { placement } from '../../map/props/props.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 import { DOTS, HAND, MONO, typefaces } from '../../engine/fonts.ts'
-import { screenFor } from './lecture.ts'
-import { Beam, Screen } from './screen.ts'
+import { Screen } from './screen.ts'
 import type { Act, Glow } from './act.ts'
 import { at, ease, flicker, levelOf, merged, rod, slab } from '../../engine/shapes.ts'
 import { displaceShader } from '../../engine/displacement.ts'
@@ -318,18 +317,17 @@ export class Projector implements Act {
   readonly root = new THREE.Group()
   readonly glow: Glow = { position: at(0, 0, 0), color: 0xa9c6d6, intensity: 0, distance: 12 }
   private readonly screen = new Screen()
-  private readonly beam = new Beam()
   private view: OddityView | null = null
   private since = 0
 
   constructor() {
-    this.root.add(this.screen.mesh, this.beam.mesh)
+    this.root.add(...this.screen.meshes)
     this.root.visible = false
   }
 
   show(view: OddityView | null) {
     if (view && view.id !== this.view?.id) {
-      const spot = screenFor(view, this.screen, this.beam)
+      const spot = this.screen.hang(view)
       if (spot) this.glow.position.copy(spot)
       this.draw(view.variant)
       this.since = 0
@@ -393,8 +391,7 @@ export class Projector implements Act {
     if (!this.view) return
     this.since += dt
     const power = flicker(time, this.view.id * 3) * ease(this.since / 0.6)
-    this.screen.shine(power, time, this.view.variant === 1 ? 0.3 : 0.05)
-    this.beam.shine(power * 0.8, time)
+    this.screen.shine(power, time, this.view.variant === 1 ? 0.3 : 0.05, power * 0.8)
     this.glow.intensity = power * 7
   }
 }

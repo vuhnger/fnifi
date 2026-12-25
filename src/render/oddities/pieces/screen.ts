@@ -1,15 +1,78 @@
 import * as THREE from 'three'
+import { type Room, roomAt } from '../../../../shared/map/building.ts'
+import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
+import type { OddityView } from '../../../../shared/oddities/oddity.ts'
 import { noise } from '../../engine/noise.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 import { displaceShader } from '../../engine/displacement.ts'
+import { at, levelOf } from '../../engine/shapes.ts'
 
+const HUNG = 0.14
 const WIDTH = 1024
 const HEIGHT = 410
 const SCREEN_ASPECT = WIDTH / HEIGHT
 
+const boardIn = (room: Room) => {
+  const inside = (model: Prop['model']) => props.find((prop) => prop.model === model && prop.room === room.id && prop.floor === room.floor)
+  return { board: inside('board') ?? inside('whiteboard'), projector: inside('projector') }
+}
+
+class Beam {
+  readonly mesh: THREE.Mesh
+  private readonly uniforms = { power: { value: 0 }, time: { value: 0 } }
+
+  constructor() {
+    const material = displaceShader(new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float reach;
+        varying float along;
+        varying vec3 spot;
+        varying float graze;
+        void main() {
+          along = reach;
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          spot = world.xyz;
+          graze = abs(dot(normalize(mat3(modelMatrix) * normal), normalize(cameraPosition - spot)));
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }`,
+      fragmentShader: `
+        uniform float power, time;
+        varying float along;
+        varying vec3 spot;
+        varying float graze;
+        ${noise}
+        void main() {
+          float smoke = noise3(spot * 2.6 + vec3(time * 0.12, -time * 0.05, time * 0.07));
+          gl_FragColor = vec4(vec3(0.55, 0.68, 0.76) * power * (0.3 + smoke) * mix(0.05, 0.0, smoothstep(0.0, 0.85, along)) * smoothstep(0.0, 0.45, graze), 1.0);
+        }`,
+    }))
+    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
+    this.mesh.frustumCulled = false
+  }
+
+  aim(from: THREE.Vector3, corners: THREE.Vector3[]) {
+    const sides = corners.flatMap((corner, index) => [from, corner, corners[(index + 1) % corners.length]])
+    this.mesh.geometry.dispose()
+    this.mesh.geometry = new THREE.BufferGeometry().setFromPoints(sides)
+    this.mesh.geometry.computeVertexNormals()
+    this.mesh.geometry.setAttribute('reach', new THREE.Float32BufferAttribute(sides.map((point) => (point === from ? 0 : 1)), 1))
+  }
+
+  shine(power: number, time: number) {
+    this.uniforms.power.value = power
+    this.uniforms.time.value = time % 1000
+  }
+}
+
 export class Screen {
   readonly mesh: THREE.Mesh
   readonly context: CanvasRenderingContext2D
+  private readonly beam = new Beam()
   private readonly canvas: HTMLCanvasElement
   private readonly texture: THREE.Texture
   private readonly uniforms
@@ -71,7 +134,30 @@ export class Screen {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material)
   }
 
-  cover(width: number, height: number, chalk: boolean) {
+  get meshes() {
+    return [this.mesh, this.beam.mesh]
+  }
+
+  hang({ floor, x, z }: Pick<OddityView, 'floor' | 'x' | 'z'>, isPaper = false): THREE.Vector3 | null {
+    const room = roomAt(floor, x, z)
+    const { board, projector } = room ? boardIn(room) : {}
+    if (!board) return null
+    const { mesh, beam } = this
+    const chalk = board.model === 'board'
+    const [width, height] = chalk ? [6.2, 1.7] : [2.9, 1.14]
+    const forward = at(Math.sin(board.yaw), 0, Math.cos(board.yaw))
+    const middle = at(board.x, levelOf(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
+    this.cover(width, height, chalk && !isPaper)
+    mesh.position.copy(middle).addScaledVector(forward, isPaper ? HUNG : chalk ? 0.09 : 0.03)
+    mesh.rotation.y = board.yaw
+    const lens = projector ? at(projector.x, levelOf(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(levelOf(board.floor) + 2.95)
+    const { x: wide, y: tall } = mesh.scale
+    const right = at(forward.z, 0, -forward.x)
+    beam.aim(lens, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, up]) => mesh.position.clone().addScaledVector(right, (side * wide) / 2).setY(middle.y + (up * tall) / 2)))
+    return middle.addScaledVector(forward, chalk ? 2.6 : 1.9).setY(levelOf(board.floor) + 1.05)
+  }
+
+  private cover(width: number, height: number, chalk: boolean) {
     const wide = Math.min(width, height * SCREEN_ASPECT * 1.25)
     this.mesh.scale.set(wide, height, 1)
     this.uniforms.chalk.value = chalk ? 1 : 0
@@ -88,61 +174,10 @@ export class Screen {
     this.texture.needsUpdate = true
   }
 
-  shine(power: number, time: number, tear = 0) {
+  shine(power: number, time: number, tear: number, haze = power) {
     this.uniforms.power.value = power
     this.uniforms.time.value = time % 1000
     this.uniforms.tear.value = tear
-  }
-}
-
-export class Beam {
-  readonly mesh: THREE.Mesh
-  private readonly uniforms = { power: { value: 0 }, time: { value: 0 } }
-
-  constructor() {
-    const material = displaceShader(new THREE.ShaderMaterial({
-      uniforms: this.uniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        attribute float reach;
-        varying float along;
-        varying vec3 spot;
-        varying float graze;
-        void main() {
-          along = reach;
-          vec4 world = modelMatrix * vec4(position, 1.0);
-          spot = world.xyz;
-          graze = abs(dot(normalize(mat3(modelMatrix) * normal), normalize(cameraPosition - spot)));
-          gl_Position = projectionMatrix * viewMatrix * world;
-        }`,
-      fragmentShader: `
-        uniform float power, time;
-        varying float along;
-        varying vec3 spot;
-        varying float graze;
-        ${noise}
-        void main() {
-          float smoke = noise3(spot * 2.6 + vec3(time * 0.12, -time * 0.05, time * 0.07));
-          gl_FragColor = vec4(vec3(0.55, 0.68, 0.76) * power * (0.3 + smoke) * mix(0.05, 0.0, smoothstep(0.0, 0.85, along)) * smoothstep(0.0, 0.45, graze), 1.0);
-        }`,
-    }))
-    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
-    this.mesh.frustumCulled = false
-  }
-
-  aim(from: THREE.Vector3, corners: THREE.Vector3[]) {
-    const sides = corners.flatMap((corner, index) => [from, corner, corners[(index + 1) % corners.length]])
-    this.mesh.geometry.dispose()
-    this.mesh.geometry = new THREE.BufferGeometry().setFromPoints(sides)
-    this.mesh.geometry.computeVertexNormals()
-    this.mesh.geometry.setAttribute('reach', new THREE.Float32BufferAttribute(sides.map((point) => (point === from ? 0 : 1)), 1))
-  }
-
-  shine(power: number, time: number) {
-    this.uniforms.power.value = power
-    this.uniforms.time.value = time % 1000
+    this.beam.shine(haze, time)
   }
 }
