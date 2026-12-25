@@ -1,6 +1,6 @@
 import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
 import { echo, filter, finish, mix, type Mode, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, whiteNoise } from '../engine/dsp.ts'
-import { friction, hall, sheetMetal } from '../engine/materials.ts'
+import { friction, hall, sheetMetal, smallHall } from '../engine/materials.ts'
 
 function tail(out: Float32Array, rate: number, rng: Rng, time: number, seconds: number, gain: number, cutoff: number) {
   const air = shape(whiteNoise(rate, seconds, rng), rate, (t) => ramp(t, 0, 0.03) * Math.exp((-6 * t) / seconds))
@@ -89,4 +89,14 @@ export const liftDoors: Recipe = (rate, seed) => {
   strike(out, rate, 2.14, 1, [[63, 0.1, 1], [128, 0.06, 0.8], [530, 0.04, 0.4], [1720, 0.02, 0.3]])
   puff(out, rate, rng, 2.14, 0.05, 1.2, 600)
   return finish(echo(out, rate, hall), rate, 0.8)
+}
+
+export const liftDing: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const out = tape(rate, 2.6)
+  const chime: Mode[] = [[784, 0.55, 1], [786.4, 0.5, 0.5], [1569, 0.28, 0.35], [2163, 0.2, 0.4], [4240, 0.09, 0.25]]
+  strike(out, rate, 0.004, 0.8, chime)
+  puff(out, rate, rng, 0.004, 0.008, 0.4, 2600)
+  strike(out, rate, 0.52, 0.55, chime.map(([frequency, decay, gain]): Mode => [frequency * 0.79, decay, gain]))
+  return finish(echo(filter(out, rate, 'low', 4200), rate, smallHall), rate, 0.65)
 }

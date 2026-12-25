@@ -1,8 +1,10 @@
 import { between, type Rng } from '../../../shared/common/rng.ts'
-import { filter, mix, type Mode, tape, wander } from './dsp.ts'
+import { TAU } from '../../../shared/common/math.ts'
+import { filter, mix, type Mode, strike, tape, wander } from './dsp.ts'
 
 export const corridor = [[0.017, 0.2], [0.031, 0.15], [0.053, 0.11], [0.087, 0.07]] as const
 export const room = [[0.021, 0.18], [0.043, 0.14], [0.077, 0.1]] as const
+export const smallHall = [[0.019, 0.2], [0.041, 0.15], [0.073, 0.1]] as const
 export const hall = [[0.023, 0.22], [0.047, 0.18], [0.079, 0.14], [0.131, 0.1], [0.193, 0.07]] as const
 
 export function glassModes(rng: Rng, base: number, ring: number): Mode[] {
@@ -33,3 +35,13 @@ export function friction(rate: number, rng: Rng, seconds: number, slow: number, 
 
 export const sheetMetal = (rng: Rng, base: number): Mode[] =>
   [1, 1.47, 2.09, 2.56, 3.39, 4.08, 5.23, 6.71, 8.4, 11.3].map((ratio, index) => [base * ratio * between(rng, 0.97, 1.03), 0.3 / (1 + index * 0.35), 1 / (1 + index * 0.22)])
+
+export function strikeRatchet(out: Float32Array, rate: number, rng: Rng, ticks: number, force: number, modes: readonly Mode[], turns: number) {
+  const seconds = out.length / rate
+  for (let tick = 0; tick < ticks; tick++) {
+    const time = ((tick + between(rng, -0.035, 0.035) + 0.5) / ticks) * seconds
+    const pawl = [1, 0.62, 0.84][tick % 3]
+    const wheel = 0.82 + 0.18 * Math.sin((TAU * turns * tick) / ticks)
+    strike(out, rate, time, force * pawl * wheel * between(rng, 0.85, 1.1), modes, true)
+  }
+}

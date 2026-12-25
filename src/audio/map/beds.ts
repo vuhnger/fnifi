@@ -1,5 +1,5 @@
 import { between, createRng } from '../../../shared/common/rng.ts'
-import { cyclic, drift, filter, finishLoop, hum, mix, type Recipe, strike, tape, whiteNoise } from '../engine/dsp.ts'
+import { cyclic, drift, filter, finishLoop, hum, mix, type Recipe, shape, strike, tape, whiteNoise } from '../engine/dsp.ts'
 
 export const fridges: Recipe = (rate, seed) => {
   const rng = createRng(seed)
@@ -73,4 +73,18 @@ export const pipes: Recipe = (rate, seed) => {
   mix(out, filter(whiteNoise(rate, seconds, rng), rate, 'band', (t) => 900 + flow(t) * 260, { q: 2, loop: true }), 0.12)
   for (const start of [1.2, 4.9, 5.4, 9.7]) strike(out, rate, start, between(rng, 0.3, 0.6), [[1180, 0.05, 1], [1910, 0.03, 0.5], [420, 0.12, 0.4]], true)
   return finishLoop(out, rate, 0.7)
+}
+
+export const hvac: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const seconds = 8
+  const surge = drift(rng, seconds, 1)
+  const out = filter(whiteNoise(rate, seconds, rng), rate, 'low', (t) => 150 + surge(t) * 45, { loop: true })
+  filter(out, rate, 'low', 260, { loop: true })
+  mix(out, filter(whiteNoise(rate, seconds, rng), rate, 'band', 430, { q: 1.3, loop: true }), 0.06)
+  const duct = tape(rate, seconds)
+  for (const [frequency, gain] of [[48.5, 0.05], [49.25, 0.04], [97.5, 0.028], [146.25, 0.012]]) hum(duct, rate, cyclic(frequency, seconds), [1, 0.2], gain)
+  mix(out, duct)
+  shape(out, rate, (t) => 1 + surge(t) * 0.25)
+  return finishLoop(out, rate, 0.75)
 }
