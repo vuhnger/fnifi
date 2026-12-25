@@ -12,6 +12,7 @@ import { createViewer } from '../viewer.ts'
 const STEP = 0.05
 const PATIENCE_SECONDS = 90
 const SEATED_EYE = 1.2
+const MEETING_DISTANCE = 3.2
 const SELF = '0'
 
 const viewer = await createViewer()
@@ -44,15 +45,20 @@ function show() {
     sim.act(String(index), { type: 'hold', kind: 'objective', site: lecture.sites[index].id })
   })
   const stage = query.get('stage') ?? 'watch'
-  attend(sim, lecture, PATIENCE_SECONDS, () => lecture.stage === stage)
+  attend(sim, lecture, PATIENCE_SECONDS, () => lecture.stage === stage || sim.possession.view()?.state === stage)
   attend(sim, lecture, number('seconds', 3))
   screen.hang(hall)
   screen.draw((context) => drawSlide(context, { shown: sim.snapshot(SELF).objective?.lecture?.shown ?? 0, names: [...sim.players.values()].map(({ name }) => name), isPaused: false }, { takes: new Map(), room: null }))
   screen.shine(1, 1, 0)
+  footage.aim(camera, stage === 'cut' ? hall : null)
+  const demon = sim.possession.view()
   if (stage === 'cut') {
-    footage.aim(camera, hall)
     actors.film()
     viewer.stage.beam = 1
+  } else if (demon) {
+    const { floor, x, z, yaw } = demon
+    viewer.placeCamera({ floor, x: x + Math.sin(yaw) * MEETING_DISTANCE, z: z + Math.cos(yaw) * MEETING_DISTANCE, yaw: yaw + Math.PI, beam: 1 })
+    actors.update(0, sim.snapshot(SELF), SELF, camera.position, 0, true)
   } else camera.position.y += SEATED_EYE - number('eye', 1.62)
   viewer.stage.snap()
   viewer.stage.render(0.016)

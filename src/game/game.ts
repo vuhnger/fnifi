@@ -235,6 +235,7 @@ export class Game {
     this.hud.show(false)
     this.view.scares.clear()
     this.view.tint('plain')
+    this.view.footage.aim(this.view.stage.camera, null)
     showBackdrop(this.view)
   }
 
@@ -389,7 +390,7 @@ export class Game {
     else if (!this.isSeized) this.head.shake(camera, this.view.scares.shake)
     else if (snapshot.possession) this.head.face(dt, camera, snapshot.possession)
     ears.copy(camera.position)
-    if (film) this.view.footage.aim(camera, film)
+    this.view.footage.aim(camera, film)
     const target = this.findTarget(moment)
     this.updateGuide(moment)
     if (snapshot.phase === 'playing') this.obey(moment, target)

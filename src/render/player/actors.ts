@@ -122,6 +122,7 @@ export class Friend {
     const isSkiing = view.emote?.emote === 'ski'
     if (view.seat === null || lying) character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
     else seatFigure(character)
+    character.castShadows(view.seat === null)
     if (near) character.update(lying ? 0 : dt, pose.speed)
     if (near) this.emoter.perform(character, lying ? null : view.emote, time)
     if (near && view.taken === 'dragged') this.liftLegs(character)

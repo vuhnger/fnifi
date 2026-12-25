@@ -181,7 +181,7 @@ describe('warping', () => {
     let count = 0
     for (const seed of [1, 2, 3, 4]) {
       let last = -Infinity
-      warps(2, seed, night, 240, (event, before, sim, time) => {
+      warps(2, seed, night, 360, (event, before, sim, time) => {
         count++
         expect(['chase', 'attack']).not.toContain(before.state)
         expect(gap(event, sim.monster.body)).toBeLessThan(0.5)

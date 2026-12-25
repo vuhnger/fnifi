@@ -24,14 +24,17 @@ const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1
 const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
 const identity = new THREE.Matrix4()
 const SWEATER = 0x22304d
+const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6)
 
 export class Wearer extends Character {
   private readonly owned: { dispose(): void }[]
+  private isCasting = true
 
   constructor(assets: Cast, chosen: Look) {
     super(assets, `student${chosen.figure + 1}` as 'student1')
     const look = wornLook(chosen)
     this.root.updateMatrixWorld(true)
+    this.bound()
     this.owned = [...repaintFigure(this.root, this.materials, look), ...this.materials]
     const boxes = hidden[`${look.figure}/${look.headwear}`]
     if (boxes) this.hide(boxes)
@@ -53,6 +56,20 @@ export class Wearer extends Character {
     if (headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
     if (headwear === 5) this.fasten('Head', createHeadband(skull), cloth('jacket'), true)
     if (headwear === 6) for (const { geometry, material } of createGoggles(skull)) this.fasten('Head', geometry, material, true)
+  }
+
+  castShadows(isCasting: boolean) {
+    if (this.isCasting === isCasting) return
+    this.isCasting = isCasting
+    this.root.traverse((part) => (part.castShadow = isCasting))
+  }
+
+  private bound() {
+    this.root.traverse((object) => {
+      if (!(object instanceof THREE.SkinnedMesh)) return
+      object.boundingSphere = REACH.clone().applyMatrix4(object.matrixWorld.clone().invert())
+      object.frustumCulled = true
+    })
   }
 
   dispose() {
