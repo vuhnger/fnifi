@@ -12,6 +12,7 @@ import { GestureSounds } from '../../audio/monster/gestures.ts'
 import { Groans } from '../../audio/monster/groans.ts'
 import { Illusions } from '../../audio/oddities/illusions.ts'
 import { occlusionBetween, spotAbove as at } from '../../audio/engine/places.ts'
+import { DroneSounds } from '../../audio/monster/drone.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MachineHum } from '../../audio/objects/machineHum.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
@@ -24,8 +25,10 @@ import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor } from './cues.ts'
-import { deathSounds, hushingSounds, operationSounds } from './deaths.ts'
+import { blastSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
+
+const BLAST_HUSH_SECONDS = 2.5
 
 export class Sounds {
   readonly engine: AudioEngine
@@ -42,6 +45,7 @@ export class Sounds {
   private readonly gestures: GestureSounds
   private readonly groans: Groans
   private readonly invigilator: InvigilatorSounds
+  private readonly drone: DroneSounds
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private watchman: WatchmanSounds | null = null
@@ -65,6 +69,7 @@ export class Sounds {
     this.gestures = new GestureSounds(this.engine)
     this.groans = new Groans(this.engine)
     this.invigilator = new InvigilatorSounds(this.engine)
+    this.drone = new DroneSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MachineHum(this.engine, 'microwaveHum', MICROWAVE)
     this.printer = new MachineHum(this.engine, 'printing', FILAMENT_PRINTER)
@@ -98,6 +103,7 @@ export class Sounds {
     this.microwave.end()
     this.printer.end()
     this.dj.end()
+    this.drone.end()
     this.weeping?.end()
     this.crying?.end()
     this.freewheel?.stop(0.1)
@@ -120,7 +126,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, invigilator, watchman, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, invigilator, watchman, drone, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -138,6 +144,7 @@ export class Sounds {
     this.surgeon?.update(dt, surgeon, traps, state)
     this.invigilator.update(invigilator, state)
     this.watchman?.update(dt, watchman, state)
+    this.drone.update(drone, state)
     this.weeping?.update(dt, state, monster)
     this.crying?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)
@@ -169,6 +176,10 @@ export class Sounds {
     this.perform(hushingSounds)
   }
 
+  stagger() {
+    this.perform(blastSounds)
+  }
+
   private perform(sounds: typeof hushingSounds) {
     this.engine.hush(0)
     for (const [name, wait, gain, rate] of sounds) this.shots.add(name, { gain, rate }, wait)
@@ -190,6 +201,7 @@ export class Sounds {
   hear(event: GameEvent, self: string) {
     for (const cue of cuesFor(event, { self, monster: this.monster })) this.shots.add(...cue)
     if (event.type === 'chase') this.ring()
+    else if (event.type === 'drone' && event.act === 'blast') this.engine.hush(BLAST_HUSH_SECONDS)
     else if (event.type === 'voice') this.calls?.answer(event.line)
     else if (event.type === 'oddity') this.haunts.hear(event)
   }

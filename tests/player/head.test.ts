@@ -42,6 +42,25 @@ describe('the view', () => {
     expect(look({ status: 'downed' }).camera.position.y).toBeLessThan(standing / 2)
   })
 
+  it.each([
+    ['near', 1, false, 0.05, 1],
+    ['far away', 60, false, 0, 0.001],
+    ['near in calm mode', 1, true, 0, 0.001],
+  ])('is rocked by a blast %s', (_, distance, isCalm, least, most) => {
+    const [self] = crew()
+    const camera = new THREE.PerspectiveCamera()
+    const head = new Head()
+    const walker = new Walker(START)
+    head.feelBlast(distance)
+    const swings = Array.from({ length: 300 }, () => {
+      head.follow(1 / 60, camera, walker, self, self, isCalm)
+      return Math.abs(camera.rotation.x)
+    })
+    expect(Math.max(...swings)).toBeGreaterThanOrEqual(least)
+    expect(Math.max(...swings)).toBeLessThan(most)
+    expect(swings.at(-1)).toBeCloseTo(0)
+  })
+
   it('stays upright for the last one out of the building', () => {
     const { position, rotation } = look({ status: 'left' }).camera
     expect(position.y).toBeCloseTo(EYE_STANDING)

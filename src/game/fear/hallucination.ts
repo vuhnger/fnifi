@@ -101,7 +101,7 @@ export class Hallucination {
   }
 
   sense(self: string, floor: Body['floor'], eye: THREE.Vector3, facing: THREE.Vector3, world: World) {
-    this.threat = this.monster && senseThreat({ monster: this.monster, surgeon: null }, self, floor, eye, facing, world)
+    this.threat = this.monster && senseThreat({ monster: this.monster, surgeon: null, drone: null }, self, floor, eye, facing, world)
     return this.threat
   }
 

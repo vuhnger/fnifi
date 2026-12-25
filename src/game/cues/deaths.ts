@@ -2,6 +2,7 @@ import { AMPUTATED_AT, FIT, KICK, LIFT, SAWING, SCREWS, SEVERED_AT, SHOW, TOSS }
 import { BITE_AT, BITES, GROUND_AT, NIGHT, START_AT, SWALLOW } from '../../render/monster/deaths/grindingTimes.ts'
 import { FALLEN_AT, TUGS, WAKE_AT } from '../../render/monster/deaths/haulTimes.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
+import { FLOORED_AT } from '../../render/monster/deaths/blast.ts'
 import { HUSH_AT, SEIZED_AT } from '../../render/monster/deaths/hushing.ts'
 import { HUSH_RATE } from '../../audio/monster/invigilator.ts'
 import { shuffled } from '../../../shared/common/rng.ts'
@@ -37,6 +38,15 @@ export const hushingSounds: readonly TimedSound[] = [
   ['hush', HUSH_AT + 0.1, 1.2, HUSH_RATE],
   ['stingerDrop', SEIZED_AT, 1.1, 1],
   ['inhaledScream', SEIZED_AT, 1.1, 1.1],
+]
+
+export const blastSounds: readonly TimedSound[] = [
+  ['bookDrop', FLOORED_AT - 0.08, 0.8, 0.55],
+  ['microwavePing', 0.15, 0.3, 2.5],
+  ['microwavePing', 1, 0.22, 2.52],
+  ['heartbeat', 1.2, 0.8, 0.85],
+  ['microwavePing', 1.8, 0.14, 2.5],
+  ['heartbeat', 2.1, 0.7, 0.75],
 ]
 
 const surgerySounds: readonly TimedSound[] = [

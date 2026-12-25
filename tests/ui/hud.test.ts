@@ -75,6 +75,17 @@ describe('messages', () => {
     expect(hear({ ...event, act: 'locked', player: null, floor: 4 })).toBeNull()
   })
 
+  it('tells who the drone is after, and when he is back', () => {
+    const event = { type: 'drone', floor: 0, x: 92, z: 8 } as const
+    expect(hear({ ...event, act: 'locked', player: 'a' })?.text).toBe(toasts.drone.locked)
+    expect(hear({ ...event, act: 'locked', player: 'a' }, 'b')?.text).toContain('Ada')
+    expect(hear({ ...event, act: 'aim', player: 'a' })?.text).toBe(toasts.drone.aim)
+    expect(hear({ ...event, act: 'aim', player: 'a' }, 'b')).toBeNull()
+    expect(hear({ ...event, act: 'blast', player: null })?.text).toBe(toasts.drone.missed)
+    expect(hear({ ...event, act: 'blast', player: 'a' }, 'b')).toBeNull()
+    expect(hear({ type: 'caught', player: 'a', fatal: false, by: 'drone' }, 'b')?.text).toBe(fill(toasts.drone.hitOther, { name: 'Ada' }))
+  })
+
   it('says something else when the last quota is reached', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
     expect(hear({ type: 'quota' }, 'a', { night: FIGHT_NIGHT })?.text).toBe(toasts.quotaLast)

@@ -17,6 +17,7 @@ import { musicBox } from '../objects/musicBox.ts'
 import { bookDrop, flush, knock, rummage, tapRun } from '../map/fittings.ts'
 import { gurgle, haul, nailScrape, rattle, whimper } from '../monster/dragger.ts'
 import { boneSaw, feast, grinding, stab, tearing } from '../monster/flesh.ts'
+import { explosion, propellers } from '../monster/drone.ts'
 import { caneTap, hush } from '../monster/invigilator.ts'
 import { chuckle, sniff, teethGrind } from '../monster/mouth.ts'
 import { counting, keys } from '../monster/keys.ts'
@@ -49,11 +50,11 @@ const oneShots = {
   tapRun, flush, rummage, knock, bookDrop,
   sniff, chuckle, teethGrind, stab, tearing, boneSaw, grinding, feast, caneTap, hush,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
-  keys, counting,
+  keys, counting, explosion,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
 } satisfies Record<string, Recipe>
 
-const loops = { freewheel, chain, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, printing, djSet, flies, weeping, childCrying, dollCrying, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
+const loops = { freewheel, chain, propellers, robot, breathing, blood, lecture, projector, lampBuzz, hvac, wind, dread, chase, maskBreath, saw, bubbling, microwaveHum, printing, djSet, flies, weeping, childCrying, dollCrying, fridges, fans, clocks, panes, pages, ballast, pipes } satisfies Record<string, Recipe>
 
 export type OneShotName = keyof typeof oneShots
 export type LoopName = keyof typeof loops

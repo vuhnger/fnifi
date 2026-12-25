@@ -215,6 +215,29 @@ export const WATCHMAN = {
 
 export const hasWatchman = (night: number) => night >= WATCHMAN.fromNight && isBottleNight(night)
 
+export const DRONE = {
+  night: 2,
+  launchSeconds: [100, 140] as [number, number],
+  retrySeconds: 1,
+  startDistance: 32,
+  batterySeconds: 38,
+  speed: 6.6,
+  slowest: 0.35,
+  pickUp: 0.8,
+  drift: 0.35,
+  sight: 30,
+  memorySeconds: 0.8,
+  fixSeconds: 5,
+  doorSeconds: 2.5,
+  diveFrom: 4.8,
+  aimSeconds: 0.6,
+  diveSpeed: 9.5,
+  diveSeconds: 0.9,
+  fuse: 0.8,
+  blast: 2.2,
+  bottleReach: 0.5,
+}
+
 export const TRAP = {
   limit: 10,
   distance: 9,

@@ -10,7 +10,7 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'socks' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
@@ -45,8 +45,9 @@ const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || s
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
-  const { monster, surgeon, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
+  const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
   const stage = stageOf(snapshot)
+  const refuge = drone ? 'evade' : 'hide'
   const bottles = self.bag.filter(isBottle).length
   const isBaiting = stage === 'bait'
   const hunters = isFacedOff(stage) ? [] : huntersOf(snapshot, self.id).filter((foe) => !isBaiting || bottles === 0 || foe === surgeon)
@@ -60,8 +61,8 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
-    [isFleeing, 'hide', lockers.filter(isWithinReach)],
-    [isFleeing, 'hide', lockers],
+    [isFleeing, refuge, lockers.filter(isWithinReach)],
+    [isFleeing, refuge, lockers],
     [isOverheard(snapshot, self), 'hush', [self]],
     [downed.length > 0, 'revive', downed],
     [captives.length > 0, 'free', captives],
@@ -84,7 +85,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
 
 export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Math.atan2(x - from.x, z - from.z)
 
-const separation = (a: Body, b: Body) => distance(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
+export const separation = (a: Body, b: Body) => distance(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
 const between = (a: Body, b: Body, share: number): Body => ({ floor: share < 0.5 ? a.floor : b.floor, x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share })
 

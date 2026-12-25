@@ -1,11 +1,11 @@
 import { heightAt } from '../../../shared/map/building.ts'
 import { approach, distance } from '../../../shared/common/math.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
-import type { MonsterView, Snapshot, SurgeonState, SurgeonView } from '../../../shared/game/state.ts'
+import type { DroneState, DroneView, MonsterView, Snapshot, SurgeonState, SurgeonView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 
 type Vector = { x: number; y: number; z: number }
-type Foes = Pick<Snapshot, 'monster' | 'surgeon'>
+type Foes = Pick<Snapshot, 'monster' | 'surgeon' | 'drone'>
 export type Threat = { place: Body; distance: number; isPresent: boolean; isVisible: boolean; isSeen: boolean; isChasing: boolean; occlusion: number }
 
 const ABSENT_DISTANCE = 99
@@ -14,11 +14,11 @@ const CHEST_HEIGHT = 1.4
 const VIEW_CONE = 0.6
 const RISE_RATE = 2.5
 const CALM_RATE = 0.35
-const PURSUITS = new Set<SurgeonState>(['hunt', 'charge', 'attack'])
+const PURSUITS = new Set<SurgeonState | DroneState>(['hunt', 'charge', 'attack', 'aim', 'dive'])
 
-const isPursuing = (foe: MonsterView | SurgeonView, self: string) => foe.target === self && ('weapon' in foe ? PURSUITS.has(foe.state) : foe.state === 'chase')
+const isPursuing = (foe: MonsterView | SurgeonView | DroneView, self: string) => foe.target === self && ('form' in foe ? foe.state === 'chase' : PURSUITS.has(foe.state))
 
-export const huntersOf = ({ monster, surgeon }: Foes, self: string): Body[] => [monster, surgeon].flatMap((foe) => (foe && isPursuing(foe, self) ? [foe] : []))
+export const huntersOf = ({ monster, surgeon, drone }: Foes, self: string): Body[] => [monster, surgeon, drone].flatMap((foe) => (foe && isPursuing(foe, self) ? [foe] : []))
 
 function isAhead(target: Vector, eye: Vector, facing: Vector) {
   const [x, y, z] = [target.x - eye.x, target.y - eye.y, target.z - eye.z]
@@ -30,8 +30,8 @@ export function occlusionOf(place: Body, floor: number, isVisible: boolean) {
   return isVisible ? 0 : 0.65
 }
 
-export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
-  const foe = monster.state === 'absent' && surgeon ? surgeon : monster
+export function senseThreat({ monster, surgeon, drone }: Foes, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
+  const foe = drone ?? (monster.state === 'absent' && surgeon ? surgeon : monster)
   return sensePlace(foe, isPursuing(foe, self), floor, eye, facing, world)
 }
 

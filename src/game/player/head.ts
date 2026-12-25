@@ -14,6 +14,7 @@ const FLOORED = { height: 0.35, lean: 0.5 }
 const HAULED = { height: 0.34, lean: 0.12, jolt: 0.025, joltsPerSecond: 1.7 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
+const BLAST = { reach: 45, seconds: 2.2, turn: 0.17, push: 0.09 }
 const JUMP_CUT_DISTANCE = 6
 const HEAD_SIZE = 0.14
 const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['dead', 'left', 'waiting'])
@@ -53,6 +54,7 @@ function ownPose(walker: Walker, { status, locker, taken }: PlayerView, isCalm: 
 export class Head {
   vertigo = 0
   private roll = 0
+  private quake = 0
   private time = 0
 
   follow(dt: number, camera: THREE.Camera, walker: Walker, self: PlayerView, watched: PlayerView, isCalm: boolean) {
@@ -67,6 +69,21 @@ export class Head {
     else camera.position.lerp(position, camera.position.distanceTo(position) > JUMP_CUT_DISTANCE ? 1 : approach(dt, 12))
     const turned = isOwn ? heading : camera.rotation.y + wrapAngle(heading - camera.rotation.y) * approach(dt, 9)
     camera.rotation.set(pose.pitch, turned, this.roll, 'YXZ')
+    this.quake = Math.max(0, this.quake - dt / BLAST.seconds)
+    if (!isCalm) this.rock(camera, this.quake ** 2)
+  }
+
+  feelBlast(distance: number) {
+    this.quake = Math.max(this.quake, clamp(1 - distance / BLAST.reach, 0, 1))
+  }
+
+  private rock(camera: THREE.Camera, strength: number) {
+    const wave = (speed: number, offset: number) => (Math.sin(this.time * speed + offset) + Math.sin(this.time * speed * 1.7 + offset * 2)) * 0.5 * strength
+    camera.position.x += wave(57, 1) * BLAST.push
+    camera.position.y += wave(63, 4) * BLAST.push
+    camera.rotation.x += wave(49, 2) * BLAST.turn
+    camera.rotation.y += wave(43, 5) * BLAST.turn
+    camera.rotation.z += wave(53, 3) * BLAST.turn
   }
 
   shake(camera: THREE.Camera, strength: number) {

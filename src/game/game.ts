@@ -26,7 +26,7 @@ import { type Cadence, isFrameDue } from './cadence.ts'
 import { type Command, Controls } from './player/controls.ts'
 import { DeathDeck } from './cues/deaths.ts'
 import { type EventHandlers, handleEvent } from './cues/events.ts'
-import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './player/guide.ts'
+import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, separation, turnTowards } from './player/guide.ts'
 import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Head, watchedPlayer } from './player/head.ts'
@@ -116,6 +116,14 @@ export class Game {
     touch: (event) => this.view.touches.play(event),
     mishap: (event) => this.view.mishaps.play(event),
     shine: ({ marks }) => this.view.trail.play(marks),
+    drone: (event, { players }) => {
+      if (event.act !== 'blast') return
+      const self = players.find(({ id }) => id === this.session?.id)
+      if (self) this.head.feelBlast(separation(event, watchedPlayer({ players }, self)))
+      this.view.actors.drone.burst(event)
+      this.view.scares.smash({ ...event, kind: 'bottle' })
+      this.disturbLamps(event.floor, event.x, event.z, 2.5)
+    },
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
     caught: ({ player, by }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
@@ -283,7 +291,7 @@ export class Game {
     this.view.touches.clear()
     this.view.mishaps.clear()
     this.view.trail.clear()
-    building.isCalm = this.settings.calm
+    building.isCalm = this.view.actors.drone.isCalm = this.settings.calm
     const progress = progressOf(snapshot.night, snapshot.elapsed)
     building.setNight(snapshot.night)
     building.worsen(progress)
@@ -315,6 +323,9 @@ export class Game {
     if (by === 'invigilator') {
       scares.shush(camera, reachFrom, this.settings.calm)
       this.sounds.shush()
+    } else if (by === 'drone') {
+      scares.blast(camera, reachFrom, this.settings.calm)
+      this.sounds.stagger()
     } else if (by !== 'surgeon') {
       const death = this.deaths.draw()
       scares.attack(camera, death, reachFrom, this.settings.calm)

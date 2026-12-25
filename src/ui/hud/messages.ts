@@ -55,6 +55,12 @@ function describeWatchman(event: Extract<GameEvent, { type: 'watchman' }>, audie
   return isMine || isHeard ? { text: toasts.watchman[act], seconds: 6 } : null
 }
 
+function describeDrone({ act, player }: Extract<GameEvent, { type: 'drone' }>, audience: Audience): Message | null {
+  if (act === 'aim') return player === audience.self ? { text: toasts.drone.aim, seconds: 2 } : null
+  if (act === 'blast') return player ? null : { text: toasts.drone.missed, seconds: 6 }
+  return player === audience.self ? { text: toasts.drone.locked, seconds: 8 } : { text: fill(toasts.drone.lockedOther, { name: nameOf(player!, audience) }), seconds: 6 }
+}
+
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }, { self, snapshot: { monster, players } }) => {
     const listener = players.find(({ id }) => id === self)
@@ -82,9 +88,10 @@ const messages: EventHandlers<Audience, Message | null> = {
     return event.act === 'raise' && listener && isInEarshot(event, listener) ? { text: toasts.hush, seconds: 2, isCaption: true } : null
   },
   watchman: describeWatchman,
+  drone: describeDrone,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
-  caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
+  caught: ({ player, fatal, by }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : by === 'drone' ? toasts.drone.hitOther : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),
   dragged: ({ player }, audience) => (player === audience.self ? null : { text: fill(toasts.dragged, { name: nameOf(player, audience) }), seconds: 6 }),
   woke: ({ player }, { self }) => (player === self ? { text: toasts.woke, seconds: 7 } : null),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
