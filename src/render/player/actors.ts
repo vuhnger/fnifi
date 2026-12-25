@@ -19,6 +19,7 @@ import { type Footfall, gaitOf, isRunning, lay, place, Stride } from '../charact
 import { SurgeonActor } from '../monster/surgeonActor.ts'
 import { variantFor } from '../monster/variants.ts'
 import { Wearer } from './wearer.ts'
+import { Emoter } from './emotes.ts'
 
 const UNSEEN_SECONDS = 9
 const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
@@ -38,6 +39,7 @@ export class Friend {
   private shown: Pose | null = null
   private readonly torch = new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6)
   private readonly stride = new Stride()
+  private readonly emoter = new Emoter()
   private readonly assets: Assets
   private character: Wearer | null = null
   private plate: Label | null = null
@@ -99,12 +101,14 @@ export class Friend {
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
     lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
-    character.play(lying ? 'idle' : gaitOf(pose.speed, view.crouched))
+    const isSkiing = view.emote?.emote === 'ski'
+    character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
     if (near) character.update(lying ? 0 : dt, pose.speed)
+    if (near) this.emoter.perform(character, lying ? null : view.emote, time)
     if (near && view.taken === 'dragged') this.liftLegs(character)
     this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
     this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
-    if (!lying && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+    if (!lying && !isSkiing && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
   }
 
   private liftLegs(character: Wearer) {

@@ -9,6 +9,7 @@ import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY, OPERATION_SECONDS } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from '../../shared/game/state.ts'
 import { isShout } from '../../shared/player/shouts.ts'
+import { isEmote } from '../../shared/player/emotes.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World, isBeside } from '../../shared/map/world.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
@@ -393,6 +394,7 @@ export class Game {
     if (this.paused || self.taken) return
     walker.look(turn, tilt)
     if (!isActive) return
+    walker.isSkiing = self.emote?.emote === 'ski'
     if (walker.step(dt, controls.intent(), this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
     if (walker.hasLanded) sounds.ownLanding()
   }
@@ -563,6 +565,7 @@ export class Game {
     const { yaw, pitch } = this.walker
     if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
     if (isShout(command)) session.act({ type: 'shout', call: command })
+    if (isEmote(command)) session.act({ type: 'emote', emote: command })
     if (command === 'light') this.light = !this.light
     if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
     const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null

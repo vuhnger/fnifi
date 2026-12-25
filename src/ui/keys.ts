@@ -11,5 +11,6 @@ export const describeKey = (bindings: Bindings, action: KeyAction) => [nameKey(b
 export function listFirstKeys(bindings: Bindings, playerCount: number) {
   const single = (['sprint', 'jump', 'crouch', 'use', 'light', 'throw'] as const).map((action) => [describeKey(bindings, action), controls.actions[action]])
   const shouts = [nameKeys(bindings, ['come', 'danger', 'help', 'quiet']), controls.shouts]
-  return [[nameKeys(bindings, ['forward', 'left', 'back', 'right']), controls.walk], ...single, ...(playerCount > 1 ? [shouts] : [])]
+  const emotes = [nameKeys(bindings, ['sixSeven', 'ski']), controls.emotes]
+  return [[nameKeys(bindings, ['forward', 'left', 'back', 'right']), controls.walk], ...single, emotes, ...(playerCount > 1 ? [shouts] : [])]
 }

@@ -50,6 +50,7 @@ export const MERCY_SECONDS = 7
 export const OPERATION_SECONDS = 21
 export const OPERATION_MERCY_SECONDS = OPERATION_SECONDS + 0.5
 export const SHOUT = { restSeconds: 1, reach: 26, noise: { come: 13, danger: 10, help: 16, quiet: 2 } } as const
+export const EMOTE = { seconds: { sixSeven: 2.4, ski: 3 }, restSeconds: { sixSeven: 2, ski: 20 }, noise: { sixSeven: 6, ski: 0 } } as const
 export const MIMIC = { fromNight: 3, nearest: 7, restSeconds: { least: 50, most: 100 } } as const
 export const LOOKALIKE = {
   fromNight: 3,
