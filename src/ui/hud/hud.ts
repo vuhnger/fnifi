@@ -1,4 +1,4 @@
-import { CODE_DIGITS } from '../../../shared/objectives/plays.ts'
+import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LAST_NIGHT, LOW_BATTERY } from '../../../shared/game/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
@@ -11,7 +11,7 @@ import type { Settings } from '../../game/session/settings.ts'
 import type { Target } from '../../game/player/targets.ts'
 import type { Tool } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { h, text } from '../dom.ts'
+import { h, restart, text } from '../dom.ts'
 import { EmotePicker } from './emotePicker.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
@@ -122,8 +122,7 @@ export class Hud {
     this.root.hidden = !on
     if (on) return
     for (const element of [this.caption, this.toast, this.card]) this.flash(element, 0)
-    this.reading = false
-    this.paper.classList.remove('on')
+    this.dismiss()
   }
 
   night({ night, quota, stash, players }: Snapshot) {
@@ -229,15 +228,12 @@ export class Hud {
     if (!note) return
     this.paper.className = `note ${note.hand ? 'hand' : 'typed'}`
     this.paper.replaceChildren(h('h1', {}, note.from), h('p', {}, note.text))
-    void this.paper.offsetWidth
-    this.paper.classList.add('on')
+    restart(this.paper, 'on')
     this.reading = true
   }
 
   blink() {
-    this.lids.classList.remove('on')
-    void this.lids.offsetWidth
-    this.lids.classList.add('on')
+    restart(this.lids, 'on')
   }
 
   private flash(element: HTMLElement, seconds: number) {
