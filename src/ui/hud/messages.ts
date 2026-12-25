@@ -62,6 +62,11 @@ const messages: EventHandlers<Audience, Message | null> = {
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
   trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(player, audience) }), seconds: 5 } : null),
   surgeon: ({ act }) => (act === 'disarmed' ? { text: toasts.disarmed, seconds: 4 } : null),
+  invigilator: (event, { self, snapshot: { players } }) => {
+    if (event.act === 'arrival') return { text: toasts.invigilator, seconds: 7 }
+    const listener = players.find(({ id }) => id === self)
+    return event.act === 'raise' && listener && isInEarshot(event, listener) ? { text: toasts.hush, seconds: 2, isCaption: true } : null
+  },
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),

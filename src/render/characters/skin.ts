@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { noise } from '../engine/noise.ts'
 
-type Uniforms = Record<string, THREE.IUniform>
+export type Uniforms = Record<string, THREE.IUniform>
 
 export interface Chunks {
   vertex?: string
@@ -127,7 +127,7 @@ float wrap = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0);
 outgoingLight += outgoingLight * vec3(0.5, 0.1, 0.04) * wrap * (1.0 - eyeball) * (1.0 - isRaw);
 `
 
-const taut = `
+export const eyeWeight = `
 vEye = dot(skinWeight, step(abs(skinIndex - eyes.x), vec4(0.1)) + step(abs(skinIndex - eyes.y), vec4(0.1)));
 `
 
@@ -144,4 +144,4 @@ transformed += (inverse(toBind) * vec4(pull, 0.0)).xyz;
 `
 
 export const patchSkin = (material: THREE.Material, uniforms: Uniforms, cut = '') =>
-  patchMaterial(material, uniforms, { cut, vertex: warp, facing: taut, color: skin, gloss, bump: pores, emissive: light, last: scatter })
+  patchMaterial(material, uniforms, { cut, vertex: warp, facing: eyeWeight, color: skin, gloss, bump: pores, emissive: light, last: scatter })

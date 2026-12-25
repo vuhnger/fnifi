@@ -23,6 +23,7 @@ function show() {
   const isCalm = query.has('calm')
   if (death) scares.attack(camera, death, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'surgeon') scares.operate(camera, () => number('room', 4), isCalm)
+  else if (query.get('caught') === 'invigilator') scares.shush(camera, () => number('room', 4), isCalm)
   else scares.play({
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,
     x: camera.position.x + Math.sin(yaw) * distance, z: camera.position.z + Math.cos(yaw) * distance,

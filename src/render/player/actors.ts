@@ -16,6 +16,7 @@ import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
 import { bendLimb } from '../characters/limb.ts'
 import { type Footfall, gaitOf, isRunning, lay, place, Stride } from '../characters/motion.ts'
+import { InvigilatorActor } from '../monster/invigilatorActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
 import { variantFor } from '../monster/variants.ts'
 import { Wearer } from './wearer.ts'
@@ -127,6 +128,7 @@ export class Actors {
   readonly wardrobe: Wardrobe
   private monster: ReturnType<Wardrobe['wear']>
   readonly surgeon: SurgeonActor
+  private readonly invigilator: InvigilatorActor
   readonly bike: Bike
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
@@ -150,13 +152,14 @@ export class Actors {
     this.monster = this.wardrobe.man
     for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
+    this.invigilator = new InvigilatorActor(assets)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
-    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.bike.root, this.lamp, this.lamp.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
-    this.monster.root.visible = this.surgeon.body.root.visible = this.bike.root.visible = false
+    this.monster.root.visible = this.surgeon.body.root.visible = this.invigilator.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
     if (this.lookalike) this.lookalike.root.visible = false
   }
@@ -177,12 +180,14 @@ export class Actors {
       this.latest = snapshot.time
       this.track.push(snapshot.time, snapshot.monster)
       this.surgeon.push(snapshot)
+      this.invigilator.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
     this.haunt(dt, snapshot, time, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
+    this.invigilator.update(dt, snapshot, time, eye)
     this.imitate(dt, snapshot, eye)
   }
 
@@ -202,7 +207,7 @@ export class Actors {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera))
+    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera))
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, time: number, pose: Pose, eye: THREE.Vector3, seen: boolean) {

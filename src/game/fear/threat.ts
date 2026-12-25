@@ -30,7 +30,13 @@ export function occlusionOf(place: Body, floor: number, isVisible: boolean) {
 }
 
 export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
-  const place = monster.state === 'absent' && surgeon ? surgeon : monster
+  return sensePlace(monster.state === 'absent' && surgeon ? surgeon : monster, isHunted({ monster, surgeon }, self), floor, eye, facing, world)
+}
+
+export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
+  invigilator && sensePlace(invigilator, false, floor, eye, facing, world)
+
+function sensePlace(place: Body & { state: string }, isChasing: boolean, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
   const isPresent = place.state !== 'absent'
   if (!isPresent) return { place, distance: ABSENT_DISTANCE, isPresent, isVisible: false, isSeen: false, isChasing: false, occlusion: 0 }
   const isVisible = place.floor === floor && world.clear(floor, eye, place, EYE_STANDING)
@@ -41,7 +47,7 @@ export function senseThreat({ monster, surgeon }: Foes, self: string, floor: Bod
     isPresent,
     isVisible,
     isSeen: isVisible && isAhead(chest, eye, facing),
-    isChasing: isHunted({ monster, surgeon }, self),
+    isChasing,
     occlusion: occlusionOf(place, floor, isVisible),
   }
 }

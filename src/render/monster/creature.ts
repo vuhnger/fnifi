@@ -6,7 +6,7 @@ import type { Cast } from '../characters/character.ts'
 import { Face } from '../characters/face.ts'
 import { Gesticulation } from './gestures.ts'
 import { bindMatrix, patchMaterial, patchSkin } from '../characters/skin.ts'
-import type { Chunks } from '../characters/skin.ts'
+import type { Chunks, Uniforms } from '../characters/skin.ts'
 import { twitch } from './twitch.ts'
 import type { Shape } from './variants.ts'
 import { UP, AHEAD } from '../engine/geometry.ts'
@@ -54,9 +54,13 @@ export abstract class Creature extends Character {
     const index = (side: string) => mesh.skeleton.bones.indexOf(this.bone(`${side}Eye`) as THREE.Bone)
     const eyeAt = this.root.worldToLocal(this.bone('LEye').getWorldPosition(new THREE.Vector3()))
     eyeAt.x = Math.abs(eyeAt.x)
-    if (material.name === 'head') patchSkin(material, { toBind, eyes: { value: new THREE.Vector2(index('L'), index('R')) }, eyeAt: { value: eyeAt }, ...this.dials }, cloth.cut)
+    if (material.name === 'head') this.patchHead(material, { toBind, eyes: { value: new THREE.Vector2(index('L'), index('R')) }, eyeAt: { value: eyeAt }, ...this.dials }, cloth.cut)
     else patchMaterial(material, { toBind, rot: this.dials.rot }, cloth)
     material.needsUpdate = true
+  }
+
+  protected patchHead(material: THREE.Material, uniforms: Uniforms, cut?: string) {
+    patchSkin(material, uniforms, cut)
   }
 
   protected reshape(shape: Shape) {

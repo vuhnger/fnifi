@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../../../shared/map/building.ts'
 import { clamp, TAU } from '../../../../shared/common/math.ts'
 import { bendLimb } from '../../characters/limb.ts'
+import type { Creature } from '../creature.ts'
 import type { Pantemannen } from '../pantemannen.ts'
 import { tilt } from '../../characters/tilt.ts'
 
@@ -83,7 +84,7 @@ export class DeathStage {
     this.pin(figure, headAt, isGrounded)
   }
 
-  private pin(figure: Pantemannen, headAt: Spot, isGrounded = false) {
+  pin(figure: Creature, headAt: Spot, isGrounded = false) {
     figure.root.updateMatrixWorld(true)
     figure.headPosition(head)
     this.place(target, headAt).sub(head)

@@ -8,6 +8,8 @@ import type { Assets } from '../engine/assets.ts'
 import type { Building } from '../map/building.ts'
 import { type DeathName, deathOf } from './deaths/deaths.ts'
 import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
+import { hushingLight, playHushing } from './deaths/hushing.ts'
+import { Invigilator } from './invigilator.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { Surgeon } from './surgeon.ts'
@@ -20,6 +22,7 @@ type Effect = { left: number; run: (dt: number, left: number) => boolean | void;
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
 const OPERATING_ROOM = 1.9
+const SHUSHING_ROOM = 1
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
 const spin = new THREE.Vector3()
@@ -31,6 +34,7 @@ export class Scares {
   shake = 0
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
+  private readonly invigilator: Invigilator
   private readonly surgery: Surgery
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
@@ -50,6 +54,7 @@ export class Scares {
     this.others = [1, 2].map(() => new Pantemannen(assets, 'grin'))
     this.surgeon = new Surgeon(assets)
     this.surgery = new Surgery(assets)
+    this.invigilator = new Invigilator(assets)
     this.darkness.visible = false
     this.banish()
     const screen = new THREE.PlaneGeometry(0.53, 0.315)
@@ -59,7 +64,7 @@ export class Scares {
     this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: 0x3d6b45, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
-    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.surgery.root, this.glow, this.faceLight, this.shards, ...this.screens)
+    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.invigilator.root, this.surgery.root, this.glow, this.faceLight, this.shards, ...this.screens)
   }
 
   get busy() {
@@ -80,7 +85,7 @@ export class Scares {
 
   private readonly banish = () => {
     this.surgery.hide()
-    for (const { root } of [this.ghost, this.surgeon, ...this.others]) root.visible = false
+    for (const { root } of [this.ghost, this.surgeon, this.invigilator, ...this.others]) root.visible = false
   }
 
   private readonly vanish = () => {
@@ -306,6 +311,18 @@ export class Scares {
       this.facing = left
       this.surgery.play(stage, this.surgeon, camera)
       this.dim(camera, surgeryLight(stage.time) === 0)
+    }, this.finish)
+  }
+
+  shush(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
+    this.begin(FACE_SECONDS)
+    const stage = new DeathStage(camera, [], this.faceLight, SHUSHING_ROOM, reachFrom, isCalm)
+    this.add(FACE_SECONDS, (dt, left) => {
+      stage.time = FACE_SECONDS - left
+      stage.dt = dt
+      this.facing = left
+      playHushing(stage, this.invigilator)
+      this.dim(camera, hushingLight(stage.time) === 0)
     }, this.finish)
   }
 

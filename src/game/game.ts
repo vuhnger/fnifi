@@ -7,7 +7,7 @@ import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { CODE_DIGITS } from '../../shared/objectives/plays.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY, OPERATION_SECONDS } from '../../shared/game/rules.ts'
-import { type Correction, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from '../../shared/game/state.ts'
+import { type Catcher, type Correction, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from '../../shared/game/state.ts'
 import { isShout } from '../../shared/player/shouts.ts'
 import { isEmote } from '../../shared/player/emotes.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
@@ -37,7 +37,7 @@ import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget, isHold } from './player/targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './player/tools.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseThreat, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseInvigilator, senseThreat, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -116,9 +116,9 @@ export class Game {
     mishap: (event) => this.view.mishaps.play(event),
     shine: ({ marks }) => this.view.trail.play(marks),
     snap: (event) => void (event.player === this.session?.id && (this.snap = event)),
-    caught: ({ player }, { night, players }) => {
+    caught: ({ player, by }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
-      if (self && player === this.session?.id) this.startAttack(night, self)
+      if (self && player === this.session?.id) this.startAttack(night, self, by)
     },
   }
 
@@ -306,12 +306,15 @@ export class Game {
     if (!this.settings.calm) this.view.building.lamps.disturb(floor, x, z, seconds)
   }
 
-  private startAttack(night: number, self: PlayerView) {
+  private startAttack(night: number, self: PlayerView, by?: Catcher) {
     const { scares, stage: { camera } } = this.view
-    const death = night === SURGEON_NIGHT ? null : this.deaths.draw()
     const reachFrom = (yaw: number) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM))
     this.attack = attackSeconds(night)
-    if (death) {
+    if (by === 'invigilator') {
+      scares.shush(camera, reachFrom, this.settings.calm)
+      this.sounds.shush()
+    } else if (night !== SURGEON_NIGHT) {
+      const death = this.deaths.draw()
       scares.attack(camera, death, reachFrom, this.settings.calm)
       this.sounds.attack(death)
     } else {
@@ -349,7 +352,8 @@ export class Game {
     if (snapshot.phase === 'playing') this.obey(moment, target)
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
-    const worst = worstOf(threat, this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
+    const listener = senseInvigilator(snapshot, watched.floor, camera.position, facing, this.world)
+    const worst = worstOf(worstOf(threat, listener), this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = easeTension(this.tension, felt, dt)
     this.flicker(moment, felt)

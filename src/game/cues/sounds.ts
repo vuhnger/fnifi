@@ -14,13 +14,14 @@ import { spotAbove as at } from '../../audio/engine/places.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MicrowaveSounds } from '../../audio/objects/microwave.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
+import { InvigilatorSounds } from '../../audio/monster/invigilator.ts'
 import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { Crying } from '../../audio/oddities/crying.ts'
 import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor } from './cues.ts'
-import { deathSounds, surgerySounds } from './deaths.ts'
+import { deathSounds, hushingSounds, surgerySounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 export class Sounds {
@@ -36,6 +37,7 @@ export class Sounds {
   private readonly areas: AreaSounds
   private readonly gestures: GestureSounds
   private readonly groans: Groans
+  private readonly invigilator: InvigilatorSounds
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private weeping: Weeping | null = null
@@ -56,6 +58,7 @@ export class Sounds {
     this.areas = new AreaSounds(this.engine)
     this.gestures = new GestureSounds(this.engine)
     this.groans = new Groans(this.engine)
+    this.invigilator = new InvigilatorSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MicrowaveSounds(this.engine)
     this.dj = new DjSounds(this.engine)
@@ -107,7 +110,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, traps, microwave, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, invigilator, traps, microwave, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean }, occluded: number) {
     this.wall = occluded
     this.isCrawling = monster.cling >= 0
     this.monster = { ...at(monster, 1.6), occluded }
@@ -121,6 +124,7 @@ export class Sounds {
     this.microwave.update(microwave, state.powered, state)
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
+    this.invigilator.update(invigilator, state)
     this.weeping?.update(dt, state, monster)
     this.crying?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)
@@ -145,8 +149,16 @@ export class Sounds {
   }
 
   operate() {
+    this.perform(surgerySounds)
+  }
+
+  shush() {
+    this.perform(hushingSounds)
+  }
+
+  private perform(sounds: typeof surgerySounds) {
     this.engine.hush(0)
-    for (const [name, wait, gain, rate] of surgerySounds) this.shots.add(name, { gain, rate }, wait)
+    for (const [name, wait, gain, rate] of sounds) this.shots.add(name, { gain, rate }, wait)
   }
 
   clearShots() {

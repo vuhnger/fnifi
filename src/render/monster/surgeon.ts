@@ -6,6 +6,7 @@ import type { ClipName } from '../engine/assets.ts'
 import type { Cast } from '../characters/character.ts'
 import { Creature } from './creature.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
+import { type Curl, curlFingers, measureCurls, measurePalm } from './fingers.ts'
 import { hiddenByGown, sewGown } from './gown.ts'
 import { bendLimb } from '../characters/limb.ts'
 import type { Shape } from './variants.ts'
@@ -14,7 +15,6 @@ import { createWeapons, KNIFE_TIP } from './weapons.ts'
 type Point = readonly [number, number, number]
 type Reach = { right: Point; left: Point }
 type Guide = { tip: THREE.Vector3; left: THREE.Vector3; blade: THREE.Vector3; isReversed: boolean; head: THREE.Vector3; lunge: number }
-type Curl = { bone: THREE.Object3D; bind: THREE.Quaternion; axis: THREE.Vector3; angle: number }
 
 const shape: Shape = {
   face: { eyes: 1.16, jaw: 0, parts: { EyeBlinkTop: [0, 0.0085, 0], EyeBlinkBottom: [0, -0.0065, 0], InnerEyebrow: [0, -0.003, 0] } },
@@ -86,8 +86,6 @@ const pole = new THREE.Vector3()
 const world = new THREE.Quaternion()
 const bend = new THREE.Quaternion()
 
-const worldAt = (object: THREE.Object3D) => object.getWorldPosition(new THREE.Vector3())
-
 export class Surgeon extends Creature {
   private readonly breath = { value: 0 }
   readonly lamp = { value: 1 }
@@ -106,33 +104,14 @@ export class Surgeon extends Creature {
     super(assets, 'pantemannen', cloth, shape)
     this.root.add(sewGown(this, this.breath, this.lamp))
     this.wrists = ['L_Hand', 'R_Hand'].map((name) => ({ bone: this.bone(name), bind: this.bone(name).quaternion.clone() }))
-    this.curls = [...this.fingersOf('L', CLAW), ...this.fingersOf('R', FIST)]
+    this.curls = [...measureCurls(this, 'L', () => CLAW), ...measureCurls(this, 'R', () => FIST)]
     this.arm()
     this.reshape(shape)
   }
 
-  private palmOf(side: 'L' | 'R') {
-    const hand = worldAt(this.bone(`${side}_Hand`))
-    const fingers = worldAt(this.bone(`${side}_Finger2`)).sub(hand).normalize()
-    const across = worldAt(this.bone(`${side}_Finger1`)).sub(worldAt(this.bone(`${side}_Finger4`)))
-    across.addScaledVector(fingers, -across.dot(fingers)).normalize()
-    const palm = fingers.clone().cross(across)
-    if (palm.y > 0) palm.negate()
-    return { hand, fingers, across, palm }
-  }
-
-  private fingersOf(side: 'L' | 'R', angles: number[]): Curl[] {
-    const { fingers, palm } = this.palmOf(side)
-    const axis = fingers.clone().cross(palm).normalize()
-    return [1, 2, 3, 4].flatMap((finger) => ['', '1', '2'].map((joint, i) => {
-      const bone = this.bone(`${side}_Finger${finger}${joint}`)
-      return { bone, bind: bone.quaternion.clone(), axis: axis.clone().applyQuaternion(bone.getWorldQuaternion(world).invert()), angle: angles[i] }
-    }))
-  }
-
   private arm() {
     const bone = this.bone('R_Hand')
-    const { hand, fingers, across, palm } = this.palmOf('R')
+    const { hand, fingers, across, palm } = measurePalm(this, 'R')
     const side = across.clone().cross(fingers)
     const grip = hand.clone().addScaledVector(fingers, 0.1).addScaledVector(palm, 0.028)
     const basis = new THREE.Matrix4().makeBasis(side, across, fingers).setPosition(grip)
@@ -234,7 +213,7 @@ export class Surgeon extends Creature {
 
   private close() {
     for (const { bone, bind } of this.wrists) bone.quaternion.copy(bind)
-    for (const { bone, bind, axis, angle } of this.curls) bone.quaternion.copy(bind).multiply(bend.setFromAxisAngle(axis, angle))
+    curlFingers(this.curls)
   }
 
   private stab({ tip, left, blade, isReversed }: Guide) {
