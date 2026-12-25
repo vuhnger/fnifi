@@ -103,7 +103,7 @@ export class Team {
     const { invigilator } = this.sim
     const isNear = invigilator.state !== 'absent' && invigilator.state !== 'leave' && gap(invigilator.body, player.body) < HUSH_RANGE
     if (!isNear || this.hunted(player, player.body)) return false
-    this.sim.applyInput(player.id, { ...player.body, yaw: player.yaw, pitch: 0, crouched: true, height: 0, light: true })
+    this.sim.applyInput(player.id, { ...player.body, yaw: player.yaw, pitch: 0, crouched: true, height: 0, light: !this.isDark(player) })
     return true
   }
 

@@ -229,7 +229,7 @@ export class Actors {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera))
+    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.watchman.body.distanceAhead(camera))
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, time: number, pose: Pose, eye: THREE.Vector3, seen: boolean) {
