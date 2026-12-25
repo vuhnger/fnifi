@@ -373,7 +373,7 @@ function trace(goal: number) {
   return path.reverse()
 }
 
-export const lengthOf = (path: readonly Body[]) => path.reduce((length, spot, index) => length + (index > 0 ? distance(spot, path[index - 1]) : 0), 0)
+export const pathLength = (path: readonly Body[]) => path.reduce((length, spot, index) => length + (index > 0 ? distance(spot, path[index - 1]) : 0), 0)
 
 export function walkableLine(floor: Floor, a: Point, b: Point, throughDoors = false) {
   const steps = Math.ceil(distance(a, b) / 0.2)
