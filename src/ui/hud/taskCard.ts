@@ -1,6 +1,6 @@
 import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { h, svg, text } from '../dom.ts'
+import { h, restart, svg, text } from '../dom.ts'
 import { createIcon, setIcon } from './icons.ts'
 import { type Task, describeWay } from './task.ts'
 
@@ -34,17 +34,11 @@ export class TaskCard {
     this.root.classList.toggle('on', task !== null)
     if (!task) return
     this.root.dataset.tone = task.tone
-    if (setIcon(this.icon, task.icon)) this.announce()
+    if (setIcon(this.icon, task.icon)) restart(this.badge, 'new')
     text(this.words, fill(task.text, { key: useKey }))
     this.left.style.strokeDasharray = `${(task.share ?? 0).toFixed(3)} 2`
     this.updateWay(bearing)
     this.updatePlaces(task)
-  }
-
-  private announce() {
-    this.badge.classList.remove('new')
-    void this.badge.offsetWidth
-    this.badge.classList.add('new')
   }
 
   private updateWay({ guide, self, turn }: Bearing) {

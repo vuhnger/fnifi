@@ -24,6 +24,12 @@ export function svg(viewBox: string, ...paths: string[]) {
   return element
 }
 
+export function restart(element: HTMLElement, animated: string) {
+  element.classList.remove(animated)
+  void element.offsetWidth
+  element.classList.add(animated)
+}
+
 export function text(element: HTMLElement, value: string) {
   if (element.textContent !== value) element.textContent = value
 }
