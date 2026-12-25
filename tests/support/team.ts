@@ -2,10 +2,10 @@ import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/m
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
-import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../../shared/game/state.ts'
+import { type GameEvent, type ObjectiveView, type SiteKind, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { jumpOnto } from './bot.ts'
 
@@ -62,10 +62,15 @@ export class Team {
       this.listen()
       if (this.sim.surgeon.isExposed && this.exposedFor === 0) this.openings++
       this.exposedFor = this.sim.surgeon.isExposed ? this.exposedFor + STEP : 0
-      for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
+      this.takeTurns()
       this.sim.update(STEP)
       for (const event of this.sim.drain()) this.remember(event)
     }
+  }
+
+  private takeTurns() {
+    for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
+    for (const player of this.sim.players.values()) if (canDrink(player) && !this.idle.has(player.id)) this.sim.act(player.id, { type: 'drink' })
   }
 
   private remember(event: GameEvent) {
@@ -307,9 +312,13 @@ export class Team {
     const taken = new Set([...this.walks].filter(([id]) => id !== player.id).map(([, walk]) => walk.key))
     const current = this.walks.get(player.id)?.key
     return this.sim.items
-      .filter((item) => isBottle(item.kind) && !this.isShunned(`item${item.id}`) && !taken.has(`item${item.id}`) && !(phone && gap(phone, item) < 14))
+      .filter((item) => this.wants(player, item) && !this.isShunned(`item${item.id}`) && !taken.has(`item${item.id}`) && !(phone && gap(phone, item) < 14))
       .map((item) => ({ item, cost: `item${item.id}` === current ? 0 : gap(player.body, item) }))
       .sort((a, b) => a.cost - b.cost)[0]?.item
+  }
+
+  private wants({ bag }: Player, { kind }: Item) {
+    return isBottle(kind) || (kind === 'drink' && this.sim.night < SURGEON_NIGHT && hasRoom(bag, kind))
   }
 
   private fetch(player: Player, item: Body & { id: number }): Goal {
