@@ -147,7 +147,7 @@ export const SURGEON = {
   nearest: 0.8,
   operateReach: 1.3,
   operateRun: 5.4,
-  sight: 24,
+  sight: 21,
   hearing: 1.3,
   noticeSeconds: 1.2,
   stalkSeconds: 7,
@@ -216,7 +216,7 @@ export const WATCHMAN = {
   walk: 1.3,
   approach: 3.7,
   reach: 1.4,
-  sight: 22,
+  sight: 19,
   startDistance: 26,
   noticeSeconds: 0.6,
   loseSeconds: 4,
@@ -247,7 +247,7 @@ export const DRONE = {
   slowest: 0.35,
   pickUp: 0.8,
   drift: 0.35,
-  sight: 30,
+  sight: 26,
   memorySeconds: 0.8,
   fixSeconds: 5,
   doorSeconds: 2.5,
@@ -331,18 +331,18 @@ export type NightRules = {
   thief: boolean
 }
 
-const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackouts: [100], rush: true, thief: true }
+const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 15, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackouts: [100], rush: true, thief: true }
 const huntNightRules: NightRules = { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false }
 
 export const nightRules: NightRules[] = [
-  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackouts: [], rush: false, thief: false },
-  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackouts: [], rush: false, thief: true },
-  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackouts: [170], rush: true, thief: true },
-  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackouts: [130], rush: true, thief: true },
+  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 11, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackouts: [], rush: false, thief: false },
+  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 12, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackouts: [], rush: false, thief: true },
+  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 13, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackouts: [170], rush: true, thief: true },
+  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 14, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackouts: [130], rush: true, thief: true },
   fightNightRules,
   huntNightRules,
-  { arrival: 40, walk: 2, run: 4.8, patrolRide: 4, ride: 7.2, sight: 18, noticeSeconds: 0.62, hearing: 1.3, lockerChance: 0.38, searchSeconds: 27, scareGap: [32, 56], blackouts: [55, 190, 330], rush: true, thief: true },
-  { ...huntNightRules, walk: 2.1, run: 4.8, patrolRide: 4.1, ride: 7.3, sight: 19, noticeSeconds: 0.55, hearing: 1.35, lockerChance: 0.4, searchSeconds: 28 },
+  { arrival: 40, walk: 2, run: 4.8, patrolRide: 4, ride: 7.2, sight: 16, noticeSeconds: 0.62, hearing: 1.3, lockerChance: 0.38, searchSeconds: 27, scareGap: [32, 56], blackouts: [55, 190, 330], rush: true, thief: true },
+  { ...huntNightRules, walk: 2.1, run: 4.8, patrolRide: 4.1, ride: 7.3, sight: 17, noticeSeconds: 0.55, hearing: 1.35, lockerChance: 0.4, searchSeconds: 28 },
 ]
 export const LAST_NIGHT = nightRules.length
 export const lastKnownNight = (night: number) => (night <= FIGHT_NIGHT ? FIGHT_NIGHT : LAST_NIGHT)
