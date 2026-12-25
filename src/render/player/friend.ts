@@ -23,6 +23,9 @@ const palm = new THREE.Vector3()
 const elbow = new THREE.Vector3()
 const knee = new THREE.Vector3()
 
+const isLying = ({ status, taken }: PlayerView) => status === 'downed' || status === 'dead' || taken !== null
+const isSkiing = ({ emote }: PlayerView) => emote?.emote === 'ski'
+
 export class Friend {
   readonly root = new THREE.Group()
   track = new Track()
@@ -96,22 +99,36 @@ export class Friend {
     }
     this.wear(view)
     const character = this.character!
-    const lying = view.status === 'downed' || view.status === 'dead' || view.taken !== null
+    const lying = isLying(view)
     place(this.root, pose)
     const near = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE.player
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
     lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
-    const isSkiing = view.emote?.emote === 'ski'
-    if (view.seat === null || lying) character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
+    this.takeStance(character, view, pose.speed)
+    if (near) this.act(character, view, dt, pose.speed, time)
+    if (lying) return
+    this.shine(view)
+    this.walk(dt, view, pose, onStep)
+  }
+
+  private walk(dt: number, view: PlayerView, { x, z, speed }: Pose, onStep: (footfall: Footfall) => void) {
+    if (!isSkiing(view) && view.height === 0 && this.stride.step(speed * dt, stepLengthAt(speed))) onStep({ monster: false, x, y: this.root.position.y, z, speed })
+  }
+
+  private takeStance(character: Wearer, view: PlayerView, speed: number) {
+    const lying = isLying(view)
+    if (view.seat === null || lying) character.play(lying || isSkiing(view) ? 'idle' : gaitOf(speed, view.crouched))
     else seat(character)
     character.castShadows(view.seat === null)
-    if (near) character.update(lying ? 0 : dt, pose.speed)
-    if (near) this.emoter.perform(character, lying ? null : view.emote, time)
-    if (near && view.taken === 'dragged') this.liftLegs(character)
-    if (near && view.laden) this.liftArms(character)
-    if (!lying) this.shine(view)
-    if (!lying && !isSkiing && view.height === 0 && this.stride.step(pose.speed * dt, stepLengthAt(pose.speed))) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+
+  private act(character: Wearer, view: PlayerView, dt: number, speed: number, time: number) {
+    const lying = isLying(view)
+    character.update(lying ? 0 : dt, speed)
+    this.emoter.perform(character, lying ? null : view.emote, time)
+    if (view.taken === 'dragged') this.liftLegs(character)
+    if (view.laden) this.liftArms(character)
   }
 
   private shine(view: PlayerView | null) {
