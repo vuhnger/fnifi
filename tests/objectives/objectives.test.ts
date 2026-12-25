@@ -14,6 +14,7 @@ import { chooseCut } from '../../shared/objectives/shutters.ts'
 import { canUse, mountsIn, roomsFor, standAt, walkBetween, walkFrom } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
+import { findGuide, goalsFor } from '../../src/game/player/guide.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
@@ -655,6 +656,27 @@ describe('the words', () => {
     hold(sim, 'p0', first)
     run(sim, 2)
     expect(read()).toBe(strings.steps.switch.next)
+  })
+
+  it('take a lone player from the screen to the keypad, and never the other way', () => {
+    const { sim } = started('code', 1)
+    const [terminal, keypad] = sitesOf(sim)
+    const read = () => {
+      const snapshot = sim.snapshot('p0')
+      const [self] = snapshot.players
+      const guide = findGuide(self, goalsFor(snapshot, self, []), sim.world)
+      return describeStep(snapshot.objective!, snapshot.players, 'p0', guide).text
+    }
+    put(sim, 'p0', standAt(keypad))
+    run(sim, 0.2)
+    expect(read()).toBe(strings.steps.terminal.go)
+    put(sim, 'p0', standAt(terminal))
+    hold(sim, 'p0', terminal)
+    run(sim, 2)
+    expect(read()).toBe(strings.steps.terminal.alone)
+    sim.act('p0', { type: 'release' })
+    run(sim, 0.2)
+    expect(read()).toBe(strings.steps.keypad.go)
   })
 
   it('give a player without a place of their own something to do', () => {

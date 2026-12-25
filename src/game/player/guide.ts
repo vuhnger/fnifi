@@ -41,6 +41,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const captives = players.filter(({ id, held }) => id !== self.id && held)
+  const sites = objective?.sites.filter((site) => isUsable(site, objective.named, self.id)) ?? []
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
@@ -51,7 +52,8 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [self.bag.includes('last'), 'last', [NEST]],
     [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
     [!powered && finale === null, 'power', [BREAKER]],
-    [objective !== null, 'objective', objective?.sites.filter((site) => isUsable(site, objective.named, self.id)) ?? []],
+    [true, 'objective', sites.filter(({ assigned }) => assigned === self.id)],
+    [true, 'objective', sites],
     [stage === 'light', 'stage', [monster]],
     [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],

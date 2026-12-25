@@ -554,7 +554,7 @@
   "steps": {
     "switch": { "go": "Hold a switch", "together": "Hold one switch each", "next": "Quick, the next switch", "hold": "Keep holding" },
     "clock": { "go": "Stamp every clock", "hold": "Keep holding" },
-    "terminal": { "go": "Read the code", "hold": "Keep holding", "told": "Keep holding, say the code" },
+    "terminal": { "go": "Read the code", "hold": "Keep holding", "told": "Keep holding, say the code", "alone": "Remember the code, then go" },
     "keypad": { "go": "Type in the code", "together": "Wait at the keypad", "hold": "Type in the code", "told": "Type {code}" },
     "release": { "go": "Open the locked room", "hold": "Keep the door open" },
     "safe": { "go": "Empty the safe", "next": "Quick, empty the safe", "hold": "Keep holding", "waiting": "Wait by the locked room" },

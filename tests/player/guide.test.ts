@@ -74,6 +74,10 @@ describe('the next goal', () => {
   it('leaves the others alone when he hunts somebody else', () => expect(firstGoal({ monster: { ...chasing, target: 'b' } })?.kind).toBe('collect'))
   it('carries the last bottle west', () => expect(firstGoal({ deposited: quota }, { bag: ['last'] })).toEqual({ kind: 'last', places: [NEST] }))
   it('points at the sites that still need somebody', () => expect(firstGoal({ objective })).toEqual({ kind: 'objective', places: [site] }))
+  it('points at the place a player was given before a nearer one that is free', () => {
+    const own = { ...site, id: 2, x: site.x + 30, assigned: 'a' }
+    expect(firstGoal({ objective: { ...objective!, sites: [site, own] } })).toEqual({ kind: 'objective', places: [own] })
+  })
   it('stays silent about sites that somebody else holds', () => expect(firstGoal({ objective: { ...objective!, sites: [{ ...site, holder: 'b' }] } })).toBeUndefined())
   it('sends the lights at him, even while he chases', () => {
     const finale = { foe: 'pantemannen' as const, stage: finaleStages.pantemannen.indexOf('light'), stages: 4, progress: 0, vulnerable: true }
