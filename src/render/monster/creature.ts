@@ -21,6 +21,7 @@ const none = new THREE.Quaternion()
 
 const FRENZIED_NERVES = 2.5
 const FRENZIED_STOOP = 0.45
+const BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.2), 1.5)
 
 export abstract class Creature extends Character {
   private readonly dials = { shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 }, crook: { value: 0 }, rot: { value: 0 } }
@@ -57,6 +58,15 @@ export abstract class Creature extends Character {
     if (material.name === 'head') this.patchHead(material, { toBind, eyes: { value: new THREE.Vector2(index('L'), index('R')) }, eyeAt: { value: eyeAt }, ...this.dials }, cloth.cut)
     else patchMaterial(material, { toBind, rot: this.dials.rot }, cloth)
     material.needsUpdate = true
+  }
+
+  protected bound() {
+    this.root.updateMatrixWorld(true)
+    this.root.traverse((part) => {
+      if (!(part instanceof THREE.SkinnedMesh)) return
+      part.boundingSphere = BOUNDS.clone().applyMatrix4(part.matrixWorld.clone().invert())
+      part.frustumCulled = true
+    })
   }
 
   protected patchHead(material: THREE.Material, uniforms: Uniforms, cut?: string) {

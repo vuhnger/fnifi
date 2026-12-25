@@ -58,6 +58,7 @@ export class Watchman extends Creature {
     const { hand, fingers, palm } = measurePalm(this, 'R')
     this.grip = this.bone('R_Hand').worldToLocal(hand.addScaledVector(fingers, 0.088).addScaledVector(palm, 0.03))
     this.reshape({ ...shape })
+    this.bound()
   }
 
   protected override patchHead(material: THREE.Material, uniforms: Uniforms) {

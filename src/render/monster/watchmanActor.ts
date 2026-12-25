@@ -16,7 +16,6 @@ export class WatchmanActor {
 
   constructor(assets: Assets) {
     this.body = new Watchman(assets)
-    this.body.root.traverse((part) => (part.castShadow = true))
     this.clear()
   }
 
