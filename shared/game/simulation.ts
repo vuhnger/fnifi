@@ -63,6 +63,7 @@ import {
   SPEED,
   SURGEON_NIGHT,
   THEFT,
+  WATCHMAN,
   bottleKinds,
   burstOf,
   canWakeAgain,
@@ -92,6 +93,7 @@ import { Trail } from '../player/trail.ts'
 import { Traps } from '../objects/traps.ts'
 import { isInSpace } from '../map/universe.ts'
 import { Universe } from '../objectives/voyage.ts'
+import { Watchman } from '../monster/watchman.ts'
 import { gap } from '../monster/walker.ts'
 import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
 
@@ -129,6 +131,7 @@ export class Simulation {
   readonly monster: Monster
   readonly surgeon: Surgeon
   readonly invigilator: Invigilator
+  readonly watchman: Watchman
   readonly traps: Traps
   readonly director: Director
   readonly objectives: Objectives
@@ -190,6 +193,7 @@ export class Simulation {
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
     this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
+    this.watchman = new Watchman(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
@@ -356,7 +360,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -428,9 +432,17 @@ export class Simulation {
     }
   }
 
-  private scatterBag(player: Player) {
-    const spots = shuffled(this.rng, this.freeSpots())
-    for (const kind of player.bag) {
+  confiscate(player: Player) {
+    const taken = player.bag.filter(isBottle)
+    player.bag = player.bag.filter((kind) => !isBottle(kind))
+    if (player.hold?.kind === 'machine') player.hold = null
+    this.scatterFrom(player, taken, this.freeSpots().filter((spot) => gap(spot, player.body) > WATCHMAN.scatterDistance))
+    return taken.length
+  }
+
+  private scatterFrom(player: Player, kinds: readonly ItemKind[], free: readonly Spot[]) {
+    const spots = shuffled(this.rng, free)
+    for (const kind of kinds) {
       const spot = kind === 'last' || kind === 'socks' ? homes[kind] : spots.pop()
       if (spot) this.lay(kind, spot)
       else this.drop(kind, player.body)
@@ -473,23 +485,25 @@ export class Simulation {
   }
 
   lockDoors(ids: readonly number[], locked: boolean) {
+    if (locked) this.watchman.bolt.release()
     for (const id of ids) {
       if (locked) this.setDoor(id, false, true)
       this.world.doorLocked[id] = locked || this.locks[id]
     }
-    this.revision++
     this.reroute()
   }
 
   setShutters(shutters: readonly Shutter[]) {
+    if (shutters.length > 0) this.watchman.bolt.release()
     this.world.shutters = shutters
-    this.revision++
     this.reroute()
   }
 
   private reroute() {
+    this.revision++
     this.monster.reroute()
     this.invigilator.reroute()
+    this.watchman.reroute()
   }
 
   nearestOpenDoor(body: Body, min: number, max: number): Door | null {
@@ -757,7 +771,7 @@ export class Simulation {
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
-      this.scatterBag(player)
+      this.scatterFrom(player, player.bag, this.freeSpots())
       this.monster.sate()
       this.invigilator.leave()
     } else for (const kind of player.bag) this.drop(kind, player.body)
@@ -851,6 +865,7 @@ export class Simulation {
     this.abduction.update(dt)
     this.surgeon.update(dt)
     this.invigilator.update(dt)
+    this.watchman.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
@@ -919,7 +934,7 @@ export class Simulation {
     return this.objectives.current?.bearer === id
   }
 
-  private isLit({ id, light, battery, torchBackAt }: Pick<Player, 'id' | 'light' | 'battery' | 'torchBackAt'>) {
+  isLit({ id, light, battery, torchBackAt }: Pick<Player, 'id' | 'light' | 'battery' | 'torchBackAt'>) {
     return light && battery > 0 && this.time >= torchBackAt && !this.isLaden({ id })
   }
 
@@ -1081,6 +1096,7 @@ export class Simulation {
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
       invigilator: this.invigilator.view(),
+      watchman: this.watchman.view(),
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),

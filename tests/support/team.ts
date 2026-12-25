@@ -2,7 +2,7 @@ import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/m
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, hasWatchman, isBottle, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../../shared/game/state.ts'
@@ -16,6 +16,8 @@ const FEAR = 9
 const DANGER = 20
 const REACTION_SECONDS = 0.45
 const AIM_ERROR = 0.2
+const DARK_SECONDS = 9
+const WATCHMAN_GAP = 12
 const THROW_RANGE = 6
 const HUSH_RANGE = 7
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
@@ -44,6 +46,8 @@ export class Team {
   private readonly walks = new Map<string, Walk>()
   private readonly shunned = new Map<string, number>()
   private readonly refused = new Map<string, { route: string; until: number }>()
+  private readonly spottedAt = new Map<string, number>()
+  private sightings = 0
   private heard: string | null = null
   private exposedFor = 0
   private openings = 0
@@ -59,7 +63,10 @@ export class Team {
       this.exposedFor = this.sim.surgeon.isExposed ? this.exposedFor + STEP : 0
       for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
       this.sim.update(STEP)
-      this.events.push(...this.sim.drain())
+      for (const event of this.sim.drain()) {
+        this.events.push(event)
+        if (event.type === 'watchman' && event.act === 'spotted') this.spottedAt.set(event.player!, this.sim.time + (isFlustered(this.sightings++, event.player!) ? DARK_SECONDS : REACTION_SECONDS))
+      }
     }
   }
 
@@ -82,7 +89,7 @@ export class Team {
     if (this.handleTrap(player) || this.hush(player)) return
     const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
     if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
-    const goal = refuge ?? this.goalFor(player)
+    const goal = refuge ?? this.avoidWatchman(player) ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
@@ -161,6 +168,20 @@ export class Team {
     if (this.stage() === 'choice') return false
     const foe = this.foe()
     return (foe.isChasing || (player.status === 'hidden' && foe.isPresent)) && gap(body, foe.body) < (player.status === 'hidden' ? FEAR : DANGER) && !this.sim.world.barred(body, foe.body)
+  }
+
+  private isDark(player: Player) {
+    const since = this.sim.time - (this.spottedAt.get(player.id) ?? Infinity)
+    return since >= 0 && since < DARK_SECONDS
+  }
+
+  private avoidWatchman(player: Player): Goal | null {
+    const watchman = this.sim.watchman.view()
+    if (!watchman || !this.isDark(player) || gap(player.body, watchman) > WATCHMAN_GAP) return null
+    const spot = lockers
+      .filter((locker) => gap(watchman, locker) > WATCHMAN_GAP && !this.isShunned(`avoid${locker.id}`))
+      .sort((a, b) => gap(player.body, a) - gap(watchman, a) - gap(player.body, b) + gap(watchman, b))[0]
+    return spot ? { key: `avoid${spot.id}`, at: standAt(spot), near: 1, arrive: () => {} } : null
   }
 
   private refuge(player: Player): Goal | null {
@@ -329,10 +350,10 @@ export class Team {
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-3) return
     const isLaden = this.isLaden(player)
-    const step = Math.min(distance, (!isLaden && this.hunted(player, player.body) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
+    const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isDark(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: false })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: hasWatchman(sim.night) && !this.isDark(player) })
   }
 }
 

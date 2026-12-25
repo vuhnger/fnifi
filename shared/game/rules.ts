@@ -176,6 +176,33 @@ export const INVIGILATOR = {
 }
 export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight && night !== SURGEON_NIGHT
 
+export const WATCHMAN = {
+  fromNight: 3,
+  arrival: 80,
+  walk: 1.3,
+  approach: 3.7,
+  reach: 1.4,
+  sight: 22,
+  startDistance: 26,
+  noticeSeconds: 0.6,
+  loseSeconds: 4,
+  searchSeconds: 5,
+  pauseSeconds: [1.5, 3.5] as [number, number],
+  receiptSeconds: 3.5,
+  spareSeconds: 75,
+  scatterDistance: 18,
+  shiftSeconds: [90, 140] as [number, number],
+  restSeconds: [45, 75] as [number, number],
+  lockChance: 0.35,
+  lockTurnSeconds: 1.5,
+  lockedSeconds: [18, 28] as [number, number],
+  lockRestSeconds: 25,
+  lockDetour: 45,
+  alone: { pace: 0.85, wait: 1.7 },
+}
+
+export const hasWatchman = (night: number) => night >= WATCHMAN.fromNight && night !== SURGEON_NIGHT
+
 export const TRAP = {
   limit: 10,
   distance: 9,

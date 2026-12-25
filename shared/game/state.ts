@@ -103,6 +103,8 @@ export type SurgeonWeapon = (typeof surgeonWeapons)[number]
 export type SurgeonView = Body & { yaw: number; speed: number; state: SurgeonState; weapon: SurgeonWeapon; target: string | null }
 export type InvigilatorState = 'absent' | 'roam' | 'listen' | 'rush' | 'strike' | 'leave'
 export type InvigilatorView = Body & { yaw: number; speed: number; state: InvigilatorState; target: string | null }
+export type WatchmanState = 'absent' | 'round' | 'approach' | 'search' | 'receipt' | 'lock'
+export type WatchmanView = Body & { yaw: number; speed: number; state: WatchmanState; target: string | null }
 export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
@@ -151,6 +153,7 @@ export type Snapshot = {
   lift: LiftView
   surgeon: SurgeonView | null
   invigilator: InvigilatorView | null
+  watchman: WatchmanView | null
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
@@ -176,6 +179,7 @@ export type GameEvent =
   | { type: 'stage'; foe: Foe; stage: number }
   | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
   | { type: 'invigilator'; act: 'arrival' | 'heard' | 'raise' | 'hit' | 'miss'; floor: Floor; x: number; z: number }
+  | { type: 'watchman'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; isCava: boolean }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; isCava: boolean }
