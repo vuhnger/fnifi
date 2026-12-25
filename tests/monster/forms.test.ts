@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { type Form, ROAMING_HASTE, Shifter, forms, formsOn, gaits } from '../../shared/monster/forms.ts'
+import { type Breed, type Form, ROAMING_HASTE, Shifter, breeds, forms, formsOn, gaits } from '../../shared/monster/forms.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { EYE_STANDING, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
@@ -9,6 +9,7 @@ import { WATCH_RANGE } from '../../shared/monster/walker.ts'
 import { gap } from '../../shared/map/world.ts'
 import { FormSounds } from '../../src/audio/monster/forms.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
+import { designs } from '../../src/render/monster/forms/breeds.ts'
 import { Footing } from '../../src/render/monster/forms/footing.ts'
 import { teamOf } from '../support/team.ts'
 import { carry } from '../support/bot.ts'
@@ -86,6 +87,24 @@ describe('forms', () => {
     for (let i = 0; i < 4000; i++) if (shifter.update(1, 5, 'patrol', false, () => true)) seen.push(shifter.form)
     expect(new Set(seen)).toEqual(new Set(forms))
     seen.forEach((form, i) => expect(form === 'man').toBe(i % 2 === 1))
+  })
+
+  it('bring another breed of spider every time, until all of them have come', () => {
+    const shifter = new Shifter(createRng(8))
+    const seen: (Breed | null)[] = []
+    for (let i = 0; i < 6000; i++) if (shifter.update(1, 2, 'patrol', false, () => true) && shifter.form === 'spider') seen.push(shifter.breed)
+    expect(new Set(seen)).toEqual(new Set(breeds))
+    seen.slice(1).forEach((breed, i) => expect(breed).not.toBe(seen[i]))
+  })
+
+  it('tell everybody which breed of spider he is', () => {
+    const { monster } = become('spider', 2)
+    expect(breeds).toContain(monster.view().breed)
+  })
+
+  it.each(breeds)('give the %s legs that reach the places it stands on', (breed) => {
+    const { blueprint: { homes, limbs, shape }, ride } = designs[breed]
+    homes.forEach(({ x, z }, i) => expect(Math.hypot(x, z, ride.moving)).toBeLessThan((limbs[i].lengths[0] + limbs[i].lengths[1]) * shape.size + 0.3))
   })
 
   it('turn back into the man for the final fight', () => {

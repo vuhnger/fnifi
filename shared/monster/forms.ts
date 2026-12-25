@@ -6,6 +6,9 @@ export const forms = ['man', 'spider', 'giant', 'dragger'] as const
 export type Form = (typeof forms)[number]
 export type StrangeForm = Exclude<Form, 'man'>
 
+export const breeds = ['huntsman', 'cellar', 'tarantula', 'widow'] as const
+export type Breed = (typeof breeds)[number]
+
 type Gait = { climbs: boolean; scales: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
 type Beat = { moving: boolean; left: number }
 
@@ -27,6 +30,7 @@ export const formsOn = (night: number) => (isBottleNight(night) ? forms.filter((
 
 export class Shifter {
   form: Form = 'man'
+  breed: Breed | null = null
   private left = 0
   private beat: Beat = { moving: true, left: 0 }
   private readonly rng: Rng
@@ -47,6 +51,7 @@ export class Shifter {
     const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : formsOn(night).filter((form) => form !== 'man')
     if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
     this.form = pick(this.rng, others)
+    if (this.form === 'spider') this.breed = pick(this.rng, breeds.filter((breed) => breed !== this.breed))
     this.left = between(this.rng, ...KEEP_SECONDS[this.form === 'man' ? 'man' : 'other'])
     this.beat = { moving: true, left: 0 }
     return true

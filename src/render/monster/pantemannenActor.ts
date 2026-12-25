@@ -56,7 +56,7 @@ export class PantemannenActor {
     const pose = this.track.at(time) ?? view
     const isGone = view.state === 'absent'
     const isRiding = view.riding && !isGone
-    this.monster = this.wardrobe.wear(view.form)
+    this.monster = this.wardrobe.wear(view.form, view.breed)
     this.disguise(dt, night, isGone, isSeen)
     this.monster.root.visible = !isGone
     if (isRiding) this.ride(dt, pose)

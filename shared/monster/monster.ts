@@ -3,7 +3,7 @@ import { CRAWL_NIGHT, clingable } from './climbing.ts'
 import { Crawler, HANGING, HUNTING, ROAMING, SEARCHING, clingOf, landingUnder, spotOf } from './crawler.ts'
 import { bodyOn, perchAbove } from '../map/crawlways.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
-import { Shifter, gaits } from './forms.ts'
+import { Shifter, breeds, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
@@ -129,7 +129,7 @@ export class Monster extends Walker {
   }
 
   view(): MonsterView {
-    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, berserk: this.hunted !== null && !this.isSilent, form: this.form, ...(gaits[this.form].scales ? { side: this.crawler.side } : {}) }
+    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, berserk: this.hunted !== null && !this.isSilent, form: this.form, ...(gaits[this.form].scales ? { side: this.crawler.side, breed: this.shifter.breed ?? breeds[0] } : {}) }
   }
 
   arrive() {

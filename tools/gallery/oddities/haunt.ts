@@ -1,5 +1,5 @@
 import type { Side } from '../../../shared/map/surfaces.ts'
-import type { Form } from '../../../shared/monster/forms.ts'
+import type { Breed, Form } from '../../../shared/monster/forms.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import type { DroneState, DroneView, InvigilatorState, MonsterView, SurgeonState, SurgeonWeapon, GuardRobotState, GuardRobotView } from '../../../shared/game/state.ts'
 import { Accents } from '../../../src/render/engine/accents.ts'
@@ -20,6 +20,7 @@ scene.add(actors.root, accents.root)
 function show() {
   viewer.placeCamera({ x: 75, z: 15.4, yaw: Math.PI / 2, beam: 1 })
   const { query, number, floor } = viewer.readView()
+  const choose = <Choice extends string>(name: string, usual: Choice) => (query.get(name) ?? usual) as Choice
   const sim = new Simulation(1)
   sim.addPlayer('Ada', 'Ada')
   sim.startNight(5)
@@ -34,16 +35,17 @@ function show() {
     yaw: number('facing', -Math.PI / 2),
     speed: number('speed', 0),
     cling: number('cling', -1),
-    side: (query.get('side') ?? 'up') as Side,
-    state: (query.get('state') ?? (duty || flight ? 'absent' : 'chase')) as MonsterView['state'],
-    form: (query.get('form') ?? 'man') as Form,
+    side: choose<Side>('side', 'up'),
+    breed: choose<Breed>('breed', 'huntsman'),
+    state: choose<MonsterView['state']>('state', duty || flight ? 'absent' : 'chase'),
+    form: choose<Form>('form', 'man'),
   }
   const listener = query.get('invigilator') as InvigilatorState | null
   const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
   const { x, z, yaw, speed } = monster
   const guardRobot: GuardRobotView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
   const pursuer = query.get('surgeon') as SurgeonState | null
-  const surgeon = pursuer && { floor, x: number('besideX', 78), z: number('besideZ', 16.2), yaw: number('turned', -Math.PI / 2), speed: number('pace', 0), state: pursuer, weapon: (query.get('weapon') ?? 'saw') as SurgeonWeapon, target: null }
+  const surgeon = pursuer && { floor, x: number('besideX', 78), z: number('besideZ', 16.2), yaw: number('turned', -Math.PI / 2), speed: number('pace', 0), state: pursuer, weapon: choose<SurgeonWeapon>('weapon', 'saw'), target: null }
   const drone: DroneView | null = flight && flight !== 'absent' ? { floor, x: number('flyX', 78), z, yaw, speed: number('speed', 6), state: flight, target: 'Ada' } : null
   const burst = number('burst', -1)
   if (burst >= 0) actors.drone.burst({ floor, x: number('flyX', 78), z })

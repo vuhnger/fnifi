@@ -1,5 +1,5 @@
 import type { Floor } from '../map/building.ts'
-import type { Form } from '../monster/forms.ts'
+import type { Breed, Form } from '../monster/forms.ts'
 import type { Look } from '../player/look.ts'
 import type { MournerTouch, MournerView } from '../oddities/mourners.ts'
 import type { OddityEvent, OddityView } from '../oddities/oddity.ts'
@@ -68,7 +68,7 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; side?: Side; berserk: boolean; form: Form }
+export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; side?: Side; breed?: Breed; berserk: boolean; form: Form }
 type BikeView = Body & { yaw: number; isLooted: boolean }
 
 export type SiteView = Body & {

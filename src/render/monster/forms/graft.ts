@@ -1,16 +1,15 @@
 import * as THREE from 'three'
 import { clamp, TAU } from '../../../../shared/common/math.ts'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BLAZER, TROUSERS } from '../rags.ts'
 import { bindMatrix } from '../../characters/skin.ts'
-import { FABRIC, WHOLE, threadAt } from '../threadbare.ts'
 import type { Side } from '../../characters/limb.ts'
+import { type Hind, type Husk, growHind, growHusk } from './hide.ts'
+import { type Corner, type Grip, type Place, Sheet, crumb, cutFrom, slacks, suit } from './sheet.ts'
 
-type Grip = [bone: number, weight: number][]
-type Corner = { at: THREE.Vector3; normal: THREE.Vector3; uv: THREE.Vector2; tint?: THREE.Color; grip: Grip }
 type Flesh = { mesh: THREE.SkinnedMesh; corners: Corner[]; triangles: number[][] }
-type Place = (corner: Corner) => Corner
 export type Limb = { name: string; isHand: boolean; side: Side; parent: string; anchor: readonly [x: number, y: number, z: number]; lengths: readonly [upper: number, lower: number]; girth: number }
+
+export type Growth = { hasRags?: boolean; build?: number; husk?: Husk; hind?: Hind }
 
 const DOWN = new THREE.Vector3(0, -1, 0)
 const JOINTS = ['Upper', 'Lower', 'End'] as const
@@ -20,13 +19,6 @@ const TUBE = { rings: 11, sides: 7 }
 const BONES = { arm: { girth: 1, from: -0.14 }, leg: { girth: 1.75, from: -0.45 } }
 const RAGS = { count: 16, shortest: 0.18, longest: 0.55, width: 0.055 }
 const SLEEVE = { shortest: 0.12, longest: 0.42 }
-
-const crumb = new THREE.Vector2()
-const white = new THREE.Color(1, 1, 1)
-const suit = { fabric: FABRIC.tweed, tint: new THREE.Color(BLAZER) }
-const slacks = { fabric: FABRIC.twill, tint: new THREE.Color(TROUSERS) }
-
-const cutFrom = ({ fabric, tint }: typeof suit, corner: Corner, { x, z } = { x: 0, z: 0 }, edge = WHOLE): Corner => ({ ...corner, tint, uv: new THREE.Vector2(...threadAt(fabric, Math.abs(Math.atan2(corner.at.x - x, corner.at.z - z)), edge)) })
 
 const isBody = ({ material }: THREE.SkinnedMesh) => (material as THREE.Material).name === 'body'
 const share = (grip: Grip, bones: ReadonlySet<number>) => grip.reduce((sum, [bone, weight]) => sum + (bones.has(bone) ? weight : 0), 0)
@@ -45,44 +37,7 @@ function readFlesh(mesh: THREE.SkinnedMesh): Flesh {
   return { mesh, corners, triangles }
 }
 
-class Sheet {
-  private readonly corners: Corner[] = []
-  private readonly indices: number[] = []
-
-  add(corner: Corner) {
-    return this.corners.push(corner) - 1
-  }
-
-  face(...corners: number[]) {
-    this.indices.push(...corners)
-  }
-
-  take({ corners, triangles }: Flesh, wanted: (triangle: Corner[]) => boolean, place: Place = (corner) => corner) {
-    const moved = new Map<number, number>()
-    for (const triangle of triangles) {
-      if (!wanted(triangle.map((i) => corners[i]))) continue
-      this.face(...triangle.map((i) => {
-        if (!moved.has(i)) moved.set(i, this.add(place(corners[i])))
-        return moved.get(i)!
-      }))
-    }
-  }
-
-  build() {
-    const geometry = new THREE.BufferGeometry()
-    const fill = (name: string, size: number, read: (corner: Corner) => number[]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(this.corners.flatMap(read), size))
-    const slots = (grip: Grip) => [0, 1, 2, 3].map((slot) => grip[slot] ?? [0, 0])
-    fill('position', 3, ({ at }) => at.toArray())
-    fill('normal', 3, ({ normal }) => normal.toArray())
-    fill('uv', 2, ({ uv }) => uv.toArray())
-    fill('color', 3, ({ tint = white }) => tint.toArray())
-    fill('skinWeight', 4, ({ grip }) => slots(grip).map(([, weight]) => weight / grip.reduce((sum, [, each]) => sum + each, 0)))
-    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.corners.flatMap(({ grip }) => slots(grip).map(([bone]) => bone)), 4))
-    return geometry.setIndex(this.indices)
-  }
-}
-
-export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], hasRags: boolean) {
+export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], { hasRags, build = 1, husk, hind }: Growth) {
   const root = clone(figure) as THREE.Group
   root.updateMatrixWorld(true)
   const meshes: THREE.SkinnedMesh[] = []
@@ -102,7 +57,7 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], hasRags:
   const [cloth, skin] = [new Sheet(), new Sheet()]
   const severed = (['L', 'R'] as const).flatMap((side) => [below(`${side}_UpperArm`), below(`${side}_Thigh`)])
   const isTrunk = (triangle: Corner[]) => !severed.some((part) => triangle.every(({ grip }) => share(grip, part) > 0.5))
-  cloth.take(body, isTrunk, (corner) => cutFrom(suit, corner))
+  cloth.take(body, isTrunk, (corner) => cutFrom(suit, { ...corner, at: corner.at.clone().multiply(new THREE.Vector3(build, 1, build)) }))
   skin.take(head, () => true)
 
   const grown = limbs.flatMap(({ name, parent, anchor, lengths }) => {
@@ -115,6 +70,7 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], hasRags:
   })
 
   if (hasRags) hangRags(cloth, body.corners)
+  if (hind) growHind(cloth, hind, bones.indexOf(bone('Pelvis') as THREE.Bone))
   limbs.forEach(({ isHand, side, anchor, lengths, girth }, index) => {
     const chain = CHAINS[isHand ? 'hand' : 'foot'].map((name) => `${side}_${name}`)
     const [first, second, third] = chain.map(at)
@@ -159,6 +115,10 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], hasRags:
       return triangle.some((corner) => along(corner) > THREE.MathUtils.lerp(SLEEVE.shortest, SLEEVE.longest, 0.5 + 0.5 * Math.sin(spot.x * 190 + spot.z * 260 + index * 2)))
     }
     const dressed = (style: typeof suit): Place => (corner) => cutFrom(style, place(corner), base)
+    if (husk) {
+      growHusk(cloth, base, lengths, slot, girth, husk)
+      return husk.isPointed || (isHand ? skin.take(body, inHand, onSkin) : cloth.take(body, inHand, place))
+    }
     if (!isHand) {
       growBone(cloth, base, lengths, slot, BONES.leg, (corner) => cutFrom(slacks, corner, base))
       cloth.take(body, inHand, place)

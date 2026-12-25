@@ -9,10 +9,10 @@ import { HAUL } from '../pantemannen.ts'
 import { threadbare } from '../threadbare.ts'
 import type { Shape } from '../variants.ts'
 import { Footing, type Home } from './footing.ts'
-import { type Limb, graftLimbs } from './graft.ts'
+import { type Growth, type Limb, graftLimbs } from './graft.ts'
 
 type Plan = Home & Pick<Limb, 'parent' | 'anchor' | 'lengths' | 'girth'>
-type Blueprint = ReturnType<typeof draft>
+export type Blueprint = ReturnType<typeof draft>
 
 const SIDES = [{ side: 'L', outward: 1 }, { side: 'R', outward: -1 }] as const
 const WRIST = 0.05
@@ -22,10 +22,10 @@ const basis = new THREE.Matrix4()
 const wanted = new THREE.Quaternion()
 const parent = new THREE.Quaternion()
 
-export function draft(shape: Shape, plans: readonly Plan[], { stride = 1, hasRags = false } = {}) {
+export function draft(shape: Shape, plans: readonly Plan[], { stride = 1, ...growth }: Growth & { stride?: number } = {}) {
   const homes = plans.flatMap(({ x, z, isHand }) => SIDES.map(({ outward }): Home => ({ x: x * outward, z, isHand })))
   const limbs = plans.flatMap(({ anchor: [x, y, z], ...plan }, i) => SIDES.map(({ side, outward }): Limb => ({ ...plan, side, anchor: [x * outward, y, z], name: `Limb${i}${side}` })))
-  const graft = memoize((figure: THREE.Group) => graftLimbs(figure, limbs, hasRags))
+  const graft = memoize((figure: THREE.Group) => graftLimbs(figure, limbs, growth))
   const castOf = ({ characters, clips }: Cast): Cast => ({ clips, characters: { ...characters, pantemannen: graft(characters.pantemannen) } })
   return { shape, homes, limbs, stride, castOf }
 }

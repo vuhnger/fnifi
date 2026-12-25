@@ -1,6 +1,6 @@
 import { complexion, emboss } from '../characters/skin.ts'
 
-export const FABRIC = { tweed: 1, knit: 2, twill: 3, plastic: 4 }
+export const FABRIC = { tweed: 1, knit: 2, twill: 3, plastic: 4, shell: 5, fur: 6 }
 export const FABRIC_STEP = 10
 export const WHOLE = 1
 export const threadAt = (fabric: number, angle: number, edge: number): [number, number] => [fabric * FABRIC_STEP + 1 + angle * 0.17, edge]
@@ -12,6 +12,9 @@ float isTweed = step(abs(fabric - 1.0), 0.1);
 float isKnit = step(abs(fabric - 2.0), 0.1);
 float isTwill = step(abs(fabric - 3.0), 0.1);
 float isPlastic = step(abs(fabric - 4.0), 0.1);
+float isShell = step(abs(fabric - 5.0), 0.1);
+float isFur = step(abs(fabric - 6.0), 0.1);
+float isGrown = step(4.5, fabric);
 float around = vMapUv.x - fabric * ${FABRIC_STEP.toFixed(1)};
 float down = vBind.y - max(abs(vBind.x) - 0.17, 0.0) * 0.6;
 float ravel = noise3(vec3(around * 34.0, vBind.y * 5.0, fabric)) * 0.65 + noise3(vec3(around * 210.0, vBind.y * 9.0, 4.0)) * 0.35;
@@ -25,6 +28,7 @@ vec3 worn = dye;
 float check = smoothstep(0.82, 0.96, abs(fract(around * 17.0) * 2.0 - 1.0)) + smoothstep(0.82, 0.96, abs(fract(down * 14.0) * 2.0 - 1.0));
 float herring = abs(fract(around * 150.0 + abs(fract(down * 34.0) - 0.5) * 2.0) - 0.5) * 2.0;
 worn = mix(worn, dye * (0.8 + 0.42 * mix(0.5, herring, near)) + check * dye * vec3(0.2, 0.15, 0.09), isTweed);
+worn *= mix(1.0, 0.25 + 1.5 * noise3(vBind * vec3(160.0, 14.0, 160.0)), isFur);
 float isTurned = isTweed * (gl_FrontFacing ? 0.0 : 1.0);
 worn *= 1.0 + isTurned * 0.35;
 float rib = mix(0.5, abs(fract(around * 72.0) - 0.5) * 2.0, 1.0 - smoothstep(0.2, 0.6, fwidth(around) * 72.0));
@@ -48,12 +52,12 @@ float isLining = isTurned * smoothstep(1.02, 0.99, vBind.y) * step(abs(vBind.x),
 worn = mix(worn, vec3(0.13, 0.1, 0.066) * (0.6 + 0.8 * grain), isLining);
 float stain = smoothstep(0.46, 0.6, blot) * 0.85;
 float drip = smoothstep(0.55, 0.85, noise3(vec3(around * 30.0, vBind.y * 2.2, 5.0))) * 0.45;
-worn *= mix(vec3(1.0), vec3(0.34, 0.27, 0.19), clamp(stain + drip, 0.0, 1.0) * (1.0 - isPlastic * 0.6));
-float salt = smoothstep(0.06, 0.0, abs(blot - 0.5)) * smoothstep(0.5, 0.7, grain) * isCloth;
+worn *= mix(vec3(1.0), vec3(0.34, 0.27, 0.19), clamp(stain + drip, 0.0, 1.0) * (1.0 - isPlastic * 0.6 - isGrown * 0.75));
+float salt = smoothstep(0.06, 0.0, abs(blot - 0.5)) * smoothstep(0.5, 0.7, grain) * isCloth * (1.0 - isGrown);
 worn += dye * salt * 0.5;
 worn *= 0.72 + 0.6 * grain;
 float mud = smoothstep(0.5, 0.05, vBind.y + (grain - 0.47) * 0.7);
-worn = mix(worn, vec3(0.04, 0.028, 0.017) * (0.6 + 0.9 * grain), mud * 0.85);
+worn = mix(worn, vec3(0.04, 0.028, 0.017) * (0.6 + 0.9 * grain), mud * 0.85 * (1.0 - isGrown));
 worn *= mix(1.0, 0.5, isCloth * smoothstep(0.012, 0.0, vMapUv.y - ravel * 0.055 + 0.012));
 ${complexion}
 vec3 bare = hide * 0.5;
@@ -68,11 +72,11 @@ bare = mix(bare, leather, isShoe);
 diffuseColor.rgb = mix(bare, worn / dye, isCloth);
 `
 
-const gloss = 'roughnessFactor = mix(roughnessFactor, mix(0.97, 0.38, isPlastic), isCloth);'
+const gloss = 'roughnessFactor = mix(roughnessFactor, mix(0.97, 0.38, isPlastic) - isShell * 0.77, isCloth);'
 
 const bump = `
 float crease = abs(noise3(vBind * vec3(19.0, 8.0, 19.0)) - 0.5) + abs(noise3(vBind * vec3(34.0, 21.0, 34.0) + 5.0) - 0.5) * 0.5;
-float bumps = isCloth * (crease * mix(0.02, 0.012, isKnit) + rib * isKnit * 0.0016 + herring * near * isTweed * 0.0005 - (hole + isTwill * smoothstep(0.9, 0.8, knee)) * 0.003 + isPatch * 0.0025);
+float bumps = isCloth * (crease * mix(0.02, 0.012, isKnit) * (1.0 - isShell * 0.85) + rib * isKnit * 0.0016 + herring * near * isTweed * 0.0005 - (hole + isTwill * smoothstep(0.9, 0.8, knee)) * 0.003 + isPatch * 0.0025);
 normal = isCloth > 0.5 ? nonPerturbedNormal * (dot(nonPerturbedNormal, vViewPosition) < 0.0 ? -1.0 : 1.0) : normal;
 ${emboss}`
 
