@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, rooms } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { type ItemKind, NIGHTS, SPEED, SURGEON_NIGHT, WATCHMAN, isBottle } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, type ItemKind, SPEED, SURGEON_NIGHT, WATCHMAN, isBottle } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
 import { tick } from '../support/bot.ts'
+import { nights } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
@@ -32,14 +33,14 @@ function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as Item
 
 describe('the night watchman', () => {
   it('walks from the third night on, and never on the operation night', { timeout: 60_000 }, () => {
-    for (let night = 1; night <= SURGEON_NIGHT; night++) {
+    for (const night of nights) {
       const { sim } = teamOf(2, 5, night)
       sim.monster.arrive = () => undefined
       for (const player of sim.standing()) player.light = false
       let isSeen = false
       Object.assign(sim.watchman, { timer: 1 })
       tick(sim, 10, () => (isSeen ||= sim.watchman.view() !== null))
-      expect(isSeen, `night ${night}`).toBe(night >= NIGHT && night <= NIGHTS)
+      expect(isSeen, `night ${night}`).toBe(night >= NIGHT && night !== SURGEON_NIGHT)
     }
   })
 
@@ -94,7 +95,7 @@ describe('the night watchman', () => {
   })
 
   it('keeps out of the last fight, where the flashlights are needed', () => {
-    const { sim, player, watchman } = meeting({ night: NIGHTS, distance: 6, bag: ['bottle'] })
+    const { sim, player, watchman } = meeting({ night: FIGHT_NIGHT, distance: 6, bag: ['bottle'] })
     sim.credit(sim.quota)
     expect(sim.finale).not.toBeNull()
     tick(sim, 3)
