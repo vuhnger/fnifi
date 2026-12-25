@@ -1,4 +1,4 @@
-import { type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
+import { type Door, type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
 import { type Point, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
@@ -56,6 +56,10 @@ export abstract class Walker {
 
   private get limp() {
     return 1 - this.wounds * CAVA.slowdown
+  }
+
+  protected paced(speed: number) {
+    return speed * this.drag * this.limp * this.sim.universe.pace
   }
 
   protected dismount() {}
@@ -194,7 +198,7 @@ export abstract class Walker {
     const heading = bearing(this.body, next)
     const { radius, turn } = this.riding ? BIKE : FOOT
     const error = this.face(next, dt, turn)
-    const pace = speed * this.drag * this.limp * this.sim.universe.pace * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
+    const pace = this.paced(speed) * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
     const stride = Math.min(pace * dt, distance(next, this.body) + 0.05)
     const moved = this.moved(angle, stride, radius)
@@ -227,12 +231,15 @@ export abstract class Walker {
   }
 
   private blockedByDoor(dt: number, next: Body) {
-    const door = doors.find((entry) => {
+    return this.waitsAt(dt, doors.find((entry) => {
       if (entry.floor !== this.body.floor || this.sim.world.doorOpen[entry.id]) return false
       const near = distance(entry, this.body) < (this.riding ? 1.5 : 1.1)
       const facing = (entry.x - this.body.x) * (next.x - this.body.x) + (entry.z - this.body.z) * (next.z - this.body.z) > 0
       return near && facing && this.path.slice(this.step, this.step + 6).some((node) => distance(node, entry) < 0.6)
-    })
+    }))
+  }
+
+  protected waitsAt(dt: number, door: Door | undefined) {
     if (!door) {
       this.doorTimer = 0
       return false

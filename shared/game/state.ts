@@ -17,6 +17,7 @@ import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
 import type { TouchEvent } from '../objects/touch.ts'
 import type { SackEvent } from '../objects/sacks.ts'
+import type { Side } from '../map/surfaces.ts'
 import type { PlanetName } from '../map/universe.ts'
 import type { Body, Shutter } from '../map/world.ts'
 
@@ -67,7 +68,7 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; berserk: boolean; form: Form }
+export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; side?: Side; berserk: boolean; form: Form }
 type BikeView = Body & { yaw: number; isLooted: boolean }
 
 export type SiteView = Body & {

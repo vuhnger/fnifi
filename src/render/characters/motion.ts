@@ -16,7 +16,7 @@ const hips = new THREE.Vector3()
 export type Footfall = { monster: boolean; isSurgeon?: boolean; x: number; y: number; z: number; speed: number }
 
 export const place = (object: THREE.Object3D, pose: Pose) => {
-  object.position.set(pose.x, groundAt(pose.floor, pose.x, pose.z), pose.z)
+  object.position.set(pose.x, pose.y ?? groundAt(pose.floor, pose.x, pose.z), pose.z)
   object.rotation.y = pose.yaw
 }
 

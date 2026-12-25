@@ -72,9 +72,9 @@ function aloft(seed: number, length: number) {
 }
 
 describe('crawling', () => {
-  it.each([1, 2, 3])('never happens on night %i', (night) => {
+  it.each([1, 2, 3])('never happens to the man on night %i', (night) => {
     hiddenNight(3, night, ({ after, events }) => {
-      expect(after.cling).toBe(-1)
+      if (after.form !== 'spider') expect(after.cling).toBe(-1)
       expect(events.some((event) => event.type === 'warp')).toBe(false)
     })
   })
@@ -84,6 +84,7 @@ describe('crawling', () => {
     let doorways = 0
     for (const seed of [1, 2, 3]) {
       hiddenNight(seed, night, ({ after }) => {
+        if (after.form === 'spider') return
         expect(after.cling === -1 || (after.cling >= 0 && after.cling <= CEILING_HEIGHT)).toBe(true)
         if (after.cling < 0) return
         expect(after.riding).toBe(false)

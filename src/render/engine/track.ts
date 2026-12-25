@@ -1,7 +1,7 @@
 import { clamp, distance, wrapAngle } from '../../../shared/common/math.ts'
 import type { Body } from '../../../shared/map/world.ts'
 
-export type Pose = Body & { yaw: number; speed: number }
+export type Pose = Body & { y?: number; yaw: number; speed: number }
 
 const KEEP_SECONDS = 1
 const JUMP = 4
@@ -35,7 +35,7 @@ export class Track {
       if (time > last.time - this.keep) return
       this.samples.length = 0
     }
-    this.samples.push({ time, pose: { floor: pose.floor, x: pose.x, z: pose.z, yaw: pose.yaw, speed: pose.speed } })
+    this.samples.push({ time, pose: { floor: pose.floor, x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, speed: pose.speed } })
     while (this.samples.length > 2 && this.samples[1].time < time - this.keep) this.samples.shift()
   }
 
@@ -51,6 +51,7 @@ export class Track {
     return {
       floor: share < 0.5 ? a.pose.floor : b.pose.floor,
       x: a.pose.x + (b.pose.x - a.pose.x) * share,
+      y: a.pose.y === undefined || b.pose.y === undefined ? b.pose.y : a.pose.y + (b.pose.y - a.pose.y) * share,
       z: a.pose.z + (b.pose.z - a.pose.z) * share,
       yaw: turn(a.pose.yaw, b.pose.yaw, share),
       speed: a.pose.speed + (b.pose.speed - a.pose.speed) * share,

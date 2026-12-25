@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../../shared/map/building.ts'
+import { spotOf } from '../../../shared/monster/crawler.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
 import { clamp, wrapAngle } from '../../../shared/common/math.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
@@ -7,6 +8,7 @@ import { perform, strideAt } from '../characters/acting.ts'
 import type { Bike } from '../characters/bike.ts'
 import { type Footfall, Stride, VISIBLE_DISTANCE, aimAhead, place } from '../characters/motion.ts'
 import { type Pose, Track } from '../engine/track.ts'
+import { Spider } from './forms/spider.ts'
 import type { Wardrobe } from './forms/wardrobe.ts'
 import { variantFor } from './variants.ts'
 
@@ -43,7 +45,7 @@ export class PantemannenActor {
   }
 
   push({ time, monster }: Snapshot) {
-    this.track.push(time, monster)
+    this.track.push(time, monster.side ? { ...monster, y: spotOf(monster, monster.cling).y } : monster)
   }
 
   distanceAhead(camera: THREE.Camera) {
@@ -97,6 +99,7 @@ export class PantemannenActor {
     this.clinging += ((view.cling >= 0 ? 1 : 0) - this.clinging) * Math.min(1, dt * 7)
     this.height += (Math.max(0, view.cling) - this.height) * Math.min(1, dt * 9)
     monster.crawl(this.clinging < 0.02 ? 0 : this.clinging, this.height, pose.floor)
+    if (monster instanceof Spider) monster.side = view.side ?? 'up'
     monster.root.rotation.z = view.riding ? bike.root.rotation.z : 0
     monster.gesticulation.follow(gestureAt(time, view), dt)
     if (perform(monster, view, pose, dt, eye, isSeen) && view.riding) monster.ride(bike)

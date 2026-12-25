@@ -5,7 +5,7 @@ import { Giant } from '../../../src/render/monster/forms/giant.ts'
 import { Spider } from '../../../src/render/monster/forms/spider.ts'
 import { createStudio } from '../studio.ts'
 
-const STEP = 0.05
+const STEP = 1 / 60
 const bodies = { spider: Spider, giant: Giant, dragger: Dragger }
 const HALL = { floor: 0, x: 97, z: 8 } as const
 
@@ -25,8 +25,9 @@ tiles.forEach(([distance, turn = 0, speed = 0, surface = 0, seconds = 2, eye = 1
   figure.glint(1)
   if (Math.abs(turn) < 100) figure.watch(camera.position)
   for (let time = seconds; time > 0; time -= STEP) {
-    figure.root.position.set(HALL.x - Math.sin(yaw) * speed * time, 0, HALL.z - Math.cos(yaw) * speed * time)
-    figure.crawl(1, surface, HALL.floor)
+    figure.root.position.set(HALL.x - Math.sin(yaw) * speed * time, surface, HALL.z - Math.cos(yaw) * speed * time)
+    figure.crawl(1, 0, HALL.floor)
+    if (figure instanceof Spider && surface > 1) figure.side = 'down'
     figure.update(STEP, speed)
   }
   camera.fov = Number(query.get('fov') ?? 50)

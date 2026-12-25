@@ -1,3 +1,4 @@
+import type { Side } from '../../../shared/map/surfaces.ts'
 import type { Form } from '../../../shared/monster/forms.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import type { DroneState, DroneView, InvigilatorState, MonsterView, SurgeonState, SurgeonWeapon, GuardRobotState, GuardRobotView } from '../../../shared/game/state.ts'
@@ -33,6 +34,7 @@ function show() {
     yaw: number('facing', -Math.PI / 2),
     speed: number('speed', 0),
     cling: number('cling', -1),
+    side: (query.get('side') ?? 'up') as Side,
     state: (query.get('state') ?? (duty || flight ? 'absent' : 'chase')) as MonsterView['state'],
     form: (query.get('form') ?? 'man') as Form,
   }

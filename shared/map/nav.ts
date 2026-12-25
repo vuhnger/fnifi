@@ -1,7 +1,7 @@
 import { type Floor, type Opening, type Rect, type Room, type Stair, CARD_DOOR, START, bounds, descents, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
-import { type Point, clamp, distance, memoize } from '../common/math.ts'
+import { type Point, clamp, distance, memoize, segmentGap } from '../common/math.ts'
 import { Heap } from '../common/heap.ts'
 import type { Body, Shutter } from './world.ts'
 
@@ -11,6 +11,7 @@ const CLEARANCE = 0.32
 const ELSEWHERE = 100
 const SEARCH_CELLS = 12
 const STAIR_COST = 14
+const LEDGE_CELLS = 3
 const LIFT_COST = 14
 const LIFT_FLOOR_COST = 7
 const NEIGHBOURS = [
@@ -49,29 +50,32 @@ grids.forEach(({ left, top, width, height, first }, grid) => {
   }
 })
 
+export const cellCount = cells
 const walkable = new Uint8Array(cells)
 const extraCost = new Float32Array(cells)
-const doorOfCell = new Int16Array(cells).fill(-1)
+export const doorOfCell = new Int16Array(cells).fill(-1)
 const links = new Map<number, { to: number; cost: number }[]>()
 const isLinked = new Uint8Array(cells)
 const roomOfCell: (Room | null)[] = []
 
 const cellFloor = (index: number): Floor => floors[gridOf[index]]
 
+export const rowLength = (index: number) => grids[gridOf[index]].width
+
 export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x: xs[index], z: zs[index] })
 
-function cellAt(floor: Floor, x: number, z: number) {
+export function cellAt(floor: Floor, x: number, z: number) {
   const { left, top, width, height, first } = grids[floor - floors[0]]
   const i = clamp(columnOf(x) - left, 0, width - 1)
   const j = clamp(rowOf(z) - top, 0, height - 1)
   return first + j * width + i
 }
 
-function segmentDistance(x: number, z: number, x1: number, z1: number, x2: number, z2: number) {
-  const dx = x2 - x1
-  const dz = z2 - z1
-  const t = clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz || 1), 0, 1)
-  return Math.hypot(x - x1 - dx * t, z - z1 - dz * t)
+export function cellBeyond(index: number, stories: number) {
+  const floor = cellFloor(index) + stories
+  if (!floors.includes(floor)) return -1
+  const beyond = cellAt(floor, xs[index], zs[index])
+  return Math.abs(xs[beyond] - xs[index]) + Math.abs(zs[beyond] - zs[index]) < SIZE / 2 ? beyond : -1
 }
 
 function connect(from: number, to: number) {
@@ -121,7 +125,7 @@ function build() {
     }
   }
   for (const wall of walls) {
-    stamp(wall.floor, Math.min(wall.x1, wall.x2), Math.min(wall.z1, wall.z2), Math.max(wall.x1, wall.x2), Math.max(wall.z1, wall.z2), (x, z) => segmentDistance(x, z, wall.x1, wall.z1, wall.x2, wall.z2) - WALL_THICKNESS / 2)
+    stamp(wall.floor, Math.min(wall.x1, wall.x2), Math.min(wall.z1, wall.z2), Math.max(wall.x1, wall.x2), Math.max(wall.z1, wall.z2), (x, z) => segmentGap({ x, z }, wall) - WALL_THICKNESS / 2)
   }
   for (const { collider: area, floor } of props) {
     if (!area) continue
@@ -151,8 +155,20 @@ function dropIslands() {
   walkable.set(reached)
 }
 
+const ledges = new Map<number, number[]>()
+
+function linkLedge(high: number) {
+  const { offsets } = grids[gridOf[high]]
+  const edge = offsets.slice(0, 4).map((offset) => high + offset * LEDGE_CELLS).find((index) => roomOfCell[index]?.kind === 'void')
+  if (edge === undefined) return
+  const low = cellAt(cellFloor(edge) - 1, xs[edge], zs[edge])
+  if (!walkable[low]) return
+  for (const [from, to] of [[low, high], [high, low]]) ledges.set(from, [...(ledges.get(from) ?? []), to])
+}
+
 build()
 dropIslands()
+walkable.forEach((isOpen, index) => isOpen && linkLedge(index))
 
 function walkableAround(floor: Floor, x: number, z: number, radius: number) {
   const found: number[] = []
@@ -188,14 +204,12 @@ const visited = new Uint32Array(cells)
 const closed = new Uint32Array(cells)
 let stamp = 0
 
-export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean; lift?: Floor }
+export type PathCost = { doorPenalty?: (door: number) => number; shutters?: readonly Shutter[]; stairs?: boolean; lift?: Floor; canScale?: boolean }
 
 export const gridLine = (x: number) => bounds.x0 + Math.round((x - bounds.x0) / SIZE) * SIZE
 
-function severed(shutters: readonly Shutter[], index: number, next: number) {
-  const floor = cellFloor(index)
-  return shutters.some((shutter) => shutter.floor === floor && xs[index] < shutter.x1 !== xs[next] < shutter.x1 && zs[index] > Math.min(shutter.z1, shutter.z2) && zs[index] < Math.max(shutter.z1, shutter.z2))
-}
+export const isSevered = (shutters: readonly Shutter[], a: Body, b: Body) =>
+  shutters.some((shutter) => shutter.floor === a.floor && a.x < shutter.x1 !== b.x < shutter.x1 && a.z > Math.min(shutter.z1, shutter.z2) && a.z < Math.max(shutter.z1, shutter.z2))
 
 const steps = new Float32Array(cells * NEIGHBOURS.length)
 
@@ -224,19 +238,25 @@ function eachRide(index: number, lift: Floor, visit: (next: number, step: number
 
 export const closedWays = (door: number) => (door < doors.length && !descents.includes(door) ? 0 : Infinity)
 
-function eachStep(index: number, { doorPenalty = closedWays, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
+function eachClimb(index: number, { stairs: climbs = true, lift, canScale }: PathCost, visit: (next: number, step: number) => void) {
+  if (climbs && isLinked[index]) for (const { to, cost } of links.get(index)!) visit(to, cost)
+  if (canScale) for (const to of ledges.get(index) ?? []) visit(to, STAIR_COST)
+  if (lift !== undefined) eachRide(index, lift, visit)
+}
+
+function eachStep(index: number, options: PathCost, visit: (next: number, step: number) => void) {
+  const { doorPenalty = closedWays, shutters = [] } = options
   const { offsets } = grids[gridOf[index]]
   for (let direction = 0; direction < offsets.length; direction++) {
     const step = steps[index * offsets.length + direction]
     if (step === 0) continue
     const next = index + offsets[direction]
-    if (shutters.length > 0 && severed(shutters, index, next)) continue
+    if (shutters.length > 0 && isSevered(shutters, cellCenter(index), cellCenter(next))) continue
     const door = doorOfCell[next]
     const penalty = door < 0 ? 0 : doorPenalty(door)
     if (penalty !== Infinity) visit(next, step + penalty)
   }
-  if (climbs && isLinked[index]) for (const { to, cost } of links.get(index)!) visit(to, cost)
-  if (lift !== undefined) eachRide(index, lift, visit)
+  eachClimb(index, options, visit)
 }
 
 const flightAt = ({ floor, x, z }: Body) => {

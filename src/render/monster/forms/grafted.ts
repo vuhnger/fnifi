@@ -97,7 +97,11 @@ export abstract class Grafted extends Creature {
     root.updateMatrixWorld(true)
     root.getWorldQuaternion(this.heading)
     orient(hips, wanted.copy(this.heading).multiply(lie).multiply(this.level))
-    this.footing.update(this.elapsed, this.floor, root.position, root.rotation.y)
+    this.moveFeet(this.elapsed)
+  }
+
+  protected moveFeet(dt: number) {
+    this.footing.update(dt, this.floor, this.root.position, this.root.rotation.y)
   }
 
   protected grip(index: number) {

@@ -6,15 +6,15 @@ export const forms = ['man', 'spider', 'giant', 'dragger'] as const
 export type Form = (typeof forms)[number]
 export type StrangeForm = Exclude<Form, 'man'>
 
-type Gait = { climbs: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
+type Gait = { climbs: boolean; scales: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
 type Beat = { moving: boolean; left: number }
 
-const steady: Gait = { climbs: true, pace: 1, reach: 1, burst: [1, 1], still: [0, 0] }
+const steady: Gait = { climbs: true, scales: false, pace: 1, reach: 1, burst: [1, 1], still: [0, 0] }
 export const gaits: Record<Form, Gait> = {
   man: steady,
-  spider: { ...steady, pace: 1.05, burst: [0.45, 0.9], still: [0.25, 0.6] },
+  spider: { ...steady, climbs: false, scales: true, pace: 1.05, burst: [0.45, 0.9], still: [0.25, 0.6] },
   giant: { ...steady, climbs: false, pace: 0.88, reach: 1.45 },
-  dragger: { climbs: false, pace: 1.12, reach: 0.85, burst: [0.3, 0.45], still: [0.12, 0.22] },
+  dragger: { ...steady, climbs: false, pace: 1.12, reach: 0.85, burst: [0.3, 0.45], still: [0.12, 0.22] },
 }
 
 const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3, dragger: 4 }

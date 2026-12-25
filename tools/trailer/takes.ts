@@ -327,7 +327,8 @@ const takes: Partial<Record<string, Take>> = {
     fov: 50,
     prepare: (viewer) => {
       const monster = summon(viewer, CORRIDOR.x - 0.4, CORRIDOR.z + 0.3, WEST, 0, Spider)
-      monster.crawl(1, CEILING_HEIGHT, 0)
+      monster.side = 'down'
+      monster.root.position.y = CEILING_HEIGHT
       return (time, dt) => {
         const speed = time > 2.4 ? 1.4 : 0
         monster.root.position.x -= speed * dt
