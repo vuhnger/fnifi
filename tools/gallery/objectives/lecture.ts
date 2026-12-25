@@ -1,0 +1,62 @@
+import { bearing } from '../../../shared/common/math.ts'
+import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
+import { Simulation } from '../../../shared/game/simulation.ts'
+import { Lecture } from '../../../shared/objectives/lecture.ts'
+import { Actors } from '../../../src/render/player/actors.ts'
+import { Prototypes } from '../../../src/render/objects/items.ts'
+import { Footage } from '../../../src/render/objectives/footage.ts'
+import { LectureScreen } from '../../../src/render/objectives/lectureScreen.ts'
+import { drawSlide } from '../../../src/render/objectives/slides.ts'
+import { createViewer } from '../viewer.ts'
+
+const STEP = 0.05
+const PATIENCE_SECONDS = 90
+const SEATED_EYE = 1.2
+const SELF = '0'
+
+const viewer = await createViewer()
+const { camera, scene, renderer } = viewer.stage
+const actors = new Actors(viewer.assets, new Prototypes(), MAX_PLAYERS - 1, () => {})
+const screen = new LectureScreen()
+const footage = new Footage()
+scene.add(actors.root, screen.root)
+
+function attend(sim: Simulation, { hall }: Lecture, seconds: number, until = () => false) {
+  for (let time = 0; time < seconds && !until(); time += STEP) {
+    for (const [id, { body, seat, taken }] of sim.players) if (seat && !taken) sim.applyInput(id, { ...body, yaw: bearing(body, hall), pitch: 0, crouched: false, height: 0, light: false })
+    sim.update(STEP)
+    actors.update(STEP, sim.snapshot(SELF), SELF, camera.position, 0, true)
+  }
+}
+
+function show() {
+  const { query, number } = viewer.readView()
+  const sim = new Simulation(number('seed', 1))
+  for (let index = 0; index < MAX_PLAYERS; index++) sim.addPlayer(String(index), ['Omid', 'Ada', 'Bo', 'Cleo', 'Dina'][index])
+  sim.startNight(4)
+  sim.objectives.launch('lecture')
+  const lecture = sim.objectives.current as Lecture
+  const { hall } = lecture
+  const [{ x, z }] = hall.seats
+  viewer.placeCamera({ floor: hall.floor, x, z, yaw: bearing(hall.seats[0], hall), beam: 0 })
+  hall.seats.forEach(({ stand }, index) => {
+    sim.players.get(String(index))!.body = { ...stand }
+    sim.act(String(index), { type: 'hold', kind: 'objective', site: lecture.sites[index].id })
+  })
+  const stage = query.get('stage') ?? 'watch'
+  attend(sim, lecture, PATIENCE_SECONDS, () => lecture.stage === stage)
+  attend(sim, lecture, number('seconds', 3))
+  screen.hang(hall)
+  screen.draw((context) => drawSlide(context, { shown: sim.snapshot(SELF).objective?.lecture?.shown ?? 0, names: [...sim.players.values()].map(({ name }) => name), isPaused: false }, { takes: new Map(), room: null }))
+  screen.shine(1, 1, 0)
+  if (stage === 'cut') {
+    footage.aim(camera, hall)
+    actors.film()
+    viewer.stage.beam = 1
+  } else camera.position.y += SEATED_EYE - number('eye', 1.62)
+  viewer.stage.snap()
+  viewer.stage.render(0.016)
+  document.body.dataset.ready = `calls ${renderer.info.render.calls}`
+}
+addEventListener('hashchange', show)
+show()

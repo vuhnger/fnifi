@@ -198,7 +198,7 @@ export class Simulation {
   private readonly seed: number
   locks: readonly boolean[] = []
   private readonly rng: Rng
-  private oddities: Oddities | null = null
+  oddities: Oddities | null = null
   private mourners: Mourners | null = null
   private pond: Pond | null = null
   private penguins: Penguins | null = null
@@ -1004,7 +1004,7 @@ export class Simulation {
     if (!this.oddities || !this.pond || !this.penguins) return
     const players = this.onlookers()
     const { body, state } = this.monster
-    this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state } })
+    this.oddities.update(dt, { elapsed: this.elapsed, powered: this.powered, players, monster: state === 'absent' ? null : { ...body, state }, venue: this.objectives.current?.venue })
     for (const event of this.oddities.drain()) this.emit(event)
     this.pond.update(dt, players)
     this.penguins.update(dt, players, state === 'absent' ? null : body)

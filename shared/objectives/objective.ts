@@ -17,6 +17,8 @@ export type Site = Placement & {
   holder: string | null
 }
 
+type Venue = Pick<Placement, 'floor' | 'room'>
+
 export type Setting = { sim: Simulation; rng: Rng; id: number; destination: Destination | null }
 export type SiteEvent = Extract<GameEvent, { type: 'site' }>['state']
 
@@ -153,6 +155,10 @@ export abstract class Objective {
 
   get needsPeace() {
     return false
+  }
+
+  get venue(): Venue | null {
+    return null
   }
 
   protected get lecture(): ObjectiveView['lecture'] {

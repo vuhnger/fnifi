@@ -1,4 +1,5 @@
 import { bearing, wrapAngle } from '../common/math.ts'
+import { roomAt } from '../map/building.ts'
 import { pick } from '../common/rng.ts'
 import { LECTURE } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
@@ -25,6 +26,10 @@ export class Lecture extends Objective {
 
   get needsPeace() {
     return this.stage !== 'gather'
+  }
+
+  get venue() {
+    return this.hall
   }
 
   get completion() {
@@ -125,7 +130,8 @@ export class Lecture extends Objective {
 
 export function launchLecture(setting: Setting) {
   const { sim, rng } = setting
-  const isUsable = (hall: Hall) => !sim.world.doorLocked[hall.door.id] && roomsFor('seat', sim.night).some(({ floor, id }) => floor === hall.floor && id === hall.room)
+  const isHaunted = (hall: Hall) => sim.oddities?.view().some(({ floor, x, z }) => floor === hall.floor && roomAt(floor, x, z)?.id === hall.room)
+  const isUsable = (hall: Hall) => !isHaunted(hall) && !sim.world.doorLocked[hall.door.id] && roomsFor('seat', sim.night).some(({ floor, id }) => floor === hall.floor && id === hall.room)
   const usable = hallsOn(sim.night).filter(isUsable)
   if (usable.length === 0) return null
   const approach = (hall: Hall) => Math.max(...sim.standing().map(({ body }) => walkFrom(hall, body)))

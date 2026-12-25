@@ -234,6 +234,7 @@ export class Game {
     this.sounds.end()
     this.hud.show(false)
     this.view.scares.clear()
+    this.view.tint('plain')
     showBackdrop(this.view)
   }
 

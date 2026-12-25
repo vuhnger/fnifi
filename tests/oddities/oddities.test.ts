@@ -127,6 +127,26 @@ function meet(kind: OddityKind, number = 5) {
   throw new Error(`never met ${kind}`)
 }
 
+it('keeps out of the room where the team is gathered', () => {
+  const { view: { floor, x, z }, elapsed } = meet('lecture', 2)
+  const room = roomAt(floor, x, z)!.id
+  const seen = [null, { floor, room }].map((venue) => {
+    const found = new Set<string>()
+    for (const seed of [...seeds, 5, 6, 7, 8]) {
+      const oddities = new Oddities(seed, 2, new World())
+      const wanderer = new Wanderer('p', seed)
+      for (let time = 0; time < Math.max(elapsed, NIGHT / 2); time += STEP) {
+        wanderer.walk(STEP)
+        oddities.update(STEP, { elapsed: time, powered: true, players: [wanderer.body], monster: null, venue })
+        for (const view of oddities.view()) if (view.kind === 'lecture' || view.kind === 'projector') found.add(`${view.floor}${roomAt(view.floor, view.x, view.z)?.id}`)
+      }
+    }
+    return found
+  })
+  expect(seen[0]).toContain(`${floor}${room}`)
+  expect(seen[1]).not.toContain(`${floor}${room}`)
+})
+
 function run(oddities: Oddities, player: OddityPlayer, seconds: number, elapsed: number, each?: (view: OddityView[]) => void) {
   const events: OddityEvent[] = []
   for (let time = 0; time < seconds; time += STEP) {

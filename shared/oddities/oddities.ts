@@ -7,7 +7,7 @@ import { type Rng, between, createRng, pick, shuffled } from '../common/rng.ts'
 import type { MonsterState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 
-export type OddityContext = { elapsed: number; powered: boolean; players: readonly OddityPlayer[]; monster: (Body & { state: MonsterState }) | null }
+export type OddityContext = { elapsed: number; powered: boolean; players: readonly OddityPlayer[]; monster: (Body & { state: MonsterState }) | null; venue?: Pick<Site, 'floor' | 'room'> | null }
 
 export const CHASE_QUIET = 25
 const PLAN_EVERY = 0.5
@@ -182,7 +182,7 @@ export class Oddities {
 
   private choose(kind: Exclude<OddityKind, 'robot' | 'steps'>, context: OddityContext): Site | null {
     const wide = this.misses > WIDEN_AFTER
-    const fits = shuffled(this.rng, sites[kind]).filter((site) => this.suits(site, context, wide ? 7 : 10, wide ? 42 : 30))
+    const fits = shuffled(this.rng, sites[kind]).filter((site) => !(site.floor === context.venue?.floor && site.room === context.venue.room) && this.suits(site, context, wide ? 7 : 10, wide ? 42 : 30))
     const fresh = fits.filter((site) => !this.used.has(`${kind}${site.floor}${site.room}`))
     if (kind === 'chairs') return fits.find((site) => this.visited.has(`${site.floor}${site.room}`)) ?? null
     return fresh[0] ?? fits[0] ?? null
