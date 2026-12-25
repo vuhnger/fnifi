@@ -3,9 +3,10 @@ import { gestureAt } from '../../../shared/monster/gestures.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../../shared/game/state.ts'
 import { Soundscape, type SoundscapeState } from '../../audio/map/ambience.ts'
 import { AreaSounds } from '../../audio/map/areas.ts'
+import { BikeSounds } from '../../audio/monster/bike.ts'
 import { Bubbling } from '../../audio/map/bubbling.ts'
 import { Calls } from '../../audio/monster/calls.ts'
-import { AudioEngine, type LoopHandle, type SoundOptions } from '../../audio/engine/engine.ts'
+import { AudioEngine, type SoundOptions } from '../../audio/engine/engine.ts'
 import { FormSounds } from '../../audio/monster/forms.ts'
 import { Flies } from '../../audio/map/flies.ts'
 import { GestureSounds } from '../../audio/monster/gestures.ts'
@@ -26,7 +27,7 @@ import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
-import { cuesFor } from './cues.ts'
+import { cuesFor, monsterStepGain } from './cues.ts'
 import { blastSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
@@ -41,6 +42,7 @@ export class Sounds {
   private readonly dj: DjSounds
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
+  private readonly bike: BikeSounds
   private readonly bubbling: Bubbling
   private readonly flies: Flies
   private readonly areas: AreaSounds
@@ -56,8 +58,6 @@ export class Sounds {
   private weeping: Weeping | null = null
   private crying: Crying | null = null
   private forms: FormSounds | null = null
-  private freewheel: LoopHandle | null = null
-  private chain: LoopHandle | null = null
   private monster: SoundOptions = {}
   private isCrawling = false
   private wall = 0
@@ -67,6 +67,7 @@ export class Sounds {
   constructor(volume: number) {
     this.engine = new AudioEngine(volume)
     this.haunts = new Haunts(this.engine)
+    this.bike = new BikeSounds(this.engine)
     this.bubbling = new Bubbling(this.engine)
     this.flies = new Flies(this.engine)
     this.areas = new AreaSounds(this.engine)
@@ -113,14 +114,13 @@ export class Sounds {
     this.drone.end()
     this.weeping?.end()
     this.crying?.end()
-    this.freewheel?.stop(0.1)
-    this.chain?.stop(0.1)
-    this.scape = this.illusions = this.calls = this.surgeon = this.guardRobot = this.possessed = this.lecture = this.weeping = this.crying = this.forms = this.freewheel = this.chain = null
+    this.bike.end()
+    this.scape = this.illusions = this.calls = this.surgeon = this.guardRobot = this.possessed = this.lecture = this.weeping = this.crying = this.forms = null
   }
 
   step({ monster, isSurgeon, speed, ...spot }: Footfall) {
-    if (isSurgeon) this.engine.play('monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.surgeonWall })
-    else if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: speed > 3 ? 1.2 : 0.8, occluded: this.wall })
+    if (isSurgeon) this.engine.play('monsterStep', { ...spot, gain: monsterStepGain(speed), occluded: this.surgeonWall })
+    else if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: monsterStepGain(speed), occluded: this.wall })
     else this.engine.play('footstep', { ...spot, gain: speed > 3.4 ? 0.9 : 0.5 })
   }
 
@@ -158,22 +158,7 @@ export class Sounds {
     this.crying?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)
     this.gestures.update(gestureAt(time, monster), monster, occluded)
-    const { x, y, z } = at(monster, 0.4)
-    if (monster.riding && monster.state !== 'absent') {
-      this.freewheel ??= this.engine.loop('freewheel', { x, y, z, gain: 0 })
-      this.chain ??= this.engine.loop('chain', { x, y, z, gain: 0 })
-      const chasing = monster.state === 'chase'
-      for (const [loop, level] of [[this.freewheel, chasing ? 0.35 : 0.9], [this.chain, chasing ? 1 : 0.4]] as const) {
-        loop.move(x, y, z)
-        loop.gain(Math.min(1, monster.speed / 2) * level, 0.2)
-        loop.rate(0.75 + monster.speed / 9)
-        loop.occlude(occluded)
-      }
-    } else if (this.freewheel) {
-      this.freewheel.stop(0.4)
-      this.chain?.stop(0.4)
-      this.freewheel = this.chain = null
-    }
+    this.bike.update(monster, occluded)
     this.ringing -= dt
   }
 

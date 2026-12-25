@@ -3,7 +3,7 @@ import { bearing, wrapAngle } from '../../../shared/common/math.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 
-export type Dazed = { body: Body; yaw: number; concussed: number; world: World; pace: number; hasSurgeon: boolean }
+export type Dazed = { body: Body; yaw: number; concussed: number; world: World; pace: number; canImagineSurgeon: boolean }
 
 const VIEW_ANGLE = 1
 

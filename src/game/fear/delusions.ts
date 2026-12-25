@@ -159,7 +159,7 @@ export class Delusions {
   }
 
   private visitor(dazed: Dazed) {
-    const { body, world, hasSurgeon } = dazed
+    const { body, world, canImagineSurgeon } = dazed
     const door = pick(this.rng, doors)
     const away = distance(door, body)
     if (door.floor !== body.floor || door.kind === 'lift' || away < VISITOR.near || away > VISITOR.far || world.doorOpen[door.id] || world.doorLocked[door.id]) return false
@@ -167,7 +167,7 @@ export class Delusions {
     const inside = spotAround(door, across, -VISITOR.behind)
     const outside = spotAround(door, across, VISITOR.ahead)
     if (!isWalkable(inside) || !isWalkable(outside) || !world.clear(body.floor, body, outside, EYE_STANDING)) return false
-    const isSurgeon = hasSurgeon && this.rng() < VISITOR.surgeonChance
+    const isSurgeon = canImagineSurgeon && this.rng() < VISITOR.surgeonChance
     this.appear({ form: isSurgeon ? 'surgeon' : 'pantemann', act: 'step', body: inside, yaw: across, speed: VISITOR.pace, left: (VISITOR.behind + VISITOR.ahead) / VISITOR.pace, door: door.id })
     this.happenings.push({ type: 'door', door: door.id, open: true })
     return true

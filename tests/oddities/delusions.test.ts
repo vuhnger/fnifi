@@ -11,7 +11,7 @@ import { Delusions, type Figure, type Happening } from '../../src/game/fear/delu
 const DT = 1 / 20
 const seeds = Array.from({ length: 12 }, (_, i) => i + 1)
 
-const createDazed = (change: Partial<Dazed> = {}): Dazed => ({ body: { floor: 0, x: 75, z: 15.4 }, yaw: Math.PI / 2, concussed: CONCUSSED_SECONDS, world: new World(), pace: 4.4, hasSurgeon: true, ...change })
+const createDazed = (change: Partial<Dazed> = {}): Dazed => ({ body: { floor: 0, x: 75, z: 15.4 }, yaw: Math.PI / 2, concussed: CONCUSSED_SECONDS, world: new World(), pace: 4.4, canImagineSurgeon: true, ...change })
 
 type Moment = { figure: Figure | null; happenings: Happening[] }
 
@@ -98,7 +98,7 @@ describe('the delusions of a concussed player', () => {
 
   it('never show a second Surgeon', () => {
     for (const seed of seeds) {
-      live(new Delusions(createRng(seed)), createDazed({ hasSurgeon: false }), ({ figure }) => {
+      live(new Delusions(createRng(seed)), createDazed({ canImagineSurgeon: false }), ({ figure }) => {
         expect(figure?.form).not.toBe('surgeon')
       })
     }

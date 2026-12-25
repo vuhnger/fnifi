@@ -13,6 +13,10 @@ import { touchCues } from './touchCues.ts'
 type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
 type Ears = { self: string; monster: SoundOptions }
 
+export const FALSE_STEPS = { count: 7, seconds: 0.62 }
+
+export const monsterStepGain = (speed: number) => (speed > 3 ? 1.2 : 0.8)
+
 const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
   slam: () => [],
   window: () => [],
@@ -28,7 +32,7 @@ const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
   phone: (spot) => [['phone', at(spot)]],
   locker: (spot) => [['lockerOpen', { ...at(spot), gain: 1.2, rate: 0.8 }]],
   flicker: (spot) => [['pipeKnock', { ...at(spot, 2.8), gain: 0.5 }]],
-  steps: (spot) => Array.from({ length: 7 }, (_, i) => ['monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * 0.62]),
+  steps: (spot) => Array.from({ length: FALSE_STEPS.count }, (_, i) => ['monsterStep', { ...at({ ...spot, x: spot.x + i * 0.8 }, 0), occluded: 0.4 }, i * FALSE_STEPS.seconds]),
 }
 
 const laptopCues: Record<Extract<GameEvent, { type: 'laptop' }>['state'], (spot: Listener) => Cue[]> = {

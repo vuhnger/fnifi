@@ -3,7 +3,7 @@ import { distance } from '../../../shared/common/math.ts'
 import { type MournerView, revealAt } from '../../../shared/oddities/mourners.ts'
 import { createRng, pick } from '../../../shared/common/rng.ts'
 import { rulesFor } from '../../../shared/game/rules.ts'
-import type { GameEvent, MonsterView, PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { type GameEvent, type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { Calls } from '../../audio/monster/calls.ts'
 import { spotAbove } from '../../audio/engine/places.ts'
@@ -12,6 +12,7 @@ import { screamNames } from '../../audio/engine/synth.ts'
 import type { View } from '../../render/view.ts'
 import type { Dazed } from './dazed.ts'
 import { Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
+import { FALSE_STEPS, monsterStepGain } from '../cues/cues.ts'
 import type { Sounds } from '../cues/sounds.ts'
 import { type Threat, senseThreat } from './threat.ts'
 import type { Walker } from '../player/walker.ts'
@@ -19,15 +20,13 @@ import type { Walker } from '../player/walker.ts'
 type Mind = { snapshot: Snapshot; self: PlayerView; walker: Walker; world: World }
 type HappeningHandlers = { [T in Happening['type']]: (happening: Extract<Happening, { type: T }>, mind: Mind) => void }
 
-const FALSE_STEPS = 7
-const FALSE_STEP_SECONDS = 0.62
 const BEHIND_WALL = 0.5
 const VANISH_FLICKER = 0.7
 const SCREAM_FLICKER = 0.4
 const SCREAM = { gain: 1.2, height: 1.6 }
 const VERTIGO_SECONDS = 1.6
 
-const isUpright = ({ taken, status }: PlayerView) => !taken && (status === 'active' || status === 'hidden')
+const isUpright = (self: PlayerView) => !self.taken && isUnharmed(self)
 
 export class Hallucination {
   private readonly view: View
@@ -88,7 +87,7 @@ export class Hallucination {
       concussed: isUpright(self) && snapshot.phase === 'playing' ? self.concussed : 0,
       world,
       pace: rulesFor(snapshot.night, snapshot.players.length).run,
-      hasSurgeon: snapshot.surgeon === null,
+      canImagineSurgeon: snapshot.surgeon === null,
     }
     for (const happening of this.delusions.update(dt, dazed)) (this.handlers[happening.type] as (happening: Happening, mind: Mind) => void)(happening, mind)
     this.shots.tick(dt)
@@ -116,7 +115,7 @@ export class Hallucination {
     if (!monster || !threat) return view.phantom.hide()
     if (this.delusions.figure?.form === 'surgeon') return view.phantom.pose(dt, monster, view.actors.surgeon.body, eye)
     const { occlusion, isSeen } = threat
-    view.phantom.play(dt, monster, view.actors.wardrobe.man.variant, eye, isSeen, ({ x, y, z, speed }) => this.sounds.engine.play('monsterStep', { x, y, z, gain: speed > 3 ? 1.2 : 0.8, occluded: occlusion }))
+    view.phantom.play(dt, monster, view.actors.wardrobe.man.variant, eye, isSeen, ({ x, y, z, speed }) => this.sounds.engine.play('monsterStep', { x, y, z, gain: monsterStepGain(speed), occluded: occlusion }))
     this.calls.update(dt, monster, night, occlusion)
   }
 
@@ -130,9 +129,9 @@ export class Hallucination {
   private make(noise: Noise, from: Body, to: Body) {
     if (noise === 'bell') return this.shots.add('bikeBell', { ...spotAbove(from), occluded: BEHIND_WALL })
     if (noise === 'breath') return this.shots.add('inhaledSpeech', { ...spotAbove(from, 1.6), gain: 0.6 })
-    for (let i = 0; i < FALSE_STEPS; i++) {
-      const share = i / (FALSE_STEPS - 1)
-      this.shots.add('monsterStep', { ...spotAbove({ floor: from.floor, x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share }, 0), gain: 0.8 }, i * FALSE_STEP_SECONDS)
+    for (let i = 0; i < FALSE_STEPS.count; i++) {
+      const share = i / (FALSE_STEPS.count - 1)
+      this.shots.add('monsterStep', { ...spotAbove({ floor: from.floor, x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share }, 0), gain: 0.8 }, i * FALSE_STEPS.seconds)
     }
   }
 }

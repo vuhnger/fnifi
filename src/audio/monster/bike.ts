@@ -1,6 +1,9 @@
 import { between, createRng } from '../../../shared/common/rng.ts'
+import type { MonsterView } from '../../../shared/game/state.ts'
 import { drift, echo, filter, finish, finishLoop, hum, mix, type Mode, puff, type Recipe, shape, strike, swell, tape, whiteNoise } from '../engine/dsp.ts'
+import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
 import { smallHall, strikeRatchet } from '../engine/materials.ts'
+import { spotAbove } from '../engine/places.ts'
 
 export const freewheel: Recipe = (rate, seed) => {
   const rng = createRng(seed)
@@ -43,4 +46,32 @@ export const bikeBell: Recipe = (rate, seed) => {
     time += 0.021 + (1 - push) * 0.022 + (hit === 7 ? 0.09 : 0)
   }
   return finish(echo(out, rate, smallHall), rate, 0.75)
+}
+
+export class BikeSounds {
+  private readonly engine: Pick<AudioEngine, 'loop'>
+  private loops: { freewheel: LoopHandle; chain: LoopHandle } | null = null
+
+  constructor(engine: Pick<AudioEngine, 'loop'>) {
+    this.engine = engine
+  }
+
+  update(monster: MonsterView, occluded: number) {
+    if (!monster.riding || monster.state === 'absent') return this.end(0.4)
+    const { x, y, z } = spotAbove(monster, 0.4)
+    this.loops ??= { freewheel: this.engine.loop('freewheel', { x, y, z, gain: 0 }), chain: this.engine.loop('chain', { x, y, z, gain: 0 }) }
+    const isChasing = monster.state === 'chase'
+    for (const [loop, level] of [[this.loops.freewheel, isChasing ? 0.35 : 0.9], [this.loops.chain, isChasing ? 1 : 0.4]] as const) {
+      loop.move(x, y, z)
+      loop.gain(Math.min(1, monster.speed / 2) * level, 0.2)
+      loop.rate(0.75 + monster.speed / 9)
+      loop.occlude(occluded)
+    }
+  }
+
+  end(seconds = 0.1) {
+    this.loops?.freewheel.stop(seconds)
+    this.loops?.chain.stop(seconds)
+    this.loops = null
+  }
 }
