@@ -1,11 +1,10 @@
 import { between, type Rng } from '../../../shared/common/rng.ts'
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
-import type { Threat } from './threat.ts'
+import { ABSENT_DISTANCE, type Threat } from './threat.ts'
 
 const FROM_NIGHT = 3
 const NEAR = { enter: 18, leave: 24 }
 const NUMB_CHANCE = 0.3
-const NOTHING = 99
 const ALARM = { rest: [50, 110], seconds: [7, 13], distance: [2, 5] } as const
 
 export class Doubt {
@@ -24,7 +23,7 @@ export class Doubt {
     if (night < FROM_NIGHT || finale) return threat
     this.approach(threat)
     if (threat.isVisible || threat.isChasing || status === 'hidden') this.isNumb = false
-    if (this.isNumb) return { ...threat, distance: NOTHING }
+    if (this.isNumb) return { ...threat, distance: ABSENT_DISTANCE }
     return this.isNear || !threat.isPresent ? threat : this.imagine(dt, threat)
   }
 

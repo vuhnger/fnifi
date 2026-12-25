@@ -2,14 +2,14 @@ import { heightAt } from '../../../shared/map/building.ts'
 import { approach, distance } from '../../../shared/common/math.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
 import type { DepthsView } from '../../../shared/oddities/depths.ts'
-import type { DroneState, DroneView, MonsterView, Snapshot, SurgeonState, SurgeonView } from '../../../shared/game/state.ts'
+import { type DroneState, type DroneView, type MonsterView, type Snapshot, type SurgeonState, type SurgeonView, isPossessed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 
 type Vector = { x: number; y: number; z: number }
 type Foes = Pick<Snapshot, 'monster' | 'surgeon' | 'drone'>
 export type Threat = { place: Body; distance: number; isPresent: boolean; isVisible: boolean; isSeen: boolean; isChasing: boolean; occlusion: number }
 
-const ABSENT_DISTANCE = 99
+export const ABSENT_DISTANCE = 99
 const FLOOR_DISTANCE = 14
 const PURSUIT_DISTANCE = 16
 const CHEST_HEIGHT = 1.4
@@ -44,7 +44,7 @@ export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>,
   invigilator && sensePlace(invigilator, false, floor, eye, facing, world)
 
 export function sensePossessed({ possession, players }: Pick<Snapshot, 'possession' | 'players'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
-  if (!possession || possession.state === 'waking' || players.some(({ id, taken }) => id === self && taken === 'possessed')) return null
+  if (!possession || possession.state === 'waking' || isPossessed(players, self)) return null
   const threat = sensePlace(possession, false, floor, eye, facing, world)
   return { ...threat, isChasing: possession.state === 'hunt' && threat.isVisible && threat.distance < PURSUIT_DISTANCE }
 }

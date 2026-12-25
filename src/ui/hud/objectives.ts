@@ -3,13 +3,14 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
+import { type Named, nameOf } from './names.ts'
 import { describeRoll } from './roll.ts'
 
 type Lines = { go: string; hold: string; together?: string; waiting?: string }
 type Objective = Pick<ObjectiveView, 'kind' | 'named' | 'code' | 'roll'> & { sites: readonly SiteView[] }
 type Step = { icon: IconName; text: string; site: SiteView | null }
 
-const { sites, steps, room } = strings
+const { sites, steps } = strings
 
 export const siteText: Record<SiteKind, { prompt: string; busy: string; waiting?: string }> = sites
 
@@ -33,17 +34,16 @@ function describeSite({ kind, state, holder }: SiteView, { code, kind: objective
   return (!isAlone && lines.together) || lines.go
 }
 
-function describeSupport({ kind, named, code, sites }: Objective, players: readonly { id: string; name: string }[]): Step {
-  const nameOf = (player: string | null) => players.find(({ id }) => id === player)?.name ?? room.someone
+function describeSupport({ kind, named, code, sites }: Objective, players: readonly Named[]): Step {
   const carried = sites.find(isCarriedLoad)
-  if (carried) return { icon: 'flashlight', text: fill(steps.escort, { name: nameOf(carried.holder) }), site: null }
-  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: nameOf(named) }), site: null }
+  if (carried) return { icon: 'flashlight', text: fill(steps.escort, { name: nameOf(players, carried.holder) }), site: null }
+  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: nameOf(players, named) }), site: null }
   if (code !== null) return { icon: 'keypad', text: tellCode(code), site: null }
   if (kind === 'cage' && sites[0].state === 'engaged') return { icon: 'cage', text: steps.trap, site: null }
   return { icon: (sites.find(({ state }) => state !== 'done') ?? sites[0]).kind, text: steps.covered, site: null }
 }
 
-export function describeStep(objective: Objective, players: readonly { id: string; name: string }[], self: string, guide: Guide | null): Step {
+export function describeStep(objective: Objective, players: readonly Named[], self: string, guide: Guide | null): Step {
   if (objective.roll?.isOpen) return { icon: 'register', text: describeRoll(objective.roll, players, self), site: null }
   const site = findOwnSite(objective, self, guide)
   if (!site) return describeSupport(objective, players)

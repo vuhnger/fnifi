@@ -1,15 +1,13 @@
 import { LECTURE, POSSESSION } from '../../../shared/game/rules.ts'
 import type { LectureView, PlayerView, PossessionView } from '../../../shared/game/state.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { joinNames } from './roll.ts'
-
-type Named = { id: string; name: string }
+import { type Named, joinNames } from './names.ts'
 
 const { cursedLecture: words, steps } = strings
 
 const nameMissing = ({ missing }: LectureView, players: readonly Named[], self: string, own: string, others: string, none: string) => {
   if (missing.includes(self)) return own
-  return missing.length > 0 ? fill(others, { names: joinNames(missing, players) }) : none
+  return missing.length > 0 ? fill(others, { names: joinNames(players, missing) }) : none
 }
 
 export function describeLecture(lecture: LectureView, players: readonly Named[], self: string, possession: PossessionView | null) {

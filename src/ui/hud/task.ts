@@ -1,4 +1,4 @@
-import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
+import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
 import type { GoalKind, Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
@@ -78,7 +78,7 @@ function describeGoal(kind: keyof typeof goals) {
 }
 
 export function describeTask({ objective, finale, players, possession }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession'>, self: string, guide: Guide | null): Task | null {
-  if (players.some(({ id, taken }) => id === self && taken === 'possessed')) return null
+  if (isPossessed(players, self)) return null
   if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective) return describeObjective(objective, players, self, guide)
