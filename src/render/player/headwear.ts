@@ -83,3 +83,9 @@ export function createHood({ width, depth, top, middle }: Skull) {
     return new THREE.Vector3(x + fold, y > 0 ? 0.08 + y * (top - 0.045) : 0.08 + y * 0.2, middle - 0.012 + z)
   })
 }
+
+export const createPompom = ({ top, middle }: Skull) => new THREE.IcosahedronGeometry(0.036, 2).translate(0, top + 0.03, middle - 0.01)
+
+export const BROW_TILT = -Math.atan(0.22)
+
+export const createHeadband = ({ width, depth, middle }: Skull) => new THREE.CylinderGeometry(1, 1, 0.045, 48, 1, true).scale(width + 0.008, 1, depth + 0.008).rotateX(BROW_TILT).translate(0, 0.122, middle)

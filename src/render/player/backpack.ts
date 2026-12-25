@@ -6,7 +6,7 @@ export type Torso = { shoulder: number; front: number; back: number; width: numb
 
 const CORNERS = [[-1, 1], [1, 1], [1, -1], [-1, -1]]
 
-function createStrap(points: THREE.Vector3[], middle: THREE.Vector3, width: number, thickness: number) {
+export function createStrap(points: THREE.Vector3[], middle: THREE.Vector3, width: number, thickness: number) {
   const curve = new THREE.CatmullRomCurve3(points)
   const data: SurfaceData = { positions: [], normals: [], uvs: [], indices: [] }
   const steps = 28

@@ -6,7 +6,7 @@ import strings from '../../src/locales/en.json' with { type: 'json' }
 import { clothColor } from '../../src/render/player/repaint.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
-const red: Look = { figure: 1, skin: 4, hair: 3, headwear: 2, jacket: 0, trousers: 5, bag: 1 }
+const red: Look = { figure: 1, costume: 0, skin: 4, hair: 3, beard: 0, glasses: 0, headwear: 2, jacket: 0, trousers: 5, bag: 1 }
 
 describe('a look', () => {
   it('has a name for every choice', () => {
@@ -38,7 +38,7 @@ describe('a look', () => {
       expect(lookSchema.safeParse(randomLook()).success).toBe(true)
       expect(lookSchema.safeParse(seatLook(i)).success).toBe(true)
     }
-    for (const wrong of [{ ...red, jacket: 8 }, { ...red, skin: -1 }, { ...red, hair: 0.5 }, { ...red, bag: '1' }, { jacket: 1 }, { ...red, wings: 1 }]) {
+    for (const wrong of [{ ...red, jacket: lookChoices.jacket }, { ...red, costume: lookChoices.costume }, { ...red, skin: -1 }, { ...red, hair: 0.5 }, { ...red, bag: '1' }, { jacket: 1 }, { ...red, wings: 1 }]) {
       expect(lookSchema.safeParse(wrong).success, JSON.stringify(wrong)).toBe(false)
     }
   })
