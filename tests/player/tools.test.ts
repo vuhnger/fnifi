@@ -121,6 +121,18 @@ describe('the gadgets in the building', () => {
     }
   })
 
+  it.each([1, 2, 3, 4, 5])('include twice as many energy drinks and MacBooks as cameras and UV lamps on night %i', (night) => {
+    for (const size of [1, 3, 5]) {
+      const sim = new Simulation(5)
+      for (let i = 0; i < size; i++) sim.addPlayer(`p${i}`, `p${i}`)
+      sim.startNight(night)
+      const count = (...kinds: GadgetKind[]) => sim.items.filter((item) => isGadget(item.kind) && kinds.includes(item.kind)).length
+      const others = count('camera', 'uvLamp')
+      expect(others).toBeGreaterThan(0)
+      expect([count('drink'), count('laptop')]).toEqual([others * 2, others * 2])
+    }
+  })
+
   it('take no room from the bottles, and each player carries one of each', () => {
     const { sim, player } = startWith(['drink', 'laptop'])
     const take = (accepts: (kind: (typeof sim.items)[number]['kind']) => boolean) => {
