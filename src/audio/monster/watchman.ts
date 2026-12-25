@@ -52,6 +52,6 @@ export class WatchmanSounds {
   private count(dt: number, watchman: WatchmanView, say: (name: OneShotName, height: number, gain: number, rate?: number) => void) {
     if (watchman.state !== 'round' || (this.untilNumber -= dt) > 0) return
     this.untilNumber = ++this.numbers % NUMBERS_PER_COUNT === 0 ? between(this.rng, ...COUNT_EVERY) : NUMBER_EVERY
-    say('counting', MOUTH_HEIGHT, 0.8, between(this.rng, 0.93, 1.05))
+    say('counting', MOUTH_HEIGHT, 0.8, between(this.rng, 0.86, 1.08))
   }
 }

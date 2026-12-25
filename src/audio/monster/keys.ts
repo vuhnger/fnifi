@@ -2,18 +2,18 @@ import { between, createRng } from '../../../shared/common/rng.ts'
 import { filter, finish, type Recipe, saturate, strike, tape } from '../engine/dsp.ts'
 import { babble, speak } from './voice.ts'
 
-const KEYS_SECONDS = 0.36
+const KEYS_SECONDS = 0.3
 const NUMBER_SECONDS = 0.42
 const COUNT_PITCH = 88
 
 export const keys: Recipe = (rate, seed) => {
   const rng = createRng(seed)
   const out = tape(rate, KEYS_SECONDS)
-  const ring = Array.from({ length: 6 }, () => between(rng, 2300, 5200))
+  const ring = Array.from({ length: 6 }, () => between(rng, 1900, 3900))
   let time = 0.003
   while (time < KEYS_SECONDS * 0.7) {
     const pitch = ring[Math.floor(rng() * ring.length)]
-    strike(out, rate, time, between(rng, 0.25, 1) * (1 - time), [[pitch, 0.05, 1], [pitch * 1.47, 0.03, 0.6], [pitch * 2.09, 0.016, 0.35], [between(rng, 700, 950), 0.008, 0.5]])
+    strike(out, rate, time, between(rng, 0.25, 1) * (1 - time), [[pitch, 0.05, 1], [pitch * 1.47, 0.03, 0.6], [between(rng, 700, 950), 0.008, 0.5]])
     time += between(rng, 0.012, 0.075)
   }
   return finish(out, rate, 0.7)

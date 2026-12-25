@@ -7,7 +7,7 @@ export type Claim = { priority: number; loudness: number }
 
 const RENDER_RATE = 24000
 const DULL_RENDER_RATE = 12000
-const dull: ReadonlySet<SoundName> = new Set(['bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac', 'rollName', 'rollAnswer', 'counting'])
+const dull: ReadonlySet<SoundName> = new Set(['bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac', 'rollName', 'rollAnswer', 'counting', 'keys'])
 
 export const renderRateOf = (name: SoundName) => (dull.has(name) ? DULL_RENDER_RATE : RENDER_RATE)
 
