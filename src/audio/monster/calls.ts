@@ -13,27 +13,27 @@ type Call = readonly [name: OneShotName, rate: number]
 
 const calls: Record<VoiceLine | Temper, { human: readonly Call[]; animal: readonly Call[] }> = {
   mutter: { human: [['mumble', 1], ['wrongHum', 1]], animal: [['wetClicks', 0.9]] },
-  spot: { human: [['scream', 1], ['shriek', 0.9], ['bellow', 1], ['rage', 0.9]], animal: [['bleat', 1.1]] },
-  lost: { human: [['mumble', 0.8], ['shriek', 0.75], ['bellow', 0.7]], animal: [['bleat', 0.72]] },
+  spot: { human: [['scream', 1], ['shriek', 0.9], ['bellow', 1], ['rage', 0.9], ['screech', 1], ['tornScream', 1]], animal: [['bleat', 1.1]] },
+  lost: { human: [['mumble', 0.8], ['shriek', 0.75], ['bellow', 0.7], ['wail', 1]], animal: [['bleat', 0.72]] },
   hear: { human: [['cough', 1], ['inhaledSpeech', 1.1]], animal: [['wetClicks', 1.2]] },
-  rage: { human: [['rage', 1], ['bellow', 0.9], ['shriek', 1]], animal: [['bleat', 0.85]] },
+  rage: { human: [['rage', 1], ['bellow', 0.9], ['shriek', 1], ['tornScream', 0.95]], animal: [['bleat', 0.85]] },
   steal: { human: [['mumble', 1.15]], animal: [['wetClicks', 1.05]] },
   roaming: { human: [['wrongHum', 1], ['mumble', 0.95], ['whisper', 0.75], ['teethGrind', 1], ['hello', 0.82], ['inhaledScream', 0.7]], animal: [['wetClicks', 0.85], ['bleat', 0.8]] },
   searching: { human: [['inhaledSpeech', 1], ['wrongHum', 1.12], ['whisper', 0.7], ['teethGrind', 1.1], ['hello', 0.9], ['chokedScream', 0.8]], animal: [['wetClicks', 1.1], ['bleat', 0.95]] },
   stalking: { human: [['inhaledSpeech', 0.85], ['teethGrind', 0.85]], animal: [['wetClicks', 0.75]] },
-  hunting: { human: [['scream', 0.92], ['shriek', 1], ['bellow', 1.05], ['rage', 1.1], ['inhaledScream', 1.1], ['chokedScream', 1]], animal: [['bleat', 1.2], ['shriek', 0.8], ['bellow', 0.8], ['wetClicks', 1.4]] },
-  dragging: { human: [['scream', 0.82], ['rage', 1.05], ['scream', 0.95]], animal: [['bleat', 0.9]] },
+  hunting: { human: [['scream', 0.92], ['shriek', 1], ['bellow', 1.05], ['rage', 1.1], ['inhaledScream', 1.1], ['chokedScream', 1], ['screech', 1], ['tornScream', 1], ['wail', 1.1]], animal: [['bleat', 1.2], ['shriek', 0.8], ['bellow', 0.8], ['screech', 0.85], ['wail', 0.85], ['wetClicks', 1.4]] },
+  dragging: { human: [['scream', 0.82], ['rage', 1.05], ['scream', 0.95], ['screech', 0.95], ['wail', 1]], animal: [['bleat', 0.9]] },
 }
 
 const formCalls: Record<StrangeForm, { calm: readonly Call[]; fierce: readonly Call[] }> = {
-  spider: { calm: [['chitter', 1], ['stridulation', 0.9], ['giggle', 1.2]], fierce: [['spiderScream', 1], ['stridulation', 1.15], ['chitter', 1.2]] },
-  giant: { calm: [['hollowMoan', 1], ['longBreath', 1], ['hello', 0.6]], fierce: [['giantScream', 1], ['hollowMoan', 1.3]] },
-  dragger: { calm: [['whimper', 1], ['gurgle', 1], ['hello', 0.72]], fierce: [['draggerScream', 1], ['gurgle', 1.2]] },
+  spider: { calm: [['chitter', 1], ['stridulation', 0.9], ['giggle', 1.2]], fierce: [['spiderScream', 1], ['stridulation', 1.15], ['chitter', 1.2], ['screech', 1.15]] },
+  giant: { calm: [['hollowMoan', 1], ['longBreath', 1], ['hello', 0.6]], fierce: [['giantScream', 1], ['hollowMoan', 1.3], ['wail', 0.8]] },
+  dragger: { calm: [['whimper', 1], ['gurgle', 1], ['hello', 0.72]], fierce: [['draggerScream', 1], ['gurgle', 1.2], ['tornScream', 0.85]] },
 }
 const FORM_SHARE = 0.65
 const fierce: ReadonlySet<VoiceLine | Temper> = new Set(['spot', 'rage', 'hunting', 'dragging'] as const)
 
-const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [40, 80], searching: [5, 10], stalking: [6, 12], hunting: [1.6, 3.4], dragging: [1.3, 2] }
+const restSeconds: Record<Temper, readonly [number, number]> = { roaming: [40, 80], searching: [5, 10], stalking: [6, 12], hunting: [1.2, 2.6], dragging: [1.3, 2] }
 
 const STRANGE_ROAMING_SECONDS = [14, 28] as const
 

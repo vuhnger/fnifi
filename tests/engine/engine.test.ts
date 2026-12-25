@@ -5,11 +5,13 @@ import { type Job, loopNames, oneShotNames, variantCount } from '../../src/audio
 
 class Param {
   value: number
+  readonly aims: number[] = []
   constructor(value = 0) {
     this.value = value
   }
   setTargetAtTime(value: number) {
     this.value = value
+    this.aims.push(value)
   }
   cancelScheduledValues() {}
 }
@@ -145,6 +147,20 @@ describe('the audio engine', () => {
     loop.stop()
     listenAt(engine, 0)
     expect(playing()).toHaveLength(0)
+  })
+
+  test('lets the heart beat through a scream that hushes the rest, but not through a full hush', async () => {
+    const engine = new AudioEngine(1)
+    await engine.prepare()
+    engine.play('heartbeat')
+    engine.loop('chase')
+    engine.loop('hvac')
+    const [heart, chase, building] = sources.map((source) => source.targets[0].targets[0].targets[0].gain.aims)
+    engine.play('scream')
+    expect([heart, chase, building]).toEqual([[], [0, 1], [0, 1]])
+    expect(playing()).toHaveLength(4)
+    engine.hush(1)
+    expect(heart).toEqual([0, 1])
   })
 
   test('moves a loop without starting it again', async () => {

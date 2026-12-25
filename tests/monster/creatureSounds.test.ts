@@ -179,6 +179,12 @@ describe('calls', () => {
     expect(screams.length).toBeGreaterThan(studio.names().length / 2)
   })
 
+  it('mix every kind of scream and screech into a hunt', () => {
+    const rng = createRng(4)
+    const heard = new Set(Array.from({ length: 600 }, () => chooseCall(rng, 'hunting', 3, 'man')[0]))
+    for (const name of ['scream', 'shriek', 'bellow', 'rage', 'inhaledScream', 'chokedScream', 'screech', 'tornScream', 'wail'] as const) expect(heard).toContain(name)
+  })
+
   it('give every form a voice and a scream that no other form has', () => {
     const rng = createRng(4)
     const said = (form: Form, reason: Temper) => new Set(Array.from({ length: 600 }, () => chooseCall(rng, reason, 4, form)[0]))

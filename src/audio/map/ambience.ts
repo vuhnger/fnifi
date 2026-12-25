@@ -5,6 +5,7 @@ import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
 import { chooseDistant } from './distant.ts'
 import { ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
 import { SECOND_THUMP } from '../player/score.ts'
+import { Rhythm } from '../player/rhythm.ts'
 import { remember } from '../engine/recent.ts'
 import type { OneShotName } from '../engine/synth.ts'
 
@@ -29,7 +30,7 @@ export class Soundscape {
   private readonly handles = new Map<Layer, LoopHandle>()
   private readonly gains: Record<Layer, number> = { hvac: 0, lampBuzz: 0, wind: 0, dread: 0, chase: 0, breathing: 0, blood: 0 }
   private sinceMix = MIX_INTERVAL
-  private beat = 0
+  private readonly rhythm: Rhythm
   private sinceBeat = Infinity
   private force = 0
   private wait = MIN_GAP_SECONDS * 2
@@ -40,6 +41,7 @@ export class Soundscape {
   constructor(engine: Speaker, seed: number) {
     this.engine = engine
     this.rng = createRng(seed)
+    this.rhythm = new Rhythm(seed)
   }
 
   get throb() {
@@ -50,7 +52,7 @@ export class Soundscape {
     this.hush += ((this.hushed && !state.chased ? 1 : 0) - this.hush) * approach(dt, 1 / 4)
     const mood = moodFor(state, this.hush)
     for (const layer of layers) this.gains[layer] = ease(layer, this.gains[layer], mood.gains[layer], dt)
-    this.pulse(dt, mood.heartBpm, mood.heartGain)
+    this.pulse(dt, mood.heartBpm, mood.heartGain, state.chased)
     this.haunt(dt, state)
     this.sinceMix += dt
     if (this.sinceMix < MIX_INTERVAL) return
@@ -76,15 +78,14 @@ export class Soundscape {
     return created
   }
 
-  private pulse(dt: number, bpm: number, gain: number) {
+  private pulse(dt: number, bpm: number, gain: number, isChased: boolean) {
     this.sinceBeat += dt
-    this.beat += (dt * bpm) / 60
-    if (this.beat < 1) return
-    this.beat %= 1
+    const beat = this.rhythm.advance((dt * bpm) / 60, isChased)
+    if (!beat) return
     this.force = gain > AUDIBLE_HEART ? gain : 0
     if (this.force === 0) return
     this.sinceBeat = 0
-    this.engine.play('heartbeat', { gain, rate: 0.9 + bpm / 700 })
+    this.engine.play('heartbeat', { gain: gain * beat.force, rate: (0.9 + bpm / 700) * beat.pitch })
     this.engine.throb(gain)
   }
 

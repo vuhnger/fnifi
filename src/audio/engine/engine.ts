@@ -23,7 +23,7 @@ type Playing = { voice: Voice; claim: Claim; owner: LoopState | null }
 const REBALANCE_SECONDS = 0.25
 const CLEAR_HZ = 20000
 const DEAFENED_HZ = 600
-const SCREAM_HUSH_SECONDS = 1.6
+const SCREAM_HUSH_SECONDS = 1.2
 const silencing: ReadonlySet<SoundName> = new Set(screamNames)
 const first: SoundName[] = ['footstep', 'hvac', 'dread', 'heartbeat', 'pickup', 'clink', 'crinkle', 'lampBuzz', 'wind', 'breathing', 'doorCreak', 'doorLocked', 'monsterStep', 'freewheel', 'chain', 'chase', 'stingerCluster', 'scream']
 
@@ -56,7 +56,7 @@ export class AudioEngine {
       node.connect(target)
       return node
     }
-    this.buses = { effects: bus(this.ears), ambience: bus(this.ears), score: bus(this.mixed) }
+    this.buses = { effects: bus(this.ears), ambience: bus(this.ears), score: bus(this.mixed), heart: bus(this.mixed) }
     this.foundry = new Foundry((finished) => this.store(finished))
   }
 
@@ -89,12 +89,7 @@ export class AudioEngine {
   }
 
   hush(seconds: number) {
-    const { currentTime } = this.context
-    for (const { gain } of [this.buses.ambience, this.buses.score]) {
-      gain.cancelScheduledValues(currentTime)
-      gain.setTargetAtTime(0, currentTime, 0.05)
-      gain.setTargetAtTime(1, currentTime + seconds, 0.02)
-    }
+    this.silence(['ambience', 'score', 'heart'], seconds)
   }
 
   throb(strength: number) {
@@ -114,7 +109,7 @@ export class AudioEngine {
     }
     const variant = nextVariant(ready.length, this.lastVariant.get(name) ?? -1, Math.random())
     this.lastVariant.set(name, variant)
-    if (silencing.has(name)) this.hush(SCREAM_HUSH_SECONDS)
+    if (silencing.has(name)) this.silence(['ambience', 'score'], SCREAM_HUSH_SECONDS)
     this.start({ ...sound, rate: sound.rate * (0.97 + Math.random() * 0.06) }, ready[variant], null)
   }
 
@@ -181,6 +176,15 @@ export class AudioEngine {
     this.playing = []
     this.buffers.clear()
     return this.context.close()
+  }
+
+  private silence(names: readonly BusName[], seconds: number) {
+    const { currentTime } = this.context
+    for (const { gain } of names.map((name) => this.buses[name])) {
+      gain.cancelScheduledValues(currentTime)
+      gain.setTargetAtTime(0, currentTime, 0.05)
+      gain.setTargetAtTime(1, currentTime + seconds, 0.02)
+    }
   }
 
   private describe<Name extends SoundName>(name: Name, { x, y = this.ear.y, z, gain = 1, rate = 1, occluded = 0 }: SoundOptions) {

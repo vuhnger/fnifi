@@ -77,15 +77,19 @@ export const SECOND_THUMP = 0.215
 export const heartbeat: Recipe = (rate, seed) => {
   const rng = createRng(seed)
   const out = tape(rate, 0.75)
-  const thump = (time: number, frequency: number, gain: number) => {
+  const chest = between(rng, 0.86, 1.18)
+  const fall = between(rng, 10, 17)
+  const flap = between(rng, 0.2, 0.7)
+  const thump = (time: number, note: number, gain: number) => {
+    const frequency = note * chest
     const beat = hum(tape(rate, 0.4), rate, (t) => frequency * (1 + 1.6 * Math.exp(-t * 45)), [1, 0.6, 0.35, 0.2])
-    mix(out, shape(beat, rate, (t) => Math.min(1, t / 0.005) * Math.exp(-t * 13)), gain, Math.round(time * rate))
+    mix(out, shape(beat, rate, (t) => Math.min(1, t / 0.005) * Math.exp(-t * fall)), gain, Math.round(time * rate))
     puff(out, rate, rng, time, 0.06, gain, 130)
-    puff(out, rate, rng, time + 0.02, 0.05, gain * 0.35, 900, 2)
+    puff(out, rate, rng, time + 0.02, 0.05, gain * flap, between(rng, 650, 1200), 2)
   }
   thump(0.004, 43, 1)
-  thump(SECOND_THUMP, 55, 0.8)
-  return finish(filter(saturate(out, 4.5), rate, 'low', 900), rate, 0.95)
+  thump(SECOND_THUMP, 55, between(rng, 0.55, 1))
+  return finish(filter(saturate(out, between(rng, 3.6, 6)), rate, 'low', 900), rate, 0.95)
 }
 
 export const blood: Recipe = (rate, seed) => {

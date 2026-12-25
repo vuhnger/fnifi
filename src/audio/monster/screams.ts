@@ -142,3 +142,34 @@ export const draggerScream: Recipe = (rate, seed) => {
   const flood = wander(rng, 4, 17)
   return cry(rate, rng, { voices: [{ take, speed, endSpeed: speed * 0.8, gain: 1 }], beneath: [{ take: 'groan', speed: 0.8, gain: 0.4 }], buzz: 58, space: nearRoom, throat: (t) => 0.3 + 0.7 * ramp(flood(t), -0.4, 0.3) })
 }
+
+export const screech: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const take = pickTake(seed, ['shrill', 'woman', 'piercing'])
+  const speed = between(rng, 1.08, 1.16)
+  const endSpeed = speed * between(rng, 1.14, 1.26)
+  return cry(rate, rng, {
+    voices: [{ take, speed, endSpeed, gain: 1 }, { take, speed: speed * 1.06, endSpeed: endSpeed * 1.09, gain: 0.55, late: 0.04 }],
+    beneath: [{ take: 'terror', speed: 1.3, endSpeed: 1.5, gain: 0.5 }], buzz: 132, space: nearRoom,
+  })
+}
+
+export const tornScream: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const [low, high] = pickTake(seed, [['agony', 'shrill'], ['wounded', 'piercing']])
+  const speed = between(rng, 0.9, 0.98)
+  const torn = wander(rng, 4, 13)
+  return cry(rate, rng, {
+    voices: [{ take: low, speed, gain: 0.9 }, { take: high, speed: speed * 1.1, gain: 1, late: 0.75 }], beneath: [{ take: 'rasp', speed: 0.8, gain: 0.5 }], buzz: 88, space: nearRoom,
+    throat: (t) => (t < 0.5 ? 1 : 0.25 + 0.75 * ramp(torn(t), -0.6, 0)),
+  })
+}
+
+export const wail: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const take = pickTake(seed, ['fading', 'dying'])
+  const speed = between(rng, 0.94, 1.02)
+  return cry(rate, rng, {
+    voices: [{ take, speed, endSpeed: speed * 0.8, gain: 1 }, { take: 'woman', speed: 0.84, endSpeed: 0.7, gain: 0.6, late: 0.3 }], beneath: [{ take: 'groan', speed: 0.7, gain: 0.4 }], buzz: 52, space: cave,
+  })
+}
