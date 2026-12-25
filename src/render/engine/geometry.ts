@@ -44,9 +44,11 @@ export function mergeGeometries(placed: PlacedGeometry[]) {
   return createGeometry(data)
 }
 
+export const mergeInPlace = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((geometry) => ({ geometry, matrix: IN_PLACE })))
+
 export const mergeByMaterial = (parts: Part[]) => [...Map.groupBy(parts, ({ material }) => material)].map(([material, members]) => ({ material, geometry: mergeGeometries(members) }))
 
-export const lathe = (points: [number, number][]) => new THREE.LatheGeometry(points.map(([radius, y]) => new THREE.Vector2(radius, y)), 20)
+export const lathe = (points: [number, number][], sides = 20) => new THREE.LatheGeometry(points.map(([radius, y]) => new THREE.Vector2(radius, y)), sides)
 
 export const createOutline = (geometry: THREE.BufferGeometry) => new THREE.BufferGeometry().setAttribute('position', geometry.attributes.position).setIndex(geometry.index)
 

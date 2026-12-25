@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../../../shared/common/math.ts'
 import type { Rng } from '../../../../../shared/common/rng.ts'
 import { lathe } from '../../../engine/geometry.ts'
 import { at, painted, rod } from '../../../engine/shapes.ts'
@@ -15,6 +16,6 @@ export const ball = (color: number, x: number, y: number, z: number, radius: num
 export const turned = (color: number, profile: [number, number][]) => painted(lathe(profile), color)
 export const puddle = (color: number, x: number, z: number, width: number, long: number, y = 0.0015) => painted(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2).scale(width, 1, long).translate(x, y, z), color)
 export const standing = (color: number, x: number, z: number, height: number, radius: number, end = radius, sides = 8) => rod(color, at(x, 0, z), at(x, height, z), radius, end, sides)
-export const around = (index: number, amount: number, radius: number) => ({ x: Math.sin((index / amount) * Math.PI * 2) * radius, z: Math.cos((index / amount) * Math.PI * 2) * radius })
+export const around = (index: number, amount: number, radius: number) => ({ x: Math.sin((index / amount) * TAU) * radius, z: Math.cos((index / amount) * TAU) * radius })
 export type Light = (rng: Rng) => (step: number) => { color: 'warm' | 'red'; shapes: Shapes }
 export const lying = (color: number, x: number, z: number, width: number, long: number, yaw: number, y: number) => painted(new THREE.PlaneGeometry(width, long).rotateX(-Math.PI / 2).rotateY(yaw).translate(x, y, z), color)

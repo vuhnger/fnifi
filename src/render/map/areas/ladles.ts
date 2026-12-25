@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../../shared/common/math.ts'
 import { LADLES } from '../../../../shared/map/furniture/roomDetails.ts'
 import { at, levelOf, merged, painted, rod } from '../../engine/shapes.ts'
 
@@ -9,8 +10,8 @@ const RAIL_HEIGHT = 0.4
 const createLadle = () => [
   rod(STEEL, at(0, RAIL_HEIGHT, 0), at(0, RAIL_HEIGHT - 0.05, 0.01), 0.003, 0.003, 5),
   rod(STEEL, at(0, RAIL_HEIGHT - 0.05, 0.01), at(0, 0, 0), 0.006, 0.008, 6),
-  painted(new THREE.SphereGeometry(0.05, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(0, 0.01, 0.045), STEEL),
-  painted(new THREE.SphereGeometry(0.047, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(-1, 1, 1).translate(0, 0.011, 0.045), 0x3c3f40),
+  painted(new THREE.SphereGeometry(0.05, 12, 6, 0, TAU, Math.PI / 2, Math.PI / 2).translate(0, 0.01, 0.045), STEEL),
+  painted(new THREE.SphereGeometry(0.047, 12, 6, 0, TAU, Math.PI / 2, Math.PI / 2).scale(-1, 1, 1).translate(0, 0.011, 0.045), 0x3c3f40),
 ]
 
 export const createLadles = () => Array.from({ length: LADLES.count }, (_, index) =>

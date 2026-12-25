@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU, bearing } from '../../../../shared/common/math.ts'
 import { QUESTIONS_PER_PLANET } from '../../../../shared/objectives/voyage.ts'
 import type { PlanetView } from '../../../../shared/game/state.ts'
 import { HUB, PLANET_RADIUS, CAP_BASE, planets } from '../../../../shared/map/universe.ts'
@@ -59,7 +60,7 @@ class Station {
     this.tint = tint
     this.root.add(new THREE.Mesh(body, shell), face, beam)
     this.root.position.set(x, HUB_CENTER.y + PLANET_RADIUS - CAP_BASE, z)
-    this.root.rotation.y = Math.atan2(HUB.x - x, HUB.z - z)
+    this.root.rotation.y = bearing({ x, z }, HUB)
   }
 
   show({ name, solved }: PlanetView) {
@@ -80,7 +81,7 @@ class Station {
     context.fillText(planet.topic, 256, 196)
     for (let index = 0; index < QUESTIONS_PER_PLANET; index++) {
       context.beginPath()
-      context.arc(256 + (index - (QUESTIONS_PER_PLANET - 1) / 2) * 56, 262, 16, 0, Math.PI * 2)
+      context.arc(256 + (index - (QUESTIONS_PER_PLANET - 1) / 2) * 56, 262, 16, 0, TAU)
       context.lineWidth = 5
       context.strokeStyle = ink
       context.stroke()

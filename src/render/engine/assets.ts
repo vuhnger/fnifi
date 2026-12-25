@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const surfaceNames = ['large_grey_tiles', 'concrete_floor_02', 'grey_plaster', 'brushed_concrete', 'oak_veneer_01', 'dirty_carpet', 'snow_02', 'brick_wall_006'] as const
 export type SurfaceName = (typeof surfaceNames)[number]
-export type Surface = { map: THREE.Texture; normalMap: THREE.Texture; armMap: THREE.Texture }
+type Surface = { map: THREE.Texture; normalMap: THREE.Texture; armMap: THREE.Texture }
 
 export const modelNames = [
   'SchoolChair_01', 'dining_chair_02', 'round_wooden_table_01', 'sofa_02', 'sofa_03', 'modern_arm_chair_01', 'modern_coffee_table_01',
@@ -19,7 +19,7 @@ const PANE_OPACITY = 0.1
 const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4'] as const
 export type CharacterName = (typeof characterNames)[number]
 export type ClipName = 'walk' | 'shamble' | 'run' | 'hunt' | 'idle' | 'look' | 'rage' | 'crouch' | 'sit'
-export type Clips = Record<ClipName, THREE.AnimationClip>
+type Clips = Record<ClipName, THREE.AnimationClip>
 
 export type Assets = {
   surfaces: Record<SurfaceName, Surface>

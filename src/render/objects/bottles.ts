@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lathe } from '../engine/geometry.ts'
 import type { ItemKind } from '../../../shared/game/rules.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { createInstantCamera } from './instantCamera.ts'
@@ -117,7 +118,7 @@ function sheet() {
   return group
 }
 
-const latheOf = (profile: Profile) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 24)
+const SIDES = 24
 
 const creators: Partial<Record<ItemKind, () => THREE.Group>> = {
   battery: batteries,
@@ -139,7 +140,7 @@ export function createItem(kind: ItemKind): THREE.Group {
   const group = new THREE.Group()
   const shape = shapes[kind]
   if (!shape) return group
-  const body = new THREE.Mesh(latheOf(shape.profile), shape.material)
+  const body = new THREE.Mesh(lathe(shape.profile, SIDES), shape.material)
   body.castShadow = true
   group.add(body)
   if (shape.label && shape.labelFrom !== undefined && shape.labelTo !== undefined && shape.radius) {
@@ -148,7 +149,7 @@ export function createItem(kind: ItemKind): THREE.Group {
     wrap.position.y = shape.labelFrom + height / 2
     group.add(wrap)
   }
-  if (shape.foil) group.add(new THREE.Mesh(latheOf(shape.foil), new THREE.MeshStandardMaterial({ color: 0xa98235, roughness: 0.38, metalness: 0.9 })))
+  if (shape.foil) group.add(new THREE.Mesh(lathe(shape.foil, SIDES), new THREE.MeshStandardMaterial({ color: 0xa98235, roughness: 0.38, metalness: 0.9 })))
   if (kind === 'bottle' || kind === 'large') {
     const top = shape.profile[shape.profile.length - 1]
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(top[0] + 0.002, top[0] + 0.002, 0.014, 16), new THREE.MeshStandardMaterial({ color: kind === 'large' ? 0x1d4b2a : 0xb3221d, roughness: 0.5 }))

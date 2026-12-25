@@ -1,6 +1,7 @@
 import * as THREE from 'three'
+import { AHEAD } from '../engine/geometry.ts'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { distance } from '../../../shared/common/math.ts'
+import { distance, clamp } from '../../../shared/common/math.ts'
 import type { Assets, CharacterName, ClipName } from '../engine/assets.ts'
 import type { Bike } from './bike.ts'
 import { assignDepthMaterials } from '../engine/depth.ts'
@@ -84,10 +85,10 @@ export class Character {
   update(dt: number, speed = 0) {
     if (this.current) {
       const natural = naturalSpeed[this.current]
-      this.action(this.current).timeScale = natural ? THREE.MathUtils.clamp(speed / natural, 0.35, 2.2) * this.pace : 1
+      this.action(this.current).timeScale = natural ? clamp(speed / natural, 0.35, 2.2) * this.pace : 1
     }
     this.mixer.update(dt)
-    if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.mouth * 0.75))
+    if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(AHEAD, this.mouth * 0.75))
   }
 
   headPosition(out: THREE.Vector3) {

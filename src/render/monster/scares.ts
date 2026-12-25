@@ -1,7 +1,8 @@
 import * as THREE from 'three'
+import { pick } from '../../../shared/common/rng.ts'
 import { CEILING_HEIGHT, type Floor, FLOOR_HEIGHT, heightAt } from '../../../shared/map/building.ts'
 import { props } from '../../../shared/map/furniture/furniture.ts'
-import { bearing, distance } from '../../../shared/common/math.ts'
+import { bearing, distance, TAU } from '../../../shared/common/math.ts'
 import { type ItemKind, OPERATION_SECONDS, SCARE } from '../../../shared/game/rules.ts'
 import type { GameEvent } from '../../../shared/game/state.ts'
 import type { Assets } from '../engine/assets.ts'
@@ -31,7 +32,7 @@ const FLIGHT_SPEED = 3.6
 const GLASS_COLOR = 0x3d6b45
 const spin = new THREE.Vector3()
 const toward = new THREE.Vector3()
-const randomVariant = () => variants[Math.floor(Math.random() * variants.length)]
+const randomVariant = () => pick(Math.random, variants)
 
 export class Scares {
   readonly root = new THREE.Group()
@@ -243,7 +244,7 @@ export class Scares {
     this.shards.material.color.set(kind === 'printed' ? PRINT_COLOR : GLASS_COLOR)
     const matrix = new THREE.Matrix4()
     const pieces = Array.from({ length: this.shards.count }, () => {
-      const angle = Math.random() * Math.PI * 2
+      const angle = Math.random() * TAU
       const push = 0.6 + Math.random() * 2.4
       return { x: Math.sin(angle) * push, z: Math.cos(angle) * push, y: 1 + Math.random() * 2.4 }
     })

@@ -5,7 +5,7 @@ import {
 } from './formats.ts'
 
 export type MemeId = keyof typeof strings.memes.first
-export type Fastening = 'tape' | 'pin' | 'glue'
+type Fastening = 'tape' | 'pin' | 'glue'
 export type Sheet = { width: number; height: number; scale: number; fastening: Fastening; draw: Draw }
 
 const A3 = Math.SQRT2

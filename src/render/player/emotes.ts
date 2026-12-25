@@ -3,7 +3,7 @@ import { TAU } from '../../../shared/common/math.ts'
 import { EMOTE } from '../../../shared/game/rules.ts'
 import type { EmoteView } from '../../../shared/player/emotes.ts'
 import type { Character } from '../characters/character.ts'
-import { IN_PLACE, mergeGeometries } from '../engine/geometry.ts'
+import { mergeInPlace } from '../engine/geometry.ts'
 
 type Side = { name: 'L' | 'R'; outward: 1 | -1 }
 
@@ -22,8 +22,6 @@ const axis = new THREE.Vector3()
 
 let gear: { ski: THREE.BufferGeometry; pole: THREE.BufferGeometry; skiMaterial: THREE.Material; poleMaterial: THREE.Material } | null = null
 
-const mergeParts = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((geometry) => ({ geometry, matrix: IN_PLACE })))
-
 function createGear() {
   const body = new THREE.BoxGeometry(SKI.width, SKI.thickness, SKI.length).translate(0, SKI.thickness / 2, 0)
   const bend = new THREE.BoxGeometry(SKI.width, SKI.thickness, SKI.tip).translate(0, SKI.thickness / 2, SKI.tip / 2).rotateX(-0.5).translate(0, 0, SKI.length / 2)
@@ -31,8 +29,8 @@ function createGear() {
   const grip = new THREE.CylinderGeometry(0.016, 0.014, 0.12, 8).translate(0, -0.04, 0)
   const basket = new THREE.CylinderGeometry(0.035, 0.035, 0.006, 10).translate(0, -POLING.length + 0.08, 0)
   return {
-    ski: mergeParts([body, bend]),
-    pole: mergeParts([shaft, grip, basket]),
+    ski: mergeInPlace([body, bend]),
+    pole: mergeInPlace([shaft, grip, basket]),
     skiMaterial: new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.35 }),
     poleMaterial: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.3 }),
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp } from '../../../../shared/common/math.ts'
 import type { Cast } from '../../characters/character.ts'
 import type { Surgeon } from '../surgeon.ts'
 import { Abduction } from './abduction.ts'
@@ -51,7 +52,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.008, 0.006) * (0.45 + ragge
 
 export const grindingLight = (time: number) => (time >= GROUND_AT || (time >= NIGHT.from && time < NIGHT.to) ? 0 : haulLight(time))
 export const eatenAt = (time: number) => {
-  const share = THREE.MathUtils.clamp((time - SWALLOW.from) / (SWALLOW.to - SWALLOW.from), 0, 1)
+  const share = clamp((time - SWALLOW.from) / (SWALLOW.to - SWALLOW.from), 0, 1)
   return SWALLOWED * (share + Math.sin(share * Math.PI * 16) * 0.008)
 }
 

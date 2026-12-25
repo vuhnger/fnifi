@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { plain } from '../../engine/materials.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { createBookSpines } from './books.ts'
@@ -28,7 +29,6 @@ function vents(count: number) {
 export function createPaints(assets: Assets): Record<Paint, THREE.Material> {
   const { map, normalMap, armMap } = assets.surfaces.oak_veneer_01
   const carpet = assets.surfaces.dirty_carpet
-  const plain = (color: number, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
   const cloth = (color: number) => new THREE.MeshStandardMaterial({ map: carpet.map, normalMap: carpet.normalMap, color, roughness: 1 })
   return {
     oak: new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: armMap, color: 0xc0a078 }),

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { TAU } from '../../../../shared/common/math.ts'
+import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { UP } from '../../engine/geometry.ts'
 
 const RINGS = 220
@@ -41,7 +41,7 @@ export class Entrails {
     for (let ring = 0; ring < RINGS; ring++) {
       for (let side = 0; side <= SIDES; side++) {
         const stain = ripple(ring * 0.21 + Math.sin((side / SIDES) * TAU) * 1.7)
-        color.copy(FRESH).lerp(PALE, THREE.MathUtils.clamp(0.4 + stain * 0.7, 0, 1)).lerp(DARK, THREE.MathUtils.smoothstep(ripple(ring * 0.093 + side * 0.4 + 9), 0.05, 0.6) * 0.85)
+        color.copy(FRESH).lerp(PALE, clamp(0.4 + stain * 0.7, 0, 1)).lerp(DARK, THREE.MathUtils.smoothstep(ripple(ring * 0.093 + side * 0.4 + 9), 0.05, 0.6) * 0.85)
         colors.push(...color)
         const corner = ring * (SIDES + 1) + side
         if (ring < RINGS - 1 && side < SIDES) index.push(corner, corner + 1, corner + SIDES + 1, corner + 1, corner + SIDES + 2, corner + SIDES + 1)

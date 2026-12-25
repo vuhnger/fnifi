@@ -1,4 +1,5 @@
-import { between } from '../../../../../shared/common/rng.ts'
+import { TAU } from '../../../../../shared/common/math.ts'
+import { between, pick } from '../../../../../shared/common/rng.ts'
 import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, PORCELAIN, SKIN, STEEL, type Scene, type Shapes, around, ball, count, move, puddle, standing, tip, turned } from './pieces.ts'
 
@@ -18,7 +19,7 @@ const wedge = () => [slab(SPONGE, -0.03, 0.007, -0.05, 0.03, 0.03, 0.05), slab(J
 
 const slice = (index: number) => {
   const layers = [[SPONGE, 0.012, 0.045], [JAM, 0.045, 0.052], [SPONGE, 0.052, 0.088], [ICING, 0.088, 0.1]]
-  return count(3, (part) => ((index + (part + 0.5) / 3) / SLICES) * Math.PI * 2).flatMap((angle) => layers.map(([color, low, high]) => slab(color!, -0.0136, low!, 0.002, 0.0136, high!, 0.104).rotateY(angle)))
+  return count(3, (part) => ((index + (part + 0.5) / 3) / SLICES) * TAU).flatMap((angle) => layers.map(([color, low, high]) => slab(color!, -0.0136, low!, 0.002, 0.0136, high!, 0.104).rotateY(angle)))
 }
 
 export const cake: Scene = (_, players) => {
@@ -60,7 +61,7 @@ export const meal: Scene = (rng) => {
 }
 
 export const mugs: Scene = (rng) => {
-  const color = [0x6d2a22, 0x34465c, 0xb9b4a6, 0x3f4a35][Math.floor(rng() * 4)]!
+  const color = pick(rng, [0x6d2a22, 0x34465c, 0xb9b4a6, 0x3f4a35])
   const places = count(9, (index) => ({ ...around(index, 9, 0.24 + between(rng, -0.015, 0.015)), yaw: between(rng, 0, 6) }))
   const full = () => [...mug(color), puddle(INK, 0, 0, 0.036, 0.036, 0.082)]
   return (step) => {

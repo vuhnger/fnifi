@@ -1,3 +1,4 @@
+import { clamp } from '../../../../../shared/common/math.ts'
 import { type Rng, between, pick } from '../../../../../shared/common/rng.ts'
 import { HAND, drawPrint } from '../../../oddities/mishaps/prints.ts'
 import { at, rod, slab } from '../../../engine/shapes.ts'
@@ -74,7 +75,7 @@ const POSES: Bone[][] = [
 
 function awayFromBone(x: number, z: number, [ax, az, bx, bz, radius]: Bone) {
   const [alongX, alongZ] = [bx - ax, bz - az]
-  const share = Math.max(0, Math.min(1, ((x - ax) * alongX + (z - az) * alongZ) / (alongX ** 2 + alongZ ** 2)))
+  const share = clamp(((x - ax) * alongX + (z - az) * alongZ) / (alongX ** 2 + alongZ ** 2), 0, 1)
   return Math.hypot(x - ax - alongX * share, z - az - alongZ * share) - radius
 }
 

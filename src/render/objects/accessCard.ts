@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 
 const [LENGTH, WIDTH, THICKNESS] = [0.0856, 0.054, 0.0012]
@@ -13,11 +14,11 @@ function drawFace() {
   context.fillRect(28, 92, 150, 196)
   context.fillStyle = '#3c3530'
   context.beginPath()
-  context.ellipse(103, 172, 46, 58, 0, 0, Math.PI * 2)
+  context.ellipse(103, 172, 46, 58, 0, 0, TAU)
   context.fill()
   context.fillStyle = '#b08d76'
   context.beginPath()
-  context.ellipse(103, 180, 34, 46, 0, 0, Math.PI * 2)
+  context.ellipse(103, 180, 34, 46, 0, 0, TAU)
   context.fill()
   context.fillStyle = '#23272c'
   context.fillRect(48, 240, 110, 48)

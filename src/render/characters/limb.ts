@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp } from '../../../shared/common/math.ts'
 
 export type Side = 'L' | 'R'
 
@@ -30,7 +31,7 @@ export function bendLimb(upper: THREE.Object3D, lower: THREE.Object3D, end: THRE
   const first = a.distanceTo(b)
   const second = b.distanceTo(c)
   along.subVectors(target, a)
-  const reach = THREE.MathUtils.clamp(along.length(), Math.abs(first - second) + 1e-3, (first + second) * 0.999)
+  const reach = clamp(along.length(), Math.abs(first - second) + 1e-3, (first + second) * 0.999)
   along.normalize()
   side.copy(pole).addScaledVector(along, -pole.dot(along)).normalize()
   const forward = (first * first - second * second + reach * reach) / (2 * reach)

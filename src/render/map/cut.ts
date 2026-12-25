@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { UP } from '../engine/geometry.ts'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import { BENT, KNOT_SPACING, SLANT } from '../engine/displacement.ts'
 
@@ -7,7 +8,7 @@ type Plane = { normal: THREE.Vector3; spacing: number; range: readonly [number, 
 const PLANES: Plane[] = [
   { normal: new THREE.Vector3(1, SLANT, 0), spacing: KNOT_SPACING, range: BENT.along },
   { normal: new THREE.Vector3(0, SLANT, 1), spacing: KNOT_SPACING, range: BENT.across },
-  { normal: new THREE.Vector3(0, 1, 0), spacing: FLOOR_HEIGHT, range: [-FLOOR_HEIGHT, 12 * FLOOR_HEIGHT] },
+  { normal: UP, spacing: FLOOR_HEIGHT, range: [-FLOOR_HEIGHT, 12 * FLOOR_HEIGHT] },
 ]
 const TOLERANCE = 0.01
 

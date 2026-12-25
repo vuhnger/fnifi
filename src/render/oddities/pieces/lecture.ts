@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { AHEAD, UP } from '../../engine/geometry.ts'
 import { bearing } from '../../../../shared/common/math.ts'
 import { type Room, heightAt, roomAt } from '../../../../shared/map/building.ts'
 import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
@@ -131,7 +132,7 @@ export class Lecture implements Act {
   }
 
   private sit(figure: Figure, seat: Chorus['seats'][number]) {
-    const matrix = new THREE.Matrix4().compose(at(seat.x, seat.y, seat.z), new THREE.Quaternion().setFromAxisAngle(at(0, 1, 0), seat.yaw), at(seat.size, seat.size, seat.size))
+    const matrix = new THREE.Matrix4().compose(at(seat.x, seat.y, seat.z), new THREE.Quaternion().setFromAxisAngle(UP, seat.yaw), at(seat.size, seat.size, seat.size))
     return matrix.multiply(new THREE.Matrix4().makeTranslation(-figure.hips.x, 0, -figure.hips.z - SEAT_BACK))
   }
 
@@ -208,12 +209,12 @@ export class Lecture implements Act {
     lecturer.tilt(lecturer.bone('Spine1'), 0.1 + Math.sin(time * 0.7) * 0.02)
     lecturer.tilt(lecturer.bone('R_UpperArm'), -2.02 + Math.sin(time * 5.2) * 0.05 * strokes)
     lecturer.tilt(lecturer.bone('R_Forearm'), -0.34 + Math.sin(time * 8.7) * 0.09 * strokes)
-    lecturer.tilt(lecturer.bone('R_UpperArm'), 0.18 + Math.sin(time * 1.1) * 0.16 * strokes, at(0, 1, 0))
+    lecturer.tilt(lecturer.bone('R_UpperArm'), 0.18 + Math.sin(time * 1.1) * 0.16 * strokes, UP)
     lecturer.tilt(neck, 0.3 * strokes)
     const toward = turnTo(lecturer.root.rotation.y, bearing(lecturer.root.position, eye)) * turned
-    lecturer.tilt(neck, toward * 0.35, at(0, 1, 0))
-    lecturer.tilt(head, toward * 0.65, at(0, 1, 0))
-    lecturer.tilt(head, 0.45 * turned, at(0, 0, 1))
+    lecturer.tilt(neck, toward * 0.35, UP)
+    lecturer.tilt(head, toward * 0.65, UP)
+    lecturer.tilt(head, 0.45 * turned, AHEAD)
   }
 
   update(dt: number, time: number, eye: THREE.Vector3) {

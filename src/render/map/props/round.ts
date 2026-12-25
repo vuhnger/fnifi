@@ -1,6 +1,6 @@
 import * as THREE from 'three'
+import { UP, type Part } from '../../engine/geometry.ts'
 import type { Assets } from '../../engine/assets.ts'
-import type { Part } from '../../engine/geometry.ts'
 import type { Paint } from './paints.ts'
 
 function shell() {
@@ -30,7 +30,7 @@ function shell() {
 
 export function cylinderBetween(from: THREE.Vector3, to: THREE.Vector3, radius: number) {
   const geometry = new THREE.CylinderGeometry(radius, radius, from.distanceTo(to), 8)
-  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()))
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, to.clone().sub(from).normalize()))
   geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2)
   return geometry
 }

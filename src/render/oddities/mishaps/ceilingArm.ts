@@ -3,9 +3,9 @@ import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { ball } from '../../map/areas/arrangements/pieces.ts'
 import { at, ease, merged, rod, slab } from '../../engine/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
+import { HALF, THICK, TILE, drawHole } from './ceilingTile.ts'
 
-const [TILE, VOID, SKIN, BRUISE, NAIL] = [0xa9a79c, 0x040404, 0x4b4137, 0x2c201d, 0x0d0908]
-const HALF = 0.3
+const [SKIN, BRUISE, NAIL] = [0x4b4137, 0x2c201d, 0x0d0908]
 const [UPPER, FORE, PALM] = [0.8, 0.78, 0.12]
 const FINGERS = [[-0.036, 0.17, 0.3], [-0.013, 0.2, 0.06], [0.012, 0.195, -0.08], [0.034, 0.165, -0.28]] as const
 export const ARM = { opens: 0.9, reaches: 2.8, leaves: 7.6, gone: 8.2 } as const
@@ -27,7 +27,7 @@ function hang(parent: THREE.Object3D, geometry: THREE.BufferGeometry, x: number,
 }
 
 export class CeilingArm extends PlacedEffect {
-  private readonly tile = new THREE.Mesh(slab(TILE, -HALF, -0.018, -HALF, HALF, 0, HALF), flesh)
+  private readonly tile = new THREE.Mesh(slab(TILE, -HALF, -THICK, -HALF, HALF, 0, HALF), flesh)
   private readonly upper = hang(this.root, drawUpper(), 0, CEILING_HEIGHT)
   private readonly fore = hang(this.upper, drawFore(), 0, -UPPER)
   private readonly palm = hang(this.fore, drawPalm(), 0, -FORE)
@@ -35,7 +35,7 @@ export class CeilingArm extends PlacedEffect {
 
   constructor() {
     super()
-    this.root.add(this.tile, new THREE.Mesh(slab(VOID, -HALF, CEILING_HEIGHT - 0.006, -HALF, HALF, CEILING_HEIGHT + 0.02, HALF), flesh))
+    this.root.add(this.tile, new THREE.Mesh(drawHole(), flesh))
   }
 
   private addFinger(x: number, y: number, length: number, spread: number) {

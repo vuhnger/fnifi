@@ -1,3 +1,4 @@
+import { clamp } from '../../../../shared/common/math.ts'
 import { MathUtils } from 'three'
 import type { DeathStage, Spot } from './deathStage.ts'
 import type { Variant } from '../variants.ts'
@@ -19,7 +20,7 @@ const LIT_SHARE = 0.6
 
 const { lerp } = MathUtils
 const ease = (time: number, from: number, to: number) => MathUtils.smoothstep(time, from, to)
-const slam = (time: number, hit: number, from: number, to = FACE_GAP) => lerp(from, to, MathUtils.clamp((time - hit) / 0.1, 0, 1)) + (time > hit ? Math.sin(time * 5) * 0.02 : 0)
+const slam = (time: number, hit: number, from: number, to = FACE_GAP) => lerp(from, to, clamp((time - hit) / 0.1, 0, 1)) + (time > hit ? Math.sin(time * 5) * 0.02 : 0)
 const fade = (time: number, hit: number) => (time < hit ? 0 : Math.max(0, 1 - (time - hit) / 1.4))
 const underlight = (eye: number): Spot => [0.06, -0.24, eye - 0.36]
 

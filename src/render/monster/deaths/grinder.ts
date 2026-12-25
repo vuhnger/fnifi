@@ -1,8 +1,9 @@
 import * as THREE from 'three'
+import { ENAMEL } from './operatingRoom.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { between, createRng, type Rng } from '../../../../shared/common/rng.ts'
+import { between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { patchMaterial } from '../../characters/skin.ts'
-import { IN_PLACE } from '../../engine/geometry.ts'
+import { IN_PLACE, lathe } from '../../engine/geometry.ts'
 import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 
 export const TRAY = 0.95
@@ -14,13 +15,12 @@ const TURNS = 3
 const PLATE = 0.8
 const STEEL = 0x8f9391
 const DARK = 0x2b2c2b
-const ENAMEL = 0xa9a99a
 const RED = 0x7a1a12
 const FLESH = [0x6e1a12, 0x4c0f09, 0x74241a, 0x5c140d, 0x64160e, 0x8d5546]
 const CORE = 0x2c0604
 
-const lathe = (color: number, profile: [number, number][], sides = 32) =>
-  painted(new THREE.LatheGeometry(profile.map(([radius, x]) => new THREE.Vector2(radius, x)), sides).rotateZ(-Math.PI / 2).translate(0, WORM.y, WORM.z), color)
+const turned = (color: number, profile: [number, number][], sides = 32) =>
+  painted(lathe(profile, sides).rotateZ(-Math.PI / 2).translate(0, WORM.y, WORM.z), color)
 
 const plate = (corners: [number, number, number][]) => {
   const geometry = new THREE.BufferGeometry().setFromPoints(corners.map((corner) => at(...corner))).setIndex([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0])
@@ -38,12 +38,12 @@ const shapeHousing = () => [
   plate([[-0.38, TRAY - 0.1, 1.66], [0.38, TRAY - 0.1, 1.66], [0.5, back, 1.8], [-0.5, back, 1.8]]),
   slab(DARK, -0.38, TRAY - 0.24, MOUTH - 0.05, 0.38, TRAY - 0.2, 1.6),
   slab(STEEL, -0.38, TRAY - 0.24, MOUTH - 0.06, 0.38, TRAY - 0.02, MOUTH - 0.04),
-  lathe(STEEL, [[0.215, 0.38], [0.215, 0.64], [0.25, 0.66], [0.25, 0.76], [0.2, 0.77], [0.19, 0.76]]),
+  turned(STEEL, [[0.215, 0.38], [0.215, 0.64], [0.25, 0.66], [0.25, 0.76], [0.2, 0.77], [0.19, 0.76]]),
   ...Array.from({ length: 8 }, (_, i) => {
     const angle = (i / 8) * TAU
     return rod(STEEL, at(0.66, WORM.y + Math.cos(angle) * 0.25, WORM.z + Math.sin(angle) * 0.25), at(0.76, WORM.y + Math.cos(angle) * 0.25, WORM.z + Math.sin(angle) * 0.25), 0.03)
   }),
-  lathe(DARK, [[0, 0.755], [0.195, 0.755]]),
+  turned(DARK, [[0, 0.755], [0.195, 0.755]]),
   slab(ENAMEL, -1.15, TRAY - 0.45, 1.08, -0.45, TRAY + 0.28, 1.68),
   rod(STEEL, at(-0.5, WORM.y, WORM.z), at(-0.38, WORM.y, WORM.z), 0.1),
   rod(DARK, at(-0.62, TRAY + 0.28, 1.2), at(-0.62, TRAY + 0.31, 1.2), 0.05),
@@ -77,8 +77,6 @@ function shapeWorm() {
 
 const LEVER = at(-0.62, TRAY + 0.3, 1.2)
 
-const pick = (rng: Rng) => FLESH[Math.floor(rng() * FLESH.length)]
-
 function shapeStrands() {
   const rng = createRng(126)
   return merged(Array.from({ length: 58 }, () => {
@@ -91,7 +89,7 @@ function shapeStrands() {
       at(PLATE - 0.05, WORM.y + y, WORM.z + z), at(PLATE + out * 0.6, WORM.y + y - 0.005, WORM.z + z),
       at(PLATE + out, WORM.y + y - 0.07, WORM.z + z + wander()), at(PLATE + out + wander(), WORM.y + y - 0.2, WORM.z + z * 0.8 + wander()), at(PLATE + out + wander(), TRAY - 0.36, WORM.z + z * 0.7 + wander()),
     ])
-    return painted(new THREE.TubeGeometry(path, 14, between(rng, 0.006, 0.0085), 6), pick(rng))
+    return painted(new THREE.TubeGeometry(path, 14, between(rng, 0.006, 0.0085), 6), pick(rng, FLESH))
   }))
 }
 
@@ -107,14 +105,14 @@ export function shapeMince(seed: number, radius: number, height: number, count: 
       const rim = Math.min(1, Math.hypot(x, z) / radius)
       return at(x, height * (1 - rim ** 2.2) + between(rng, -0.003, 0.008), z)
     })
-    return painted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 7, between(rng, 0.0064, 0.0084), 5), pick(rng))
+    return painted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 7, between(rng, 0.0064, 0.0084), 5), pick(rng, FLESH))
   })
   const core = painted(new THREE.SphereGeometry(1, 20, 12).scale(radius * 0.96, height * 0.92, radius * 0.96), CORE)
   return merged([core, ...worms])
 }
 
 const BOWL_RADIUS = 0.17
-const shapeBowl = () => painted(new THREE.LatheGeometry([[0, 0.004], [0.09, 0.004], [0.15, 0.05], [BOWL_RADIUS, 0.09], [BOWL_RADIUS + 0.008, 0.092], [0.156, 0.045], [0.095, 0], [0, 0]].map(([radius, y]) => new THREE.Vector2(radius, y)), 32), ENAMEL)
+const shapeBowl = () => painted(lathe([[0, 0.004], [0.09, 0.004], [0.15, 0.05], [BOWL_RADIUS, 0.09], [BOWL_RADIUS + 0.008, 0.092], [0.156, 0.045], [0.095, 0], [0, 0]], 32), ENAMEL)
 
 const extruding = `
 float drop = max(vBind.x - ${(PLATE - 0.05).toFixed(3)}, 0.0) + max(${(WORM.y + 0.1).toFixed(3)} - vBind.y, 0.0);

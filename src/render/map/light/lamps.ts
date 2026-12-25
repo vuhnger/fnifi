@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Door, FLOOR_HEIGHT, type Floor } from '../../../../shared/map/building.ts'
 import { wrongnessOf } from '../../../../shared/oddities/distortion.ts'
-import { approach } from '../../../../shared/common/math.ts'
+import { approach, clamp } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import { hotTubGlow } from '../rooms/hotTub.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
@@ -212,7 +212,7 @@ export class Lamps {
     const isOutOfRange = slot.lamp !== null && !this.isAmongNearest(slot.lamp, this.count + 1)
     if (!slot.next && (!slot.lamp || isOutOfRange)) slot.next = this.findWaiting()
     const isLeaving = slot.next !== null || isOutOfRange
-    slot.fade = Math.max(0, Math.min(1, slot.fade + (isLeaving ? -dt : dt) * FADES_PER_SECOND))
+    slot.fade = clamp(slot.fade + (isLeaving ? -dt : dt) * FADES_PER_SECOND, 0, 1)
     if (isLeaving && slot.fade === 0) this.moveToNext(slot)
     slot.light.intensity = slot.lamp ? slot.fade * slot.lamp.level * slot.lamp.strength : 0
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { UP } from './geometry.ts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import { clamp, wrapAngle } from '../../../shared/common/math.ts'
@@ -21,11 +22,13 @@ export function slab(color: number, x0: number, y0: number, z0: number, x1: numb
   return painted(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color)
 }
 
-export function rod(color: number, from: THREE.Vector3, to: THREE.Vector3, radius: number, end = radius, sides = 10) {
+export function tube(from: THREE.Vector3, to: THREE.Vector3, radius: number, end = radius, sides = 10) {
   const geometry = new THREE.CylinderGeometry(end, radius, from.distanceTo(to), sides)
-  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(at(0, 1, 0), to.clone().sub(from).normalize()))
-  return painted(geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2), color)
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, to.clone().sub(from).normalize()))
+  return geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2)
 }
+
+export const rod = (color: number, from: THREE.Vector3, to: THREE.Vector3, radius: number, end = radius, sides = 10) => painted(tube(from, to, radius, end, sides), color)
 
 export const flicker = (time: number, seed = 0) => {
   const slow = Math.sin(time * 7.3 + seed) * 0.5 + Math.sin(time * 17.9 + seed * 2.1) * 0.3

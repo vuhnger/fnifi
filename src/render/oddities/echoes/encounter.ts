@@ -7,7 +7,7 @@ const STARE_SECONDS = 1.5
 const LONGEST_STARE_SECONDS = 9
 
 export type Sighting = { distance: number; isClear: boolean; isAhead: boolean }
-export type EncounterStage = 'gone' | 'walking' | 'facing'
+type EncounterStage = 'gone' | 'walking' | 'facing'
 
 export class Encounter {
   stage: EncounterStage = 'gone'

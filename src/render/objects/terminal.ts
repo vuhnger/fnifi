@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
@@ -132,7 +133,7 @@ export function glowScreen(intensity: number) {
 function createCoil() {
   const points = Array.from({ length: 121 }, (_, index) => {
     const along = index / 120
-    const angle = along * Math.PI * 2 * 15
+    const angle = along * TAU * 15
     return at(0.29 + Math.cos(angle) * 0.011, SHELF.top + 0.02 - Math.sin(along * Math.PI) * 0.36 + along * 0.17, 0.34 - along * 0.32 + Math.sin(angle) * 0.011)
   })
   return painted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 240, 0.0035, 5), 0x4b4a46)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp } from '../../../shared/common/math.ts'
 
 export type QualityName = 'potato' | 'low' | 'medium' | 'high'
 export type QualityChoice = QualityName | 'auto'
@@ -94,7 +95,7 @@ export class Pacer {
 
   constructor(frameCap = TARGET, isPicked = false) {
     this.isPicked = isPicked
-    this.target = THREE.MathUtils.clamp(frameCap, TARGET, SLOWEST_CAP)
+    this.target = clamp(frameCap, TARGET, SLOWEST_CAP)
     this.average = this.target
   }
 
@@ -111,7 +112,7 @@ export class Pacer {
         this.exhausted = true
         return false
       }
-      this.scale = Math.max(floor, this.scale * THREE.MathUtils.clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))
+      this.scale = Math.max(floor, this.scale * clamp(Math.sqrt(this.target / this.average), 0.7, 0.9))
       this.average = this.target
       return true
     }

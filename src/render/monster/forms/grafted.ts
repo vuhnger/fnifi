@@ -12,7 +12,7 @@ import { Footing, type Home } from './footing.ts'
 import { type Limb, graftLimbs } from './graft.ts'
 
 type Plan = Home & Pick<Limb, 'parent' | 'anchor' | 'lengths' | 'girth'>
-export type Blueprint = ReturnType<typeof draft>
+type Blueprint = ReturnType<typeof draft>
 
 const SIDES = [{ side: 'L', outward: 1 }, { side: 'R', outward: -1 }] as const
 const WRIST = 0.05

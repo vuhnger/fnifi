@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
 import { type Torso, createBackpack } from './backpack.ts'
 import { Character, type Cast } from '../characters/character.ts'
-import { mergeByMaterial, mergeGeometries } from '../engine/geometry.ts'
+import { mergeByMaterial, mergeInPlace } from '../engine/geometry.ts'
 import { type Skull, createBeanie, createCap, createHeadband, createHood, createPompom } from './headwear.ts'
 import { createGlasses, createGoggles } from './eyewear.ts'
 import { createBeard } from './beards.ts'
@@ -22,7 +22,6 @@ const builds: { torso: Torso; skull: Skull }[] = [
 
 const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1]]
 const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
-const identity = new THREE.Matrix4()
 const SWEATER = 0x22304d
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6)
 
@@ -52,7 +51,7 @@ export class Wearer extends Character {
     const { headwear } = look
     if (headwear === 1 || headwear === 4) this.fasten('Head', createBeanie(skull), cloth('trousers'), true)
     if (headwear === 4) this.fasten('Head', createPompom(skull), cloth('jacket'), true)
-    if (headwear === 2) this.fasten('Head', mergeGeometries(createCap(skull).map((geometry) => ({ geometry, matrix: identity }))), cloth('trousers'), true)
+    if (headwear === 2) this.fasten('Head', mergeInPlace(createCap(skull)), cloth('trousers'), true)
     if (headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
     if (headwear === 5) this.fasten('Head', createHeadband(skull), cloth('jacket'), true)
     if (headwear === 6) for (const { geometry, material } of createGoggles(skull)) this.fasten('Head', geometry, material, true)

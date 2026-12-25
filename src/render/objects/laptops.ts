@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { heightAt } from '../../../shared/map/building.ts'
 import type { LaptopView } from '../../../shared/game/state.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
@@ -31,7 +32,7 @@ function drawKeyboard() {
 function blot(context: CanvasRenderingContext2D, colour: string | CanvasGradient, x: number, y: number, width: number, height: number) {
   context.fillStyle = colour
   context.beginPath()
-  context.ellipse(x, y, width, height, 0.05, 0, Math.PI * 2)
+  context.ellipse(x, y, width, height, 0.05, 0, TAU)
   context.fill()
 }
 

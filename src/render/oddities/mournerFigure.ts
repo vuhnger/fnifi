@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { at } from '../engine/shapes.ts'
+import { TAU } from '../../../shared/common/math.ts'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
 import { type PlacedGeometry, createGeometry, createSmoothGeometry, mergeGeometries, IN_PLACE } from '../engine/geometry.ts'
@@ -9,8 +11,6 @@ const { lerp, smoothstep } = THREE.MathUtils
 const SIDES = ['L', 'R'] as const
 const STONE = new THREE.Color(0.1, 0.104, 0.1)
 const SOOT = new THREE.Color(0.006, 0.0065, 0.0065)
-
-const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
 function turnHand(character: Character, side: Side, fingers: THREE.Vector3, palm: THREE.Vector3) {
   const hand = character.bone(`${side}_Hand`)
@@ -103,7 +103,7 @@ function sleeve(character: Character, side: Side) {
     const width = lerp(0.03, 0.066, smoothstep(share, 0.1, 0.55))
     const droop = 0.17 * smoothstep(share, 0.45, 1)
     for (let sector = 0; sector <= sectors; sector++) {
-      const angle = (sector / sectors) * Math.PI * 2
+      const angle = (sector / sectors) * TAU
       const pleat = 1 + 0.1 * Math.sin(ring * 1.9 + Math.cos(angle) * 2)
       const point = centre.clone().addScaledVector(across, Math.cos(angle) * width * pleat).addScaledVector(up, Math.sin(angle) * width * pleat)
       point.y -= droop * Math.max(0, (centre.y + width - point.y) / (2 * width)) ** 1.5

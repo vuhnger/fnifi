@@ -1,6 +1,7 @@
 import * as THREE from 'three'
+import { clamp, TAU } from '../../../../shared/common/math.ts'
 import type { Cast } from '../../characters/character.ts'
-import { UP } from '../../engine/geometry.ts'
+import { UP, lathe } from '../../engine/geometry.ts'
 import { merged, painted } from '../../engine/shapes.ts'
 import type { Surgeon } from '../surgeon.ts'
 import { Abduction } from './abduction.ts'
@@ -40,7 +41,7 @@ const FRANTIC: readonly Glance[] = [
 ]
 const PARTED: Spot = [0.47, 0.08, TABLE + 0.78]
 
-const { smoothstep, clamp } = THREE.MathUtils
+const { smoothstep } = THREE.MathUtils
 
 const wounds = `
 float ragged = fbm(vBind * 34.0);
@@ -58,7 +59,7 @@ if (isLoose > 0.5 ? (edge > 0.0 || vBind.x > 0.0) : (sawn >= 1.0 && edge < 0.0 &
 `
 
 const ring = (color: number, inner: number, outer: number, from: number, to: number) =>
-  painted(new THREE.LatheGeometry([[inner, to], [(inner + outer) / 2, to + 0.004], [outer, from]].map(([radius, y]) => new THREE.Vector2(radius, y)), 28), color)
+  painted(lathe([[inner, to], [(inner + outer) / 2, to + 0.004], [outer, from]], 28), color)
 
 const shapeStump = () => [
   ring(0x6b0f0a, 0.026, 0.066, 0.004, 0.008),
@@ -71,7 +72,7 @@ const strokeAt = (time: number) => {
   const index = SAWING.findLastIndex((at) => at <= time)
   if (index < 0) return 0
   const next = SAWING[index + 1] ?? SEVERED_AT
-  return Math.sin(clamp((time - SAWING[index]) / (next - SAWING[index]), 0, 1) * Math.PI * 2)
+  return Math.sin(clamp((time - SAWING[index]) / (next - SAWING[index]), 0, 1) * TAU)
 }
 
 export const sawnAt = (time: number) => clamp((time - SAWING[0]) / (SEVERED_AT - SAWING[0]), 0, 1)

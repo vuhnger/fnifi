@@ -2,7 +2,7 @@ import { createRng } from '../../../../shared/common/rng.ts'
 
 export const SPELL = 40
 
-export type Disturbance = { window: number; watcher: number; bike: number }
+type Disturbance = { window: number; watcher: number; bike: number }
 
 const choose = (roll: number, chance: number, count: number) => (roll < chance ? Math.floor((roll / chance) * count) : -1)
 

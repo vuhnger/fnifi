@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { float } from '../../engine/noise.ts'
 import { clamp } from '../../../../shared/common/math.ts'
 import type { Cast } from '../../characters/character.ts'
 import { blend, type DeathStage, during, type Spot } from './deathStage.ts'
@@ -33,7 +34,6 @@ const HAND_METRES = 0.17
 const STROKE_REACH = 0.2
 
 const { smoothstep, lerp } = THREE.MathUtils
-const float = (value: number) => value.toFixed(4)
 
 const strokes = STROKES.map(({ from, to, y, way }, index) => `{
   float front = mix(${float(-STROKE_REACH)}, ${float(STROKE_REACH)}, smoothstep(${float(from)}, ${float(to)}, clock));

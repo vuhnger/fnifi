@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
@@ -57,10 +58,10 @@ function drawPropeller() {
   context.translate(64, 64)
   context.fillStyle = 'rgba(28, 30, 33, 0.24)'
   context.beginPath()
-  context.arc(0, 0, 63, 0, Math.PI * 2)
+  context.arc(0, 0, 63, 0, TAU)
   context.fill()
   for (let blade = 0; blade < 3; blade++) {
-    context.rotate((Math.PI * 2) / 3)
+    context.rotate(TAU / 3)
     for (let smear = 0; smear < 9; smear++) {
       context.fillStyle = `rgba(18, 19, 21, ${0.16 - smear * 0.015})`
       context.beginPath()
@@ -89,7 +90,7 @@ export class Drone {
   }
 
   turn(angle: number) {
-    this.blur.rotation = (this.blur.rotation + angle) % (Math.PI * 2)
+    this.blur.rotation = (this.blur.rotation + angle) % TAU
   }
 
   blink(isLit: boolean) {

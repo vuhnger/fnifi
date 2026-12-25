@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { float } from '../../engine/noise.ts'
 import { HUB } from '../../../../shared/map/universe.ts'
 import { FLOOR_HEIGHT } from '../../../../shared/map/building.ts'
 
@@ -68,7 +69,7 @@ export const output = `
   #include <colorspace_fragment>`
 
 const [sun, , blue] = suns.map(({ offset }) => offset.clone().normalize())
-const format = ({ x, y, z }: THREE.Vector3) => `vec3(${[x, y, z].map((value) => value.toFixed(4)).join()})`
+const format = ({ x, y, z }: THREE.Vector3) => `vec3(${[x, y, z].map(float).join()})`
 export const sunlight = `
   const vec3 sunDirection = ${format(sun)};
   vec3 sunlight(vec3 normal) {

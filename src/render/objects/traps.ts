@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lathe } from '../engine/geometry.ts'
 import { heightAt } from '../../../shared/map/building.ts'
 import { TAU } from '../../../shared/common/math.ts'
 import { TRAP } from '../../../shared/game/rules.ts'
@@ -125,8 +126,8 @@ const corrugated = (points: THREE.Vector3[]) => {
 function gas(condition: Condition) {
   const isSpent = condition === 'spent'
   const cylinder = [
-    painted(new THREE.LatheGeometry([[0, 0], [0.066, 0.004], [0.07, 0.02], [0.07, 0.63], [0.055, 0.69], [0.026, 0.725], [0.024, 0.75], [0, 0.75]].map(([radius, y]) => new THREE.Vector2(radius, y)), 20), ENAMEL),
-    painted(new THREE.LatheGeometry([[0.0712, 0.61], [0.0712, 0.632], [0.0562, 0.692], [0.0272, 0.727]].map(([radius, y]) => new THREE.Vector2(radius, y)), 20), WHITE),
+    painted(lathe([[0, 0], [0.066, 0.004], [0.07, 0.02], [0.07, 0.63], [0.055, 0.69], [0.026, 0.725], [0.024, 0.75], [0, 0.75]]), ENAMEL),
+    painted(lathe([[0.0712, 0.61], [0.0712, 0.632], [0.0562, 0.692], [0.0272, 0.727]]), WHITE),
     rod(CHROME, at(0, 0.745, 0), at(0, 0.83, 0), 0.02, 0.016),
     rod(CHROME, at(-0.05, 0.79, 0), at(0.07, 0.79, 0), 0.012),
     disc(CHROME, 0, 0.83, 0, 0.032, 0.016),

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../../shared/common/math.ts'
 import { type Floor, FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { LIFT_PANEL, liftButtons, liftDoorOn, liftFloors } from '../../../../shared/objects/lift.ts'
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
@@ -77,7 +78,7 @@ export class LiftPanels {
 
   private drawRing(x: number, y: number, color: string) {
     this.context.beginPath()
-    this.context.arc(x, y, BUTTON_RADIUS, 0, Math.PI * 2)
+    this.context.arc(x, y, BUTTON_RADIUS, 0, TAU)
     this.context.fillStyle = '#121416'
     this.context.fill()
     this.context.lineWidth = 5

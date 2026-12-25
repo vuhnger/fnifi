@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { float } from '../../engine/noise.ts'
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { IN_PLACE } from '../../engine/geometry.ts'
 import { patchMaterial } from '../../characters/skin.ts'
@@ -9,7 +10,6 @@ const LATE_DROPS = 3
 
 export type Smears = { hits: readonly number[]; cover: number; edge: number; rinse?: string; late?: readonly number[] }
 
-const float = (value: number) => value.toFixed(4)
 
 function smear({ hits, cover, edge, rinse = 'float rinsed = 0.0;', late = [] }: Smears) {
   const rng = createRng(6)

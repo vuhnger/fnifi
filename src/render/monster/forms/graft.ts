@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp, TAU } from '../../../../shared/common/math.ts'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { BLAZER, TROUSERS } from '../rags.ts'
 import { bindMatrix } from '../../characters/skin.ts'
@@ -227,9 +228,9 @@ function growBone(sheet: Sheet, base: THREE.Vector3, [upper, lower]: Limb['lengt
   const rows = Array.from({ length: rings + 1 }, (_, ring) => {
     const share = THREE.MathUtils.lerp(from, 1, ring / rings)
     const thickness = 0.021 + 0.02 * Math.exp(-((share / 0.055) ** 2)) + 0.012 * Math.exp(-(((share - 0.28) / 0.2) ** 2)) + 0.007 * Math.exp(-(((share - 0.96) / 0.06) ** 2))
-    const bent = THREE.MathUtils.clamp(0.5 - share * 6, 0, 1)
+    const bent = clamp(0.5 - share * 6, 0, 1)
     return Array.from({ length: sides + 1 }, (_, sector) => {
-      const angle = (sector / sides) * Math.PI * 2
+      const angle = (sector / sides) * TAU
       const normal = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle))
       const out = normal.clone().multiply(new THREE.Vector3(1.25, 1, 0.85)).multiplyScalar(thickness * girth)
       const at = base.clone().add(out).setY(base.y - upper - lower * share)

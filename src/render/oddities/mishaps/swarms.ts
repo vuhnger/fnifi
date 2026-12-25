@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { BLOOD } from './prints.ts'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng } from '../../../../shared/common/rng.ts'
@@ -8,7 +9,7 @@ import { PlacedEffect } from '../../objects/touches/placed.ts'
 
 type Mover = (age: number, target: THREE.Matrix4) => THREE.Matrix4
 
-const [SHELL, BELLY, LEG, BLOOD] = [0x552c14, 0x24120a, 0x3a1f10, 0x2a0503]
+const [SHELL, BELLY, LEG] = [0x552c14, 0x24120a, 0x3a1f10]
 const ROACHES = 80
 const ROACH_SECONDS = 8
 const DROPS = 44

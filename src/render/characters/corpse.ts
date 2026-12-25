@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { UP, AHEAD } from '../engine/geometry.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import type { CharacterName, ClipName } from '../engine/assets.ts'
 import { type Cast, Character } from './character.ts'
@@ -16,7 +17,7 @@ const poses = {
   slumped: { clip: 'idle', turn: [-0.18, 0, 0.07], hands: [[0.42, 0.96, 0.28], [-0.4, 0.94, 0.12]], feet: [[0.2, 0.96, 0.9], [-0.34, 0.98, 0.72]], bend: 0.22, head: [0.75, 0.3, 0.25] },
 } satisfies Record<string, Pose>
 
-const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
+const AXES = [new THREE.Vector3(1, 0, 0), UP, AHEAD]
 const SIDES = ['L', 'R'] as const
 const SINK = 0.015
 const PALLOR = new THREE.Color(0.74, 0.8, 0.78)

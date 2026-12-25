@@ -177,12 +177,13 @@ const slats = () =>
 
 export type Materials = Record<Finish, THREE.MeshStandardMaterial>
 
+export const plain = (color: number, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
+
 export function createMaterials(assets: Assets): Materials {
   const surface = (name: SurfaceName, color: number, grime: number, wet = 0, normal = 1) => {
     const { map, normalMap, armMap } = assets.surfaces[name]
     return weather(new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: armMap, color, normalScale: new THREE.Vector2(normal, normal) }), grime, wet)
   }
-  const plain = (color: number, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
   const { concrete_floor_02: slab, brushed_concrete: cast } = assets.surfaces
   const relief = ribs()
   const kitchen = tiles(256, 8, '#c9ccc6', '#6d6a60', 200)

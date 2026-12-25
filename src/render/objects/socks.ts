@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp } from '../../../shared/common/math.ts'
 import { createRng } from '../../../shared/common/rng.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { createSmoothGeometry, mergeGeometries } from '../engine/geometry.ts'
@@ -14,7 +15,7 @@ const ROWS = 40
 const COLUMNS = 14
 
 function centreAt(along: number) {
-  const angle = THREE.MathUtils.clamp((along - LEG) / BEND_RADIUS, 0, BEND)
+  const angle = clamp((along - LEG) / BEND_RADIUS, 0, BEND)
   const foot = Math.max(0, along - LEG - BEND * BEND_RADIUS)
   const x = BEND_RADIUS * (1 - Math.cos(angle)) + Math.sin(angle) * foot
   const z = Math.min(along, LEG) + BEND_RADIUS * Math.sin(angle) + Math.cos(angle) * foot
@@ -22,7 +23,7 @@ function centreAt(along: number) {
 }
 
 function halfWidthAt(along: number) {
-  const toe = THREE.MathUtils.clamp((LENGTH - along) / 0.045, 0, 1)
+  const toe = clamp((LENGTH - along) / 0.045, 0, 1)
   const heel = Math.exp(-(((along - LEG - 0.035) / 0.035) ** 2))
   return HALF_WIDTH * (1 + heel * 0.2) * Math.sqrt(1 - (1 - toe) ** 2)
 }

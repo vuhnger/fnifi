@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { IN_PLACE } from '../../engine/geometry.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, roomAt } from '../../../../shared/map/building.ts'
 import { NIGHT_PARTS } from '../../../../shared/oddities/distortion.ts'
 import { clamp } from '../../../../shared/common/math.ts'
@@ -115,13 +116,12 @@ function mapOntoWall(geometry: THREE.BufferGeometry, { nz }: WallSpot, size: num
 }
 
 export function addReliefs(scenery: Scenery, materials: Materials) {
-  const inPlace = new THREE.Matrix4()
   for (const { spot, presses, fromNight } of planReliefs()) {
     const { floor, x, z, nx, nz, room } = spot
     const finish = finishOf(room, roomAt(floor, x - nx * 0.4, z - nz * 0.4))
     for (const each of presses) {
       const geometry = press(each).rotateY(Math.atan2(nx, nz)).translate(x + (nx * WALL_THICKNESS) / 2, floor * FLOOR_HEIGHT, z + (nz * WALL_THICKNESS) / 2)
-      scenery.add(mapOntoWall(geometry, spot, FINISHES[finish]), materials[finish], inPlace, { floor, kind: 'detail', receivesShadow: true, fromNight })
+      scenery.add(mapOntoWall(geometry, spot, FINISHES[finish]), materials[finish], IN_PLACE, { floor, kind: 'detail', receivesShadow: true, fromNight })
     }
   }
 }

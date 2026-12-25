@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../../shared/map/building.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
-import { wrapAngle } from '../../../shared/common/math.ts'
+import { wrapAngle, clamp } from '../../../shared/common/math.ts'
 import type { Look } from '../../../shared/player/look.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import type { PlayerStatus, PlayerView, Snapshot } from '../../../shared/game/state.ts'
@@ -291,7 +291,7 @@ export class Actors {
     const before = bike.root.rotation.y
     if (view.riding && !gone) {
       place(bike.root, pose)
-      this.lean += (THREE.MathUtils.clamp(wrapAngle(pose.yaw - before) / Math.max(dt, 0.008) / 3, -0.5, 0.5) - this.lean) * Math.min(1, dt * 6)
+      this.lean += (clamp(wrapAngle(pose.yaw - before) / Math.max(dt, 0.008) / 3, -0.5, 0.5) - this.lean) * Math.min(1, dt * 6)
       bike.root.rotation.z = -this.lean * 0.35
       bike.steer(this.lean)
       bike.roll(pose.speed * dt, true)

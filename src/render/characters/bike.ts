@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { at, tube } from '../engine/shapes.ts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TAU } from '../../../shared/common/math.ts'
 import { mergeByMaterial, type Part } from '../engine/geometry.ts'
@@ -12,19 +13,9 @@ const SEAT_TOP = new THREE.Vector3(0, 0.86, -0.27)
 const HEAD_LOW = new THREE.Vector3(0, 0.66, 0.42)
 const HEAD_TOP = new THREE.Vector3(0, 0.88, 0.35)
 
-function tube(from: THREE.Vector3, to: THREE.Vector3, radius: number, end = radius) {
-  const length = from.distanceTo(to)
-  const geometry = new THREE.CylinderGeometry(end, radius, length, 10)
-  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()))
-  geometry.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2)
-  return geometry
-}
-
 function curve(points: THREE.Vector3[], radius: number) {
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 28, radius, 8)
 }
-
-const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
 function merge(parts: THREE.BufferGeometry[]) {
   return mergeGeometries(parts.map((part) => (part.index ? part.toNonIndexed() : part)))
@@ -225,7 +216,7 @@ function mergeBottles(createBottle: CreateBottle, isLoose: boolean) {
   return mergeByMaterial(parts)
 }
 
-export function createBike(createBottle?: CreateBottle): Bike {
+export function createBike(createBottle: CreateBottle): Bike {
   const paints = createPaints()
   const root = new THREE.Group()
   addFrame(root, paints)
@@ -251,10 +242,8 @@ export function createBike(createBottle?: CreateBottle): Bike {
   const looseBottles = new THREE.Group()
   crate.add(looseBottles)
   add(crate, createCrateGeometry(), paints.crateRed)
-  if (createBottle) {
-    for (const [parent, isLoose] of [[crate, false], [looseBottles, true]] as const) {
-      for (const { geometry, material } of mergeBottles(createBottle, isLoose)) add(parent, geometry, material).castShadow = false
-    }
+  for (const [parent, isLoose] of [[crate, false], [looseBottles, true]] as const) {
+    for (const { geometry, material } of mergeBottles(createBottle, isLoose)) add(parent, geometry, material).castShadow = false
   }
 
   let crankAngle = 0.6

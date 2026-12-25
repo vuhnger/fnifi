@@ -1,16 +1,17 @@
 import * as THREE from 'three'
+import { lathe } from '../../engine/geometry.ts'
 import { at, merged, painted, rod } from '../../engine/shapes.ts'
 
 const LEATHER = 0x4a2a16
 const WOOD = 0x8a5f35
 const WORN = 0x6d4826
-const STEEL = 0x8b8f8e
+export const STEEL = 0x8b8f8e
 const BRASS = 0x9a7a36
 const KNEE = -0.17
 const ANKLE = -0.56
 
 const turned = (color: number, profile: [number, number][], isOpen = false) =>
-  painted(new THREE.LatheGeometry(profile.map(([radius, y]) => new THREE.Vector2(radius, y)), isOpen ? 28 : 20), color)
+  painted(lathe(profile, isOpen ? 28 : 20), color)
 
 const foot = () => {
   const sole = new THREE.Shape([[-0.045, 0], [-0.05, 0.04], [-0.035, 0.085], [0.03, 0.085], [0.09, 0.05], [0.17, 0.035], [0.19, 0.015], [0.18, 0]].map(([x, y]) => new THREE.Vector2(x, y)))

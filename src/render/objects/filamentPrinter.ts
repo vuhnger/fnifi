@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { clamp } from '../../../shared/common/math.ts'
 import { FILAMENT_PRINTER, FLOOR_HEIGHT, PRINT_BED } from '../../../shared/map/building.ts'
 import { PRINT_SECONDS } from '../../../shared/game/rules.ts'
 import type { PrinterView } from '../../../shared/game/state.ts'
@@ -126,7 +127,7 @@ export class DesktopPrinter {
   }
 
   private moveHead(goal: number, isStarted: boolean, dt: number) {
-    this.height += THREE.MathUtils.clamp(goal - this.height, -HEAD_SPEED * dt, HEAD_SPEED * dt)
+    this.height += clamp(goal - this.height, -HEAD_SPEED * dt, HEAD_SPEED * dt)
     const angle = this.time * LINE_SPEED
     this.carriage.position.y = BED_Y + this.height
     this.extruder.position.x = isStarted ? Math.sin(angle) * 0.024 : 0

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { UP } from '../../engine/geometry.ts'
 import { strings } from '../../../locales/strings.ts'
 import { TAU, bearing, clamp, distance } from '../../../../shared/common/math.ts'
 import { FLOOR_HEIGHT, WALL_THICKNESS, heightAt, roomAt, rooms } from '../../../../shared/map/building.ts'
@@ -404,10 +405,10 @@ export class Chairs implements Act {
   private readonly moved: { mesh: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 }[] = []
   private view: OddityView | null = null
 
-  constructor(assets: Assets, building?: THREE.Object3D) {
+  constructor(assets: Assets, building: THREE.Object3D) {
     const shapes = new Set<THREE.BufferGeometry>()
     assets.models.SchoolChair_01.traverse((object) => object instanceof THREE.Mesh && shapes.add(object.geometry))
-    building?.traverse((object) => object instanceof THREE.InstancedMesh && shapes.has(object.geometry) && this.meshes.push(object))
+    building.traverse((object) => object instanceof THREE.InstancedMesh && shapes.has(object.geometry) && this.meshes.push(object))
   }
 
   show(view: OddityView | null) {
@@ -475,7 +476,7 @@ export class Sleeper implements Act {
     this.lying.tilt(this.lying.bone('L_Thigh'), -0.5)
     this.lying.tilt(this.lying.bone('L_Calf'), 0.95)
     this.lying.tilt(this.lying.bone('R_Thigh'), -0.12)
-    this.lying.tilt(this.lying.bone('Head'), 0.9, at(0, 1, 0))
+    this.lying.tilt(this.lying.bone('Head'), 0.9, UP)
     this.lying.root.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'YXZ')
     this.lying.root.position.set(0.84, CUSHION.sofa, 0.06)
     this.slumped = still('student2', 'sit')

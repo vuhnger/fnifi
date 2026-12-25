@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lathe } from '../engine/geometry.ts'
 import type { SurgeonWeapon } from '../../../shared/game/state.ts'
 import { at, merged, painted, rod } from '../engine/shapes.ts'
 import { patchMaterial } from '../characters/skin.ts'
@@ -35,7 +36,7 @@ function plate(color: number, outline: readonly (readonly [number, number])[], t
   return painted(new THREE.ExtrudeGeometry(shape, { depth: thickness, ...bevel }).translate(0, 0, -thickness / 2).rotateY(-Math.PI / 2), color)
 }
 
-const turned = (color: number, profile: [number, number][]) => painted(new THREE.LatheGeometry(profile.map(([radius, y]) => new THREE.Vector2(radius, y)), 14), color)
+const turned = (color: number, profile: [number, number][]) => painted(lathe(profile, 14), color)
 
 const knife = () => [
   turned(EBONY, [[0, -0.075], [0.014, -0.072], [0.016, -0.05], [0.0125, 0], [0.0155, 0.045], [0.012, 0.06], [0, 0.062]]),

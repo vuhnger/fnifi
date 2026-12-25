@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { heightAt } from '../../../shared/map/building.ts'
 import type { ObjectiveView, RollView } from '../../../shared/game/state.ts'
 import { registerHeight } from '../../../shared/objectives/registers.ts'
@@ -36,7 +37,7 @@ function drawPaper(context: CanvasRenderingContext2D) {
   for (let i = 0; i < 90; i++) {
     context.fillStyle = `rgba(110, 72, 34, ${0.015 + (i % 5) * 0.008})`
     context.beginPath()
-    context.arc((i * 337) % width, (i * 211) % height, 4 + ((i * 53) % 46), 0, Math.PI * 2)
+    context.arc((i * 337) % width, (i * 211) % height, 4 + ((i * 53) % 46), 0, TAU)
     context.fill()
   }
   const gutter = context.createLinearGradient(width / 2 - 50, 0, width / 2 + 50, 0)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { float } from './noise.ts'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import { clamp, TAU } from '../../../shared/common/math.ts'
 
@@ -82,19 +83,17 @@ export function displacementAt({ x, y, z }: Vector, into = new THREE.Vector3()) 
   return into
 }
 
-const number = (value: number) => value.toFixed(4)
-
 const DISPLACEMENT = `
 uniform highp sampler2D displacements;
 uniform vec4 eyeShift;
 vec3 readKnots(int row, float at) {
-  float place = clamp(at + ${number(FIRST_KNOT)}, 0.0, ${number(KNOTS - 1.001)});
+  float place = clamp(at + ${float(FIRST_KNOT)}, 0.0, ${float(KNOTS - 1.001)});
   int knot = int(place);
   return mix(texelFetch(displacements, ivec2(knot, row), 0).xyz, texelFetch(displacements, ivec2(knot + 1, row), 0).xyz, fract(place));
 }
 vec3 displacementAt(vec3 place) {
-  vec2 at = (place.xz + ${number(SLANT)} * place.y) / ${number(KNOT_SPACING)};
-  return readKnots(${ROWS.along}, at.x) + readKnots(${ROWS.across}, at.y) + readKnots(${ROWS.storey}, place.y / ${number(FLOOR_HEIGHT)});
+  vec2 at = (place.xz + ${float(SLANT)} * place.y) / ${float(KNOT_SPACING)};
+  return readKnots(${ROWS.along}, at.x) + readKnots(${ROWS.across}, at.y) + readKnots(${ROWS.storey}, place.y / ${float(FLOOR_HEIGHT)});
 }
 vec4 displace(vec3 place) {
   if (eyeShift.w == 0.0) return vec4(0.0);

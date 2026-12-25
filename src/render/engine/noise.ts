@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+export const float = (value: number) => value.toFixed(4)
+
 export const noise = `
 float hash13(vec3 p) {
   p = fract(p * 0.1031);

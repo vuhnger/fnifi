@@ -1,8 +1,9 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { createSmoothGeometry } from '../engine/geometry.ts'
 
 const SECTORS = 72
-const SECTOR = (Math.PI * 2) / SECTORS
+const SECTOR = TAU / SECTORS
 const HEM_TURN = 0.05
 
 type Axis = (y: number) => THREE.Vector3
@@ -75,7 +76,7 @@ export function drapeCloth(points: THREE.Vector3[], cloth: Cloth) {
   heights.forEach((y, row) => {
     const centre = axis(y)
     const gap = opening(y)
-    const [from, to] = isFront ? [-gap, gap] : [gap, Math.PI * 2 - gap]
+    const [from, to] = isFront ? [-gap, gap] : [gap, TAU - gap]
     for (let column = 0; column <= columns; column++) {
       const angle = THREE.MathUtils.lerp(from, to, column / columns)
       const isHem = column === 0 || column === columns

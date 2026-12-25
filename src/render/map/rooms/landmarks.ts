@@ -13,7 +13,7 @@ import { HotTub } from './hotTub.ts'
 import { FINISHES, type Materials } from '../../engine/materials.ts'
 import { Pub } from './pub.ts'
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
-import { createGeometry, mergeGeometries } from '../../engine/geometry.ts'
+import { createGeometry, mergeGeometries, UP } from '../../engine/geometry.ts'
 import { createMarks, createScrawls } from '../decor/scrawls.ts'
 import { VICTIM_FLOOR, drags, handprints, victims } from '../massacre/victims.ts'
 import { PANELS } from '../decor/wallSpots.ts'
@@ -70,7 +70,7 @@ class WatchingEye {
       pane.translateZ(half)
       cage.add(pane)
     })
-    cage.quaternion.setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), new THREE.Vector3(0, 1, 0))
+    cage.quaternion.setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), UP)
     const centre = (CUBE * Math.sqrt(3)) / 2 - 0.05
     this.root.position.set(x, y + centre, z)
     this.root.add(cage, this.ball, this.light)

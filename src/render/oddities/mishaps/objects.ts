@@ -4,10 +4,9 @@ import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
+import { HALF, THICK, TILE, drawHole } from './ceilingTile.ts'
 
-const [TILE, CORE, VOID, CABLE, PAPER, TUBE, PIPE] = [0xa9a79c, 0x77705f, 0x040404, 0x17181a, 0xcfcdc4, 0x8a7355, 0x6d5a48]
-const HALF = 0.3
-const THICK = 0.018
+const [CORE, CABLE, PAPER, TUBE, PIPE] = [0x77705f, 0x17181a, 0xcfcdc4, 0x8a7355, 0x6d5a48]
 const GRAVITY = 9.8
 const HANG = 0.45
 const FALL = Math.sqrt((2 * (CEILING_HEIGHT - 0.05)) / GRAVITY)
@@ -45,7 +44,7 @@ function drawCable() {
 
 export class FallingTile extends PlacedEffect {
   private readonly tile = new THREE.Mesh(slab(TILE, 0, -THICK, -HALF, HALF * 2, 0, HALF), matt)
-  private readonly hole = new THREE.Mesh(slab(VOID, -HALF, CEILING_HEIGHT - 0.006, -HALF, HALF, CEILING_HEIGHT + 0.02, HALF), matt)
+  private readonly hole = new THREE.Mesh(drawHole(), matt)
   private readonly shards = new THREE.Mesh(breakTile(), matt)
   private readonly cable = new THREE.Mesh(drawCable(), matt)
 

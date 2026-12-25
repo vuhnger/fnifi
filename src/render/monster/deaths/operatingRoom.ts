@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { patchMaterial } from '../../characters/skin.ts'
-import { IN_PLACE } from '../../engine/geometry.ts'
+import { IN_PLACE, lathe } from '../../engine/geometry.ts'
 import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 import type { DeathStage } from './deathStage.ts'
-import { shapeLeg } from './woodenLeg.ts'
+import { shapeLeg, STEEL } from './woodenLeg.ts'
 
 export const TABLE = 0.82
 const DEPTH = -60
@@ -13,8 +13,7 @@ const BEHIND = -1.3
 const AHEAD = 3.3
 const LAMP = at(0, 2.05, 0.55)
 const PAD = 0x17120f
-const STEEL = 0x8b8f8e
-const ENAMEL = 0xa9a99a
+export const ENAMEL = 0xa9a99a
 const STRAP = 0x3a2415
 
 const tiles = `
@@ -58,7 +57,7 @@ function createShell() {
   return new THREE.Mesh(new THREE.BoxGeometry(HALF_WIDTH * 2, HEIGHT, AHEAD - BEHIND).translate(0, HEIGHT / 2, (AHEAD + BEHIND) / 2), material)
 }
 
-const dome = () => painted(new THREE.LatheGeometry([[0.1, 0.2], [0.24, 0.17], [0.4, 0.06], [0.43, 0], [0.41, 0], [0.38, 0.05], [0.22, 0.14], [0, 0.17]].map(([radius, y]) => new THREE.Vector2(radius, y)), 32).translate(LAMP.x, LAMP.y, LAMP.z), ENAMEL)
+const dome = () => painted(lathe([[0.1, 0.2], [0.24, 0.17], [0.4, 0.06], [0.43, 0], [0.41, 0], [0.38, 0.05], [0.22, 0.14], [0, 0.17]], 32).translate(LAMP.x, LAMP.y, LAMP.z), ENAMEL)
 
 const shapeLamp = () => [
   dome(),

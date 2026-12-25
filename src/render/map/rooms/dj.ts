@@ -1,15 +1,14 @@
 import * as THREE from 'three'
 import { BEAT_SECONDS, DJ, tweakAt } from '../../../../shared/objects/dj.ts'
-import { clamp, wrapAngle } from '../../../../shared/common/math.ts'
+import { clamp, wrapAngle, bearing } from '../../../../shared/common/math.ts'
 import { BOOTH_DESK, DECK_SPREAD, DESK_HEIGHT } from '../../../../shared/map/pub.ts'
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { type Cast, Character } from '../../characters/character.ts'
 import { Face } from '../../characters/face.ts'
 import { shapes } from '../../monster/variants.ts'
-import { UP } from '../../engine/geometry.ts'
+import { UP, AHEAD } from '../../engine/geometry.ts'
 
 const { lerp } = THREE.MathUtils
-const FORWARD = new THREE.Vector3(0, 0, 1)
 const JERKS_PER_SECOND = 13
 const DECK_DISTANCE = DJ.x - BOOTH_DESK.x1 + 0.2
 const FURTHEST_TURN = 1.15
@@ -73,12 +72,12 @@ export class Dj {
 
   private moveHead(beat: number, tweak: number, eye: THREE.Vector3) {
     const { character, time } = this
-    const toward = clamp(wrapAngle(Math.atan2(eye.x - DJ.x, eye.z - DJ.z) - DJ.yaw), -FURTHEST_TURN, FURTHEST_TURN)
+    const toward = clamp(wrapAngle(bearing(DJ, eye) - DJ.yaw), -FURTHEST_TURN, FURTHEST_TURN)
     character.tilt(character.bone('Spine2'), 0.1 + beat * 0.05 + tweak * jerkAt(time, 1) * 0.22)
     character.tilt(character.bone('Neck'), this.powered ? 0.12 + beat * 0.12 : 0.55)
     const head = character.bone('Head')
     character.tilt(head, toward * 0.8 + tweak * jerkAt(time, 2) * 0.5, UP)
-    character.tilt(head, tweak * jerkAt(time, 3) * 0.85, FORWARD)
+    character.tilt(head, tweak * jerkAt(time, 3) * 0.85, AHEAD)
     character.tilt(head, beat * 0.1 + tweak * jerkAt(time, 4) * 0.5)
   }
 

@@ -15,7 +15,7 @@ export class OddityField {
   private readonly robot = new Robot()
   private readonly assets: Assets
 
-  constructor(assets: Assets, building?: THREE.Object3D) {
+  constructor(assets: Assets, building: THREE.Object3D) {
     this.assets = assets
     this.acts = {
       lecture: new Lecture(assets),
