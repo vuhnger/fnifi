@@ -1,6 +1,6 @@
 import { Apparition } from './apparition.ts'
 import { type Floor, roomAt } from '../map/building.ts'
-import { distance } from '../common/math.ts'
+import { closest, distance } from '../common/math.ts'
 import type { OddityEvent, OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, type Surroundings, isFacing } from './oddityBehaviours.ts'
 import { between } from '../common/rng.ts'
@@ -102,9 +102,7 @@ export class Pond extends Apparition {
 
   private findWatcher(players: readonly OddityPlayer[], step: number) {
     const point = pondSpots[this.route.spots[step]]
-    return players
-      .filter((player) => isFacing(this.world, player, { ...point, floor: player.floor }, POND.sight, POND.cone))
-      .sort((a, b) => distance(a, point) - distance(b, point))
-      .at(0)
+    const watchers = players.filter((player) => isFacing(this.world, player, { ...point, floor: player.floor }, POND.sight, POND.cone))
+    return closest(watchers, (player) => distance(player, point))
   }
 }

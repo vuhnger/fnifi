@@ -1,7 +1,7 @@
 import { type Wall, doors, stairAt, walls } from '../map/building.ts'
 import { wrongnessOf } from './distortion.ts'
 import { props } from '../map/furniture/furniture.ts'
-import { angleOff, bearing, clamp, distance } from '../common/math.ts'
+import { angleOff, bearing, clamp, distance, pointAhead } from '../common/math.ts'
 import { clingable } from '../monster/monster.ts'
 import type { Watcher } from './glimpse.ts'
 import { type Rng, between, createRng, pick, shuffled } from '../common/rng.ts'
@@ -69,9 +69,8 @@ export class Mishaps {
     return this.deck.pop()!
   }
 
-  private ahead({ x, z, yaw }: Watcher, [near, far]: readonly [number, number]) {
-    const [angle, gap] = [yaw + between(this.rng, -MISHAPS.spread, MISHAPS.spread), between(this.rng, near, far)]
-    return { x: x + Math.sin(angle) * gap, z: z + Math.cos(angle) * gap }
+  private ahead(viewer: Watcher, [near, far]: readonly [number, number]) {
+    return pointAhead(viewer, viewer.yaw + between(this.rng, -MISHAPS.spread, MISHAPS.spread), between(this.rng, near, far))
   }
 
   private findCeiling(viewer: Watcher) {
@@ -100,7 +99,7 @@ export class Mishaps {
   }
 
   private isInView(viewer: Watcher, site: Site) {
-    const before = { x: site.x + Math.sin(site.yaw) * 0.3, z: site.z + Math.cos(site.yaw) * 0.3 }
+    const before = pointAhead(site, site.yaw, 0.3)
     const gap = distance(viewer, before)
     return gap > MISHAPS.wallReach[0] && gap < MISHAPS.wallReach[1] && angleOff(viewer, viewer.yaw, before) < MISHAPS.spread && this.sim.world.clear(viewer.floor, viewer, before, EYE_STANDING)
   }
@@ -110,7 +109,7 @@ function placeOnWall({ floor, x1, z1, x2, z2 }: Wall, viewer: Watcher, width: nu
   const length = distance({ x: x1, z: z1 }, { x: x2, z: z2 })
   if (length < width) return []
   const [dx, dz] = [(x2 - x1) / length, (z2 - z1) / length]
-  const eye = { x: viewer.x + Math.sin(viewer.yaw) * 2, z: viewer.z + Math.cos(viewer.yaw) * 2 }
+  const eye = pointAhead(viewer, viewer.yaw, 2)
   const along = clamp((eye.x - x1) * dx + (eye.z - z1) * dz, width / 2, length - width / 2)
   const spot = { x: x1 + dx * along, z: z1 + dz * along }
   const isBusy = doors.some((door) => door.floor === floor && distance(door, spot) < (door.width + width) / 2) || props.some((prop) => prop.floor === floor && prop.height > 1 && distance(prop, spot) < WALL_CLEARANCE)

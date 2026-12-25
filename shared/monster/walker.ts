@@ -1,5 +1,5 @@
 import { type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
-import { type Point, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { type Point, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
@@ -66,9 +66,7 @@ export abstract class Walker {
   }
 
   protected nearestTo(point: Body) {
-    const standing = this.sim.standing()
-    const cost = ({ body }: Player) => travelCost(body, point)
-    return standing.reduce<Player | null>((best, player) => (best && cost(best) <= cost(player) ? best : player), null)
+    return closest(this.sim.standing(), ({ body }) => travelCost(body, point))
   }
 
   protected hideout(ideal: number): Body | null {

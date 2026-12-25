@@ -10,7 +10,7 @@ const peaks: ScareKind[] = ['phantom', 'window', 'behind', 'ceiling']
 
 export class Director {
   isQuiet = false
-  private wait = 25
+  private wait = 0
   private last: ScareKind | null = null
   private rushed = false
   private escalated = false

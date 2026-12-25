@@ -137,7 +137,7 @@ function routeBetween(from: Body, to: Body, shutters: readonly Shutter[]): Body[
   return route
 }
 
-export function planRobotRoute(rng: Rng, shutters: readonly Shutter[], from: Body, near?: Body): Body[] | null {
+export function planRobotRoute(rng: Rng, shutters: readonly Shutter[], from: Body, near: Body | null): Body[] | null {
   const reachable = aislesReachableFrom(from).filter((body) => distance(body, from) > 7 && distance(body, from) < 34)
   if (reachable.length === 0) return null
   const options = Array.from({ length: 8 }, () => pick(rng, reachable))

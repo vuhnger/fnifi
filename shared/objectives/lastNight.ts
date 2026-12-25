@@ -2,7 +2,7 @@ import { launchCage } from './cage.ts'
 import { Finale, GoadStage, TaskStage } from './finale.ts'
 import { doorsOf } from './sites.ts'
 import { EscapeStage } from './sixthNight.ts'
-import { distance } from '../common/math.ts'
+import { closest, distance } from '../common/math.ts'
 import { pick } from '../common/rng.ts'
 import { launchers } from './plays.ts'
 import { BAIT, BEACON_SECONDS, LAST_ARRIVAL, RELEASE_SECONDS } from '../game/rules.ts'
@@ -41,7 +41,7 @@ class DarkStage extends TaskStage {
     this.beacon = isAlone(this.sim) ? BEACON_SECONDS.alone : BEACON_SECONDS.together
     const lit = this.sim.standing().filter((player) => player.status === 'active' && this.sim.isLit(player))
     const away = ({ body }: (typeof lit)[number]) => distance(body, monster.body) + Math.abs(body.floor - monster.body.floor) * BAIT.reach
-    const [nearest] = lit.sort((a, b) => away(a) - away(b))
+    const nearest = closest(lit, away)
     if (nearest) monster.investigate(nearest.body)
   }
 

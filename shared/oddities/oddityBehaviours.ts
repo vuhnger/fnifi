@@ -1,5 +1,5 @@
 import { roomAt } from '../map/building.ts'
-import { angleOff, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { angleOff, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import type { Watcher } from './glimpse.ts'
 import { type Oddity, type OddityCue, type OddityKind, type OddityPhase, type OddityPlayer, ROBOT_LINES, ROBOT_SPEED } from './oddity.ts'
 import { isShuttered, lectureSeats, planRobotRoute } from './odditySites.ts'
@@ -101,7 +101,7 @@ function steer(oddity: Oddity, target: Body, dt: number) {
 function createDrive(oddity: Oddity, { rng, world }: Stage) {
   let path: Body[] = []
   let pause = 0
-  return (dt: number, near: OddityPlayer | undefined) => {
+  return (dt: number, near: OddityPlayer | null) => {
     if (path.length === 0) {
       pause -= dt
       if (pause > 0) return
@@ -133,7 +133,7 @@ const robot: Behaviour = (oddity, stage) => {
   const drive = createDrive(oddity, stage)
   let life = 0
   let deaf = 0
-  const roll = (dt: number, near: OddityPlayer | undefined) => {
+  const roll = (dt: number, near: OddityPlayer | null) => {
     if (life > limit) enter(oddity, stage, ['off', 25, 'robot-off'])
     else if (near && deaf === 0 && distance(near, oddity) < NOTICE_RANGE && world.clear(oddity.floor, oddity, near, 0.6)) enter(oddity, stage, ['notice', [4, 7], 'robot-stop'])
     else drive(dt, near)
@@ -152,7 +152,7 @@ const robot: Behaviour = (oddity, stage) => {
   return ({ dt, over, players }) => {
     life += dt
     deaf = Math.max(0, deaf - dt)
-    const near = players.filter((player) => player.floor === oddity.floor).sort((a, b) => distance(a, oddity) - distance(b, oddity))[0]
+    const near = closest(players.filter((player) => player.floor === oddity.floor), (player) => distance(player, oddity))
     if (oddity.phase === 'off') oddity.done = oddity.age > 2 && (oddity.unseen > 1 || over)
     else if (oddity.phase === 'roll') roll(dt, near)
     else {
@@ -177,7 +177,7 @@ function createTrail(oddity: Oddity) {
 }
 
 const steps: Behaviour = (oddity, stage, bystanders) => {
-  const followed = bystanders.reduce((best, player) => (distance(player, oddity) < distance(best, oddity) ? player : best)).id
+  const followed = closest(bystanders, (player) => distance(player, oddity))!.id
   const trail = createTrail(oddity)
   let walked = 0
   let still = 0

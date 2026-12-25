@@ -1,6 +1,5 @@
 import { doors } from '../map/building.ts'
-import { distance } from '../common/math.ts'
-import { findPath } from '../map/nav.ts'
+import { findPath, lengthOf } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { GUARD_ROBOT } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
@@ -62,6 +61,6 @@ export class Bolt {
     const { floor, x, z, alongX } = doors[id]
     const [from, to] = [-SIDE, SIDE].map((side) => ({ floor, x: x + (alongX ? 0 : side), z: z + (alongX ? side : 0) }))
     const path = findPath(from, to, { doorPenalty: (door) => (door === id || door === BLISS_DOOR.id || doorLocked[door] ? Infinity : 0), shutters })
-    return path?.reduce((length, node, index) => length + (index > 0 ? distance(node, path[index - 1]) : 0), 0) ?? Infinity
+    return path ? lengthOf(path) : Infinity
   }
 }

@@ -1,6 +1,6 @@
 import { bearing, distance } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
-import { CONCUSSED_SECONDS, DRAG, SHELTER_SECONDS, SURGEON_NIGHT } from '../game/rules.ts'
+import { CONCUSSED_SECONDS, DRAG, SHELTER_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { Body } from '../map/world.ts'
 
@@ -22,7 +22,7 @@ export class Abduction {
   }
 
   begin(player: Player) {
-    if (this.victim || player.held || player.concussed > 0 || this.sim.finale || this.sim.night === SURGEON_NIGHT) return false
+    if (this.victim || player.held || player.concussed > 0 || this.sim.finale) return false
     if (this.rng() >= DRAG.chance) return false
     this.victim = player
     this.sim.release(player)

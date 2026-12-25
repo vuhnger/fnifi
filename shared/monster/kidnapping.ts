@@ -1,5 +1,5 @@
 import { bearing, clamp, distance } from '../common/math.ts'
-import { findPath } from '../map/nav.ts'
+import { findPath, lengthOf } from '../map/nav.ts'
 import { KIDNAPPING, SHELTER_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Hall, throughDoor } from '../objectives/halls.ts'
@@ -45,7 +45,7 @@ export class Kidnapping {
   begin(victim: Player, hall: Hall) {
     const stand = victim.seat?.stand ?? victim.body
     this.path = findPath(hall.outside, stand, throughDoor(hall.door.id)) ?? [hall.outside, stand]
-    this.length = this.path.slice(1).reduce((sum, point, index) => sum + distance(point, this.path[index]), 0)
+    this.length = lengthOf(this.path)
     this.victim = victim
     this.hall = hall
     this.since = 0

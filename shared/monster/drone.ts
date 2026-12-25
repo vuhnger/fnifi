@@ -1,4 +1,4 @@
-import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import type { PathCost } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
 import { DRONE, JUMP_HEIGHT, NIGHT_SECONDS } from '../game/rules.ts'
@@ -178,7 +178,7 @@ export class Drone extends Walker {
   private nearestVictim() {
     const isExposed = (player: Player) => !isSafe(player) && (player.status === 'active' || (player.id === this.target && this.unseen === 0))
     const reached = this.sim.standing().filter((player) => isExposed(player) && this.hasLineTo(player.body, DRONE.blast))
-    return reached.sort((a, b) => gap(a.body, this.body) - gap(b.body, this.body))[0] ?? null
+    return closest(reached, ({ body }) => gap(body, this.body))
   }
 
   private announce(act: Act, player: string | null) {

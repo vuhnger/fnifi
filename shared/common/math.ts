@@ -17,4 +17,7 @@ export const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos
 export const approach = (dt: number, rate: number) => 1 - Math.exp(-dt * rate)
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const bearing = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z)
+export const pointAhead = ({ x, z }: Point, yaw: number, metres: number): Point => ({ x: x + Math.sin(yaw) * metres, z: z + Math.cos(yaw) * metres })
 export const angleOff = (from: Point, yaw: number, to: Point) => Math.abs(wrapAngle(bearing(from, to) - yaw))
+export const closest = <T extends object>(items: readonly T[], measure: (item: T) => number) =>
+  items.reduce<T | null>((best, item) => (best && measure(best) <= measure(item) ? best : item), null)

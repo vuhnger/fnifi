@@ -1,5 +1,5 @@
 import { Charges } from './charges.ts'
-import { bearing, distance, roundToHundredths } from '../common/math.ts'
+import { bearing, distance, pointAhead, roundToHundredths } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
 import { EYE_STANDING, UV_LAMP } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -51,8 +51,8 @@ export class Trail {
 
   private follow({ floor, x, z }: Body, yaw: number): Mark[] {
     const at = (step: number) => {
-      const gap = UV_LAMP.heel + step * UV_LAMP.stride
-      return { floor, x: roundToHundredths(x - Math.sin(yaw) * gap), z: roundToHundredths(z - Math.cos(yaw) * gap), yaw: roundToHundredths(yaw), isBare: true }
+      const spot = pointAhead({ x, z }, yaw, -(UV_LAMP.heel + step * UV_LAMP.stride))
+      return { floor, x: roundToHundredths(spot.x), z: roundToHundredths(spot.z), yaw: roundToHundredths(yaw), isBare: true }
     }
     const steps = Array.from({ length: UV_LAMP.followers }, (_, step) => at(step))
     const wall = steps.findIndex((mark) => !this.sim.world.clear(floor, { x, z }, mark, EYE_STANDING))

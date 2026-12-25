@@ -1,6 +1,6 @@
 import { Apparition } from './apparition.ts'
 import { roomAt } from '../map/building.ts'
-import { bearing, distance } from '../common/math.ts'
+import { bearing, closest, distance } from '../common/math.ts'
 import type { OddityCue, OddityEvent, OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, type Surroundings, isFacing } from './oddityBehaviours.ts'
 import { BAR_HEIGHT, DESK_HEIGHT, STAGE_HEIGHT, TABLE_HEIGHT, pubHeightAt, pubTables } from '../map/pub.ts'
@@ -72,8 +72,7 @@ export class Penguins extends Apparition {
   }
 
   private watch(guests: readonly OddityPlayer[]) {
-    const toDoor = (guest: OddityPlayer) => distance(guest, PUB_DOOR)
-    if (!guests.some(({ id }) => id === this.watching)) this.watching = guests.toSorted((a, b) => toDoor(a) - toDoor(b)).at(0)?.id ?? null
+    if (!guests.some(({ id }) => id === this.watching)) this.watching = closest(guests, (guest) => distance(guest, PUB_DOOR))?.id ?? null
   }
 
   private shuffle(players: readonly OddityPlayer[], hasGuests: boolean) {

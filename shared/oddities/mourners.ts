@@ -1,6 +1,6 @@
 import { isWalledUp } from '../map/breaches.ts'
 import { descents, roomAt, roomById } from '../map/building.ts'
-import { TAU, bearing, clamp, distance, roundToHundredths } from '../common/math.ts'
+import { TAU, bearing, clamp, closest, distance, roundToHundredths } from '../common/math.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from './pursuit.ts'
 import { type Surroundings, VIEW_CONE, isFacing } from './oddityBehaviours.ts'
@@ -50,7 +50,7 @@ export class Mourners {
     for (const mourner of this.mourners) {
       mourner.rest = Math.max(0, mourner.rest - dt)
       if (intruders.length === 0 || mourner.rest > 0) continue
-      const nearest = intruders.reduce((best, player) => (distance(player, mourner) < distance(best, mourner) ? player : best))
+      const nearest = closest(intruders, (player) => distance(player, mourner))!
       if (!watchers.some((player) => this.isSeen(mourner, player))) this.approach(mourner, nearest, dt)
       if (distance(mourner, nearest) < MOURNERS.reach) this.touch(mourner, nearest)
     }

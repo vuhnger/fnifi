@@ -1,6 +1,6 @@
 import { type Floor, type Wall, floors, roomAt, walls } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
-import { bearing, clamp, distance } from '../common/math.ts'
+import { bearing, clamp, distance, pointAhead } from '../common/math.ts'
 import { CRAWL_NIGHT, clingable } from '../monster/monster.ts'
 import { isAlone } from './pacing.ts'
 import { type Rng, between } from '../common/rng.ts'
@@ -16,11 +16,7 @@ const facades = walls.filter(({ kind, floor, rooms }) => (kind === 'window' || k
 const monitors = props.filter(({ model }) => model === 'monitor')
 const desk = props.find(({ model }) => model === 'receptionDesk')
 
-
-const ahead = ({ body, yaw }: Player, metres: number, turn = 0) => ({
-  x: body.x + Math.sin(yaw + turn) * metres,
-  z: body.z + Math.cos(yaw + turn) * metres,
-})
+const ahead = ({ body, yaw }: Player, metres: number, turn = 0) => pointAhead(body, yaw + turn, metres)
 
 const facing = ({ body }: Player, { x, z }: Point, ref = -1): Place => ({ floor: body.floor, x, z, yaw: bearing({ x, z }, body), ref })
 

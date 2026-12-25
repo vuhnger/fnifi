@@ -1,5 +1,5 @@
 import { EXIT, doors } from '../map/building.ts'
-import { bearing, wrapAngle } from '../common/math.ts'
+import { bearing, closest, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
@@ -113,7 +113,7 @@ export class GuardRobot extends Walker {
   private nextStop() {
     const stops = this.openSpots(STOPS)
     const near = this.rng() < NEARBY_STOPS ? (stop: Body) => this.playerDistance(stop) : (stop: Body) => travelCost(stop, this.body)
-    return stops.sort((a, b) => near(a) - near(b))[0] ?? this.body
+    return closest(stops, near) ?? this.body
   }
 
   private walkRound(dt: number) {
@@ -172,7 +172,7 @@ export class GuardRobot extends Walker {
 
   private nearestLight() {
     const lit = this.sim.standing().filter((player) => this.sees(player))
-    return lit.sort((a, b) => gap(a.body, this.body) - gap(b.body, this.body))[0] ?? null
+    return closest(lit, ({ body }) => gap(body, this.body))
   }
 
   private sees(player: Player) {

@@ -1,5 +1,5 @@
 import { Charges } from './charges.ts'
-import { bearing, distance, wrapAngle } from '../common/math.ts'
+import { bearing, closest, distance, wrapAngle } from '../common/math.ts'
 import { type Rng, createRng, shuffled } from '../common/rng.ts'
 import { CAMERA } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -46,7 +46,7 @@ export class Cameras {
       .filter((threat) => threat.state !== 'absent' && threat.body.floor === body.floor)
       .map((threat) => ({ yaw: bearing(body, threat.body), distance: distance(threat.body, body), isSurgeon: threat === surgeon }))
       .filter((sight) => sight.distance <= CAMERA.range && Math.abs(wrapAngle(sight.yaw - yaw)) <= CAMERA.halfView)
-    return seen.sort((a, b) => a.distance - b.distance)[0] ?? null
+    return closest(seen, (sight) => sight.distance)
   }
 
   private draw() {

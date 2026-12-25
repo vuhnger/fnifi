@@ -1,4 +1,4 @@
-import { type Point, bearing, clamp, distance } from '../common/math.ts'
+import { type Point, bearing, clamp, closest, distance, pointAhead } from '../common/math.ts'
 import type { Floor } from './shapes.ts'
 
 export const planetNames = ['mars', 'europa', 'saturn', 'earth'] as const
@@ -54,12 +54,12 @@ export function keepInSpace(point: Point, radius: number) {
     ...planets.map((planet) => pullTowards(planet, point, CAP_RADIUS - radius)),
     ...bridges.map((bridge) => pullTowards(nearestOn(bridge, point), point, BRIDGE_HALF_WIDTH - radius)),
   ]
-  Object.assign(point, allowed.reduce((best, spot) => (distance(spot, point) < distance(best, point) ? spot : best)))
+  Object.assign(point, closest(allowed, (spot) => distance(spot, point)))
   for (const station of planets) {
     const away = distance(station, point)
     const reach = STATION_RADIUS + radius
     if (away >= reach) continue
     const angle = away > 0 ? bearing(station, point) : 0
-    Object.assign(point, { x: station.x + Math.sin(angle) * reach, z: station.z + Math.cos(angle) * reach })
+    Object.assign(point, pointAhead(station, angle, reach))
   }
 }

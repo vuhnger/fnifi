@@ -1,7 +1,7 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt, stairAt } from '../map/building.ts'
 import { Shifter, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
-import { type Point, angleOff, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
+import { type Point, angleOff, bearing, clamp, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng } from '../common/rng.ts'
 import { type NightRules, ANGER, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
@@ -44,9 +44,7 @@ function fromOpening({ x, z, alongX, width }: Opening, spot: Point) {
   return Math.hypot(through, Math.max(0, along - width / 2))
 }
 
-function inFrontOf({ floor, x, z, yaw }: (typeof lockers)[number]): Body {
-  return { floor, x: x + Math.sin(yaw) * 0.8, z: z + Math.cos(yaw) * 0.8 }
-}
+const inFrontOf = (locker: (typeof lockers)[number]): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, 0.8) })
 
 export function clingable(body: Body) {
   if (stairAt(body.floor, body.x, body.z)) return false

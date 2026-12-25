@@ -1,5 +1,5 @@
 import { between } from '../common/rng.ts'
-import { angleOff, bearing } from '../common/math.ts'
+import { angleOff, bearing, closest } from '../common/math.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { EXIT } from '../map/building.ts'
 import { CAVA, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
@@ -141,8 +141,8 @@ export class Possession extends Walker {
     if (prey.length === 0) return this.search(null)
     const others = prey.filter((player) => player !== this.avoided)
     const visible = prey.filter((player) => this.sees(player))
-    const byDistance = (a: Player, b: Player) => travelCost(a.body, this.body) - travelCost(b.body, this.body)
-    const next = visible.sort(byDistance)[0] ?? (others.length > 0 ? others : prey).sort(byDistance)[0]
+    const candidates = [visible, others, prey].find(({ length }) => length > 0)!
+    const next = closest(candidates, ({ body }) => travelCost(body, this.body))!
     this.target = next
     this.knownLocker = null
     this.unseen = visible.includes(next) ? 0 : POSSESSION.loseSeconds
