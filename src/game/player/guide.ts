@@ -34,7 +34,7 @@ const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
   invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
 function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
-  if (lecture && (self.seat !== null || lecture.stage === 'cut' || lecture.stage === 'hunt')) return []
+  if (lecture && self.seat !== null) return []
   if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
   const carried = self.laden ? undefined : sites.find(isCarriedLoad)
   if (carried) return [carried]

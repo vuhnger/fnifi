@@ -198,6 +198,7 @@ describe('the cut', () => {
       expect(sim.possession.isActive).toBe(true)
       expect(possessedIn(sim)).toEqual(size === 1 ? [] : [victim])
       expect([...sim.players.values()].every(({ seat }) => !seat)).toBe(true)
+      expect(sim.snapshot('p0').objective!.sites.every(({ state }) => state === 'done')).toBe(true)
     }
   })
 

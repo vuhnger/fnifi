@@ -116,6 +116,7 @@ export class Lecture extends Objective {
     const victim = pick(this.rng, players)
     this.victim = victim.id
     this.stage = 'cut'
+    for (const site of this.sites) site.done = true
     this.sim.kidnapping.begin(victim, this.hall)
   }
 

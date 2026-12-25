@@ -206,11 +206,11 @@ export class Hud {
     scaleTo(this.bar, this.meter.update(self.hold, dt))
   }
 
-  private updatePrompt({ self, target, digits }: HudState) {
+  private updatePrompt({ self, target, digits, isReconnecting }: HudState) {
     const isHidden = self.status === 'hidden'
     const isTyping = target?.kind === 'keypad'
     const label = isHidden ? prompts.lockerLeave : self.seat !== null ? prompts.seatLeave : target ? describeTarget(target, self) : ''
-    this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
+    this.prompt.classList.toggle('on', Boolean(label) && !self.hold && !isReconnecting)
     this.key.hidden = !isHidden && self.seat === null && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
     this.dot.classList.toggle('near', target !== null)
