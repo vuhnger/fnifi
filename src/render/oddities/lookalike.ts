@@ -6,6 +6,7 @@ import type { Point } from '../../../shared/map/world.ts'
 import { assignDepthMaterials } from '../engine/depth.ts'
 import { Gaze } from './gaze.ts'
 import { place } from '../characters/motion.ts'
+import { type Label, copyName } from '../player/label.ts'
 
 const NECK_LENGTH = 1.7
 
@@ -13,7 +14,7 @@ export class LookalikeFigure {
   readonly root = new THREE.Group()
   private readonly gaze: Gaze
 
-  constructor(figure: THREE.Object3D, plate: THREE.Object3D, stance: THREE.AnimationClip) {
+  constructor(figure: THREE.Object3D, plate: Label, stance: THREE.AnimationClip) {
     const body = clone(figure)
     body.position.set(0, 0, 0)
     body.rotation.set(0, 0, 0)
@@ -23,7 +24,7 @@ export class LookalikeFigure {
     mixer.clipAction(stance).play()
     mixer.update(0)
     body.getObjectByName('Bip01_Head')!.position.multiplyScalar(NECK_LENGTH)
-    const name = plate.clone()
+    const name = copyName(plate)
     name.visible = true
     this.root.add(body, name)
     this.gaze = new Gaze(this.root)

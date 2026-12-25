@@ -4,7 +4,7 @@ import type { PossessionState } from '../../../shared/game/state.ts'
 import { DRAINED_LOOK } from '../../../shared/player/look.ts'
 import { loadCast } from '../../../src/render/engine/assets.ts'
 import { Possessed } from '../../../src/render/monster/possessed.ts'
-import { NAME_HEIGHT, createLabel } from '../../../src/render/player/label.ts'
+import { createLabel } from '../../../src/render/player/label.ts'
 import { typefaces } from '../../../src/render/oddities/pieces/fonts.ts'
 import { createStudio } from '../studio.ts'
 
@@ -14,7 +14,7 @@ const tiles = (query.get('tiles') ?? 'hunt').split(',').map((tile) => tile.split
 const { scene, camera, torch, shoot } = createStudio(tiles.length, 1)
 const cast = await loadCast()
 await typefaces
-scene.add(createLabel(query.get('name') ?? 'Omdi', NAME_HEIGHT))
+scene.add(createLabel(query.get('name') ?? 'Omdi'))
 tiles.forEach(([state, seconds = '2', turn = '0', frame = 'body'], index) => {
   const isFace = frame === 'face'
   const figure = new Possessed(cast, { ...DRAINED_LOOK, costume: Number(query.get('costume') ?? 0) })

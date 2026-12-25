@@ -4,7 +4,7 @@ import { DRAINED_LOOK, type Look, lookParts } from '../../../shared/player/look.
 import type { Cast } from '../characters/character.ts'
 import { place } from '../characters/motion.ts'
 import { Track } from '../engine/track.ts'
-import { NAME_HEIGHT, type Label, createLabel, removeLabel } from '../player/label.ts'
+import { type Label, createLabel, removeLabel } from '../player/label.ts'
 import { Possessed } from './possessed.ts'
 
 const VISIBLE_DISTANCE = 46
@@ -50,7 +50,7 @@ export class PossessedActor {
     if (this.plate && this.name === name) return
     if (this.plate) removeLabel(this.plate)
     this.name = name
-    this.plate = createLabel(name, NAME_HEIGHT)
+    this.plate = createLabel(name)
     this.root.add(this.plate)
   }
 

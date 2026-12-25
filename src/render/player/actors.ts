@@ -11,7 +11,7 @@ import { perform, strideAt } from '../characters/acting.ts'
 import type { Assets } from '../engine/assets.ts'
 import { type Bike, createBike } from '../characters/bike.ts'
 import type { Prototypes } from '../objects/items.ts'
-import { NAME_HEIGHT, createLabel, type Label, removeLabel } from './label.ts'
+import { createLabel, type Label, removeLabel } from './label.ts'
 import { Impostors } from '../oddities/impostors.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
@@ -96,7 +96,7 @@ export class Friend {
     this.character?.dispose()
     if (this.plate) removeLabel(this.plate)
     this.character = new Wearer(this.assets, view.look)
-    this.plate = createLabel(view.name, NAME_HEIGHT)
+    this.plate = createLabel(view.name)
     this.root.add(this.character.root, this.plate)
   }
 

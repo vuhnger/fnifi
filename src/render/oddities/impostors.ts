@@ -10,7 +10,6 @@ import { Track } from '../engine/track.ts'
 import { type Label, createLabel, removeLabel } from '../player/label.ts'
 import { Wearer } from '../player/wearer.ts'
 
-const LABEL_HEIGHT = 2.02
 const NECK_LENGTH = 1.6
 const TURN_RATE = 3
 const VISIBLE_RANGE = 40
@@ -43,7 +42,7 @@ class Impostor {
     if (this.label) removeLabel(this.label)
     this.wearer = new Wearer(this.cast, look)
     this.neck.copy(this.wearer.bone('Head').position).multiplyScalar(NECK_LENGTH)
-    this.label = createLabel(name, LABEL_HEIGHT)
+    this.label = createLabel(name)
     this.root.add(this.wearer.root, this.label)
   }
 
