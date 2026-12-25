@@ -15,6 +15,7 @@ import { EmotePicker } from './emotePicker.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from '../keys.ts'
+import { describeTrance } from './lecture.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { BottleCount } from './bottleCount.ts'
@@ -166,7 +167,7 @@ export class Hud {
     text(this.clock, formatClock(snapshot))
     this.bottles.update(snapshot)
     this.deliveries.update(snapshot, self)
-    text(this.view, describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
+    text(this.view, self.taken === 'possessed' ? describeTrance(snapshot.possession, nameKey(bindings.use)) : describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state, dt)
@@ -194,9 +195,9 @@ export class Hud {
   private updatePrompt({ self, target, digits }: HudState) {
     const isHidden = self.status === 'hidden'
     const isTyping = target?.kind === 'keypad'
-    const label = isHidden ? prompts.lockerLeave : target ? describeTarget(target, self) : ''
+    const label = isHidden ? prompts.lockerLeave : self.seat !== null ? prompts.seatLeave : target ? describeTarget(target, self) : ''
     this.prompt.classList.toggle('on', Boolean(label) && !self.hold)
-    this.key.hidden = !isHidden && (!target || !canUse(target))
+    this.key.hidden = !isHidden && self.seat === null && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
     this.dot.classList.toggle('near', target !== null)
   }

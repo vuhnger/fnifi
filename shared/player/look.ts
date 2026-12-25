@@ -11,6 +11,8 @@ const createLook = (choose: (part: LookPart) => number) => Object.fromEntries(lo
 
 export const seatLook = (color: number) => createLook((part) => (EXTRAS.has(part) ? 0 : color))
 
+export const DRAINED_LOOK: Look = { ...seatLook(0), jacket: 5 }
+
 export const randomLook = () => createLook((part) => (part === 'costume' ? 0 : Math.floor(Math.random() * lookChoices[part])))
 
 export const withNext = (look: Look, part: LookPart): Look => ({ ...look, [part]: (look[part] + 1) % lookChoices[part] })

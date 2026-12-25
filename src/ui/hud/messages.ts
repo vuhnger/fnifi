@@ -63,6 +63,12 @@ function describeDrone({ act, player }: Extract<GameEvent, { type: 'drone' }>, a
   return player === audience.self ? { text: toasts.drone.locked, seconds: 8 } : { text: fill(toasts.drone.lockedOther, { name: nameOf(player!, audience) }), seconds: 6 }
 }
 
+function describePossession({ act, player }: Extract<GameEvent, { type: 'possession' }>, audience: Audience): Message | null {
+  const isMine = audience.snapshot.players.some(({ id, taken }) => id === audience.self && taken === 'possessed')
+  if (act === 'over') return { text: player === null ? toasts.possession.overAlone : player === audience.self ? toasts.possession.overSelf : fill(toasts.possession.over, { name: nameOf(player, audience) }), seconds: 7 }
+  return !isMine && (act === 'waking' || act === 'stunned') ? { text: toasts.possession[act], seconds: act === 'waking' ? 6 : 3 } : null
+}
+
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }, { self, snapshot: { monster, players } }) => {
     const listener = players.find(({ id }) => id === self)
@@ -91,6 +97,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   },
   watchman: describeWatchman,
   drone: describeDrone,
+  possession: describePossession,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
   caught: ({ player, fatal, by }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : by === 'drone' ? toasts.drone.hitOther : toasts.downed, { name: nameOf(player, audience) }), seconds: 5 }),

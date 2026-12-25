@@ -175,6 +175,7 @@
     "gettingUp": "Back on your feet in {seconds} s",
     "downed": "You are down. {seconds} s left. {key} calls for help",
     "downedDrink": "You are down. {seconds} s left. {key} drinks your energy drink",
+    "possessed": "Your body is not yours for {seconds} s. Press {key} again and again to slow it down",
     "helped": "{name} is helping you up",
     "gone": "You are gone",
     "out": "You got out. Wait for the others",
@@ -328,6 +329,7 @@
     "lockerEnter": "Hide in the locker",
     "lockerLaden": "Set the terminal down before you hide",
     "lockerLeave": "Get out of the locker",
+    "seatLeave": "Get up",
     "machineFeed": "Return {count} bottles",
     "machineLast": "Feed it the last bottle",
     "machineElsewhere": "Your bottles belong in other machines",
@@ -444,6 +446,13 @@
       "aim": "Dive aside!",
       "missed": "It blew up without you. He is back in the building.",
       "hitOther": "The drone got {name}. He is back in the building."
+    },
+    "possession": {
+      "waking": "Something is waking up outside. Get far away and hide.",
+      "stunned": "It fell over. Run.",
+      "over": "It was {name} all along.",
+      "overSelf": "You are yourself again. The others saw what you did.",
+      "overAlone": "It is gone. It was wearing your clothes."
     },
     "sprung": {
       "snare": "Your ankle is caught.",
@@ -600,6 +609,13 @@
       "failed": "The names were never finished. Someone will come and count you.",
       "lapsed": "The register has closed by itself."
     },
+    "lecture": {
+      "started": "The lecture",
+      "split": "It starts when everybody has taken a seat.",
+      "completed": "The lecture is over. One of the seats is still warm.",
+      "failed": "The recording stopped. It will find another audience.",
+      "lapsed": "The projector has switched itself off."
+    },
     "cage": {
       "started": "The cage",
       "split": "The others are far away. He may be closer.",
@@ -642,6 +658,10 @@
     "desk": { "go": "Carry it to the desk", "hold": "Keep holding" },
     "escort": "{name} has no light. Lead the way",
     "register": { "go": "Open the register", "together": "Gather at the register", "hold": "Keep holding" },
+    "seat": {
+      "go": "Take a seat for the lecture",
+      "hold": "Keep holding"
+    },
     "tell": "Type {code}",
     "lure": "Lure him with the phone",
     "trap": "Get away from the phone",
@@ -659,6 +679,24 @@
     "classmates": ["Ingrid Moen", "Jonas Berg", "Kari Lund", "Henrik Dale", "Silje Haugen", "Magnus Vik", "Thea Solberg", "Erik Strand", "Nora Bakke", "Lars Hagen", "Marte Lien", "Sindre Holm"],
     "strangers": ["Ingen Andersen", "Per Ingen", "Ingen Nilsen", "Kari Ingen", "Ingen Berg"]
   },
+  "cursedLecture": {
+    "waiting": "Waiting for {names} to sit down",
+    "unrest": "It starts when nobody is in trouble",
+    "watch": "Watch the lecture",
+    "lookBack": "Look at the screen",
+    "paused": "Paused. {names} must look at the screen",
+    "hide": "It is waking up outside. Hide",
+    "evade": "Hide from it for {seconds} s",
+    "camera": "Camera 4",
+    "slides": [
+      { "title": "Lecture 11: Graph traversal", "lines": ["Breadth first search", "Shortest paths", "Exercise in the room"], "caption": "So. Last week we looked at trees." },
+      { "title": "Breadth first search", "lines": ["1. Start in any node", "2. Visit every neighbour", "3. Mark the ones you have found", "4. Repeat until nobody is left"], "caption": "Everybody is visited, one by one. Nobody is skipped." },
+      { "title": "Exercise: the shortest path", "lines": [], "caption": "These are the nodes. They are sitting very still." },
+      { "title": "Input size", "lines": ["Seats taken now: {count}", "Seats taken when I am finished: {left}"], "caption": "One of you has a shorter path than the others." },
+      { "title": "Example from this room", "lines": [], "caption": "Do not turn around. He does not like that." },
+      { "title": "", "lines": [], "caption": "Thank you for coming." }
+    ]
+  },
   "sites": {
     "switch": { "prompt": "Throw the switch", "busy": "Someone is at the switch" },
     "clock": { "prompt": "Stamp", "busy": "Someone is stamping" },
@@ -670,7 +708,11 @@
     "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" },
     "load": { "prompt": "Lift the terminal", "busy": "Someone is lifting it" },
     "desk": { "prompt": "Connect the terminal", "busy": "Only the one carrying the terminal can connect it", "waiting": "The terminal has to be carried here first" },
-    "register": { "prompt": "Open the register", "busy": "Someone is opening the register" }
+    "register": { "prompt": "Open the register", "busy": "Someone is opening the register" },
+    "seat": {
+      "prompt": "Sit down",
+      "busy": "This seat is taken"
+    }
   },
   "lecture": {
     "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],

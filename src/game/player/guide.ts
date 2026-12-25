@@ -33,7 +33,8 @@ const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, s
 const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
   invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
-function sitesFor({ roll, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+  if (lecture && (self.seat !== null || lecture.stage === 'cut' || lecture.stage === 'hunt')) return []
   if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
   const carried = self.laden ? undefined : sites.find(isCarriedLoad)
   if (carried) return [carried]
@@ -51,7 +52,7 @@ const machinesFor = (self: PlayerView) => (hasSack(self) ? MACHINES : self.deliv
 const isLoaded = (self: PlayerView, returns: number, missing: number) => hasSack(self) || !hasRoom(self.bag, 'bottle') || (missing > 0 && returns >= missing)
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
-  const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
+  const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
   const stage = stageOf(snapshot)
   const refuge = drone ? 'evade' : 'hide'
   const bottles = self.bag.filter(isBottle).length
@@ -72,6 +73,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
+    [possession !== null, 'objective', lockers],
     [isOverheard(snapshot, self), 'hush', [self]],
     [downed.length > 0, 'revive', downed],
     [captives.length > 0, 'free', captives],

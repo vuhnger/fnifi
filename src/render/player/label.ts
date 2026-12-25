@@ -2,6 +2,8 @@ import * as THREE from 'three'
 
 export type Label = THREE.Sprite
 
+export const NAME_HEIGHT = 2.02
+
 export function createLabel(text: string, height: number, scale = 1): Label {
   const canvas = document.createElement('canvas')
   canvas.width = 256

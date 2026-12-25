@@ -11,7 +11,7 @@ import { perform, strideAt } from '../characters/acting.ts'
 import type { Assets } from '../engine/assets.ts'
 import { type Bike, createBike } from '../characters/bike.ts'
 import type { Prototypes } from '../objects/items.ts'
-import { createLabel, type Label, removeLabel } from './label.ts'
+import { NAME_HEIGHT, createLabel, type Label, removeLabel } from './label.ts'
 import { Impostors } from '../oddities/impostors.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
@@ -19,6 +19,7 @@ import { bendLimb } from '../characters/limb.ts'
 import { type Footfall, gaitOf, isRunning, lay, place, Stride } from '../characters/motion.ts'
 import { DroneActor } from '../monster/droneActor.ts'
 import { InvigilatorActor } from '../monster/invigilatorActor.ts'
+import { PossessedActor } from '../monster/possessedActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
 import { WatchmanActor } from '../monster/watchmanActor.ts'
 import { variantFor } from '../monster/variants.ts'
@@ -85,7 +86,7 @@ export class Friend {
     this.character?.dispose()
     if (this.plate) removeLabel(this.plate)
     this.character = new Wearer(this.assets, view.look)
-    this.plate = createLabel(view.name, 2.02)
+    this.plate = createLabel(view.name, NAME_HEIGHT)
     this.root.add(this.character.root, this.plate)
   }
 
@@ -146,6 +147,7 @@ export class Actors {
   private readonly invigilator: InvigilatorActor
   readonly watchman: WatchmanActor
   readonly drone = new DroneActor()
+  readonly possessed: PossessedActor
   readonly bike: Bike
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
@@ -172,10 +174,11 @@ export class Actors {
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
     this.invigilator = new InvigilatorActor(assets)
     this.watchman = new WatchmanActor(assets)
+    this.possessed = new PossessedActor(assets)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
     this.impostors = new Impostors(assets, onStep)
-    this.root.add(this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.possessed.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
@@ -183,6 +186,7 @@ export class Actors {
     this.lamp.intensity = 0
     this.watchman.clear()
     this.drone.clear()
+    this.possessed.clear()
     if (this.lookalike) this.lookalike.root.visible = false
   }
 
@@ -211,6 +215,7 @@ export class Actors {
       this.watchman.push(snapshot)
       this.drone.push(snapshot)
       this.impostors.push(snapshot)
+      this.possessed.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
@@ -220,6 +225,7 @@ export class Actors {
     this.invigilator.update(dt, snapshot, time, eye)
     this.watchman.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
+    this.possessed.update(dt, snapshot, time, eye, watchedId)
     this.imitate(dt, snapshot, eye)
     this.impostors.update(dt, snapshot, time, eye)
   }

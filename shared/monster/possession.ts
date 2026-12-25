@@ -7,7 +7,7 @@ import type { PossessionState, PossessionView } from '../game/state.ts'
 import { isWalkable } from '../map/nav.ts'
 import type { Body } from '../map/world.ts'
 import { inFrontOf } from '../player/hiding.ts'
-import type { Look } from '../player/look.ts'
+import { DRAINED_LOOK, type Look } from '../player/look.ts'
 import { misspell } from '../player/misspelling.ts'
 import { isSafe } from './stench.ts'
 import { Walker, gap } from './walker.ts'
@@ -54,7 +54,7 @@ export class Possession extends Walker {
     this.reset()
     this.isActive = true
     this.name = misspell(victim.name, [...this.sim.players.values()].map(({ name }) => name))
-    this.look = victim.look
+    this.look = isAlone ? victim.look : DRAINED_LOOK
     this.left = isAlone ? POSSESSION.secondsAlone : POSSESSION.seconds
     this.grip = this.wounds = this.stuck = this.doorTimer = 0
     this.path = []

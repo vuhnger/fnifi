@@ -1,7 +1,8 @@
-import { type FinaleView, type Foe, type ObjectiveView, type PlayerView, type SiteView, type RollView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
+import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { GoalKind, Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
+import { describeLecture, shareOfLecture } from './lecture.ts'
 import { describeStep } from './objectives.ts'
 import { nameGoal } from './universe.ts'
 
@@ -56,6 +57,13 @@ function describeObjective(objective: ObjectiveView, players: readonly PlayerVie
   return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: kind === 'delivery' }
 }
 
+function describeAudience({ left, limit, sites }: ObjectiveView, lecture: LectureView, players: readonly PlayerView[], self: string, possession: PossessionView | null): Task {
+  const text = describeLecture(lecture, players, self, possession)
+  if (lecture.stage === 'gather') return { icon: 'seat', text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: sites.length > 1 ? sites.map((site) => ({ icon: 'seat', state: stateOf(site), share: site.progress, isOwn: site.holder === self })) : [], isOrdered: false }
+  const isWatching = lecture.stage === 'watch' && !lecture.missing.includes(self)
+  return createTask(lecture.stage === 'hunt' ? 'hide' : 'seat', text, isWatching ? 'goal' : 'danger', shareOfLecture(lecture, players, possession))
+}
+
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, places: [], isOrdered: false })
 
 const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
@@ -66,8 +74,10 @@ function describeGoal(kind: keyof typeof goals) {
   return createTask(icon, strings.guide[kind], tone)
 }
 
-export function describeTask({ objective, finale, players }: Pick<Snapshot, 'objective' | 'finale' | 'players'>, self: string, guide: Guide | null): Task | null {
+export function describeTask({ objective, finale, players, possession }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession'>, self: string, guide: Guide | null): Task | null {
+  if (players.some(({ id, taken }) => id === self && taken === 'possessed')) return null
   if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
+  if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective) return describeObjective(objective, players, self, guide)
   if (finale) return describeFinale(finale, players)
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
