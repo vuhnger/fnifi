@@ -11,7 +11,7 @@ const isDoorEvent = (open: boolean) => (event: GameEvent) => event.type === 'doo
 
 function placeOnFoot(sim: Simulation) {
   sim.monster.place(FAR, false)
-  Object.assign(sim.monster, { climbRest: 60 })
+  Object.assign(sim.monster, { climbRest: 60, warpRest: 60 })
 }
 
 function shelter(night: number, isOpen = false) {
