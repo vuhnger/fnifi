@@ -95,6 +95,7 @@ import { Emoting } from '../player/emotes.ts'
 import { startLastNight } from '../objectives/lastNight.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
+import { ExitKey } from '../objects/exitKey.ts'
 import { Sacks } from '../objects/sacks.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
@@ -173,6 +174,7 @@ export class Simulation {
   readonly possession: Possession
   readonly lift = new Lift(this)
   readonly universe: Universe
+  private readonly exitKey = new ExitKey(this)
   readonly sacks = new Sacks(this)
   private readonly depths: Depths
   items: Item[] = []
@@ -241,7 +243,7 @@ export class Simulation {
 
   get exitOpen() {
     if (!isBottleNight(this.night)) return this.finale?.opensExit ?? false
-    return this.deposited >= this.quota && (this.night !== FIGHT_NIGHT || this.lastBottle === 'done')
+    return this.deposited >= this.quota && (this.night === FIGHT_NIGHT ? this.lastBottle === 'done' : !this.exitKey.isLocked)
   }
 
   get hasTruce() {
@@ -378,6 +380,7 @@ export class Simulation {
     this.trail.reset((this.seed ^ (this.night * 0x5bd1e995)) >>> 0)
     this.scatter()
     this.office.stock((this.seed ^ (this.night * 0x27d4eb2f)) >>> 0)
+    this.exitKey.reset((this.seed ^ (this.night * 0x2f6e2b1)) >>> 0)
     this.sacks.reset()
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.freeSpots() : [])
@@ -416,7 +419,7 @@ export class Simulation {
     if (!isRematch) return
     this.layBottles()
     this.deposited = this.quota
-    this.quotaReached()
+    this.finale = startFight(this)
   }
 
   private scatter() {
@@ -505,7 +508,7 @@ export class Simulation {
   private scatterFrom(player: Player, loads: readonly Load[], free: readonly Spot[]) {
     const spots = shuffled(this.rng, free)
     for (const load of loads) {
-      const spot = load.kind === 'last' || load.kind === 'socks' ? homes[load.kind] : spots.pop()
+      const spot = load.kind === 'last' || load.kind === 'socks' ? homes[load.kind] : load.kind === 'key' ? null : spots.pop()
       if (spot) this.put(load, spot)
       else this.drop(load, player.body)
     }
@@ -664,10 +667,16 @@ export class Simulation {
   }
 
   private leave(player: Player) {
-    if (!isNear(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
+    if (!isNear(player.body, EXIT, ACTION_REACH)) return
+    if (this.exitKey.turn(player)) return this.unlock()
+    if (!this.exitOpen) return
     player.status = 'left'
     this.emit({ type: 'left', player: player.id })
     this.settle()
+  }
+
+  private unlock() {
+    if (this.night === FIGHT_NIGHT) this.finale = startFight(this)
   }
 
   private bringHome(player: Player) {
@@ -925,8 +934,8 @@ export class Simulation {
   }
 
   private quotaReached() {
-    if (this.night !== FIGHT_NIGHT) return this.emit({ type: 'quota' })
-    this.finale = startFight(this)
+    this.exitKey.offer()
+    this.emit({ type: 'quota' })
   }
 
   offerLastBottle() {

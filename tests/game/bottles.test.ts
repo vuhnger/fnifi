@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { VIEW_CONE, isFacing } from '../../shared/oddities/oddityBehaviours.ts'
-import { tick } from '../support/bot.ts'
+import { tick, unlockEntrance } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
@@ -59,7 +59,7 @@ describe('the bottles of a night', () => {
   it('are there at once when the fight is played once more', () => {
     const { sim } = teamOf(1, 1, FIGHT_NIGHT)
     sim.layBottles()
-    sim.credit(sim.quota)
+    unlockEntrance(sim)
     sim.mercy = true
     const [player] = sim.standing()
     sim.capture(player)

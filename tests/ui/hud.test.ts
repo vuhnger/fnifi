@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START, roomAt } from '../../shared/map/building.ts'
-import { FIGHT_NIGHT } from '../../shared/game/rules.ts'
+import { EXIT_KEY } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { DOORSTEP } from '../../shared/monster/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
@@ -46,9 +46,9 @@ describe('messages', () => {
     expect(list([3], {} as FinaleView)).toEqual([])
   })
 
-  it('tells everybody about the sacks, and only the player who is haunted what happens below', () => {
-    expect(hear({ type: 'sack', act: 'hinted' } as GameEvent)?.text).toBe(toasts.sacks)
-    expect(hear({ type: 'sack', act: 'clinked', floor: -2, x: 20, z: 10 } as GameEvent)).toBeNull()
+  it('tells everybody about the sack, and only the player who is haunted what happens below', () => {
+    expect(hear({ type: 'sack', act: 'hinted' })?.text).toBe(toasts.sacks)
+    expect(hear({ type: 'sack', act: 'clinked', floor: -2, x: 20, z: 10 })).toBeNull()
     const haunt = { type: 'haunt', player: 'a', floor: -2, x: 20, z: 10 } as const
     for (const act of ['entered', 'taken', 'woke', 'expelled'] as const) {
       expect(hear({ ...haunt, act })?.text).toBe(toasts.below[act])
@@ -98,9 +98,11 @@ describe('messages', () => {
     expect(hear({ type: 'caught', player: 'a', fatal: false, by: 'drone' }, 'b')?.text).toBe(fill(toasts.drone.hitOther, { name: 'Ada' }))
   })
 
-  it('says something else when the last quota is reached', () => {
+  it('says where the key is when the entrance needs one, and when it is turned', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
-    expect(hear({ type: 'quota' }, 'a', { night: FIGHT_NIGHT })?.text).toBe(toasts.quotaLast)
+    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.fromNight })?.text).toBe(toasts.quotaKey.dumpster)
+    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.inTubFrom })?.text).toBe(toasts.quotaKey.tub)
+    expect(hear({ type: 'key', player: 'a' })?.text).toBe(toasts.keyTurned)
   })
 
   it('warns a player who coughs in Bliss, and nobody else or anywhere else', () => {
@@ -147,6 +149,7 @@ describe('messages', () => {
 
   it('does not tell anyone that he has given up', () => expect(hear({ type: 'escaped' })).toBeNull())
 
+  it('counts a sack as the bottles in it at every machine', () => expect(describeTarget({ kind: 'machine', machine: 1, ready: 'feed', action: { type: 'hold', kind: 'machine' } }, { bag: ['can', 'sack', 'can'], deliveries: [1, 3] })).toContain('3'))
   it('has nothing to say about a door', () => expect(hear({ type: 'door', door: 0, slam: false, open: true } as GameEvent)).toBeNull())
 })
 
@@ -171,7 +174,6 @@ describe('prompts', () => {
 
   it('counts only the bottles that belong in the machine', () => expect(describeTarget(machine('feed'), { bag: ['can', 'note', 'bottle', 'can'], deliveries: [1, 1, 3] })).toContain('2'))
 
-  it('counts a sack as the bottles in it at every machine', () => expect(describeTarget(machine('feed'), { bag: ['can', 'sack', 'can'], deliveries: [1, 3] })).toContain('4'))
 
   it('says why a machine or a place cannot be used', () => {
     expect(describeTarget(machine('dark'), empty)).toBe(prompts.machineDark)

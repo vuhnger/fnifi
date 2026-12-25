@@ -10,7 +10,7 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'socks' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
@@ -45,11 +45,19 @@ const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || s
 
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
+const hasKey = ({ bag }: PlayerView) => bag.includes('key')
+
 const hasSack = ({ bag }: PlayerView) => bag.includes('sack')
 
 const machinesFor = (self: PlayerView, night: number) => (hasSack(self) ? MACHINES.filter((machine) => isMachineOn(night, machine)) : self.deliveries.map((machine) => MACHINES[machine]))
 
 const isLoaded = (self: PlayerView, returns: number, missing: number) => hasSack(self) || !hasRoom(self.bag, 'bottle') || (missing > 0 && returns >= missing)
+
+const keyGoals = (self: PlayerView, players: readonly PlayerView[], items: readonly Item[]): [boolean, GoalKind, readonly Body[]][] => [
+  [hasKey(self), 'unlock', [EXIT]],
+  [true, 'key', items.filter(({ kind }) => kind === 'key')],
+  [players.some(hasKey), 'meet', [EXIT]],
+]
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
   const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
@@ -63,7 +71,6 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const isIdle = objective === null && finale === null
   const returns = bottles + sackedIn(self.bag)
   const machines = machinesFor(self, snapshot.night)
-  const isBelow = isUnderground(self)
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const captives = players.filter(({ id, held }) => id !== self.id && held)
@@ -86,8 +93,8 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
+    ...keyGoals(self, players, items),
     [isIdle && returns > 0 && isLoaded(self, returns, missing), 'deposit', machines],
-    [isIdle && isBelow, 'collect', items.filter(({ kind }) => kind === 'sack')],
     [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
     [isIdle && returns > 0, 'deposit', machines],

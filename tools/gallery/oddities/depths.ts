@@ -1,14 +1,10 @@
-import { heightAt } from '../../../shared/map/building.ts'
 import { UNDERGROUND } from '../../../shared/map/underground.ts'
 import { bearing } from '../../../shared/common/math.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import type { FigureView } from '../../../shared/oddities/depths.ts'
-import { createItem } from '../../../src/render/objects/bottles.ts'
 import { createActorViewer } from '../viewer.ts'
 
 const { actors, stage, readView, placeCamera } = await createActorViewer()
-const sack = createItem('sack')
-stage.scene.add(sack)
 const moods = ['still', 'creep', 'lure'] as const
 let shown = 0
 
@@ -26,8 +22,6 @@ function show() {
     const place = ahead(away + index * 0.4, (index - 1) * 1.1)
     return { ...place, id: ++shown, player: ['Bo', 'Cy', 'Di'][index]!, yaw: bearing(place, { x, z }), speed: 0, mood }
   })
-  const spot = ahead(number('sackAway', 1.6), number('sackAside', 0.5))
-  sack.position.set(spot.x, heightAt(spot.floor, spot.x, spot.z), spot.z)
   for (let time = 0; time < 2; time += 0.05) actors.update(0.05, { ...snapshot, time: snapshot.time + time, depths: { dread: 1, figures } }, 'Ada', stage.camera.position, 0, false)
   stage.render(0.016)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls} triangles ${stage.renderer.info.render.triangles}`

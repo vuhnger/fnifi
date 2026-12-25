@@ -282,7 +282,7 @@ describe('targets', () => {
     const front = { floor: 0 as const, x: MACHINE.x + 1.5, z: MACHINE.z }
     expect(findTarget(facing(front, MACHINE, 1.2), around({ powered: false }))).toMatchObject({ kind: 'machine', ready: 'dark' })
     const tower = MACHINES.find(({ nights }) => nights[1] === 3)!
-    const readyOn = (night: number) => findTarget(facing({ floor: tower.floor, x: tower.x + 1.5, z: tower.z }, tower, tower.floor * 4 + 1.2), around({ night, self: { ...self, bag: ['sack'] } }))
+    const readyOn = (night: number) => findTarget(facing({ floor: tower.floor, x: tower.x + 1.5, z: tower.z }, tower, tower.floor * 4 + 1.2), around({ night, self: { ...self, bag: ['can'], deliveries: [MACHINES.indexOf(tower)] } }))
     expect(readyOn(3)).toMatchObject({ kind: 'machine', ready: 'feed' })
     expect(readyOn(4)).toMatchObject({ kind: 'machine', ready: 'off' })
   })
@@ -310,7 +310,10 @@ describe('targets', () => {
 
   it('knows whether the way out is open', () => {
     expect(findTarget(facing(START, EXIT, 1.4), around({ exitOpen: true }))?.kind).toBeUndefined()
-    expect(findTarget(facing(insideExit(1.8), EXIT, 1.4), around({ exitOpen: true }))).toMatchObject({ kind: 'exit', open: true })
+    const exitFor = (changes: Partial<Surroundings>) => findTarget(facing(insideExit(1.8), EXIT, 1.4), around(changes))
+    expect(exitFor({ exitOpen: true })).toMatchObject({ kind: 'exit', ready: 'open' })
+    expect(exitFor({})).toMatchObject({ kind: 'exit', ready: 'locked' })
+    expect(exitFor({ self: { ...self, bag: ['key'] } })).toMatchObject({ kind: 'exit', ready: 'key' })
   })
 })
 

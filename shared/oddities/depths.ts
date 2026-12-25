@@ -8,7 +8,7 @@ import { descents, isSolid, isUnderground, rooms } from '../map/building.ts'
 import { doorAt, isWalkable } from '../map/nav.ts'
 import { UNDERGROUND } from '../map/underground.ts'
 import type { Body } from '../map/world.ts'
-import { dumpsters } from '../objects/sacks.ts'
+import { dumpsters } from '../objects/dumpsters.ts'
 import { type Shout, shouts } from '../player/shouts.ts'
 import { VIEW_CONE, isFacing } from './oddityBehaviours.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from './pursuit.ts'
@@ -102,7 +102,7 @@ export class Depths {
   private haunt(player: Player, dt: number) {
     const haunt = this.haunts.get(player.id) ?? this.enter(player)
     if (haunt.blackLeft > 0) return this.wake(player, haunt, dt)
-    haunt.since += dt
+    haunt.since = player.bag.includes('sack') ? DEPTHS.worstAfter : haunt.since + dt
     haunt.mercy -= dt
     haunt.untilFigure -= dt
     haunt.untilScare -= dt

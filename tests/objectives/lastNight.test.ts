@@ -6,7 +6,7 @@ import type { Simulation } from '../../shared/game/simulation.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { planFor } from '../../shared/objectives/plays.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { tick } from '../support/bot.ts'
+import { tick, unlockEntrance } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
@@ -20,7 +20,7 @@ function leave(sim: Simulation) {
 function winBottles(sim: Simulation) {
   leave(sim)
   expect(sim.phase).toBe('playing')
-  sim.credit(sim.quota)
+  unlockEntrance(sim)
   leave(sim)
 }
 

@@ -4,7 +4,7 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { type ItemKind, BAG_SIZE, BREAKER, FIGHT_NIGHT, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
-import { depositAll, tick, walkTo, carry } from '../support/bot.ts'
+import { depositAll, tick, unlockEntrance, walkTo, carry } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
 
@@ -211,11 +211,8 @@ describe('the last bottle', () => {
   const lastNight = () => {
     const { sim, ada } = solo(5)
     quiet(sim)
-    sim.deposited = sim.quota - 1
-    carry(ada, ['can'])
+    unlockEntrance(sim)
     ada.body = { floor: 0, x: MACHINE.x + 1.2, z: MACHINE.z }
-    sim.act('a', { type: 'hold', kind: 'machine' })
-    tick(sim, 1)
     while (sim.finale!.view().stage < finaleStages.pantemannen.indexOf('choice')) sim.finale!.next()
     const last = sim.items.find((item) => item.kind === 'last')!
     expect(sim.exitOpen).toBe(false)

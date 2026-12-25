@@ -34,7 +34,7 @@ export type Target =
   | { kind: 'revive'; name: string; action: Action }
   | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
   | { kind: 'trap'; use: 'free'; name: string; action: Action }
-  | { kind: 'exit'; open: boolean; action: Action }
+  | { kind: 'exit'; ready: 'open' | 'key' | 'locked'; action: Action }
   | { kind: 'nest'; action: Action }
   | { kind: 'gate'; ready: GateReady; action: Action }
   | { kind: 'station'; planet: PlanetView; action: Extract<Action, { type: 'answer' }> }
@@ -125,7 +125,7 @@ function considerFixtures(consider: Consider, surroundings: Surroundings) {
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (stage !== 'done') consider({ ...FILAMENT_PRINTER, y: 0 }, 0.4, () => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
-  consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', open: exitOpen, action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
+  consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', ready: self.bag.includes('key') ? 'key' : exitOpen ? 'open' : 'locked', action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
 }
 

@@ -4,7 +4,7 @@ import { FIGHT_NIGHT, LAST_NIGHT, SACK, SURGEON_NIGHT, hasRoom, isBottle, pantVa
 import { Simulation } from '../../shared/game/simulation.ts'
 import { MACHINES, START, isUnderground } from '../../shared/map/building.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
-import { dumpsters } from '../../shared/objects/sacks.ts'
+import { remoteDumpsters } from '../../shared/objects/dumpsters.ts'
 import { carry, inFrontOfMachine, tick } from '../support/bot.ts'
 
 function play(night: number, seed = 4) {
@@ -22,8 +22,8 @@ function play(night: number, seed = 4) {
   return { sim, ada, sacks, feed }
 }
 
-describe('sacks of bottles', () => {
-  it.each([[1, 0], [2, 2], [3, 2], [FIGHT_NIGHT, 2], [SURGEON_NIGHT, 0], [SURGEON_NIGHT + 1, 2], [LAST_NIGHT, 0]])('on night %i hides %i', (night, count) => {
+describe('the sack of bottles', () => {
+  it.each([[1, 0], [2, 1], [3, 1], [FIGHT_NIGHT, 1], [SURGEON_NIGHT, 0], [SURGEON_NIGHT + 1, 1], [LAST_NIGHT, 0]])('on night %i hides %i', (night, count) => {
     expect(play(night).sacks()).toHaveLength(count)
   })
 
@@ -35,21 +35,18 @@ describe('sacks of bottles', () => {
     expect(sacks()).toHaveLength(0)
     expect(sim.drain().some(({ type }) => type === 'sack')).toBe(false)
     tick(sim, 2)
-    expect(sacks()).toHaveLength(SACK.perNight)
+    expect(sacks()).toHaveLength(1)
   })
 
-  it('hides them far apart, on dumpsters, in new places every night', () => {
+  it('lies on a dumpster far from every way down, in a new place every night', () => {
     const places = new Set<string>()
     for (let seed = 1; seed < 20; seed++) {
-      const [one, two] = play(2, seed).sacks()
-      expect(distance(one!, two!)).toBeGreaterThan(SACK.apart)
-      for (const sack of [one!, two!]) {
-        expect(isUnderground(sack)).toBe(true)
-        expect(dumpsters.some((spot) => distance(spot, sack) < 0.01)).toBe(true)
-        places.add(`${sack.x},${sack.z}`)
-      }
+      const [sack] = play(2, seed).sacks()
+      expect(isUnderground(sack!)).toBe(true)
+      expect(remoteDumpsters.some((spot) => distance(spot, sack!) < 0.01)).toBe(true)
+      places.add(`${sack!.x},${sack!.z}`)
     }
-    expect(places.size).toBeGreaterThan(15)
+    expect(places.size).toBeGreaterThan(8)
   })
 
   it('takes one place in the bag', () => {
@@ -57,7 +54,7 @@ describe('sacks of bottles', () => {
     expect(hasRoom(['bottle', 'bottle', 'can', 'can', 'sack', 'sack'], 'sack')).toBe(false)
   })
 
-  it.each([...MACHINES.keys()])('counts as three bottles in machine %i, whichever that is', (machine) => {
+  it.each([...MACHINES.keys()])('counts as two bottles in machine %i, whichever that is', (machine) => {
     const { sim, ada, feed } = play(Math.max(2, MACHINES[machine].nights[0]))
     ada.bag = ['sack']
     feed(machine)
@@ -92,6 +89,6 @@ describe('sacks of bottles', () => {
     expect(heard('clinked')).toBe(0)
     ada.body = { floor: -2, x: 45, z: 10.5 }
     tick(sim, SACK.clinkSeconds.most + 1)
-    expect(heard('clinked')).toBeGreaterThanOrEqual(SACK.perNight)
+    expect(heard('clinked')).toBeGreaterThanOrEqual(1)
   })
 })

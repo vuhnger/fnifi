@@ -1,4 +1,4 @@
-import { EXIT, MACHINES, NEST, descents, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
+import { EXIT, MACHINES, NEST, descents, doors, isUnderground, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { bearing } from '../../shared/common/math.ts'
@@ -80,6 +80,7 @@ export class Team {
 
   private takeTurns() {
     for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
+    for (const player of this.sim.unharmed()) if (isUnderground(player.body) && !this.idle.has(player.id)) this.pursue(player, this.wayOut(player) ?? this.exit(player))
     for (const player of this.sim.players.values()) if (canDrink(player) && !this.idle.has(player.id)) this.sim.act(player.id, { type: 'drink' })
   }
 
@@ -110,7 +111,10 @@ export class Team {
     const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
     if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
     const goal = refuge ?? this.avoidGuardRobot(player) ?? this.goalFor(player)
-    if (!goal) return
+    if (goal) this.pursue(player, goal)
+  }
+
+  private pursue(player: Player, goal: Goal) {
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
   }
@@ -285,7 +289,8 @@ export class Team {
     const rescue = this.rescue(player)
     if (rescue) return rescue
     if (player.bag.includes('last')) return { key: 'nest', at: NEST, near: 1.6, arrive: () => sim.act(player.id, { type: 'nest' }) }
-    if (sim.exitOpen) return { key: 'exit', at: EXIT, near: 1.8, arrive: () => sim.act(player.id, { type: 'exit' }) }
+    const wayOut = this.wayOut(player)
+    if (wayOut) return wayOut
     const { objective } = sim.snapshot(player.id)
     const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
     if (duty) return duty
@@ -295,6 +300,17 @@ export class Team {
     if (!isBottleNight(sim.night)) return this.gather(player)
     const last = sim.items.find((item) => item.kind === 'last')
     return last ? this.fetch(player, last) : this.collect(player, objective)
+  }
+
+  private wayOut(player: Player): Goal | null {
+    const { sim } = this
+    const key = sim.items.find((item) => item.kind === 'key')
+    if (key && this.isNearest(player, key)) return this.fetch(player, key)
+    return sim.exitOpen || player.bag.includes('key') ? this.exit(player) : null
+  }
+
+  private exit(player: Player): Goal {
+    return { key: 'exit', at: EXIT, near: 1.8, arrive: () => this.sim.act(player.id, { type: 'exit' }) }
   }
 
   private collect(player: Player, objective: ObjectiveView | null): Goal | null {
@@ -391,8 +407,17 @@ export class Team {
     return { key: `item${item.id}`, at: item, near: 1.9, arrive: () => this.sim.act(player.id, { type: 'item', id: item.id }) }
   }
 
+  private isNearest(player: Player, place: Body) {
+    return this.sim.unharmed().every((other) => gap(player.body, place) <= gap(other.body, place))
+  }
+
   private isShunned(key: string) {
     return (this.shunned.get(key) ?? 0) > this.sim.time
+  }
+
+  private closedBetween(from: Body, to: Body) {
+    const isGoingUnder = isUnderground(from) || isUnderground(to)
+    return (door: number) => (this.sim.world.doorLocked[door] || (descents.includes(door) && !isGoingUnder) ? Infinity : 0)
   }
 
   private walk(player: Player, goal: Goal) {
@@ -404,7 +429,7 @@ export class Team {
     if (refusal?.route === route && refusal.until > sim.time) return
     let walk = this.walks.get(player.id)
     if (!walk || walk.key !== goal.key || walk.barriers !== barriers || walk.stalled > 2 || gap(walk.path.at(-1)!, goal.at) > 2.5) {
-      const path = findPath(footing(player.body), goal.at, { doorPenalty: (door) => (doorLocked[door] || descents.includes(door) ? Infinity : 0), shutters })
+      const path = findPath(footing(player.body), goal.at, { doorPenalty: this.closedBetween(player.body, goal.at), shutters })
       if (!path) {
         this.shunned.set(goal.key, sim.time + 15)
         this.refused.set(player.id, { route, until: sim.time + 2 })

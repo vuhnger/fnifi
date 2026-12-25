@@ -6,6 +6,7 @@ import { createLaptop } from './laptops.ts'
 import { createAccessCard } from './accessCard.ts'
 import { petProfile, type Profile } from './bottleProfile.ts'
 import { createPrintedBottle } from './printedBottle.ts'
+import { createExitKey } from './exitKey.ts'
 import { createSack } from './sack.ts'
 import { createSocks } from './socks.ts'
 import { createUvLamp } from './uvLamp.ts'
@@ -127,7 +128,8 @@ const creators: Partial<Record<ItemKind, () => THREE.Group>> = {
   camera: createInstantCamera,
   uvLamp: createUvLamp,
   printed: () => new THREE.Group().add(createPrintedBottle()),
-  sack: () => createSack((['bottle', 'can', 'large', 'drink'] as const).map(createItem)),
+  key: createExitKey,
+  sack: () => createSack((['bottle', 'can'] as const).map(createItem)),
 }
 
 export function createItem(kind: ItemKind): THREE.Group {

@@ -6,7 +6,7 @@ import type { GameEvent } from '../../shared/game/state.ts'
 import { START, descents, isUnderground, thresholdAbove } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/nav.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
-import { tick } from '../support/bot.ts'
+import { tick, unlockEntrance } from '../support/bot.ts'
 
 const garage = { floor: -2, x: 15, z: 10.5 }
 type Scene = { night?: number; mates?: number; seed?: number }
@@ -61,6 +61,15 @@ describe('the haunting below', () => {
     ada.body = { ...garage }
     wait(0.1)
     expect(dread()).toBeGreaterThanOrEqual(later)
+  })
+
+  it('is at its worst the moment somebody lifts the sack', () => {
+    const { sim, ada, wait } = descend()
+    wait(1)
+    expect(sim.snapshot('ada').depths!.dread).toBeLessThan(0.1)
+    ada.bag = ['sack']
+    wait(0.1)
+    expect(sim.snapshot('ada').depths!.dread).toBe(1)
   })
 
   it('is only for the one who is down there', () => {
@@ -118,7 +127,7 @@ describe('being taken below', () => {
     const { sim, ada, isTaken, wait, haunts } = surrender()
     expect(isTaken).toBe(true)
     expect(ada).toMatchObject({ taken: 'out', status: 'active', bag: ['bottle'] })
-    expect(sim.items.filter(({ kind }) => kind === 'sack')).toHaveLength(3)
+    expect(sim.items.filter(({ kind }) => kind === 'sack')).toHaveLength(2)
     const { x, z } = haunts('taken')[0]!
     ada.light = true
     expect(wait(DEPTHS.blackSeconds + 0.2, () => ada.taken === null)).toBe(true)
@@ -163,7 +172,7 @@ describe('being taken below', () => {
 describe('the doors down', () => {
   it('lock and put everybody back upstairs when the fight begins', () => {
     const { sim, ada, wait, haunts } = descend({ night: FIGHT_NIGHT })
-    sim.credit(sim.quota)
+    unlockEntrance(sim)
     wait(0.2)
     expect(sim.finale).not.toBeNull()
     expect(isUnderground(ada.body)).toBe(false)

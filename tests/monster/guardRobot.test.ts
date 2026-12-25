@@ -6,7 +6,7 @@ import { FIGHT_NIGHT, type ItemKind, SPEED, GUARD_ROBOT, isBottle, isBottleNight
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
-import { carry, tick } from '../support/bot.ts'
+import { carry, tick, unlockEntrance } from '../support/bot.ts'
 import { nights } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
@@ -100,7 +100,7 @@ describe('the guard robot', () => {
 
   it('keeps out of the last fight, where the flashlights are needed', () => {
     const { sim, player, guardRobot } = meeting({ night: FIGHT_NIGHT, distance: 6, bag: ['bottle'] })
-    sim.credit(sim.quota)
+    unlockEntrance(sim)
     expect(sim.finale).not.toBeNull()
     tick(sim, 3)
     expect(guardRobot.state).not.toBe('approach')

@@ -1,4 +1,4 @@
-import { MACHINES, doors, heightAt } from '../../shared/map/building.ts'
+import { EXIT, MACHINES, doors, heightAt } from '../../shared/map/building.ts'
 import { findPath, walkableLine } from '../../shared/map/nav.ts'
 import { type ItemKind, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, isBottle } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
@@ -45,6 +45,16 @@ export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, lim
 export function carry(player: Player, bag: ItemKind[], machine = 0) {
   player.bag = [...bag]
   player.deliveries = bag.filter(isBottle).map(() => machine)
+}
+
+export function unlockEntrance(sim: Simulation) {
+  const [player] = sim.players.values()
+  const { body } = player
+  sim.deposited = sim.quota
+  player.bag.push('key')
+  player.body = { ...EXIT }
+  sim.act(player.id, { type: 'exit' })
+  player.body = body
 }
 
 export const inFrontOfMachine = (index: number): Body => {

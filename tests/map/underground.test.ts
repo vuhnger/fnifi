@@ -9,7 +9,7 @@ import { corners } from '../../shared/oddities/lookalike.ts'
 import { mountsIn, roomsFor, siteRooms } from '../../shared/objectives/sites.ts'
 import type { SiteKind } from '../../shared/game/state.ts'
 import { destinations } from '../../shared/monster/walker.ts'
-import { dumpsters } from '../../shared/objects/sacks.ts'
+import { dumpsters } from '../../shared/objects/dumpsters.ts'
 
 const halls = rooms.filter((room) => room.floor === UNDERGROUND && !isSolid(room))
 const isOpenedBy = (night: number) => (door: number) => (doors[door] && doors[door].opensNight <= night ? 0 : Infinity)

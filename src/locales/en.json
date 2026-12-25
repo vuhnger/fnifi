@@ -199,6 +199,9 @@
     "trapped": "Hold {key} to get loose",
     "free": "Free your friend",
     "leave": "Leave by the main entrance",
+    "key": "Fetch the key to the main entrance",
+    "unlock": "Unlock the main entrance",
+    "meet": "Meet the key at the main entrance",
     "last": "Give it to him, or a machine",
     "power": "Turn the power back on",
     "deposit": "Deliver your bottles",
@@ -298,6 +301,7 @@
       "card": "Take the access card",
       "cava": "Take the cava bottle",
       "printed": "Take the printed bottle",
+      "key": "Take the key",
       "sack": "Take the sack of bottles"
     },
     "filamentPrinter": {
@@ -341,8 +345,7 @@
     "trapDisarm": "Take the trap apart",
     "trapFree": "Free {name}",
     "trapStruggle": "Work the wire loose",
-    "exitOpen": "Go home",
-    "exitLocked": "The exit stays locked until you have done tonight's task",
+    "exit": { "open": "Go home", "key": "Unlock the main entrance", "locked": "The exit stays locked until you have done tonight's task" },
     "nest": "Put the bottle down",
     "touch": {
       "tap": "Turn on the tap",
@@ -415,10 +418,13 @@
     "cardUsed": "The lock lets go. Take the cava with you.",
     "cava": "Full, and heavy. Throw it at him: it knocks him down for longer, and he is slower for the rest of the night.",
     "printed": "Still warm, and it weighs nothing. No machine or collector wants it, but the Surgeon still flinches.",
-    "sack": "Three bottles in one bag. Get it upstairs to a machine.",
-    "sacks": "Glass clinks somewhere under Escape. Two sacks of bottles were thrown out down there, and each is worth three.",
+    "key": "The key to the main entrance. Carry it down, and do not let him catch you.",
+    "keyOther": "{name} has the key. Meet at the main entrance.",
+    "keyTurned": "The main entrance is unlocked.",
+    "sack": "Two bottles in one bag, and everything down here heard you lift it. Get it upstairs to a machine.",
+    "sacks": "Glass clinks somewhere under Escape. A sack of bottles was thrown out down there, and it is worth two.",
     "below": {
-      "entered": "This floor is not on any plan. Follow the clinking, trust nobody you meet, and keep the light on them.",
+      "entered": "This floor is not on any plan. Trust nobody you meet, and keep the light on them.",
       "taken": "It has your voice.",
       "woke": "You are still down here. If you had a sack, it is back in a dumpster.",
       "expelled": "Something threw you out. The doors down there are locked now."
@@ -431,7 +437,10 @@
     "hush": "Shhh. Not another sound.",
     "quota": "That is enough bottles.",
     "dawn": "It is six. He is done waiting, and he knows where you are. Throw a bottle to lead him away.",
-    "quotaLast": "The machine rattled. It gave something back.",
+    "quotaKey": {
+      "dumpster": "That is enough bottles, but the main entrance is locked. The key was thrown out, in a dumpster on the floor under Escape.",
+      "tub": "That is enough bottles, but the main entrance is locked. The key floats in the hot tub at the top of the master tower."
+    },
     "returned": "The machine gave back a bottle.",
     "guardRobot": {
       "arrived": "Wheels in the corridor. The robot from the lab is on its round, and it only sees light.",

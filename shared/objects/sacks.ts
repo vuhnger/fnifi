@@ -1,18 +1,11 @@
-import { distance } from '../common/math.ts'
-import { type Rng, between, createRng, shuffled } from '../common/rng.ts'
+import { type Rng, between, createRng } from '../common/rng.ts'
 import { SACK, isBottleNight } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
-import { UNDERGROUND } from '../map/underground.ts'
 import { isUnderground } from '../map/building.ts'
-import { props } from '../map/furniture/furniture.ts'
-import { distanceToWalkable } from '../map/nav.ts'
 import type { Body } from '../map/world.ts'
+import { chooseDumpster } from './dumpsters.ts'
 
 export type SackEvent = { type: 'sack'; act: 'hinted' } | (Body & { type: 'sack'; act: 'clinked' })
-
-const LID = 1.2
-
-export const dumpsters = props.filter((prop) => prop.model === 'dumpster' && prop.floor === UNDERGROUND && distanceToWalkable(prop) < 1.5).map(({ floor, x, z }) => ({ floor, x, y: LID, z }))
 
 export class Sacks {
   private readonly sim: Simulation
@@ -33,13 +26,11 @@ export class Sacks {
     if (night < SACK.fromNight || !isBottleNight(night)) return
     this.rng = createRng(seed)
     this.hintIn = SACK.announceSeconds
-    for (let i = 0; i < SACK.perNight; i++) this.hide()
+    this.hide()
   }
 
   hide(from?: Body) {
-    const taken = [...this.sim.items.filter(({ kind }) => kind === 'sack'), ...(from ? [from] : [])]
-    const spots = shuffled(this.rng, dumpsters)
-    this.sim.lay('sack', spots.find((spot) => taken.every((other) => distance(other, spot) > SACK.apart)) ?? spots[0])
+    this.sim.lay('sack', chooseDumpster(this.rng, from ? [from] : [], SACK.apart))
   }
 
   update(dt: number) {

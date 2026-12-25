@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { MACHINE, START } from '../../shared/map/building.ts'
+import { EXIT, START } from '../../shared/map/building.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { BURN, CAVA, LURE_SECONDS } from '../../shared/game/rules.ts'
 import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
-import { carry } from '../support/bot.ts'
+import { unlockEntrance } from '../support/bot.ts'
 
 const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
 
 function fightOf(size: number, seed: number, stage = 0) {
   const { sim, team } = teamOf(size, seed, 5)
   sim.layBottles()
-  sim.deposited = sim.quota - 1
-  const [player] = sim.standing()
-  carry(player, ['can'])
-  player.body = { floor: MACHINE.floor, x: MACHINE.x + 1.2, z: MACHINE.z }
-  sim.act(player.id, { type: 'hold', kind: 'machine' })
-  while (!sim.finale) sim.update(0.1)
-  while (sim.finale.view().stage < stage) sim.finale.next()
+  unlockEntrance(sim)
+  sim.standing()[0].body = { ...EXIT }
+  while (sim.finale!.view().stage < stage) sim.finale!.next()
   return { sim, team }
 }
 

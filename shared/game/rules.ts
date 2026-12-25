@@ -10,6 +10,7 @@ export const SPARE_BOTTLES = 3
 export const MAX_PLAYERS = 5
 export const RETURN_SECONDS = 90
 export const FIGHT_NIGHT = 5
+export const EXIT_KEY = { fromNight: 3, inTubFrom: FIGHT_NIGHT } as const
 export const SURGEON_NIGHT = 6
 export const isBottleNight = (night: number) => night !== SURGEON_NIGHT && night !== LAST_NIGHT
 export const FALSE_ENDING_SECONDS = 11
@@ -69,7 +70,7 @@ export const LOOKALIKE = {
   turnSeconds: 1.6,
   unseenSeconds: { before: 30, after: 4 },
 } as const
-export const SACK = { fromNight: 2, perNight: 2, bottles: 3, apart: 45, announceSeconds: 30, clinkSeconds: { least: 7, most: 12 } } as const
+export const SACK = { fromNight: 2, bottles: 2, apart: 45, announceSeconds: 30, clinkSeconds: { least: 7, most: 12 } } as const
 export const DEPTHS = {
   worstAfter: 100,
   figures: { least: 1, most: 3 },
@@ -389,16 +390,18 @@ export type BottleKind = (typeof bottleKinds)[number]
 export const gadgetKinds = ['drink', 'laptop', 'camera', 'uvLamp'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
 export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp'], ['drink'], ['laptop']]
-export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', 'printed', 'sack', ...gadgetKinds] as const
+export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', 'printed', 'key', 'sack', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type ThrownKind = 'bottle' | 'cava' | 'printed'
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number; machine: number | null }
 
-export const pantValue: Record<BottleKind | 'sack', number> = { bottle: 2, can: 2, large: 3, sack: 6 }
+export const pantValue: Record<BottleKind | 'sack', number> = { bottle: 2, can: 2, large: 3, sack: 4 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
 
 export const isGadget = (kind: ItemKind): kind is GadgetKind => (gadgetKinds as readonly string[]).includes(kind)
-export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (isGadget(kind) ? !bag.includes(kind) : bag.filter((carried) => !isGadget(carried)).length < BAG_SIZE)
+export const takesRoom = (kind: ItemKind) => !isGadget(kind) && kind !== 'key'
+export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (takesRoom(kind) ? bag.filter(takesRoom).length < BAG_SIZE : !bag.includes(kind))
+
 
 export const isReturnable = (kind: ItemKind): kind is keyof typeof pantValue => kind in pantValue
 export const sackedIn = (bag: readonly ItemKind[]) => bag.filter((kind) => kind === 'sack').length * SACK.bottles

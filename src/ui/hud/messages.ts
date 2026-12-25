@@ -1,10 +1,11 @@
 import { CARD_DOOR, roomAt } from '../../../shared/map/building.ts'
 import { pick } from '../../../shared/common/rng.ts'
-import { type ItemKind, FIGHT_NIGHT, isGadget } from '../../../shared/game/rules.ts'
+import { type ItemKind, isGadget } from '../../../shared/game/rules.ts'
 import { isInEarshot } from '../../../shared/player/shouts.ts'
 import { isInBliss } from '../../../shared/monster/stench.ts'
 import type { GameEvent, Snapshot } from '../../../shared/game/state.ts'
 import type { TouchEvent, TouchOutcome } from '../../../shared/objects/touch.ts'
+import { keyPlaceOn } from '../../../shared/objects/exitKey.ts'
 import type { Mark } from '../../../shared/player/trail.ts'
 import { type EventHandlers, handleEvent } from '../../game/cues/events.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -17,7 +18,7 @@ const { machines, trail, touches, toasts, captions, robot, objectives, finale, r
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
-const finds = ['last', 'socks', 'card', 'cava', 'printed', 'sack'] as const
+const finds = ['last', 'socks', 'card', 'cava', 'printed', 'key', 'sack'] as const
 const isFind = (kind: ItemKind): kind is (typeof finds)[number] => (finds as readonly string[]).includes(kind)
 
 const FRESHLY_FAINTED = 0.8
@@ -75,8 +76,9 @@ const messages: EventHandlers<Audience, Message | null> = {
     return listener && isInEarshot(monster, listener) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null
   },
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player, machine }, { self, snapshot: { finale } }) => {
-    if (player !== self) return null
+  pickup: ({ kind, player, machine }, audience) => {
+    const { self, snapshot: { finale } } = audience
+    if (player !== self) return kind === 'key' ? { text: fill(toasts.keyOther, { name: nameOf(player, audience) }), seconds: 6 } : null
     if (machine !== null) return finale ? null : { text: fill(toasts.deliver, { place: machines[machine] }), seconds: 5 }
     return isFind(kind) || isGadget(kind) ? { text: toasts[kind], seconds: 7 } : null
   },
@@ -85,7 +87,11 @@ const messages: EventHandlers<Audience, Message | null> = {
   card: (event) => ({ text: event.act === 'used' ? toasts.cardUsed : fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1, office: CARD_DOOR.floor + 1 }), seconds: 9 }),
   smash: ({ hit, kind }) => (hit && kind === 'cava' ? { text: toasts.cavaHit, seconds: 4 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
-  quota: (_, { snapshot }) => ({ text: snapshot.night === FIGHT_NIGHT ? toasts.quotaLast : toasts.quota, seconds: 6 }),
+  quota: (_, { snapshot }) => {
+    const place = keyPlaceOn(snapshot.night)
+    return place ? { text: toasts.quotaKey[place], seconds: 10 } : { text: toasts.quota, seconds: 6 }
+  },
+  key: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.keyTurned, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 8 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
   trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(player, audience) }), seconds: 5 } : null),

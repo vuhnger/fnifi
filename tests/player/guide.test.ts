@@ -4,11 +4,12 @@ import { EXIT, MACHINE, MACHINES, NEST, START, doors, isMachineOn, isUnderground
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { findPath, isWalkable } from '../../shared/map/nav.ts'
-import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EXIT_KEY, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
 import { type Body, World } from '../../shared/map/world.ts'
+import { TUB_KEY } from '../../shared/objects/exitKey.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { type Goal, findGuide, followPath, goalsFor, turnTowards } from '../../src/game/player/guide.ts'
 
@@ -61,12 +62,19 @@ describe('the next goal', () => {
   it('sends a full bag to the machines its bottles belong in', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can'), deliveries: [1, 1, 3, 3, 3, 3] })).toEqual({ kind: 'deposit', places: [1, 1, 3, 3, 3, 3].map((machine) => MACHINES[machine]) }))
   it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'], deliveries: [1] })?.kind).toBe('deposit'))
   it.each([1, 4, 7])('sends a sack to whichever machine works and is nearest on night %i', (night) => expect(firstGoal({ night }, { bag: ['sack', 'can'], deliveries: [1] })).toEqual({ kind: 'deposit', places: MACHINES.filter((machine) => isMachineOn(night, machine)) }))
-  it('leads to the sacks only from the floor they are on', () => {
+  it('leaves the sack to be found by ear', () => {
     const { snapshot, self, items } = firstNight()
     const sack = { id: 999, kind: 'sack' as const, floor: UNDERGROUND, x: 20, y: 0, z: 10, note: 0, machine: null }
-    const placesFrom = (body: Body) => goalsFor(snapshot, { ...self, ...body }, [...items, sack])[0]!.places
-    expect(placesFrom(START)).not.toContain(sack)
-    expect(placesFrom({ floor: UNDERGROUND, x: 30, z: 10 })).toEqual([sack])
+    expect(goalsFor(snapshot, { ...self, floor: UNDERGROUND, x: 30, z: 10 }, [...items, sack]).flatMap(({ places }) => places)).not.toContain(sack)
+  })
+  it('leads to the key, then to the entrance, and everybody else to meet it there', () => {
+    const { snapshot, self, items } = firstNight()
+    const key = { id: 999, kind: 'key' as const, ...TUB_KEY, note: 0, machine: null }
+    const done = { ...snapshot, night: EXIT_KEY.inTubFrom, deposited: snapshot.quota }
+    expect(goalsFor(done, { ...self, bag: ['can'], deliveries: [0] }, [...items, key])[0]).toEqual({ kind: 'key', places: [key] })
+    const carrier = { ...self, id: 'z', bag: ['key' as const] }
+    expect(goalsFor(done, carrier, items)[0]).toEqual({ kind: 'unlock', places: [EXIT] })
+    expect(goalsFor({ ...done, players: [self, carrier] }, self, items)[0]).toEqual({ kind: 'meet', places: [EXIT] })
   })
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))

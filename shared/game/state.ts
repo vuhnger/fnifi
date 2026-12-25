@@ -15,8 +15,8 @@ import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
-import type { SackEvent } from '../objects/sacks.ts'
 import type { TouchEvent } from '../objects/touch.ts'
+import type { SackEvent } from '../objects/sacks.ts'
 import type { PlanetName } from '../map/universe.ts'
 import type { Body, Shutter } from '../map/world.ts'
 
@@ -186,6 +186,8 @@ export type GameEvent =
   | { type: 'full'; player: string; kind: ItemKind }
   | { type: 'deposit'; player: string; kind: ItemKind; machine: number; deposited: number }
   | { type: 'quota' }
+  | { type: 'key'; player: string }
+  | SackEvent
   | { type: 'dawn' }
   | { type: 'returned' }
   | { type: 'stage'; foe: Foe; stage: number }
@@ -236,7 +238,6 @@ export type GameEvent =
   | TouchEvent
   | MishapEvent
   | HauntEvent
-  | SackEvent
 
 export type Action =
   | { type: 'item'; id: number }

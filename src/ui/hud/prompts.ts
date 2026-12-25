@@ -61,7 +61,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'bike': return hold(prompts.bike)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
     case 'trap': return hold(describeTrap(target))
-    case 'exit': return target.open ? prompts.exitOpen : prompts.exitLocked
+    case 'exit': return prompts.exit[target.ready]
     case 'nest': return prompts.nest
     case 'touch': return prompts.touch[target.touch]
     case 'site': return describeSite(target)
@@ -79,7 +79,7 @@ export function canUse(target: Target) {
     case 'machine': return target.ready === 'feed'
     case 'microwave': return isMicrowaveUsable(target.ready)
     case 'filamentPrinter': return target.stage === 'empty'
-    case 'exit': return target.open
+    case 'exit': return target.ready !== 'locked'
     case 'site': return target.usable
     case 'gate': return target.ready === 'enter' || target.ready === 'leave'
     case 'station':

@@ -12,7 +12,7 @@ import { PANT_LOOT, QUESTIONS_PER_PLANET, WRONG_ANSWER_CHARGE } from '../../shar
 import { type Body, World } from '../../shared/map/world.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { carry } from '../support/bot.ts'
+import { carry, unlockEntrance } from '../support/bot.ts'
 
 function crew(count: number, night = 1) {
   const sim = new Simulation(7)
@@ -216,7 +216,7 @@ describe('the gate', () => {
   it('closes and brings everyone back when the last fight begins', () => {
     const { sim, players: [player, other] } = crew(2, FIGHT_NIGHT)
     enter(sim, player)
-    sim.credit(sim.quota - sim.deposited)
+    unlockEntrance(sim)
     sim.update(0.1)
     expect(isInSpace(player.body)).toBe(false)
     enter(sim, other)

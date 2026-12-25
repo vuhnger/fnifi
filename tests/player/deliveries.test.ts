@@ -83,13 +83,21 @@ describe('carrying bottles', () => {
     expect(night.sim.deposited).toBe(2)
   })
 
-  it('cannot use the tower machine of another night, not even for a sack', () => {
+  it('cannot feed a sack to the tower machine of another night', () => {
     const night = start(3)
     night.player.bag = ['sack']
     feed(night, towerOn(4))
     expect(night.sim.deposited).toBe(0)
     feed(night, TOWER)
     expect(night.player.bag).toEqual([])
+  })
+
+  it('cannot use the tower machine of another night', () => {
+    const night = start(3)
+    carry(night.player, ['can'], towerOn(4))
+    feed(night, towerOn(4))
+    expect(night.sim.deposited).toBe(0)
+    expect(night.player.bag).toEqual(['can'])
   })
 
   it('keeps the machine when the bag is dropped, and forgets a bottle that is thrown', () => {
