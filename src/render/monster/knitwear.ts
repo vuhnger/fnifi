@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Creature } from './creature.ts'
-import { across, alongArm, isArm, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
-import { Tailor, dress } from './garment.ts'
+import { across, alongArm, isArm, isTrunk, offset, ring, smooth, swingWithLegs, widenDownwards } from '../characters/drapery.ts'
+import { Tailor, armJoints, createCloth, dress } from './garment.ts'
 import { rod, slab } from '../engine/shapes.ts'
 import { CROWN, HAIRLINE, NECKLINE, hairline } from './agedSkin.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
@@ -27,7 +27,7 @@ function drapeCardigan(tailor: Tailor) {
     holds: isTrunk,
     frame: (along, angle) => ring(lerp(topOf(angle), 0.76, along), TRUNK_Z)(angle),
     shape: (radii) => {
-      for (let i = 15; i < radii.length; i++) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
+      widenDownwards(radii, 15)
       smooth(radii, 2)
       offset(radii, (along, angle) => {
         const loose = smoothstep(along, 0.05, 0.4)
@@ -50,7 +50,7 @@ function drapeSkirt(tailor: Tailor) {
     holds: isTrunk,
     frame: (along, angle) => ring(heightOf(along), TRUNK_Z)(angle),
     shape: (radii) => {
-      for (let i = 1; i < radii.length; i++) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
+      widenDownwards(radii, 1)
       smooth(radii, 2)
       offset(radii, (along, angle) => 0.004 + along * (0.03 + 0.013 * Math.sin(angle * 8 + 0.7) + 0.007 * Math.sin(angle * 13 + along * 2)))
     },
@@ -136,10 +136,9 @@ ${emboss}`
 
 function cutKnitwear(creature: Creature) {
   const tailor = new Tailor(creature)
-  const jointAt = (name: string) => creature.bone(name).getWorldPosition(new THREE.Vector3())
   drapeCardigan(tailor)
   drapeSkirt(tailor)
-  for (const side of ['L', 'R'] as const) drapeSleeve(tailor, [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`].map(jointAt), side)
+  for (const side of ['L', 'R'] as const) drapeSleeve(tailor, armJoints(creature, side), side)
   pinKeepsakes(tailor)
   return tailor.sew()
 }
@@ -154,7 +153,7 @@ let patterns: { clothes: THREE.BufferGeometry; hair: THREE.BufferGeometry } | un
 
 export function sewKnitwear(creature: Creature) {
   patterns ??= { clothes: cutKnitwear(creature), hair: cutHair(creature) }
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, shadowSide: THREE.BackSide })
+  const material = createCloth(0.95)
   patchMaterial(material, { toBind: { value: new THREE.Matrix4() } }, { color: weave, bump: knit })
   const hair = dress(creature, patterns.hair, material)
   hair.castShadow = false

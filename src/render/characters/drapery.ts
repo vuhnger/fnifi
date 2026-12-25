@@ -24,6 +24,10 @@ export function smooth(radii: number[][], rounds: number, isClosed = true) {
   }
 }
 
+export function widenDownwards(radii: number[][], from: number) {
+  for (let i = from; i < radii.length; i++) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
+}
+
 export const offset = (radii: number[][], by: (along: number, angle: number) => number) =>
   radii.forEach((row, i) => row.forEach((_, j) => (row[j] += by(i / (radii.length - 1), (j / row.length) * TAU))))
 

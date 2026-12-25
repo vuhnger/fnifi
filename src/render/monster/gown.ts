@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import type { Creature } from './creature.ts'
-import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
-import { dress, Tailor } from './garment.ts'
+import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs, widenDownwards } from '../characters/drapery.ts'
+import { Tailor, armJoints, createCloth, dress } from './garment.ts'
 import { merged, rod } from '../engine/shapes.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
 import type { Side } from '../characters/limb.ts'
@@ -31,8 +31,7 @@ function drapeTorso(tailor: Tailor) {
     holds: isTrunk,
     frame: (along, angle) => ring(heightOf(along))(angle),
     shape: (radii) => {
-      const hips = radii.findIndex((_, i) => heightOf(i / (radii.length - 1)) < 0.93)
-      for (let i = hips; i < radii.length; i++) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
+      widenDownwards(radii, radii.findIndex((_, i) => heightOf(i / (radii.length - 1)) < 0.93))
       smooth(radii, 2)
       offset(radii, (along, angle) => {
         const y = heightOf(along)
@@ -185,9 +184,8 @@ export const hiddenByGown = `if (vBind.y > 0.46 && abs(vBind.x) < 0.553 && (vBin
 
 function cutGown(creature: Creature) {
   const tailor = new Tailor(creature)
-  const jointAt = (name: string) => creature.bone(name).getWorldPosition(new THREE.Vector3())
   drapeTorso(tailor)
-  for (const side of ['L', 'R'] as const) drapeSleeve(tailor, [`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`].map(jointAt), side)
+  for (const side of ['L', 'R'] as const) drapeSleeve(tailor, armJoints(creature, side), side)
   drapeCap(tailor)
   drapeMask(tailor)
   return tailor.sew()
@@ -197,7 +195,7 @@ let pattern: THREE.BufferGeometry | undefined
 
 export function sewGown(creature: Creature, dials: Record<'breath' | 'lamp' | 'bared', THREE.IUniform<number>>) {
   pattern ??= cutGown(creature)
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, shadowSide: THREE.BackSide })
+  const material = createCloth(0.93)
   patchMaterial(material, { toBind: { value: new THREE.Matrix4() }, ...dials }, {
     vertex: suck,
     color: soak,

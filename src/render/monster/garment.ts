@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TAU } from '../../../shared/common/math.ts'
 import type { Creature } from './creature.ts'
+import type { Side } from '../characters/limb.ts'
 import { bindMatrix } from '../characters/skin.ts'
 
 type Grip = Map<number, number>
@@ -136,6 +137,10 @@ export class Tailor {
     return mergeGeometries(this.pieces)
   }
 }
+
+export const createCloth = (roughness: number) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, side: THREE.DoubleSide, shadowSide: THREE.BackSide })
+
+export const armJoints = (creature: Creature, side: Side) => ['UpperArm', 'Forearm', 'Hand'].map((name) => creature.bone(`${side}_${name}`).getWorldPosition(new THREE.Vector3()))
 
 export function dress(creature: Creature, geometry: THREE.BufferGeometry, material: THREE.Material) {
   const { skeleton, toBind } = measureBody(creature)
