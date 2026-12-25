@@ -59,7 +59,7 @@ function createWires(spots: LampSpot[]) {
 
 function createLight() {
   const light = new THREE.PointLight(0xffffff, 0, LIGHT_REACH, 1.7)
-  light.shadow.mapSize.set(256, 256)
+  light.shadow.mapSize.set(512, 512)
   light.shadow.autoUpdate = false
   light.shadow.bias = -0.004
   light.shadow.normalBias = 0.03
