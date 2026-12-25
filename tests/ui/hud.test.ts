@@ -261,7 +261,7 @@ describe('the task card', () => {
 
   it.each([['active', strings.guide.collect], ['hidden', undefined], ['downed', undefined]])('tells a player who is %s what to do before there is a bottle to point at', (status, text) => {
     const players = [{ id: 'a', status, bag: [] }] as unknown as PlayerView[]
-    expect(describeTask({ objective: null, finale: null, players }, 'a', null)?.text).toBe(text)
+    expect(describeTask({ objective: null, finale: null, possession: null, players }, 'a', null)?.text).toBe(text)
   })
 
   it('puts an urgent goal before the stage', () => {
