@@ -1,7 +1,7 @@
 import { doors, roomAt } from '../map/building.ts'
 import { type Rng, between } from '../common/rng.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import { type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
+import { type Destination, type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
 import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, SiteState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 import { clamp, distance } from '../common/math.ts'
@@ -18,7 +18,7 @@ export type Site = Placement & {
   holder: string | null
 }
 
-export type Setting = { sim: Simulation; rng: Rng; id: number }
+export type Setting = { sim: Simulation; rng: Rng; id: number; destination: Destination | null }
 export type SiteEvent = Extract<GameEvent, { type: 'site' }>['state']
 
 const PACE = 2.4

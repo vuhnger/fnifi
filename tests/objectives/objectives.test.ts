@@ -4,7 +4,7 @@ import { START, doors, passages, rooms } from '../../shared/map/building.ts'
 import { patch } from '../../shared/common/delta.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, regionFrom } from '../../shared/map/nav.ts'
-import { planFor } from '../../shared/objectives/plays.ts'
+import { destinationFor, planFor } from '../../shared/objectives/plays.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { BLEED_SECONDS, PLAYER_RADIUS } from '../../shared/game/rules.ts'
@@ -91,6 +91,35 @@ describe('the plan', () => {
     expect(spans.length).toBeGreaterThan(1)
     expect(spans[0].from).toBeGreaterThanOrEqual(39)
     for (let index = 1; index < spans.length; index++) expect(spans[index].from - spans[index - 1].to).toBeGreaterThanOrEqual(49)
+  })
+})
+
+describe('the far ends of the building', () => {
+  const isInBasement = ({ floor, room }: { floor: number; room: string }) => floor === -1 && room === 'archive'
+  const isUpTheTower = ({ floor, room }: { floor: number; room: string }) => floor > 0 && room.startsWith('tower')
+
+  it('are left alone on the first night and both visited in every run', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = createRng(seed)
+      const [first, ...rest] = nights.map((night) => destinationFor(rng, night))
+      expect(first).toBeNull()
+      expect(rest).not.toContain(null)
+      expect(new Set(rest)).toEqual(new Set(['tower', 'libraryBasement']))
+    }
+  })
+
+  it.each([2, 3, 4, 5].flatMap((night) => [1, 3, 5].map((size) => ({ night, size }))))('one objective takes $size there on night $night', ({ night, size }) => {
+    for (const seed of [1, 2, 3, 4]) {
+      const { sim } = teamOf(size, seed, night)
+      sim.monster.arrive = () => undefined
+      const isThere = sim.objectives.destination === 'tower' ? isUpTheTower : isInBasement
+      const [kind] = sim.objectives.plan
+      run(sim, 90)
+      const { current } = sim.objectives
+      expect(current?.kind, `seed ${seed}`).toBe(kind)
+      expect(isThere(current!.sites[0]), `seed ${seed}`).toBe(true)
+      expect(sim.objectives.destination).toBeNull()
+    }
   })
 })
 

@@ -7,10 +7,17 @@ import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, NIGHTS, REACH } from '../game/rules.ts'
 import type { SiteKind } from '../game/state.ts'
 import { BLISS } from '../monster/stench.ts'
+import { isInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
 
 export type Mount = Body & { yaw: number; room: string }
 export type Placement = Mount & { kind: SiteKind }
+
+const destinations = {
+  libraryBasement: ({ id }: Room) => id === 'archive',
+  tower: (room: Room) => isInTower(room) && room.floor > 0,
+}
+export type Destination = keyof typeof destinations
 
 const STAND = 0.75
 const SAMPLE = 0.5
@@ -21,8 +28,8 @@ const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board:
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage', 'archive', 'server'],
-  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub', 'dining', 'exam', 'master'],
-  terminal: ['terminal', 'office', 'library', 'server', 'lab', 'master'],
+  clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub', 'dining', 'exam', 'master', 'archive'],
+  terminal: ['terminal', 'office', 'library', 'server', 'lab', 'master', 'archive'],
   keypad: ['seminar', 'kitchen', 'canteen', 'print', 'storage', 'dining', 'lab'],
   release: ['lounge', 'office', 'print', 'wardrobe', 'terminal', 'technical', 'server', 'lab'],
   safe: ['group', 'seminar', 'kitchen', 'pub', 'storage'],
@@ -76,7 +83,8 @@ export const mountsIn = memoize((room: Room): Mount[] => {
 
 const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
-export const roomsFor = (kind: SiteKind, night: number) => roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)))
+export const roomsFor = (kind: SiteKind, night: number, destination: Destination | null = null) =>
+  roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room)))
 
 const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
 const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
@@ -103,8 +111,8 @@ export function* prepareSites() {
   }
 }
 
-export function place(rng: Rng, kind: SiteKind, night: number, fits: (mount: Mount) => boolean): Placement | null {
-  for (const room of shuffled(rng, roomsFor(kind, night))) {
+export function place(rng: Rng, kind: SiteKind, night: number, fits: (mount: Mount) => boolean, destination: Destination | null = null): Placement | null {
+  for (const room of shuffled(rng, roomsFor(kind, night, destination))) {
     const mount = pick(rng, mountsIn(room))
     if (fits(mount)) return { ...mount, kind }
   }

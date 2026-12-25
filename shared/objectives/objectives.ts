@@ -1,10 +1,10 @@
 import type { Objective, Setting } from './objective.ts'
-import { launchers, planFor } from './plays.ts'
+import { destinationFor, launchers, planFor } from './plays.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { FAILURE_NOISE } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { cutPreparations } from './shutters.ts'
-import { prepareSites } from './sites.ts'
+import { type Destination, prepareSites } from './sites.ts'
 import type { GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
 
 export const FIRST_CALM: [number, number] = [40, 55]
@@ -27,6 +27,7 @@ export const prepareObjectives = () => preparation.next().done === true
 export class Objectives {
   current: Objective | null = null
   plan: PlannedKind[] = []
+  destination: Destination | null = null
   tally: ObjectiveTally = { completed: 0, failed: 0, planned: 0 }
   private readonly sim: Simulation
   private readonly rng: Rng
@@ -42,6 +43,7 @@ export class Objectives {
   reset() {
     this.current = null
     this.plan = planFor(this.rng, this.sim.night)
+    this.destination = destinationFor(this.rng, this.sim.night)
     this.tally = { completed: 0, failed: 0, planned: this.plan.length }
     this.calm = between(this.rng, ...FIRST_CALM)
     this.attempts = 0
@@ -51,26 +53,25 @@ export class Objectives {
     prepareObjectives()
     if (!this.current) {
       this.calm -= dt
-      if (this.calm <= 0 && this.plan.length > 0 && this.sim.deposited < this.sim.quota) this.launch(this.plan[0])
+      if (this.calm <= 0 && this.plan.length > 0 && this.sim.deposited < this.sim.quota) this.launch(this.plan[0], this.destination)
       return
     }
     if (this.sim.deposited >= this.sim.quota) this.lapse()
     this.advance(dt)
   }
 
-  launch(kind: PlannedKind): boolean {
+  launch(kind: PlannedKind, destination: Destination | null = null): boolean {
     const everyoneUp = [...this.sim.players.values()].every((player) => player.status !== 'downed')
     if (this.current || !everyoneUp || this.sim.standing().length === 0) return this.postpone()
-    const objective = launchers[kind](this.setting())
+    const objective = launchers[kind](this.setting(destination))
     if (!objective) return this.postpone()
-    this.attempts = 0
-    this.plan.shift()
+    this.moveOn()
     this.start(objective)
     return true
   }
 
-  setting(): Setting {
-    return { sim: this.sim, rng: this.rng, id: this.nextId++ }
+  setting(destination: Destination | null = null): Setting {
+    return { sim: this.sim, rng: this.rng, id: this.nextId++, destination }
   }
 
   start(objective: Objective) {
@@ -92,10 +93,14 @@ export class Objectives {
 
   private postpone() {
     this.calm = RETRY_SECONDS
-    if (++this.attempts < LAUNCH_ATTEMPTS) return false
+    if (++this.attempts >= LAUNCH_ATTEMPTS) this.moveOn()
+    return false
+  }
+
+  private moveOn() {
     this.attempts = 0
     this.plan.shift()
-    return false
+    this.destination = null
   }
 
   private finish(objective: Objective, state: Ending) {

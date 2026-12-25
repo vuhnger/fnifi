@@ -3,7 +3,7 @@ import { pick, shuffled } from '../common/rng.ts'
 import { NIGHTS, RELAY_NOISE, RING_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
-import { type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
+import { type Destination, type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { PlannedKind, SiteKind } from '../game/state.ts'
 import { clamp } from '../common/math.ts'
 import { gap } from '../monster/walker.ts'
@@ -310,15 +310,15 @@ class Call extends Objective {
   }
 }
 
-const placeNear = ({ sim, rng }: Setting, kind: SiteKind, fits: (mount: Mount) => boolean) =>
-  place(rng, kind, sim.night, (mount) => sim.standing().some((player) => walkFrom(mount, player.body) <= APPROACH) && fits(mount))
+const placeNear = ({ sim, rng, destination }: Setting, kind: SiteKind, fits: (mount: Mount) => boolean, within: Destination | null = null) =>
+  place(rng, kind, sim.night, (mount) => (destination !== null || sim.standing().some((player) => walkFrom(mount, player.body) <= APPROACH)) && fits(mount), within)
 
 function pair(setting: Setting, kinds: readonly SiteKind[], together: number, alone: number) {
   const apart = isSolo(setting.sim) ? alone : together
   for (let attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
     const chosen: Placement[] = []
     for (const kind of kinds) {
-      const next = placeNear(setting, kind, (mount) => chosen.every((other) => isWithin(walkBetween(other, mount), apart, SPREAD)))
+      const next = placeNear(setting, kind, (mount) => chosen.every((other) => isWithin(walkBetween(other, mount), apart, SPREAD)), chosen.length === 0 ? setting.destination : null)
       if (next) chosen.push(next)
     }
     if (chosen.length === kinds.length) return chosen
@@ -344,9 +344,9 @@ function launchShutter(setting: Setting) {
 }
 
 function launchCall(setting: Setting) {
-  const { sim, rng } = setting
+  const { sim, rng, destination } = setting
   const called = pick(rng, sim.standing())
-  const phone = place(rng, 'phone', sim.night, (mount) => isWithin(walkFrom(mount, called.body), 25, 90))
+  const phone = place(rng, 'phone', sim.night, (mount) => isWithin(walkFrom(mount, called.body), 25, destination ? Infinity : 90), destination)
   return phone && new Call(setting, [phone], called)
 }
 
@@ -373,7 +373,16 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches'), 'vault']
-  if (night === 4) return [one('code', 'rounds'), 'shutter', one('vault', 'call')]
+  if (night === 4) return [one('code', 'rounds', 'switches'), 'shutter', one('vault', 'call')]
   if (night > NIGHTS) return []
-  return shuffled(rng, [one('switches', 'rounds'), one('vault', 'code', 'call'), 'shutter'])
+  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds'), one('vault', 'code', 'call'), 'shutter'])
+  const opener = plan.find((kind) => kind !== 'vault' && kind !== 'shutter')!
+  return [opener, ...plan.filter((kind) => kind !== opener)]
+}
+
+export function destinationFor(rng: Setting['rng'], night: number): Destination | null {
+  if (night === 1 || night > NIGHTS) return null
+  if (night === 2) return 'tower'
+  if (night === 3) return 'libraryBasement'
+  return pick(rng, ['tower', 'libraryBasement'])
 }
