@@ -359,7 +359,7 @@ export class Team {
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-3) return
     const isLaden = this.isLaden(player)
-    const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isDark(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
+    const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isCornered(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
     sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.watchman.view() !== null && !this.isDark(player) })
