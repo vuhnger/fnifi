@@ -60,6 +60,8 @@ function planDoors({ layout, opensNight }: TowerFloor, floor: Floor): DoorPlan[]
 }
 
 export const isInTower = ({ id }: Room) => id.startsWith('tower')
+const newestOn = (night: number) => Math.max(...towerFloors.map(({ opensNight }) => opensNight).filter((opened) => opened <= night))
+export const isHighInTower = (room: Room, night: number) => isInTower(room) && room.floor > 0 && towerFloors[room.floor].opensNight === newestOn(night)
 
 export const towerRooms: Room[] = [
   room(0, 'towerPassage', 'Passasjen', 'outdoor', [[-16.5, 14.4, -8.8, 16.4], [-16.5, 0.95, -14, 14.4], [-16.5, -8, -14, 0.95]]),

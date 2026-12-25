@@ -153,7 +153,7 @@ describe('messages', () => {
 describe('prompts', () => {
   const empty = { bag: [], deliveries: [] }
   const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, card: null, action: { type: 'door', id: 0 } })
-  const machine = (ready: 'feed' | 'elsewhere' | 'empty' | 'dark'): Target => ({ kind: 'machine', machine: 1, ready, action: { type: 'hold', kind: 'machine' } })
+  const machine = (ready: 'feed' | 'elsewhere' | 'empty' | 'dark' | 'off'): Target => ({ kind: 'machine', machine: 1, ready, action: { type: 'hold', kind: 'machine' } })
   const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, assigned: null, holder: null }
   const place = (usable: boolean): Target => ({ kind: 'site', site, objective: 'switches', usable, action: { type: 'hold', kind: 'objective', site: 1 } })
 

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
+import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt, isMachineOn } from '../../../shared/map/building.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
@@ -26,7 +26,7 @@ export type Target =
   | { kind: 'door'; open: boolean; locked: boolean; card: 'held' | 'missing' | null; action: Action }
   | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
   | { kind: 'locker'; isLaden: boolean; action: Action }
-  | { kind: 'machine'; machine: number; ready: 'feed' | 'elsewhere' | 'empty' | 'dark'; action: Action }
+  | { kind: 'machine'; machine: number; ready: 'feed' | 'elsewhere' | 'empty' | 'dark' | 'off'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'filamentPrinter'; stage: Exclude<PrinterView['stage'], 'done'>; action: Action }
   | { kind: 'breaker'; action: Action }
@@ -43,7 +43,7 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
 export const isHold = (target: Target) => holds.has(target.kind)
@@ -112,14 +112,16 @@ function aimScore(view: View, at: Point, radius: number, { upright = false, reac
   return miss > 1 ? Infinity : miss + Math.hypot(dx, dy, dz) * 0.15
 }
 
-function machineReady(self: PlayerView, machine: number, powered: boolean) {
+function machineReady({ self, night, powered }: Surroundings, machine: number) {
+  if (!isMachineOn(night, MACHINES[machine])) return 'off'
   if (!powered) return 'dark'
   if (canReturn(self, machine)) return 'feed'
   return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
 }
 
-function considerFixtures(consider: Consider, { self, powered, exitOpen, microwave, printer: { stage } }: Surroundings) {
-  for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(self, machine, powered), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+function considerFixtures(consider: Consider, surroundings: Surroundings) {
+  const { self, powered, exitOpen, microwave, printer: { stage } } = surroundings
+  for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(surroundings, machine), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (stage !== 'done') consider({ ...FILAMENT_PRINTER, y: 0 }, 0.4, () => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })

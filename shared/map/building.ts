@@ -203,8 +203,18 @@ export const EXIT = { floor: 0, x: 98.35, z: 19.4 }
 export const INWARD_YAW = Math.PI
 export const insideExit = (depth: number) => ({ ...EXIT, z: EXIT.z - depth })
 export const START = insideExit(6)
-export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2 }
-export const MACHINES = [MACHINE, { floor: 1, x: 53, z: 13.15, yaw: 0 }, { floor: 2, x: 98.35, z: 12.4, yaw: Math.PI / 2 }, { floor: 0, x: -23.45, z: -11, yaw: Math.PI / 2 }]
+const EVERY_NIGHT = [1, Infinity]
+export const MACHINE = { floor: 0, x: 123.75, z: 5, yaw: Math.PI / 2, nights: EVERY_NIGHT }
+export const MACHINES = [
+  MACHINE,
+  { floor: 1, x: 53, z: 13.15, yaw: 0, nights: EVERY_NIGHT },
+  { floor: 2, x: 98.35, z: 12.4, yaw: Math.PI / 2, nights: [3, Infinity] },
+  { floor: 0, x: -23.45, z: -11, yaw: Math.PI / 2, nights: [2, 2] },
+  { floor: 3, x: -23.45, z: -11, yaw: Math.PI / 2, nights: [3, 3] },
+  { floor: 6, x: -23.45, z: -11, yaw: Math.PI / 2, nights: [4, 4] },
+  { floor: 9, x: -23.45, z: -19, yaw: Math.PI / 2, nights: [5, Infinity] },
+]
+export const isMachineOn = (night: number, { nights: [from, to] }: (typeof MACHINES)[number]) => night >= from && night <= to
 export const MICROWAVE = { floor: 0, x: 128.35, y: 0.92, z: 2.4, yaw: 0 } as const
 export const SOCKS = { floor: MICROWAVE.floor, x: MICROWAVE.x - 1, y: MICROWAVE.y, z: MICROWAVE.z + 0.08 }
 export const FILAMENT_PRINTER = { floor: 2, x: 129.93, y: 0.74, z: -0.6 } as const

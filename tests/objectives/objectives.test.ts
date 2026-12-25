@@ -98,7 +98,8 @@ describe('the plan', () => {
 
 describe('the far ends of the building', () => {
   const isInBasement = ({ floor, room }: { floor: number; room: string }) => floor === -1 && room === 'archive'
-  const isUpTheTower = ({ floor, room }: { floor: number; room: string }) => floor > 0 && room.startsWith('tower')
+  const highestFloors: Record<number, readonly number[]> = { 2: [1, 2, 3], 3: [1, 2, 3], 4: [4, 5, 6] }
+  const isUpTheTower = ({ floor, room }: { floor: number; room: string }, night: number) => (highestFloors[night] ?? [7, 8, 9]).includes(floor) && room.startsWith('tower')
 
   it('are left alone on the first night and both visited in every run', () => {
     for (let seed = 1; seed <= 20; seed++) {
@@ -123,7 +124,7 @@ describe('the far ends of the building', () => {
       run(sim, 90)
       const { current } = sim.objectives
       expect(current?.kind, `seed ${seed}`).toBe(kind)
-      expect(isThere(current!.sites[0]), `seed ${seed}`).toBe(true)
+      expect(isThere(current!.sites[0], night), `seed ${seed}`).toBe(true)
       expect(sim.objectives.destination).toBeNull()
     }
   })

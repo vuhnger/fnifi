@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../../server/app.ts'
-import { EXIT, MACHINE, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
+import { EXIT, MACHINE, MACHINES, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../../shared/objects/lift.ts'
 import { seatLook } from '../../shared/player/look.ts'
@@ -213,7 +213,7 @@ describe('walker', () => {
 describe('targets', () => {
   const self = { id: 'me', bag: [], deliveries: [], status: 'active' } as unknown as PlayerView
   const parked = { floor: 0 as const, x: corridor.x + 1.2, z: corridor.z, yaw: 0 }
-  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, printer: { stage: 'empty', left: 0 }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, night: 1, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, printer: { stage: 'empty', left: 0 }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
   const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
@@ -281,6 +281,10 @@ describe('targets', () => {
     expect(findTarget(facing(spot, locker, 1.2 + locker.floor * 4), around())).toMatchObject({ kind: 'locker', action: { id: locker.id } })
     const front = { floor: 0 as const, x: MACHINE.x + 1.5, z: MACHINE.z }
     expect(findTarget(facing(front, MACHINE, 1.2), around({ powered: false }))).toMatchObject({ kind: 'machine', ready: 'dark' })
+    const tower = MACHINES.find(({ nights }) => nights[1] === 3)!
+    const readyOn = (night: number) => findTarget(facing({ floor: tower.floor, x: tower.x + 1.5, z: tower.z }, tower, tower.floor * 4 + 1.2), around({ night, self: { ...self, bag: ['sack'] } }))
+    expect(readyOn(3)).toMatchObject({ kind: 'machine', ready: 'feed' })
+    expect(readyOn(4)).toMatchObject({ kind: 'machine', ready: 'off' })
   })
 
   it('offers one lift button at a time in the cab, and the call from the landing', () => {

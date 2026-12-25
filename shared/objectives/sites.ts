@@ -7,7 +7,7 @@ import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, LAST_NIGHT, REACH } from '../game/rules.ts'
 import type { SiteKind, SiteView } from '../game/state.ts'
 import { BLISS } from '../monster/stench.ts'
-import { isInTower } from '../map/tower.ts'
+import { isHighInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
 
 export type Mount = Body & { yaw: number; room: string }
@@ -15,7 +15,7 @@ export type Placement = Mount & { kind: SiteKind }
 
 const destinations = {
   libraryBasement: ({ id }: Room) => id === 'archive',
-  tower: (room: Room) => isInTower(room) && room.floor > 0,
+  tower: isHighInTower,
 }
 export type Destination = keyof typeof destinations
 
@@ -90,7 +90,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
 const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
 export const roomsFor = (kind: SiteKind, night: number, destination: Destination | null = null) =>
-  roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room)))
+  roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room, night)))
 
 const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
 const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!

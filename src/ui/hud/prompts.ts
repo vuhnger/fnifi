@@ -25,7 +25,7 @@ function describeLift({ floor, state }: TargetOf<'lift'>) {
 
 function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliveries }: Carrier) {
   if (ready === 'feed') return hold(bag.includes('last') ? prompts.machineLast : fill(prompts.machineFeed, { count: deliveries.filter((other) => other === machine).length + sackedIn(bag) }))
-  return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle }[ready]
+  return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, off: prompts.machineOff }[ready]
 }
 
 const isMicrowaveUsable = (ready: TargetOf<'microwave'>['ready']) => ready === 'load' || ready === 'take'

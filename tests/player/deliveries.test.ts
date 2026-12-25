@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { MACHINES } from '../../shared/map/building.ts'
+import { MACHINES, isMachineOn } from '../../shared/map/building.ts'
 import { isOpenOn } from '../../shared/map/nav.ts'
 import { SPARE_BOTTLES, THEFT, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { carry, inFrontOfMachine, tick } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 
-const TOWER = MACHINES.findIndex(isTowerSpot)
+const towerOn = (night: number) => MACHINES.findIndex((machine) => isTowerSpot(machine) && isMachineOn(night, machine))
+const TOWER = towerOn(3)
 const seeds = Array.from({ length: 12 }, (_, index) => index + 1)
 
 function start(night: number, seed = 1, players = 1) {
@@ -31,7 +32,7 @@ describe('the machine a bottle belongs to', () => {
     for (const seed of seeds) {
       for (const bottle of start(night, seed, 3).bottles()) {
         const machine = MACHINES[bottle.machine!]
-        expect(isOpenOn(night, machine)).toBe(true)
+        expect(isOpenOn(night, machine) && isMachineOn(night, machine)).toBe(true)
         expect(isTowerSpot(machine) && isTowerSpot(bottle)).toBe(false)
         if (!isTowerSpot(machine) && !isTowerSpot(bottle)) expect(machine.floor).not.toBe(bottle.floor)
       }
@@ -41,10 +42,10 @@ describe('the machine a bottle belongs to', () => {
   it('is the tower for about half of the bottles once the tower is open, and every open machine gets some', () => {
     for (const night of bottleNights.slice(1)) {
       const sent = seeds.flatMap((seed) => start(night, seed, 3)).flatMap(({ sim, bottles }) => (sim.stash === 'tower' ? [] : bottles().map(({ machine }) => machine)))
-      const share = sent.filter((machine) => machine === TOWER).length / sent.length
+      const share = sent.filter((machine) => machine === towerOn(night)).length / sent.length
       expect(share).toBeGreaterThan(0.35)
       expect(share).toBeLessThan(0.65)
-      expect(new Set(sent).size).toBe(MACHINES.filter((machine) => isOpenOn(night, machine)).length)
+      expect(new Set(sent).size).toBe(MACHINES.filter((machine) => isMachineOn(night, machine)).length)
     }
   })
 
@@ -80,6 +81,15 @@ describe('carrying bottles', () => {
     feed(night, 1)
     expect(night.player).toMatchObject({ bag: ['socks'], deliveries: [] })
     expect(night.sim.deposited).toBe(2)
+  })
+
+  it('cannot use the tower machine of another night, not even for a sack', () => {
+    const night = start(3)
+    night.player.bag = ['sack']
+    feed(night, towerOn(4))
+    expect(night.sim.deposited).toBe(0)
+    feed(night, TOWER)
+    expect(night.player.bag).toEqual([])
   })
 
   it('keeps the machine when the bag is dropped, and forgets a bottle that is thrown', () => {

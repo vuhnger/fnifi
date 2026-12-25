@@ -58,7 +58,7 @@ describe('sacks of bottles', () => {
   })
 
   it.each([...MACHINES.keys()])('counts as three bottles in machine %i, whichever that is', (machine) => {
-    const { sim, ada, feed } = play(2)
+    const { sim, ada, feed } = play(Math.max(2, MACHINES[machine].nights[0]))
     ada.bag = ['sack']
     feed(machine)
     expect(ada.bag).toEqual([])

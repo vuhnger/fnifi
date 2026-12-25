@@ -1,6 +1,5 @@
 import { type Rng, shuffled } from '../common/rng.ts'
-import { MACHINES } from '../map/building.ts'
-import { isOpenOn } from '../map/nav.ts'
+import { MACHINES, isMachineOn } from '../map/building.ts'
 import type { Body } from '../map/world.ts'
 import { type ItemKind, isBottle, isTowerSpot } from '../game/rules.ts'
 import type { PlayerView } from '../game/state.ts'
@@ -8,9 +7,9 @@ import type { PlayerView } from '../game/state.ts'
 type Carrier = Pick<PlayerView, 'bag' | 'deliveries'>
 export type Load = { kind: ItemKind; machine: number | null }
 
-const towerMachine = MACHINES.findIndex(isTowerSpot)
+const isInTower = (machine: number) => isTowerSpot(MACHINES[machine])
 
-const isNearby = (machine: number, body: Body) => (isTowerSpot(body) ? machine === towerMachine : machine !== towerMachine && MACHINES[machine].floor === body.floor)
+const isNearby = (machine: number, body: Body) => (isTowerSpot(body) ? isInTower(machine) : !isInTower(machine) && MACHINES[machine].floor === body.floor)
 
 export class Dispatcher {
   private readonly rng: Rng
@@ -19,12 +18,12 @@ export class Dispatcher {
 
   constructor(rng: Rng, night: number) {
     this.rng = rng
-    this.open = MACHINES.flatMap((machine, index) => (isOpenOn(night, machine) ? [index] : []))
+    this.open = MACHINES.flatMap((machine, index) => (isMachineOn(night, machine) ? [index] : []))
   }
 
   choose(from: Body) {
     const far = this.open.filter((machine) => !isNearby(machine, from))
-    const load = (machine: number) => this.sent[machine] / (machine === towerMachine ? this.open.length - 1 : 1)
+    const load = (machine: number) => this.sent[machine] / (isInTower(machine) ? this.open.length - 1 : 1)
     const [machine] = shuffled(this.rng, far).sort((a, b) => load(a) - load(b))
     this.sent[machine]++
     return machine

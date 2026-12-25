@@ -1,49 +1,48 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, MACHINES } from '../../../shared/map/building.ts'
+import { type Floor, FLOOR_HEIGHT, MACHINES, isMachineOn } from '../../../shared/map/building.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { canvasOf, drawingOf, textureOf } from '../engine/canvas.ts'
+import { mergeGeometries } from '../engine/geometry.ts'
+
+const FLOORS_IN_VIEW = 2
 
 export class MachineFaces {
   readonly root = new THREE.Group()
   readonly mouths: THREE.Vector3[]
-  private readonly canvas = document.createElement('canvas')
-  private readonly texture: THREE.CanvasTexture
-  private readonly screen: THREE.MeshBasicMaterial
-  private readonly ring: THREE.MeshBasicMaterial
+  private readonly display = drawingOf(256, 160)
+  private readonly fronts: THREE.Group[]
+  private readonly lights: THREE.Group[]
+  private readonly ring = new THREE.MeshBasicMaterial()
   private shown = ''
 
   constructor() {
-    this.canvas.width = 256
-    this.canvas.height = 160
-    this.texture = new THREE.CanvasTexture(this.canvas)
-    this.texture.colorSpace = THREE.SRGBColorSpace
-    this.screen = new THREE.MeshBasicMaterial({ map: this.texture })
-    this.ring = new THREE.MeshBasicMaterial({ color: 0x38e07a })
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 })
-    const yellow = new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 })
-    const front = 0.38
-    const fronts = MACHINES.map(({ floor, x, z, yaw }) => {
+    this.fronts = MACHINES.map(({ floor, x, z, yaw }) => {
       const group = new THREE.Group()
       group.position.set(x, floor * FLOOR_HEIGHT, z)
       group.rotation.y = yaw
-      group.translateZ(front)
+      group.translateZ(0.38)
       group.updateMatrixWorld()
       return group
     })
-    this.root.add(...fronts)
-    this.mouths = fronts.map((group) => group.localToWorld(new THREE.Vector3(0, 1.02, 0)))
-    const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
-      geometry.translate(x, y, z)
-      for (const group of fronts) group.add(new THREE.Mesh(geometry, material))
-    }
-    add(new THREE.PlaneGeometry(0.96, 0.3), yellow, 0, 1.77, 0.002)
-    add(new THREE.BoxGeometry(0.5, 0.33, 0.02), dark, 0, 1.4, 0.004)
-    add(new THREE.PlaneGeometry(0.44, 0.275), this.screen, 0, 1.4, 0.016)
-    add(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: 0x010101 }), 0, 1.02, 0.004)
-    add(new THREE.TorusGeometry(0.115, 0.018, 10, 40), dark, 0, 1.02, 0.008)
-    add(new THREE.RingGeometry(0.135, 0.145, 40), this.ring, 0, 1.02, 0.004)
-    add(new THREE.BoxGeometry(0.34, 0.03, 0.012), dark, 0, 0.72, 0.004)
-    add(new THREE.PlaneGeometry(0.8, 0.45), new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), 0, 0.38, 0.002)
+    this.root.add(...this.fronts)
+    this.mouths = this.fronts.map((group) => group.localToWorld(new THREE.Vector3(0, 1.02, 0)))
+    this.lights = this.fronts.map((front) => {
+      const lights = new THREE.Group()
+      front.add(lights)
+      return lights
+    })
+    const addTo = (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => groups.forEach((group) => group.add(new THREE.Mesh(geometry, material)))
+    addTo(this.fronts, new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 }), new THREE.PlaneGeometry(0.96, 0.3).translate(0, 1.77, 0.002))
+    const trim = [
+      new THREE.BoxGeometry(0.5, 0.33, 0.02).translate(0, 1.4, 0.004),
+      new THREE.TorusGeometry(0.115, 0.018, 10, 40).translate(0, 1.02, 0.008),
+      new THREE.BoxGeometry(0.34, 0.03, 0.012).translate(0, 0.72, 0.004),
+    ]
+    addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 }), mergeGeometries(trim.map((geometry) => ({ geometry, matrix: new THREE.Matrix4() }))))
+    addTo(this.fronts, new THREE.MeshBasicMaterial({ color: 0x010101 }), new THREE.CircleGeometry(0.1, 32).translate(0, 1.02, 0.004))
+    addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), new THREE.PlaneGeometry(0.8, 0.45).translate(0, 0.38, 0.002))
+    addTo(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), new THREE.PlaneGeometry(0.44, 0.275).translate(0, 1.4, 0.016))
+    addTo(this.lights, this.ring, new THREE.RingGeometry(0.135, 0.145, 40).translate(0, 1.02, 0.004))
     this.show('0 / 0', true)
   }
 
@@ -58,12 +57,20 @@ export class MachineFaces {
     return textureOf(canvas)
   }
 
+  setNight(night: number) {
+    for (const [index, machine] of MACHINES.entries()) this.lights[index].visible = isMachineOn(night, machine)
+  }
+
+  showNear(floor: Floor) {
+    for (const [index, machine] of MACHINES.entries()) this.fronts[index].visible = Math.abs(machine.floor - floor) <= FLOORS_IN_VIEW
+  }
+
   show(text: string, powered: boolean) {
     const next = powered ? text : ''
     this.ring.color.set(powered ? 0x38e07a : 0x0a120d)
     if (next === this.shown) return
     this.shown = next
-    const context = this.canvas.getContext('2d')!
+    const { context, texture } = this.display
     context.fillStyle = next ? '#0c2417' : '#020303'
     context.fillRect(0, 0, 256, 160)
     context.fillStyle = '#9dffc4'
@@ -71,7 +78,7 @@ export class MachineFaces {
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     context.fillText(next, 128, 82, 236)
-    this.texture.needsUpdate = true
+    texture.needsUpdate = true
   }
 }
 

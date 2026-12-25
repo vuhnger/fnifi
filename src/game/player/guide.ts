@@ -1,4 +1,4 @@
-import { EXIT, MACHINES, MICROWAVE, NEST, descents, isUnderground, roomAt } from '../../../shared/map/building.ts'
+import { EXIT, MACHINES, MICROWAVE, NEST, descents, isMachineOn, isUnderground, roomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { findPath, mouthsAround, walkableLine } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
@@ -47,7 +47,7 @@ const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][fin
 
 const hasSack = ({ bag }: PlayerView) => bag.includes('sack')
 
-const machinesFor = (self: PlayerView) => (hasSack(self) ? MACHINES : self.deliveries.map((machine) => MACHINES[machine]))
+const machinesFor = (self: PlayerView, night: number) => (hasSack(self) ? MACHINES.filter((machine) => isMachineOn(night, machine)) : self.deliveries.map((machine) => MACHINES[machine]))
 
 const isLoaded = (self: PlayerView, returns: number, missing: number) => hasSack(self) || !hasRoom(self.bag, 'bottle') || (missing > 0 && returns >= missing)
 
@@ -62,7 +62,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const isWithinReach = (locker: Body) => hunters.every((foe) => separation(self, locker) < separation(foe, locker))
   const isIdle = objective === null && finale === null
   const returns = bottles + sackedIn(self.bag)
-  const machines = machinesFor(self)
+  const machines = machinesFor(self, snapshot.night)
   const isBelow = isUnderground(self)
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')

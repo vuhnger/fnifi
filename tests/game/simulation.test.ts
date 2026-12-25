@@ -122,8 +122,8 @@ describe('players', () => {
     expect(sim.drain().some((event) => event.type === 'full')).toBe(true)
   })
 
-  it.each(MACHINES.map((machine, index) => ({ ...machine, index })))('takes a bottle at the machine on floor $floor', ({ index, floor, x, z, yaw }) => {
-    const { sim, ada } = solo(3)
+  it.each(MACHINES.map((machine, index) => ({ ...machine, index })))('takes a bottle at machine $index on floor $floor', ({ index, floor, x, z, yaw, nights }) => {
+    const { sim, ada } = solo(nights[0])
     quiet(sim)
     ada.body = { floor, x: x + Math.sin(yaw), z: z + Math.cos(yaw) }
     carry(ada, ['can'], index)

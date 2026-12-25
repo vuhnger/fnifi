@@ -147,7 +147,7 @@
     "Textures and models: Poly Haven",
     "Pantemannen is fictional."
   ],
-  "machines": ["in the canteen", "on floor 2", "on floor 3", "in the master tower"],
+  "machines": ["in the canteen", "on floor 2", "on floor 3", "on floor 1 of the master tower", "on floor 4 of the master tower", "on floor 7 of the master tower", "on floor 10 of the master tower"],
   "hud": {
     "night": "Night {night}",
     "goal": "Return {quota} bottles, then leave by the main entrance. After six he hunts you.",
@@ -335,6 +335,7 @@
     "machineElsewhere": "Your bottles belong in other machines",
     "machineDark": "The machine has no power",
     "machineIdle": "The machine wants bottles",
+    "machineOff": "Out of order tonight",
     "breaker": "Turn the power back on",
     "revive": "Help {name} up",
     "trapDisarm": "Take the trap apart",
@@ -521,7 +522,7 @@
     }
   },
   "notes": [
-    { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on every floor. Whoever collects them keeps the money. The machine in the canteen works, and so do the ones on the 2nd and 3rd floor. The master tower has its own. It has been full of something since Tuesday. We unlock at six." },
+    { "from": "The party committee", "hand": true, "text": "The Christmas party is over and there are empties on every floor. Whoever collects them keeps the money. The machine in the canteen works, and so do the ones on the 2nd and 3rd floor. The master tower has its own, and they carry it further up every night. It has been full of something since Tuesday. We unlock at six." },
     { "from": "To the night watch", "hand": true, "text": "If you hear a bicycle indoors, it is not a break-in. Turn off your flashlight. Get in a locker and wait until it has rolled past. Do not call for each other by name. He keeps the names, and he uses them." },
     { "from": "Student administration, 1994", "hand": false, "text": "We cannot see that your thesis has been handed in. The deadline was 15 December 1989. Please let us know if you are still a student here." },
     { "from": "Pencil on the back of a receipt", "hand": true, "text": "My supervisor quit. Then the next one quit. I am staying until somebody reads it. The bottles pay for coffee." },

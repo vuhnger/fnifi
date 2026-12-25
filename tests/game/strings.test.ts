@@ -22,7 +22,7 @@ describe('the texts', () => {
   it('name every bottle machine by the floor it stands on, the canteen or the tower', () => {
     expect(strings.machines).toHaveLength(MACHINES.length)
     MACHINES.forEach((machine, index) => {
-      const place = isTowerSpot(machine) ? 'tower' : machine === MACHINE ? 'canteen' : `floor ${machine.floor + 1}`
+      const place = isTowerSpot(machine) ? `floor ${machine.floor + 1} of the master tower` : machine === MACHINE ? 'canteen' : `floor ${machine.floor + 1}`
       expect(strings.machines[index]).toContain(place)
     })
   })

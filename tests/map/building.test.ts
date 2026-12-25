@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, descents, doors, heightAt, isSolid, isUndergroundRoom, roomAt, rooms, stairMouth, stairs, walls } from '../../shared/map/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, descents, doors, heightAt, isSolid, isMachineOn, isUndergroundRoom, roomAt, rooms, stairMouth, stairs, walls } from '../../shared/map/building.ts'
 import { hotTub, lockers, props, spots } from '../../shared/map/furniture/furniture.ts'
 import { distancesFrom, findPath, isOpenOn, nearestCell } from '../../shared/map/nav.ts'
 import { BREAKER, MAX_PLAYERS, itemSpots, quotaFor } from '../../shared/game/rules.ts'
@@ -43,11 +43,16 @@ describe('building', () => {
     }
   })
 
-  it('has a bottle machine wherever one is promised, one of them in the master tower', () => {
+  it('has a bottle machine wherever one is promised', () => {
     const standing = props.filter(({ model }) => model === 'machine').map(({ floor, x, z, yaw }) => ({ floor, x, z, yaw }))
     expect(standing).toHaveLength(MACHINES.length)
-    expect(standing).toEqual(expect.arrayContaining(MACHINES))
-    expect(MACHINES.filter(({ floor, x, z }) => roomAt(floor, x, z)?.id.startsWith('tower'))).toHaveLength(1)
+    expect(standing).toEqual(expect.arrayContaining(MACHINES.map(({ floor, x, z, yaw }) => ({ floor, x, z, yaw }))))
+  })
+
+  it('turns on one machine in the master tower a night, further up until it is at the top', () => {
+    const inTower = MACHINES.filter(({ floor, x, z }) => roomAt(floor, x, z)?.id.startsWith('tower'))
+    const floorsOn = (night: number) => inTower.filter((machine) => isMachineOn(night, machine)).map(({ floor }) => floor)
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(floorsOn)).toEqual([[], [0], [3], [6], [9], [9], [9], [9]])
   })
 
   it('gives every walkable room at least one reachable cell', () => {

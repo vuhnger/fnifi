@@ -1,6 +1,6 @@
 import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
-import { type Door, type Floor, isOutOfReach, isUnderground, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
+import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, FLOOR_HEIGHT, INWARD_YAW, MACHINE, MACHINES, NEST, SOCKS, START, doors, heightAt } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
 import { type Load, Dispatcher, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
@@ -138,7 +138,6 @@ const homes = {
 
 const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
 const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
-const machineBy = (body: Body, reach = ACTION_REACH) => MACHINES.findIndex((machine) => isNear(body, machine, reach))
 
 type Place = Pick<Item, 'floor' | 'x' | 'y' | 'z'>
 
@@ -678,7 +677,7 @@ export class Simulation {
   }
 
   private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && canReturn(player, machineBy(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'machine' && canReturn(player, this.machineBy(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
@@ -897,8 +896,12 @@ export class Simulation {
     this.emit({ type: 'over', phase: 'ending' })
   }
 
+  private machineBy(body: Body, reach = ACTION_REACH) {
+    return MACHINES.findIndex((machine) => isMachineOn(this.night, machine) && isNear(body, machine, reach))
+  }
+
   private deposit(player: Player) {
-    const machine = machineBy(player.body)
+    const machine = this.machineBy(player.body)
     const kind = takeReturn(player, machine)
     if (!kind) return
     if (kind === 'last') return this.finish('heir')
@@ -1137,7 +1140,7 @@ export class Simulation {
     hold.progress = 0
     if (hold.kind === 'machine') {
       this.deposit(player)
-      if (!canReturn(player, machineBy(player.body))) player.hold = null
+      if (!canReturn(player, this.machineBy(player.body))) player.hold = null
       return
     }
     player.hold = null

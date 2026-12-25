@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLocks } from '../../shared/map/breaches.ts'
-import { EXIT, MACHINE, MACHINES, NEST, START, doors, isUnderground } from '../../shared/map/building.ts'
+import { EXIT, MACHINE, MACHINES, NEST, START, doors, isMachineOn, isUnderground } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { findPath, isWalkable } from '../../shared/map/nav.ts'
@@ -60,7 +60,7 @@ describe('the next goal', () => {
   it('sends an empty-handed player to bottles', () => expect(firstGoal({})?.kind).toBe('collect'))
   it('sends a full bag to the machines its bottles belong in', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can'), deliveries: [1, 1, 3, 3, 3, 3] })).toEqual({ kind: 'deposit', places: [1, 1, 3, 3, 3, 3].map((machine) => MACHINES[machine]) }))
   it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'], deliveries: [1] })?.kind).toBe('deposit'))
-  it('sends a sack to whichever machine is nearest', () => expect(firstGoal({}, { bag: ['sack', 'can'], deliveries: [1] })).toEqual({ kind: 'deposit', places: MACHINES }))
+  it.each([1, 4, 7])('sends a sack to whichever machine works and is nearest on night %i', (night) => expect(firstGoal({ night }, { bag: ['sack', 'can'], deliveries: [1] })).toEqual({ kind: 'deposit', places: MACHINES.filter((machine) => isMachineOn(night, machine)) }))
   it('leads to the sacks only from the floor they are on', () => {
     const { snapshot, self, items } = firstNight()
     const sack = { id: 999, kind: 'sack' as const, floor: UNDERGROUND, x: 20, y: 0, z: 10, note: 0, machine: null }
