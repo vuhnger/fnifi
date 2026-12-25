@@ -1,8 +1,8 @@
 import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { findPath, walkableLine } from '../../shared/map/nav.ts'
+import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, itemSpots, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
@@ -21,6 +21,7 @@ const WATCHMAN_GAP = 12
 const WATCHMAN_CLOSE = 5
 const THROW_RANGE = 6
 const HUSH_RANGE = 7
+const SEARCH_STRIDE = 37
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
@@ -51,12 +52,15 @@ export class Team {
   private readonly refused = new Map<string, { route: string; until: number }>()
   private readonly spottedAt = new Map<string, number>()
   private sightings = 0
+  private readonly open: readonly Body[]
+  private readonly searched = new Map<string, number>()
   private heard: string | null = null
   private exposedFor = 0
   private openings = 0
 
   constructor(sim: Simulation) {
     this.sim = sim
+    this.open = itemSpots.filter((spot) => isOpenOn(sim.night, spot))
   }
 
   play(seconds: number, until: () => boolean = () => false) {
@@ -265,9 +269,17 @@ export class Team {
     const item = bottles >= BAG_SIZE || (enough && bottles > 0) ? null : this.nextItem(player, objective)
     if (item) return this.fetch(player, item)
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
-    if (bottles === 0) return null
+    if (bottles === 0) return sim.items.some(({ kind }) => isBottle(kind)) ? null : this.search(player)
     const [machine] = player.deliveries.toSorted((a, b) => gap(player.body, MACHINES[a]) - gap(player.body, MACHINES[b]))
     return { key: `machine${machine}`, at: inFrontOfMachine(machine), near: 0.7, arrive: () => this.hold(player, 'machine') }
+  }
+
+  private search(player: Player): Goal {
+    const turn = this.searched.get(player.id) ?? player.id.charCodeAt(1)
+    const key = `search${turn}`
+    const arrive = () => void this.searched.set(player.id, turn + 1)
+    if (this.isShunned(key)) arrive()
+    return { key, at: this.open[(turn * SEARCH_STRIDE) % this.open.length], near: 1.9, arrive }
   }
 
   private gather(player: Player): Goal | null {
