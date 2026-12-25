@@ -20,6 +20,7 @@ function show() {
   sim.addPlayer('Ada', 'Ada')
   sim.startNight(5)
   const snapshot = sim.snapshot('Ada')
+  const duty = query.get('watchman') as WatchmanState | null
   const monster: MonsterView = {
     ...snapshot.monster,
     floor,
@@ -28,16 +29,15 @@ function show() {
     yaw: number('facing', -Math.PI / 2),
     speed: number('speed', 0),
     cling: number('cling', -1),
-    state: (query.get('state') ?? 'chase') as MonsterView['state'],
+    state: (query.get('state') ?? (duty ? 'absent' : 'chase')) as MonsterView['state'],
     form: (query.get('form') ?? 'man') as Form,
   }
   const listener = query.get('invigilator') as InvigilatorState | null
   const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
   const { x, z, yaw, speed } = monster
-  const duty = query.get('watchman') as WatchmanState | null
-  const watchman: WatchmanView | null = duty && { floor, x, z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
+  const watchman: WatchmanView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null }
   const bike = { ...snapshot.bike, floor: 4 as const }
-  for (let time = 0; time < WARM_SECONDS; time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster: duty ? { ...monster, state: 'absent' } : monster, invigilator, watchman, bike }, 'Ada', camera.position, 0, true)
+  for (let time = 0; time < WARM_SECONDS; time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, invigilator, watchman, bike }, 'Ada', camera.position, 0, true)
   viewer.stage.render(0.016)
   document.body.dataset.ready = `calls ${renderer.info.render.calls}`
 }
