@@ -47,8 +47,9 @@ describe('the lecture on the HUD', () => {
     const snapshot = sim.snapshot(other)
     expect(taskOf(sim, other)?.text).toMatch(/\d+ s/)
     expect(describeTrance(snapshot.possession, 'E')).toMatch(/\d+ s.*E/)
-    const message = messageFor({ type: 'possession', act: 'waking', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })
-    expect(message?.text).toBe(toasts.possession.waking)
+    expect(messageFor({ type: 'possession', act: 'waking', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })).toBeNull()
+    const message = messageFor({ type: 'possession', act: 'stunned', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })
+    expect(message?.text).toBe(toasts.possession.stunned)
     expect(message?.text).not.toContain(sim.players.get(victim)!.name)
   })
 

@@ -2,6 +2,7 @@ import { bearing } from '../../../shared/common/math.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { Lecture } from '../../../shared/objectives/lecture.ts'
+import { Accents } from '../../../src/render/engine/accents.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
 import { Footage } from '../../../src/render/objectives/footage.ts'
@@ -29,6 +30,8 @@ const phantom = new Phantom(viewer.assets)
 const projection = new Projection({ stage: viewer.stage, actors, lectureScreen, lecturer, phantom })
 const footage = new Footage()
 scene.add(actors.root, lectureScreen.root, lecturer.root, phantom.body.root)
+const accents = new Accents([viewer.building.landmarks.root, lectureScreen.root, actors.root], 2)
+scene.add(accents.root)
 
 function attend(sim: Simulation, { hall }: Lecture, seconds: number, until = () => false) {
   for (let time = 0; time < seconds && !until(); time += STEP) {
@@ -74,6 +77,7 @@ function show() {
     gaze.update(GAZE_SECONDS, camera, lectureScreen.surface, !query.has('aside'))
     viewer.stage.focus = gaze.zoom
   }
+  accents.update(camera.position)
   viewer.stage.snap()
   viewer.stage.render(0.016)
   document.body.dataset.ready = `calls ${renderer.info.render.calls}`

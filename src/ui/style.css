@@ -155,6 +155,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .emotes i { --reach: 1.6rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--lit); }
 .prompt, .progress, .caption, .spectating { position: absolute; left: 50%; translate: -50% 0; text-align: center; }
 .prompt { top: calc(50% + 2.2rem); width: max-content; max-width: 88vw; text-wrap: balance; opacity: 0; display: flex; gap: 0.6rem; align-items: center; }
+.seated .prompt { top: auto; bottom: 6.4rem; }
 kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--ink); padding: 0 0.45rem; text-shadow: none; }
 .progress { top: calc(50% + min(2.6rem, 5vh)); width: 9rem; height: 5px; background: #0008; opacity: 0; }
 .radio { position: absolute; left: 50%; top: calc(67vh + 0.5rem); translate: -50% 0; display: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; background: #0b0c0acc; white-space: nowrap; }

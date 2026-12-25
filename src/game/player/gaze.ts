@@ -3,9 +3,9 @@ import { approach, clamp } from '../../../shared/common/math.ts'
 
 const DRAWN_IN = 0.7
 const LET_GO = 4
-const PULL = 0.8
-const FILL = 0.72
-const MOST_ZOOM = 3.6
+const PULL = 0.95
+const FILL = 0.62
+const MOST_ZOOM = 3.4
 
 const aim = new THREE.Object3D()
 

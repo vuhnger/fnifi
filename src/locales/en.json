@@ -448,7 +448,6 @@
       "hitOther": "The drone got {name}. He is back in the building."
     },
     "possession": {
-      "waking": "Something is waking up outside. Get far away and hide.",
       "stunned": "It fell over. Run.",
       "over": "It was {name} all along.",
       "overSelf": "You are yourself again. The others saw what you did.",

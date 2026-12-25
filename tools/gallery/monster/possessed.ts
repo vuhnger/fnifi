@@ -17,7 +17,7 @@ await typefaces
 scene.add(createLabel(query.get('name') ?? 'Omdi', NAME_HEIGHT))
 tiles.forEach(([state, seconds = '2', turn = '0', frame = 'body'], index) => {
   const isFace = frame === 'face'
-  const figure = new Possessed(cast, DRAINED_LOOK)
+  const figure = new Possessed(cast, { ...DRAINED_LOOK, costume: Number(query.get('costume') ?? 0) })
   scene.add(figure.root)
   figure.root.rotation.y = Number(turn) * THREE.MathUtils.DEG2RAD
   figure.act(state as PossessionState)

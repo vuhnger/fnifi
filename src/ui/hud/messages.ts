@@ -66,7 +66,7 @@ function describeDrone({ act, player }: Extract<GameEvent, { type: 'drone' }>, a
 function describePossession({ act, player }: Extract<GameEvent, { type: 'possession' }>, audience: Audience): Message | null {
   const isMine = audience.snapshot.players.some(({ id, taken }) => id === audience.self && taken === 'possessed')
   if (act === 'over') return { text: player === null ? toasts.possession.overAlone : player === audience.self ? toasts.possession.overSelf : fill(toasts.possession.over, { name: nameOf(player, audience) }), seconds: 7 }
-  return !isMine && (act === 'waking' || act === 'stunned') ? { text: toasts.possession[act], seconds: act === 'waking' ? 6 : 3 } : null
+  return !isMine && act === 'stunned' ? { text: toasts.possession.stunned, seconds: 3 } : null
 }
 
 const messages: EventHandlers<Audience, Message | null> = {

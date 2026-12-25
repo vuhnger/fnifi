@@ -165,6 +165,7 @@ export class Hud {
     this.root.classList.toggle('drugged', self.drugged)
     this.root.classList.toggle('out', self.taken === 'out')
     this.root.classList.toggle('waking', self.concussed > CONCUSSED_SECONDS - WAKING_SECONDS)
+    this.root.classList.toggle('seated', self.seat !== null)
     this.root.classList.toggle('entranced', self.taken === 'possessed')
     this.root.classList.toggle('calm', this.settings.calm)
     this.updateFootage(snapshot)
