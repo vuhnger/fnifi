@@ -1,11 +1,11 @@
 import { bearing, clamp, distance } from '../common/math.ts'
 import { isWalkable } from '../map/nav.ts'
-import { between, pick } from '../common/rng.ts'
-import { EYE_STANDING, INVIGILATOR, hasInvigilator } from '../game/rules.ts'
+import { between } from '../common/rng.ts'
+import { INVIGILATOR, hasInvigilator } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { EventOf, InvigilatorState, InvigilatorView } from '../game/state.ts'
-import { isSafe } from './stench.ts'
-import { Walker, destinations, gap } from './walker.ts'
+import { isCatchable } from './stench.ts'
+import { Walker, gap } from './walker.ts'
 import type { Body } from '../map/world.ts'
 
 type Act = EventOf<'invigilator'>['act']
@@ -74,12 +74,11 @@ export class Invigilator extends Walker {
     this.interest = loudness
     this.target = maker?.id ?? null
     if (!maker) this.checked = { ...source }
-    this.travel(this.blurred(source))
+    this.travel(this.guess(source))
   }
 
-  private blurred(source: Body): Body {
-    const blur = distance(source, this.body) * INVIGILATOR.blur
-    const spot = { floor: source.floor, x: source.x + between(this.rng, -blur, blur), z: source.z + between(this.rng, -blur, blur) }
+  private guess(source: Body): Body {
+    const spot = this.blurred(source, distance(source, this.body) * INVIGILATOR.blur)
     return isWalkable(spot) ? spot : source
   }
 
@@ -94,8 +93,7 @@ export class Invigilator extends Walker {
   }
 
   private reaches(player: Player, reach: number) {
-    const isExposed = player.status === 'active' && this.sim.standing().includes(player) && !isSafe(player)
-    return isExposed && !this.isAnyoneTaken && gap(player.body, this.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return isCatchable(player) && this.sim.standing().includes(player) && !this.isAnyoneTaken && this.hasLineTo(player.body, reach)
   }
 
   private raise(player: Player) {
@@ -131,7 +129,7 @@ export class Invigilator extends Walker {
     if (this.state === 'absent') return
     if (this.state !== 'leave') this.leave()
     this.follow(dt, INVIGILATOR.leave)
-    if (!this.present().some((player) => this.watching(player, this.body))) this.reset()
+    if (this.isUnseenAt(this.body, this.present())) this.reset()
   }
 
   private waitOutside(dt: number) {
@@ -155,8 +153,8 @@ export class Invigilator extends Walker {
 
   private wander() {
     this.enter('roam', between(this.rng, ...INVIGILATOR.strollSeconds))
-    const goals = Array.from({ length: ROAM_SAMPLES }, () => this.pointIn(pick(this.rng, destinations)))
-      .filter((point) => this.isOpen(point) && isWalkable(point))
+    const goals = this.openSpots(ROAM_SAMPLES)
+      .filter(isWalkable)
       .map((point) => ({ point, cost: Math.abs(this.playerDistance(point) - INVIGILATOR.prowlDistance) }))
       .sort((a, b) => a.cost - b.cost)
     if (!goals.some(({ point }) => this.travel(point))) this.path = []

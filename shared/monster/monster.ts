@@ -3,8 +3,8 @@ import { Shifter, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
-import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, ANGER, DRAG, EYE_CROUCHED, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
+import { type Rng, between, createRng } from '../common/rng.ts'
+import { type NightRules, ANGER, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide } from '../map/world.ts'
@@ -75,7 +75,6 @@ export class Monster extends Walker {
   private restLeft = 0
   private stateTime = 0
   private stunnedFor = 0
-  private repath = 0
   private unseen = 0
   private lastSeen: Body | null = null
   private bikeLost = 0
@@ -198,7 +197,7 @@ export class Monster extends Walker {
     this.step = 0
     this.goal = null
     this.pause = 0
-    this.repath = 0
+    this.repathIn = 0
     this.doorTimer = 0
   }
 
@@ -209,8 +208,7 @@ export class Monster extends Walker {
     if (away > reach) return
     if (this.state === 'investigate' && this.goal && gap(this.goal, source) < 4) return
     this.enter('investigate')
-    const blur = away * 0.12
-    this.travel({ floor: source.floor, x: source.x + between(this.rng, -blur, blur), z: source.z + between(this.rng, -blur, blur) })
+    this.travel(this.blurred(source, away * 0.12))
     if (!this.aloft) this.sim.emit({ type: 'voice', line: 'hear' })
   }
 
@@ -281,7 +279,7 @@ export class Monster extends Walker {
     }
     this.follow(dt, this.rules.run)
     this.hold(dt)
-    if (this.stateTime > AWAY_SECONDS || !this.present().some((player) => this.watching(player, this.body))) this.vanish()
+    if (this.stateTime > AWAY_SECONDS || this.isUnseenAt(this.body, this.present())) this.vanish()
   }
 
   private returnFromTruce() {
@@ -325,10 +323,6 @@ export class Monster extends Walker {
     if (this.state !== 'attack' && this.state !== 'stunned') this.retreat()
   }
 
-  isUnseenAt(spot: Body, players: readonly Player[]) {
-    return !players.some((player) => this.watching(player, spot))
-  }
-
   private get isAtLeisure() {
     return !this.isEntranced && !this.wanted && this.grip === 'none' && ['patrol', 'idle', 'investigate', 'search'].includes(this.state)
   }
@@ -359,7 +353,7 @@ export class Monster extends Walker {
   }
 
   isBikeWatched() {
-    return this.sim.standing().some((player) => this.watching(player, this.bike))
+    return !this.isUnseenAt(this.bike, this.sim.standing())
   }
 
   private answerLure() {
@@ -613,7 +607,7 @@ export class Monster extends Walker {
     if (distance > range) return false
     const cone = this.state === 'chase' ? 2.2 : 1.05
     if (angleOff(this.body, this.yaw, player.body) > cone && distance > (player.crouched ? 1.1 : 2)) return false
-    return this.sim.world.clear(this.body.floor, this.body, player.body, player.crouched ? EYE_CROUCHED : EYE_STANDING)
+    return this.hasViewOf(player)
   }
 
   private notices(player: Player, dt: number) {
@@ -661,11 +655,10 @@ export class Monster extends Walker {
   }
 
   private stalk(player: Player, dt: number) {
-    const left = this.repath - dt
-    this.repath = left
-    if (this.state === 'investigate' && left > 0) return
+    this.repathIn -= dt
+    if (this.state === 'investigate' && this.repathIn > 0) return
     this.enter('investigate')
-    this.repath = 0.6
+    this.repathIn = 0.6
     this.travel(player.body)
   }
 
@@ -724,11 +717,7 @@ export class Monster extends Walker {
   }
 
   private fetch(dt: number, spot: Body, thief: Player | null, repathSeconds: number) {
-    this.repath -= dt
-    if (this.repath <= 0) {
-      this.repath = repathSeconds
-      this.travel(spot)
-    }
+    if (this.isRepathDue(dt, repathSeconds)) this.travel(spot)
     this.follow(dt, this.chaseSpeed)
     if (thief?.status === 'hidden' && gap(this.body, spot) < 1.8) this.seize(thief)
   }
@@ -736,8 +725,7 @@ export class Monster extends Walker {
   private patrolGoals(): Body[] {
     const ideal = 6 + this.menace * 50 * (1 - ANGER.closer * this.anger)
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
-    return Array.from({ length: 7 }, () => this.pointIn(pick(this.rng, destinations)))
-      .filter((point) => this.isOpen(point))
+    return this.openSpots(7)
       .map((point) => ({ point, score: score(point) }))
       .sort((a, b) => a.score - b.score)
       .map(({ point }) => point)
@@ -806,7 +794,7 @@ export class Monster extends Walker {
       return inFrontOf(locker)
     }
     for (let attempt = 0; attempt < 8; attempt++) {
-      const point = { floor: around.floor, x: around.x + between(this.rng, -9, 9), z: around.z + between(this.rng, -9, 9) }
+      const point = this.blurred(around, 9)
       if (this.isOpen(point)) return point
     }
     return null
@@ -843,11 +831,7 @@ export class Monster extends Walker {
     if (this.unseen < 1.4 && player.status === 'active') this.lastSeen = { ...player.body }
     if (this.considerSlip(player)) return
     const goal = this.lastSeen ?? this.body
-    this.repath -= dt
-    if (this.repath <= 0) {
-      this.repath = REPATH_SECONDS
-      if (!this.goal || gap(this.goal, goal) > 0.4) this.travel(goal)
-    }
+    if (this.isRepathDue(dt, REPATH_SECONDS) && (!this.goal || gap(this.goal, goal) > 0.4)) this.travel(goal)
     const arrived = this.follow(dt, this.chaseSpeed)
     if (arrived && this.unseen === 0) this.closeIn(dt, this.chaseSpeed, goal)
     const patience = this.wanted ? RAGE.patience : 1
@@ -906,7 +890,7 @@ export class Monster extends Walker {
   private takeAway(player: Player) {
     this.enter('drag')
     this.target = player.id
-    this.travel(this.hideout(DRAG.seconds * DRAG.pace) ?? this.pointIn(pick(this.rng, destinations)))
+    this.travel(this.hideout(DRAG.seconds * DRAG.pace) ?? this.randomSpot())
   }
 
   private haul(dt: number) {
@@ -947,7 +931,7 @@ export class Monster extends Walker {
 
   private recoverBike(dt: number) {
     const useful = RIDE_STATES.includes(this.state) && gap(this.body, this.bike) > 2.2 && this.canMount
-    const isWatched = () => this.isBikeWatched() || this.sim.standing().some((player) => this.watching(player, this.body))
+    const isWatched = () => this.isBikeWatched() || !this.isUnseenAt(this.body, this.sim.standing())
     this.bikeLost = useful && !isWatched() ? this.bikeLost + dt : 0
     if (this.bikeLost < OFFSCREEN_BIKE_SECONDS) return
     this.bikeLost = 0

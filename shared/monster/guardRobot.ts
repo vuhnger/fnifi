@@ -1,13 +1,13 @@
 import { EXIT, doors } from '../map/building.ts'
-import { type Point, bearing, distance, wrapAngle } from '../common/math.ts'
+import { bearing, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
-import { type Rng, between, pick } from '../common/rng.ts'
-import { EYE_STANDING, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
+import { type Rng, between } from '../common/rng.ts'
+import { GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { EventOf, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
 import type { Body } from '../map/world.ts'
-import { FOOT, Walker, destinations, gap } from './walker.ts'
+import { FOOT, Walker, gap, travelCost } from './walker.ts'
 
 type Act = EventOf<'guardRobot'>['act']
 
@@ -26,7 +26,6 @@ export class GuardRobot extends Walker {
   private shift = 0
   private noticed = 0
   private unseen = 0
-  private repathIn = 0
   private passed = -1
   private readonly spared = new Map<string, number>()
 
@@ -56,7 +55,7 @@ export class GuardRobot extends Walker {
     this.speed = 0
     if (this.state === 'absent') return this.wait(dt)
     this.shift -= dt
-    if (this.isOffDuty && !this.present().some((player) => this.watching(player, this.body))) return this.leave()
+    if (this.isOffDuty && this.isUnseenAt(this.body, this.present())) return this.leave()
     this.watch(dt)
     if (this.state === 'round') return this.walkRound(dt)
     if (this.state === 'approach') return this.approach(dt)
@@ -112,8 +111,8 @@ export class GuardRobot extends Walker {
   }
 
   private nextStop() {
-    const stops = Array.from({ length: STOPS }, () => this.pointIn(pick(this.rng, destinations))).filter((stop) => this.isOpen(stop))
-    const near = this.rng() < NEARBY_STOPS ? (stop: Body) => this.playerDistance(stop) : (stop: Body) => distance(stop, this.body) + (stop.floor === this.body.floor ? 0 : 25)
+    const stops = this.openSpots(STOPS)
+    const near = this.rng() < NEARBY_STOPS ? (stop: Body) => this.playerDistance(stop) : (stop: Body) => travelCost(stop, this.body)
     return stops.sort((a, b) => near(a) - near(b))[0] ?? this.body
   }
 
@@ -147,7 +146,7 @@ export class GuardRobot extends Walker {
   }
 
   private turnKey(dt: number) {
-    this.face(doors[this.passed], dt)
+    this.face(doors[this.passed], dt, FOOT.turn)
     if (this.timer > 0) return
     if (this.bolt.fits(this.passed)) {
       this.bolt.lock(this.passed)
@@ -178,7 +177,7 @@ export class GuardRobot extends Walker {
 
   private sees(player: Player) {
     if (player.status !== 'active' || !this.sim.isLit(player) || (this.spared.get(player.id) ?? 0) > 0) return false
-    return gap(player.body, this.body) < GUARD_ROBOT.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return this.hasLineTo(player.body, GUARD_ROBOT.sight)
   }
 
   private approach(dt: number) {
@@ -186,11 +185,7 @@ export class GuardRobot extends Walker {
     const isInSight = player !== undefined && this.sees(player)
     if (isInSight && gap(player.body, this.body) < GUARD_ROBOT.reach) return this.take(player)
     if (this.unseen > GUARD_ROBOT.loseSeconds || !this.lastSeen || this.isOffDuty) return this.stand('search', GUARD_ROBOT.searchSeconds)
-    this.repathIn -= dt
-    if (this.repathIn <= 0) {
-      this.repathIn = REPATH_SECONDS
-      this.travel(this.lastSeen)
-    }
+    if (this.isRepathDue(dt, REPATH_SECONDS)) this.travel(this.lastSeen)
     const pace = GUARD_ROBOT.approach * this.ease.pace
     if (this.follow(dt, pace) && isInSight) this.closeIn(dt, pace, player.body)
   }
@@ -201,11 +196,6 @@ export class GuardRobot extends Walker {
     const count = this.sim.confiscate(player)
     this.announce(count > 0 ? 'taken' : 'empty', player.id, count)
     this.stand('receipt', GUARD_ROBOT.receiptSeconds)
-  }
-
-  private face(point: Point, dt: number) {
-    const error = wrapAngle(bearing(this.body, point) - this.yaw)
-    this.yaw = wrapAngle(this.yaw + Math.sign(error) * Math.min(Math.abs(error), FOOT.turn * dt))
   }
 
   private announce(act: Act, player: string | null, count = 0) {

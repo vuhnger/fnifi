@@ -1,8 +1,8 @@
 import { between } from '../common/rng.ts'
-import { angleOff, bearing, distance } from '../common/math.ts'
+import { angleOff, bearing } from '../common/math.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { EXIT } from '../map/building.ts'
-import { CAVA, EYE_CROUCHED, EYE_STANDING, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
+import { CAVA, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { PossessionState, PossessionView } from '../game/state.ts'
 import { isWalkable } from '../map/nav.ts'
@@ -10,8 +10,8 @@ import type { Body } from '../map/world.ts'
 import { inFrontOf } from '../player/hiding.ts'
 import { DRAINED_LOOK, type Look } from '../player/look.ts'
 import { misspell } from '../player/misspelling.ts'
-import { isSafe } from './stench.ts'
-import { Walker, gap } from './walker.ts'
+import { isCatchable } from './stench.ts'
+import { Walker, gap, travelCost } from './walker.ts'
 
 const REPATH_SECONDS = 0.3
 const LOCKER_REACH = 1.2
@@ -28,7 +28,6 @@ export class Possession extends Walker {
   private pause = 0
   private grip = 0
   private lastPull = 0
-  private repath = 0
   private isRunning = true
   private paceLeft = 0
   private unseen = 0
@@ -142,33 +141,28 @@ export class Possession extends Walker {
     if (prey.length === 0) return this.search(null)
     const others = prey.filter((player) => player !== this.avoided)
     const visible = prey.filter((player) => this.sees(player))
-    const byDistance = (a: Player, b: Player) => this.costTo(a.body) - this.costTo(b.body)
+    const byDistance = (a: Player, b: Player) => travelCost(a.body, this.body) - travelCost(b.body, this.body)
     const next = visible.sort(byDistance)[0] ?? (others.length > 0 ? others : prey).sort(byDistance)[0]
     this.target = next
     this.knownLocker = null
     this.unseen = visible.includes(next) ? 0 : POSSESSION.loseSeconds
     this.lastSeen = visible.includes(next) ? { ...next.body } : this.near(next.body)
-    this.repath = 0
+    this.repathIn = 0
     this.enter('hunt')
     this.announce('hunt')
   }
 
-  private costTo(body: Body) {
-    return distance(body, this.body) + (body.floor === this.body.floor ? 0 : 25)
-  }
-
   private near(body: Body): Body {
-    const blur = () => between(this.rng, -POSSESSION.blur, POSSESSION.blur)
-    const spot = { floor: body.floor, x: body.x + blur(), z: body.z + blur() }
+    const spot = this.blurred(body, POSSESSION.blur)
     return isWalkable(spot) && this.isOpen(spot) ? spot : body
   }
 
   private sees(player: Player) {
-    if (player.status !== 'active' || isSafe(player)) return false
+    if (!isCatchable(player)) return false
     const away = gap(this.body, player.body)
     if (away > (player.crouched ? POSSESSION.crouchedSight : POSSESSION.sight)) return false
     if (away > NEARBY && angleOff(this.body, this.yaw, player.body) > POSSESSION.cone) return false
-    return this.sim.world.clear(this.body.floor, this.body, player.body, player.crouched ? EYE_CROUCHED : EYE_STANDING)
+    return this.hasViewOf(player)
   }
 
   private hunt(dt: number) {
@@ -196,11 +190,7 @@ export class Possession extends Walker {
       this.isRunning = !this.isRunning
       this.paceLeft = between(this.rng, ...(this.isRunning ? POSSESSION.runSeconds : POSSESSION.lopeSeconds))
     }
-    this.repath -= dt
-    if (this.repath <= 0) {
-      this.repath = REPATH_SECONDS
-      if (!this.goal || this.goal.floor !== goal.floor || gap(this.goal, goal) > 0.4 || this.path.length === 0) this.travel(goal)
-    }
+    if (this.isRepathDue(dt, REPATH_SECONDS) && (!this.goal || gap(this.goal, goal) > 0.4 || this.path.length === 0)) this.travel(goal)
     return this.follow(dt, this.isRunning ? POSSESSION.run : POSSESSION.lope)
   }
 

@@ -1,8 +1,8 @@
 import { lockers } from '../map/furniture/furniture.ts'
-import { angleOff, bearing, wrapAngle, distance } from '../common/math.ts'
+import { angleOff, bearing, distance } from '../common/math.ts'
 import { walkableLine } from '../map/nav.ts'
 import { between, pick } from '../common/rng.ts'
-import { CAVA, DRUG_SECONDS, EYE_STANDING, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, weaponRules, weaponCount } from '../game/rules.ts'
+import { CAVA, DRUG_SECONDS, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { type EventOf, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
 import { isAlone } from '../game/pacing.ts'
@@ -24,7 +24,6 @@ export class Surgeon extends Walker {
   private since = 0
   private returnIn = Infinity
   private switchIn = 0
-  private repathIn = 0
   private chargeIn = 0
   private stunSeconds = 0
   private hasStruck = false
@@ -124,11 +123,11 @@ export class Surgeon extends Walker {
   }
 
   private isWatched() {
-    return this.sim.standing().some((player) => this.watching(player, this.body))
+    return !this.isUnseenAt(this.body, this.sim.standing())
   }
 
   private canSee(player: Player) {
-    return player.status === 'active' && gap(this.body, player.body) < SURGEON.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return player.status === 'active' && this.hasLineTo(player.body, SURGEON.sight)
   }
 
   glimpse() {
@@ -149,7 +148,7 @@ export class Surgeon extends Walker {
   }
 
   sawHide(player: Player) {
-    if (this.target === player.id && this.state !== 'absent' && gap(this.body, player.body) < SURGEON.sight && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)) this.knownHider = player.id
+    if (this.target === player.id && this.state !== 'absent' && this.hasLineTo(player.body, SURGEON.sight)) this.knownHider = player.id
   }
 
   strikeBack(thrower: string, kind: ThrownKind) {
@@ -217,11 +216,7 @@ export class Surgeon extends Walker {
   }
 
   private head(dt: number, goal: Body, speed: number) {
-    this.repathIn -= dt
-    if (this.repathIn <= 0) {
-      this.repathIn = REPATH_SECONDS
-      this.travel(goal)
-    }
+    if (this.isRepathDue(dt, REPATH_SECONDS)) this.travel(goal)
     return this.follow(dt, speed)
   }
 
@@ -261,11 +256,7 @@ export class Surgeon extends Walker {
     const { quarry } = this
     if (!quarry || (this.switchIn <= 0 && !this.mayHunt(quarry))) return this.chooseTarget()
     if (this.mayHunt(quarry) && (this.since > SURGEON.stalkSeconds || (this.since > SURGEON.noticeSeconds && this.canSee(quarry)))) return this.hunt()
-    this.repathIn -= dt
-    if (this.repathIn <= 0) {
-      this.repathIn = SURGEON.flankSeconds
-      this.travel(this.flankOf(quarry))
-    }
+    if (this.isRepathDue(dt, SURGEON.flankSeconds)) this.travel(this.flankOf(quarry))
     this.follow(dt, SURGEON.stalk)
   }
 
@@ -320,21 +311,16 @@ export class Surgeon extends Walker {
     return this.chargeIn <= 0 && !isSafe(quarry) && distance > SURGEON.chargeFrom[0] && distance < SURGEON.chargeFrom[1] && this.canSee(quarry) && walkableLine(this.body.floor, this.body, quarry.body)
   }
 
-  private face(player: Player, dt: number, rate: number) {
-    const error = wrapAngle(bearing(this.body, player.body) - this.yaw)
-    this.yaw = wrapAngle(this.yaw + Math.max(-rate * dt, Math.min(rate * dt, error)))
-  }
-
   private charge(dt: number) {
     const { quarry } = this
     this.chargeIn = SURGEON.chargeRest / this.sim.standing().length
     if (this.since < SURGEON.chargeWarning) {
-      if (quarry) this.face(quarry, dt, 9)
+      if (quarry) this.face(quarry.body, dt, 9)
       return
     }
     if (quarry && gap(this.body, quarry.body) < weaponRules[this.weapon].reach * SURGEON.commitShare) return this.windUp()
     if (this.since > SURGEON.chargeWarning + SURGEON.chargeSeconds) return this.hunt()
-    if (quarry) this.face(quarry, dt, SURGEON.chargeTurn)
+    if (quarry) this.face(quarry.body, dt, SURGEON.chargeTurn)
     const distance = SURGEON.charge * dt
     const progress = this.press(distance)
     this.speed = progress / dt
@@ -358,13 +344,13 @@ export class Surgeon extends Walker {
   private reaches(player: Player) {
     const { reach } = weaponRules[this.weapon]
     if (player.status === 'hidden') return this.knownHider === player.id && this.mayHunt(player) && gap(this.body, this.doorstepOf(player)) < reach
-    return player.status === 'active' && this.mayTake(player) && gap(this.body, player.body) < reach && this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING)
+    return player.status === 'active' && this.mayTake(player) && this.hasLineTo(player.body, reach)
   }
 
   private attack(dt: number) {
     const { windUp, recover } = weaponRules[this.weapon]
     if (this.since < windUp) {
-      if (this.quarry) this.face(this.quarry, dt, SURGEON.aimTurn)
+      if (this.quarry) this.face(this.quarry.body, dt, SURGEON.aimTurn)
       if (this.quarry && gap(this.body, this.quarry.body) > SURGEON.nearest) this.press(SURGEON.lunge * dt)
       return
     }

@@ -9,6 +9,7 @@ export const DOORSTEP: Body = { floor: BLISS_DOOR.floor, x: BLISS_DOOR.x, z: BLI
 
 export const isInBliss = ({ floor, x, z }: Body) => floor === BLISS.floor && roomAt(floor, x, z) === BLISS
 export const isSafe = ({ body, sheltered }: Player) => sheltered > 0 || isInBliss(body)
+export const isCatchable = (player: Player) => player.status === 'active' && !isSafe(player)
 
 export class Stench {
   private readonly coughs = new Map<string, number>()
