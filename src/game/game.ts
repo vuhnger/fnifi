@@ -32,6 +32,7 @@ import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, separation
 import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Projection } from './objectives/projection.ts'
+import { Gaze } from './player/gaze.ts'
 import { Head, watchedPlayer } from './player/head.ts'
 import { canRelay } from './session/relay.ts'
 import type { Session } from './session/session.ts'
@@ -58,7 +59,7 @@ const INTRO_SECONDS = 5
 const DEATH_ROOM = 4
 const DRINK_SECONDS = 6
 const SEIZED_SECONDS = 1.8
-const CAMERA_LAMP = { beam: 1, throw: 9, beat: 0 }
+const CAMERA_LAMP = { beam: 1, throw: 14, beat: 0 }
 const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
 
 const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
@@ -111,6 +112,7 @@ export class Game {
   private readonly deaths = new DeathDeck(Math.random)
   private night = 0
   private readonly head = new Head()
+  private readonly gaze = new Gaze()
   private readonly hallucination: Hallucination
   private readonly projection: Projection
   private readonly worsening: Worsening
@@ -235,6 +237,8 @@ export class Game {
     this.hud.show(false)
     this.view.scares.clear()
     this.view.tint('plain')
+    this.gaze.release()
+    this.view.stage.focus = 0
     this.view.footage.aim(this.view.stage.camera, null)
     showBackdrop(this.view)
   }
@@ -390,6 +394,7 @@ export class Game {
     else if (!this.isSeized) this.head.shake(camera, this.view.scares.shake)
     else if (snapshot.possession) this.head.face(dt, camera, snapshot.possession)
     ears.copy(camera.position)
+    this.stare(moment)
     this.view.footage.aim(camera, film)
     const target = this.findTarget(moment)
     this.updateGuide(moment)
@@ -400,7 +405,7 @@ export class Game {
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [threat, surgeon, listener, friend, imagined].reduce(worstOf)
+    const worst = [surgeon, listener, friend, imagined].reduce(worstOf, threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
@@ -536,14 +541,14 @@ export class Game {
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
-    stage.setDaylight(isInSpace(watched))
+    stage.setAmbience(film ? 'camera' : isInSpace(watched) ? 'space' : 'night')
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
+    this.projection.update(dt, snapshot, this.time, this.settings.calm)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
     load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.rootOf(id), this.time)
     if (film) actors.film()
     this.hallucination.draw(dt, snapshot.night, eye)
-    this.projection.update(dt, snapshot, this.time, this.settings.calm)
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
     this.view.touches.update(dt, eye)
@@ -557,11 +562,19 @@ export class Game {
     if (!film || this.view.footage.isDue(dt)) this.view.render(dt)
   }
 
+  private stare({ dt, self, snapshot: { objective } }: Moment) {
+    const lecture = objective?.lecture
+    const { stage, lectureScreen } = this.view
+    const isDrawn = self.seat !== null && lecture?.stage === 'watch' && !lecture.missing.includes(self.id)
+    this.gaze.update(dt, stage.camera, lectureScreen.surface, isDrawn)
+    stage.focus = this.gaze.zoom
+  }
+
   private distort(film: Hall | null, { taken }: PlayerView) {
     const { view, settings } = this
     const isEntranced = taken === 'possessed'
     view.tint(film ? 'film' : isEntranced ? 'trance' : 'plain')
-    if (film) Object.assign(view.stage, CAMERA_LAMP)
+    if (film) Object.assign(view.stage, CAMERA_LAMP, { focus: view.footage.zoomFor(view.stage.camera) })
     else if (isEntranced) Object.assign(view.stage, { beam: TRANCE.beam, dread: TRANCE.dread, beat: settings.calm ? 0 : 0.5 + 0.5 * Math.sin(this.time * TAU * TRANCE.breathsPerSecond) })
   }
 

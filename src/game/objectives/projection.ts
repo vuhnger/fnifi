@@ -12,21 +12,22 @@ import type { View } from '../../render/view.ts'
 const FRAME_SECONDS = 1 / 6
 const TAKE_SECONDS = 0.25
 const PICTURE = { width: 480, height: 270 }
-const PORTRAIT = { beam: 1, throw: 1.1 }
-const FLASH = { beam: 1.6, throw: 7 }
+const PORTRAIT = { beam: 0.5, throw: 1.4, focus: 1.3 }
+const FLASH = { beam: 0.7, throw: 7, focus: 1.5 }
 const ROOM_SLIDE = 4
-const LENS = { height: 1.9, pitch: -0.12 }
-const INSIDE = 1.1
+const LENS = { height: 1.9, pitch: -0.08 }
+const BEHIND = 0.3
+const CLEAN = -0.13
 const LIT = 0.95
 
 export class Projection {
-  private readonly view: View
+  private readonly view: Pick<View, 'stage' | 'lecturer' | 'lectureScreen' | 'actors' | 'phantom'>
   private readonly takes = new Map<TakeName, HTMLCanvasElement>()
   private room: HTMLCanvasElement | null = null
   private untilTake = 0
   private untilFrame = 0
 
-  constructor(view: View) {
+  constructor(view: Projection['view']) {
     this.view = view
   }
 
@@ -42,7 +43,7 @@ export class Projection {
     this.film(dt)
     if (lecture.stage === 'watch' && slideAt(lecture.shown) === ROOM_SLIDE) this.room ??= this.photographRoom(hall, monster)
     const isPaused = lecture.stage === 'watch' && lecture.missing.length > 0
-    this.view.lectureScreen.shine(LIT, time, isCalm ? 0 : this.tearOf(lecture, isPaused))
+    this.view.lectureScreen.shine(LIT, time, isCalm ? CLEAN : this.tearOf(lecture, isPaused))
     this.untilFrame -= dt
     if (this.untilFrame > 0) return
     this.untilFrame = FRAME_SECONDS
@@ -51,7 +52,7 @@ export class Projection {
   }
 
   private tearOf({ shown }: LectureView, isPaused: boolean) {
-    return isPaused ? 0.5 : (shown / LECTURE.seconds) ** 2 * 0.4
+    return isPaused ? 0.5 : CLEAN + (shown / LECTURE.seconds) ** 2 * 0.5
   }
 
   private film(dt: number) {
@@ -67,9 +68,9 @@ export class Projection {
 
   private photographRoom(hall: Hall, monster: MonsterView) {
     const { actors, phantom } = this.view
-    const { door, outside, floor } = hall
-    const reach = distance(door, outside)
-    const spot = { floor, x: door.x + ((door.x - outside.x) * INSIDE) / reach, z: door.z + ((door.z - outside.z) * INSIDE) / reach }
+    const { door, floor, seats } = hall
+    const rear = seats.reduce((nearest, seat) => (distance(seat, door) < distance(nearest, door) ? seat : nearest))
+    const spot = { floor, x: rear.x + (door.x - rear.x) * BEHIND, z: rear.z + (door.z - rear.z) * BEHIND }
     actors.film()
     const picture = this.expose(FLASH, (camera) => {
       camera.position.set(hall.x, heightAt(floor, hall.x, hall.z) + LENS.height, hall.z)
@@ -80,11 +81,12 @@ export class Projection {
     return picture
   }
 
-  private expose(light: { beam: number; throw: number }, aim: (camera: THREE.Camera) => void) {
+  private expose(light: { beam: number; throw: number; focus: number }, aim: (camera: THREE.Camera) => void) {
     const { stage } = this.view
-    const { camera, beam, throw: reach, dread, beat } = stage
+    const { camera, beam, throw: reach, dread, beat, focus } = stage
     const [position, rotation] = [camera.position.clone(), camera.rotation.clone()]
     Object.assign(stage, light, { dread: 0, beat: 0 })
+    stage.setAmbience('camera')
     aim(camera)
     stage.snap()
     stage.render(0)
@@ -96,7 +98,8 @@ export class Projection {
     picture.getContext('2d')!.drawImage(stage.renderer.domElement, (width - cutWidth) / 2, (height - cutHeight) / 2, cutWidth, cutHeight, 0, 0, PICTURE.width, PICTURE.height)
     camera.position.copy(position)
     camera.rotation.copy(rotation)
-    Object.assign(stage, { beam, throw: reach, dread, beat })
+    Object.assign(stage, { beam, throw: reach, dread, beat, focus })
+    stage.setAmbience('night')
     stage.snap()
     return picture
   }

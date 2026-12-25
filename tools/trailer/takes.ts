@@ -234,7 +234,7 @@ const takes: Partial<Record<string, Take>> = {
     prepare: ({ stage }) => {
       const space = new Space()
       stage.scene.add(space.root)
-      stage.setDaylight(true)
+      stage.setAmbience('space')
       const { universe } = new Simulation(1).snapshot('')
       return (time) => {
         space.update(20 + time, SPACE_FLOOR, stage.camera.position, universe)

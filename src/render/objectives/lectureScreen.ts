@@ -17,6 +17,10 @@ export class LectureScreen {
     this.root.visible = false
   }
 
+  get surface() {
+    return this.screen.mesh
+  }
+
   hang(hall: Hall | null) {
     if (hall === this.hall) return
     this.hall = hall

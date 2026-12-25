@@ -28,7 +28,7 @@ function show() {
   })
   const snapshot = sim.snapshot('p0')
   if (query.has('solved')) for (const entry of snapshot.universe.planets) entry.solved = 2
-  stage.setDaylight(floor === SPACE_FLOOR)
+  stage.setAmbience(floor === SPACE_FLOOR ? 'space' : 'night')
   for (let frame = 0; frame < 20; frame++) actors.update(0.05, snapshot, 'p0', camera.position, 0, false)
   for (let frame = 0; frame < 60; frame++) space.update(number('time', 20), floor, camera.position, snapshot.universe)
   stage.render(0.016)

@@ -15,8 +15,7 @@ import './shading.ts'
 export type { QualityName }
 
 const DUST_MOTES = 420
-const NIGHT_LIGHT = 0.16
-const SUN_LIGHT = 2.4
+const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)
@@ -89,6 +88,7 @@ export class Stage {
   private iris = 210
   dread = 0
   beat = 0
+  focus = 0
 
   constructor(canvas: HTMLCanvasElement, assets: Assets, name: QualityName) {
     this.quality = qualities[name]
@@ -100,7 +100,7 @@ export class Stage {
     this.renderer.capabilities.maxTextures = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
-    this.setDaylight(false)
+    this.setAmbience('night')
     this.scene.fog = this.fog
 
     this.torch = new THREE.SpotLight(0xfff1dc, 0, 38, 0.56, 0.6, 1.45)
@@ -117,8 +117,8 @@ export class Stage {
     this.route(this.effects)
   }
 
-  setDaylight(isOn: boolean) {
-    this.scene.environmentIntensity = isOn ? SUN_LIGHT : NIGHT_LIGHT
+  setAmbience(name: keyof typeof AMBIENCE) {
+    this.scene.environmentIntensity = AMBIENCE[name]
   }
 
   wear({ effects, torch }: Build) {
@@ -250,7 +250,7 @@ export class Stage {
   }
 
   private squeeze() {
-    const zoom = 1 + this.beat * 0.045
+    const zoom = 1 + this.beat * 0.045 + this.focus
     if (Math.abs(zoom - this.camera.zoom) < 0.0005) return
     this.camera.zoom = zoom
     this.camera.updateProjectionMatrix()

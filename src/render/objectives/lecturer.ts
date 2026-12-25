@@ -6,7 +6,7 @@ import { Wearer } from '../player/wearer.ts'
 
 type Take = { nod?: number; turn?: number; roll?: number; jaw?: number; eyes?: number; away?: number; isGone?: true }
 
-const LOOK: Look = { figure: 2, costume: 0, skin: 0, hair: 5, beard: 2, glasses: 1, headwear: 0, jacket: 4, trousers: 3, bag: 0 }
+const LOOK: Look = { figure: 3, costume: 0, skin: 0, hair: 5, beard: 0, glasses: 1, headwear: 0, jacket: 4, trousers: 3, bag: 0 }
 const STUDIO = new THREE.Vector3(-160, -40, 0)
 const WALL_BEHIND = 0.9
 const NEAR = 0.8

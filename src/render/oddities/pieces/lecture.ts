@@ -15,6 +15,7 @@ import { type Act, type Glow, at, ease, flicker, levelOf, turnTo } from './shape
 
 const CROWD = 26
 const LINES = 7
+const HUNG = 0.14
 
 type Chorus = { figure: Figure; body: THREE.InstancedMesh; head: THREE.InstancedMesh; eyes: THREE.Vector3[]; seats: (Seat & { y: number; size: number; delay: number })[] }
 
@@ -32,7 +33,7 @@ export function screenFor(view: Pick<OddityView, 'floor' | 'x' | 'z'>, screen: S
   const forward = at(Math.sin(board.yaw), 0, Math.cos(board.yaw))
   const middle = at(board.x, levelOf(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
   screen.cover(width, height, chalk && !isPaper)
-  screen.mesh.position.copy(middle).addScaledVector(forward, chalk ? 0.09 : 0.03)
+  screen.mesh.position.copy(middle).addScaledVector(forward, isPaper ? HUNG : chalk ? 0.09 : 0.03)
   screen.mesh.rotation.y = board.yaw
   const lens = projector ? at(projector.x, levelOf(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(levelOf(board.floor) + 2.95)
   const { x: wide, y: tall } = screen.mesh.scale

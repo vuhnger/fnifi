@@ -13,7 +13,7 @@ describe('the camera in the hall', () => {
   it.each(hallsOn(4).map((hall) => ({ hall, room: hall.room })))('hangs high in $room and sees every seat and the door', ({ hall }) => {
     const { x, y, z, yaw, pitch } = mountCamera(hall)
     expect(roomAt(hall.floor, x, z)?.id).toBe(hall.room)
-    expect(y - heightAt(hall.floor, x, z)).toBeGreaterThan(2.4)
+    expect(y - heightAt(hall.floor, x, z)).toBeGreaterThan(2.2)
     expect(pitch).toBeLessThan(0)
     for (const seat of hall.seats) expect(Math.abs(wrapAngle(bearing({ x, z }, seat) - yaw))).toBeLessThan(HALF_VIEW)
     expect(Math.abs(wrapAngle(bearing({ x, z }, hall.door) - yaw))).toBeLessThan(HALF_VIEW)

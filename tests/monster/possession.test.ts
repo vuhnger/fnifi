@@ -7,6 +7,7 @@ import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Action, GameEvent } from '../../shared/game/state.ts'
 import { inFrontOf } from '../../shared/player/hiding.ts'
+import { carry } from '../support/bot.ts'
 
 const STEP = 1 / 20
 const REFUGE = { floor: BLISS.floor, x: 75, z: 5.4 }
@@ -57,7 +58,7 @@ describe('a possessed player', () => {
 
   it('is steered by the server alone', () => {
     const { sim, host } = possess(2)
-    host.bag = ['bottle', 'laptop', 'cava']
+    carry(host, ['bottle', 'laptop', 'cava'])
     run(sim, POSSESSION.wakeSeconds + 1)
     const { body, yaw } = sim.possession
     expect(sim.applyInput('p0', { ...body, x: body.x + 0.1, yaw: 3, pitch: 1, crouched: true, height: 0, light: true })).toBeNull()
@@ -65,6 +66,7 @@ describe('a possessed player', () => {
     const actions: Action[] = [{ type: 'throw', yaw: 0, pitch: 0 }, { type: 'cava', yaw: 0 }, { type: 'place', yaw: 0 }, { type: 'exit' }, { type: 'gate' }, { type: 'shout', call: 'help' }, { type: 'emote', emote: 'ski' }, { type: 'hold', kind: 'machine' }, { type: 'locker', id: 0 }, { type: 'rise' }]
     for (const action of actions) sim.act('p0', action)
     expect(host.bag).toEqual(['bottle', 'laptop', 'cava'])
+    expect(host.deliveries).toEqual([0])
     expect(host).toMatchObject({ status: 'active', hold: null, taken: 'possessed' })
     expect(sim.drain()).toEqual([])
     expect(sim.snapshot('p1').players[0].light).toBe(false)
@@ -72,7 +74,7 @@ describe('a possessed player', () => {
 
   it('cannot be hurt by traps or other monsters, and keeps the bag', () => {
     const { sim, host, others } = possess(2)
-    host.bag = ['bottle', 'can']
+    carry(host, ['bottle', 'can'])
     hideAway(sim, others)
     run(sim, POSSESSION.wakeSeconds)
     sim.traps.lay(host.body, 0, 'snare')
@@ -197,7 +199,7 @@ describe('getting away', () => {
     const { sim, others: [thrower] } = possess(2)
     run(sim, POSSESSION.wakeSeconds + 0.1)
     placeBefore(sim, thrower, 3.5)
-    thrower.bag = [kind]
+    carry(thrower, [kind])
     const { body } = sim.possession
     sim.act(thrower.id, { type: isCava ? 'cava' : 'throw', yaw: Math.atan2(body.x - thrower.body.x, body.z - thrower.body.z), pitch: 0 })
     run(sim, 0.5, () => sim.possession.view()!.state === 'stunned')

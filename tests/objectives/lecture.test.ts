@@ -8,6 +8,7 @@ import type { GameEvent } from '../../shared/game/state.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
 import { planFor } from '../../shared/objectives/plays.ts'
+import { carry } from '../support/bot.ts'
 import { attend, createLecture, look, reachStage, takeSeat, takeSeats } from '../support/hall.ts'
 import { bottleNights, nights } from '../support/nights.ts'
 
@@ -119,7 +120,7 @@ describe('taking a seat', () => {
 
   it('cannot be used to do anything else', () => {
     const { sim, lecture } = createLecture(2)
-    sim.players.get('p0')!.bag = ['bottle']
+    carry(sim.players.get('p0')!, ['bottle'])
     reachStage(sim, lecture, 'watch')
     sim.act('p0', { type: 'throw', yaw: 0, pitch: 0 })
     expect(sim.players.get('p0')!.bag).toEqual(['bottle'])
