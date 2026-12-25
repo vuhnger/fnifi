@@ -619,7 +619,8 @@ export class Game {
   private obey(moment: Moment, target: Target | null) {
     const { controls } = this
     this.enterCode(moment, target)
-    if (!moment.isActive || moment.self.laden || this.attack > 0) controls.emotes.close()
+    const { laden, taken, seat } = moment.self
+    if (!moment.isActive || laden || taken || seat !== null || this.attack > 0) controls.emotes.close()
     this.tool = heldTool(this.tool, moment.self.bag)
     for (const command of controls.commands()) {
       if (command === 'pause') return this.pause(true)
