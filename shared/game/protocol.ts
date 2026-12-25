@@ -5,6 +5,7 @@ import { type LookPart, lookChoices, lookParts } from '../player/look.ts'
 import { STEPS_TOP } from '../map/pub.ts'
 import { JUMP_HEIGHT } from './rules.ts'
 import { shouts } from '../player/shouts.ts'
+import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from '../map/universe.ts'
 
@@ -49,6 +50,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('answer'), question: identifier, choice: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('nest') }),
   z.strictObject({ type: z.literal('shout'), call: z.enum(shouts) }),
+  z.strictObject({ type: z.literal('emote'), emote: z.enum(emotes) }),
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
   z.strictObject({ type: z.literal('cava'), yaw: angle }),
   z.strictObject({ type: z.literal('drink') }),

@@ -11,6 +11,7 @@ import type { ShineEvent } from '../player/trail.ts'
 import type { Item, ItemKind } from './rules.ts'
 import type { StashArea } from './stash.ts'
 import type { Shout } from '../player/shouts.ts'
+import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
 import type { TouchEvent } from '../objects/touch.ts'
@@ -57,6 +58,7 @@ export type PlayerView = Body & {
   concussed: number
   stench: number
   hold: (Hold & { pace: number }) | null
+  emote: EmoteView | null
   host: boolean
 }
 
@@ -181,6 +183,7 @@ export type GameEvent =
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'lookalike'; floor: Floor; x: number; z: number }
   | { type: 'mimic'; player: string; call: Shout; floor: Floor; x: number; z: number }
+  | { type: 'emote'; player: string; emote: Emote; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string; spared: boolean }
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }
@@ -225,6 +228,7 @@ export type Action =
   | { type: 'answer'; question: number; choice: number }
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
+  | { type: 'emote'; emote: Emote }
   | { type: 'throw'; yaw: number; pitch: number }
   | { type: 'cava'; yaw: number }
   | { type: 'drink' }

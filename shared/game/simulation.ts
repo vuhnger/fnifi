@@ -76,6 +76,7 @@ import {
 } from './rules.ts'
 import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
+import { Emoting } from '../player/emotes.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
 import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Stench } from '../monster/stench.ts'
@@ -90,7 +91,7 @@ import { Universe } from '../objectives/voyage.ts'
 import { gap } from '../monster/walker.ts'
 import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
 
-export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged'> & {
+export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote'> & {
   body: Body
   hold: Hold | null
   resume: PlayerStatus | null
@@ -131,6 +132,7 @@ export class Simulation {
   readonly office = new StudentOffice(this)
   private readonly stench = new Stench(this)
   private readonly shouting = new Shouting(this)
+  private readonly emoting = new Emoting(this)
   private readonly touches = new Touches(this)
   private readonly cameras = new Cameras(this)
   private readonly trail = new Trail(this)
@@ -347,7 +349,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -544,10 +546,7 @@ export class Simulation {
       case 'answer':
         return this.universe.answer(player, action.question, action.choice)
       case 'exit':
-        if (!isNear(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
-        player.status = 'left'
-        this.emit({ type: 'left', player: player.id })
-        return this.settle()
+        return this.leave(player)
       case 'nest':
         return this.bringHome(player)
       case 'throw':
@@ -562,7 +561,16 @@ export class Simulation {
         return this.trail.shine(player, action.yaw)
       case 'touch':
         return this.touches.touch(player, action.id)
+      case 'emote':
+        return this.emoting.start(player, action.emote)
     }
+  }
+
+  private leave(player: Player) {
+    if (!isNear(player.body, EXIT, ACTION_REACH) || !this.exitOpen) return
+    player.status = 'left'
+    this.emit({ type: 'left', player: player.id })
+    this.settle()
   }
 
   private bringHome(player: Player) {
@@ -1012,6 +1020,7 @@ export class Simulation {
         concussed: Math.ceil(concussed),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) },
+        emote: this.emoting.viewOf(player),
         host,
       }
     })

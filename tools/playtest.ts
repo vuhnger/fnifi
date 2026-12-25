@@ -1,5 +1,5 @@
 import { type Browser, devices, type Page } from 'playwright'
-import { SPEED } from '../shared/game/rules.ts'
+import { EMOTE, SPEED } from '../shared/game/rules.ts'
 import type { LocalSession } from '../src/game/session/session.ts'
 import { strings, waitUntilReady } from './support/lobby.ts'
 import { openBrowser } from './support/browser.ts'
@@ -16,6 +16,7 @@ const walks: Expect[] = [
   { keys: ['ArrowLeft'], forward: 0, right: -1, least: 0.4 },
   { keys: ['ShiftLeft', 'KeyW'], forward: 1, right: 0, least: 3 },
   { keys: ['KeyS'], forward: -1, right: 0, least: 0.4 },
+  { keys: ['KeyH'], forward: 1, right: 0, least: 1.5 },
 ]
 
 const DOOR_SECONDS = 10
@@ -106,6 +107,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     console.log(ok ? 'ok  ' : 'FAIL', name, keys.join('+'), `${along.toFixed(2)} m`)
     if (!ok) faults.push(`${name}: ${keys.join('+')} moved ${along.toFixed(2)} m`)
   }
+  await watchFor(EMOTE.seconds.ski)
   await page.keyboard.down('Space')
   const jumps = await page.evaluate(async () => {
     const { fnifi } = window as unknown as Probe

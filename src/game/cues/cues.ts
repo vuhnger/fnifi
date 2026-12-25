@@ -82,6 +82,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
+  emote: (event, { self }) => (event.emote === 'sixSeven' ? [['sixSeven', event.player === self ? { gain: 0.6 } : at(event, 1.6)]] : []),
   lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
   mimic: (event) => [[shoutSounds[event.call], { ...at(event, 1.6), rate: 0.84 }]],
   dragged: ({ player }, { self, monster }) => [
