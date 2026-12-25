@@ -2,7 +2,7 @@ import { EXIT, MACHINES, NEST, doors, stairAt, stairMouth } from '../../shared/m
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, hasWatchman, isBottle, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, isBottle, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, finaleStages } from '../../shared/game/state.ts'
@@ -63,11 +63,14 @@ export class Team {
       this.exposedFor = this.sim.surgeon.isExposed ? this.exposedFor + STEP : 0
       for (const player of this.sim.standing()) if (!this.idle.has(player.id)) this.act(player)
       this.sim.update(STEP)
-      for (const event of this.sim.drain()) {
-        this.events.push(event)
-        if (event.type === 'watchman' && event.act === 'spotted') this.spottedAt.set(event.player!, this.sim.time + (isFlustered(this.sightings++, event.player!) ? DARK_SECONDS : REACTION_SECONDS))
-      }
+      for (const event of this.sim.drain()) this.remember(event)
     }
+  }
+
+  private remember(event: GameEvent) {
+    this.events.push(event)
+    if (event.type !== 'watchman' || event.act !== 'spotted' || !event.player) return
+    this.spottedAt.set(event.player, this.sim.time + (isFlustered(this.sightings++, event.player) ? DARK_SECONDS : REACTION_SECONDS))
   }
 
   private listen() {
@@ -353,7 +356,7 @@ export class Team {
     const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isDark(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: hasWatchman(sim.night) && !this.isDark(player) })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.watchman.view() !== null && !this.isDark(player) })
   }
 }
 

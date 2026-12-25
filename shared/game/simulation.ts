@@ -872,6 +872,7 @@ export class Simulation {
     this.director.update(dt)
     if (this.finale) this.finale.update(dt)
     else this.objectives.update(dt)
+    this.watchman.bolt.update(dt)
     this.universe.update(dt)
     this.haunt(dt)
   }

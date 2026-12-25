@@ -54,7 +54,6 @@ export class Watchman extends Walker {
 
   update(dt: number) {
     this.speed = 0
-    this.bolt.update(dt)
     if (this.state === 'absent') return this.wait(dt)
     this.shift -= dt
     if (this.isOffDuty && !this.present().some((player) => this.watching(player, this.body))) return this.leave()

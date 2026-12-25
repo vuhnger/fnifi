@@ -13,6 +13,7 @@ export class Bolt {
   door: number | null = null
   private left = 0
   private restIn = 0
+  private during: Simulation['objectives']['current'] = null
   private readonly sim: Simulation
   private readonly rng: Rng
 
@@ -29,7 +30,7 @@ export class Bolt {
   update(dt: number) {
     this.restIn -= dt
     this.left -= dt
-    if (this.left <= 0 || this.sim.finale || this.sim.exitOpen) this.release()
+    if (this.left <= 0 || this.sim.objectives.current !== this.during || this.sim.finale || this.sim.exitOpen) this.release()
   }
 
   fits(id: number) {
@@ -44,6 +45,7 @@ export class Bolt {
     this.sim.setDoor(id, false, false)
     this.sim.lockDoors([id], true)
     this.door = id
+    this.during = this.sim.objectives.current
     this.left = between(this.rng, ...WATCHMAN.lockedSeconds)
   }
 
