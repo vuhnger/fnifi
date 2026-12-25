@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../../shared/common/math.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, SIMULA_POLYGON, WALL_THICKNESS, type Floor, type Opening, type Rect, type Room, type Wall, breaches, doors, floors, heightAt, passages, roomAt, roomById, rooms, stairs, walls, lengthOf } from '../../../../shared/map/building.ts'
 import { Batch, chunkOf } from '../../engine/batch.ts'
 import { FRAMES, leafKindOf } from './leaves.ts'
@@ -389,7 +390,7 @@ export function buildStructure(materials: Materials) {
       batch.box('frame', chunk, part.x0, y - 0.22, z + 0.9, part.x1, y - 0.14, z + 0.915)
       batch.box('frame', chunk, part.x0, y - 0.22, z + 1.135, part.x1, y - 0.14, z + 1.15)
       for (let i = 0; i < PIPE_SIDES; i++) {
-        const [a0, a1] = [i, i + 1].map((side) => (side / PIPE_SIDES) * Math.PI * 2) as [number, number]
+        const [a0, a1] = [i, i + 1].map((side) => (side / PIPE_SIDES) * TAU) as [number, number]
         const at = (angle: number): [number, number] => [y - 0.24 + Math.sin(angle) * 0.17, z + 0.42 + Math.cos(angle) * 0.17]
         const [ya, za] = at(a0)
         const [yb, zb] = at(a1)

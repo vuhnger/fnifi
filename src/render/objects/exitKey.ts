@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TAU } from '../../../shared/common/math.ts'
 import { createRng } from '../../../shared/common/rng.ts'
 import { at, merged, painted, rod } from '../engine/shapes.ts'
 
@@ -28,8 +29,8 @@ function rope() {
 
 function blade() {
   const outline = new THREE.Shape([[0.011, -0.004], [0.044, -0.004], [0.047, -0.001], [0.044, 0.004], [0.04, 0.0015], [0.036, 0.004], [0.032, 0.001], [0.027, 0.0035], [0.023, 0.0015], [0.019, 0.004], [0.011, 0.004]].map(([x, y]) => new THREE.Vector2(x, y)))
-  const bow = new THREE.Shape().absellipse(0, 0, 0.013, 0.012, 0, Math.PI * 2, false, 0)
-  bow.holes.push(new THREE.Path().absellipse(-0.008, 0, 0.003, 0.003, 0, Math.PI * 2, true, 0))
+  const bow = new THREE.Shape().absellipse(0, 0, 0.013, 0.012, 0, TAU, false, 0)
+  bow.holes.push(new THREE.Path().absellipse(-0.008, 0, 0.003, 0.003, 0, TAU, true, 0))
   return [outline, bow].map((shape) => painted(new THREE.ExtrudeGeometry(shape, { depth: 0.0024, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(-0.5).translate(RING.x + 0.018, 0.001, RING.z + 0.008), BRASS))
 }
 

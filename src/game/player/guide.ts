@@ -8,7 +8,7 @@ import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/univer
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
-import { clamp, distance } from '../../../shared/common/math.ts'
+import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
 export type GoalKind = 'trapped' | 'socks' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
@@ -102,7 +102,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   return goals.flatMap(([applies, kind, places]) => (applies && places.length > 0 ? [{ kind, places }] : []))
 }
 
-export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Math.atan2(x - from.x, z - from.z)
+export const turnTowards = (from: Body, yaw: number, to: Body) => yaw - bearing(from, to)
 
 export const separation = (a: Body, b: Body) => distance(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
