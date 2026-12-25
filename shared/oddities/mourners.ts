@@ -3,6 +3,7 @@ import { descents, roomAt, roomById } from '../map/building.ts'
 import { TAU, bearing, clamp, closest, distance, roundToHundredths } from '../common/math.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from './pursuit.ts'
+import type { Watcher } from './glimpse.ts'
 import { type Surroundings, VIEW_CONE, isFacing } from './oddityBehaviours.ts'
 import { createRng, shuffled } from '../common/rng.ts'
 import { MOURNERS } from '../game/rules.ts'
@@ -21,6 +22,14 @@ const HALF_WIDTH = 0.35
 const REVEAL_RANGE = 7
 
 export const revealAt = (away: number) => 1 - clamp((away - MOURNERS.reach) / (REVEAL_RANGE - MOURNERS.reach), 0, 1)
+
+export function isWatched(world: Surroundings, spot: Body, watcher: Watcher) {
+  const across = bearing(watcher, spot) + Math.PI / 2
+  return [-HALF_WIDTH, 0, HALF_WIDTH].some((offset) => {
+    const edge = { floor: spot.floor, x: spot.x + Math.sin(across) * offset, z: spot.z + Math.cos(across) * offset }
+    return isFacing(world, watcher, edge, VIEW_RANGE, VIEW_CONE)
+  })
+}
 
 export class Mourners {
   private readonly mourners: Mourner[]
@@ -51,17 +60,9 @@ export class Mourners {
       mourner.rest = Math.max(0, mourner.rest - dt)
       if (intruders.length === 0 || mourner.rest > 0) continue
       const nearest = closest(intruders, (player) => distance(player, mourner))!
-      if (!watchers.some((player) => this.isSeen(mourner, player))) this.approach(mourner, nearest, dt)
+      if (!watchers.some((player) => isWatched(this.world, mourner, player))) this.approach(mourner, nearest, dt)
       if (distance(mourner, nearest) < MOURNERS.reach) this.touch(mourner, nearest)
     }
-  }
-
-  private isSeen(mourner: Mourner, player: OddityPlayer) {
-    const across = bearing(player, mourner) + Math.PI / 2
-    return [-HALF_WIDTH, 0, HALF_WIDTH].some((offset) => {
-      const edge = { floor: mourner.floor, x: mourner.x + Math.sin(across) * offset, z: mourner.z + Math.cos(across) * offset }
-      return isFacing(this.world, player, edge, VIEW_RANGE, VIEW_CONE)
-    })
   }
 
   private approach(mourner: Mourner, player: OddityPlayer, dt: number) {

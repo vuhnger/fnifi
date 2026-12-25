@@ -20,7 +20,7 @@ function createMind(change = {}) {
   const self = { ...snapshot.players[0], concussed: CONCUSSED_SECONDS, ...change }
   const walker = new Walker({ floor: 0, x: 75, z: 15.4 })
   walker.yaw = Math.PI / 2
-  return { snapshot: { ...snapshot, players: [self] }, self, walker, world: new World() }
+  return { snapshot: { ...snapshot, players: [self] }, self, walker, world: new World(), isActive: true }
 }
 
 function hallucinate(seed: number, mind = createMind()) {
@@ -29,7 +29,8 @@ function hallucinate(seed: number, mind = createMind()) {
   const swing = vi.fn()
   const play = vi.fn()
   const disturb = vi.fn()
-  const view = { phantom, building: { doors: { swing } }, actors: { wardrobe: { man: { variant: 'stare' } }, surgeon: { body: {} } } } as unknown as View
+  const girl = { sync: vi.fn() }
+  const view = { phantom, girl, building: { doors: { swing } }, actors: { wardrobe: { man: { variant: 'stare' } }, surgeon: { body: {} } } } as unknown as View
   const sounds = { engine: { play }, hear: vi.fn() } as unknown as Sounds
   const hallucination = new Hallucination(view, sounds, disturb)
   const eye = new THREE.Vector3(mind.walker.body.x, 1.62, mind.walker.body.z)
@@ -47,7 +48,7 @@ function hallucinate(seed: number, mind = createMind()) {
   }
   hallucination.update(DT, mind)
   hallucination.draw(DT, 2, eye)
-  return { hallucination, phantom, swing, play, disturb, seen, mind }
+  return { hallucination, girl, phantom, swing, play, disturb, seen, mind }
 }
 
 afterEach(() => vi.restoreAllMocks())

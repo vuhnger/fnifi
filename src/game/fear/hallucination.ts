@@ -5,8 +5,9 @@ import { createRng, pick } from '../../../shared/common/rng.ts'
 import { rulesFor } from '../../../shared/game/rules.ts'
 import { type GameEvent, type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
+import { isOutOfReach } from '../../../shared/map/building.ts'
 import { Calls } from '../../audio/monster/calls.ts'
-import { spotAbove } from '../../audio/engine/places.ts'
+import { occlusionBetween, spotAbove } from '../../audio/engine/places.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
 import { screamNames } from '../../audio/engine/synth.ts'
 import type { View } from '../../render/view.ts'
@@ -14,10 +15,11 @@ import type { Dazed } from './dazed.ts'
 import { Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
 import { FALSE_STEPS, monsterStepGain } from '../cues/cues.ts'
 import type { Sounds } from '../cues/sounds.ts'
-import { type Threat, senseThreat } from './threat.ts'
+import { type Threat, huntersOf, senseThreat } from './threat.ts'
+import { type Omen, Visions } from './visions.ts'
 import type { Walker } from '../player/walker.ts'
 
-type Mind = { snapshot: Snapshot; self: PlayerView; walker: Walker; world: World }
+type Mind = { snapshot: Snapshot; self: PlayerView; walker: Walker; world: World; isActive: boolean }
 type HappeningHandlers = { [T in Happening['type']]: (happening: Extract<Happening, { type: T }>, mind: Mind) => void }
 
 const BEHIND_WALL = 0.5
@@ -26,6 +28,7 @@ const SCREAM_FLICKER = 0.4
 const SCREAM = { gain: 1.2, height: 1.6 }
 const VERTIGO_SECONDS = 1.6
 
+const statueAt = ({ floor, x, z }: Body, yaw: number, eye: THREE.Vector3): MournerView => ({ floor, x, z, yaw, reveal: revealAt(distance({ x, z }, eye)) })
 const isUpright = (self: PlayerView) => !self.taken && isUnharmed(self)
 
 export class Hallucination {
@@ -35,6 +38,7 @@ export class Hallucination {
   private readonly shots: ShotQueue
   vertigo = 0
   private delusions!: Delusions
+  private visions!: Visions
   private calls!: Calls
   private threat: Threat | null = null
   private monster: MonsterView | null = null
@@ -68,6 +72,7 @@ export class Hallucination {
   reset() {
     const seed = Math.floor(Math.random() * 1e9)
     this.delusions = new Delusions(createRng(seed))
+    this.visions = new Visions(createRng(seed + 1))
     this.calls = new Calls(this.sounds.engine, seed)
     this.shots.clear()
     this.monster = this.threat = null
@@ -93,10 +98,18 @@ export class Hallucination {
     this.shots.tick(dt)
     this.vertigo = dazed.concussed > 0 ? Math.max(0, this.vertigo - dt / VERTIGO_SECONDS) : 0
     this.monster = this.impersonate(self.id)
+    this.envision(dt, mind)
   }
 
   fool(snapshot: Snapshot): Snapshot {
     return this.monster?.state === 'chase' ? { ...snapshot, monster: this.monster } : snapshot
+  }
+
+  picture(snapshot: Snapshot, self: string): Snapshot {
+    const { apparition } = this.visions
+    if (apparition?.form !== 'drone') return snapshot
+    const { floor, x, z, yaw, speed, state } = apparition
+    return { ...snapshot, drone: { floor, x, z, yaw, speed, state, target: self } }
   }
 
   sense(self: string, floor: Body['floor'], eye: THREE.Vector3, facing: THREE.Vector3, world: World) {
@@ -105,18 +118,32 @@ export class Hallucination {
   }
 
   statuesAmong(mourners: MournerView[], eye: THREE.Vector3): MournerView[] {
-    const { figure } = this.delusions
-    if (figure?.form !== 'statue') return mourners
-    return [...mourners, { ...figure.body, yaw: figure.yaw, reveal: revealAt(distance(figure.body, eye)) }]
+    const { delusions: { figure }, visions: { apparition } } = this
+    if (apparition?.form === 'angel') return [...mourners, statueAt(apparition, apparition.yaw, eye)]
+    return figure?.form === 'statue' ? [...mourners, statueAt(figure.body, figure.yaw, eye)] : mourners
   }
 
   draw(dt: number, night: number, eye: THREE.Vector3) {
-    const { monster, threat, view } = this
+    const { monster, threat, view, visions: { apparition } } = this
+    view.girl.sync(apparition?.form === 'girl' ? apparition : null, eye)
     if (!monster || !threat) return view.phantom.hide()
     if (this.delusions.figure?.form === 'surgeon') return view.phantom.pose(dt, monster, view.actors.surgeon.body, eye)
     const { occlusion, isSeen } = threat
     view.phantom.play(dt, monster, view.actors.wardrobe.man.variant, eye, isSeen, ({ x, y, z, speed }) => this.sounds.engine.play('monsterStep', { x, y, z, gain: monsterStepGain(speed), occluded: occlusion }))
     this.calls.update(dt, monster, night, occlusion)
+  }
+
+  private envision(dt: number, { snapshot, self, walker, world, isActive }: Mind) {
+    const { night, elapsed, finale, depths, drone } = snapshot
+    const isUneasy = isActive && !finale && !depths && self.concussed <= 0 && self.seat === null && !isOutOfReach(walker.body) && huntersOf(snapshot, self.id).length === 0
+    for (const omen of this.visions.update(dt, { body: walker.body, yaw: walker.yaw, night, elapsed, isUneasy, hasDrone: drone !== null, world })) this.foretell(omen, walker.body)
+  }
+
+  private foretell(omen: Omen, listener: Body) {
+    const { at } = omen
+    if (omen.type === 'vanish') return this.disturb(at.floor, at.x, at.z, VANISH_FLICKER)
+    const { name, height, gain, rate = 1 } = omen
+    this.sounds.engine.play(name, { ...spotAbove(at, height), gain, rate, occluded: occlusionBetween(listener, at) })
   }
 
   private impersonate(self: string): MonsterView | null {

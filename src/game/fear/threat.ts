@@ -40,6 +40,9 @@ export function senseThreat({ monster, surgeon, drone }: Foes, self: string, flo
 export const senseSurgeon = ({ surgeon, finale }: Pick<Snapshot, 'surgeon' | 'finale'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
   surgeon && finale?.foe === 'both' ? sensePlace(surgeon, isPursuing(surgeon, self), floor, eye, facing, world) : null
 
+export const senseDrone = ({ drone }: Pick<Snapshot, 'drone'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
+  drone && sensePlace(drone, isPursuing(drone, self), floor, eye, facing, world)
+
 export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
   invigilator && sensePlace(invigilator, false, floor, eye, facing, world)
 

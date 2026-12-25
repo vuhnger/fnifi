@@ -38,7 +38,7 @@ import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseDrone, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -340,7 +340,8 @@ export class Game {
     this.applyTaking(self)
     this.applySeat(self)
     this.move(moment)
-    this.hallucination.update(dt, { snapshot, self, walker: this.walker, world: this.world })
+    this.hallucination.update(dt, { ...moment, isActive: moment.isActive && !film, walker: this.walker, world: this.world })
+    const perceived = { ...moment, snapshot: this.hallucination.picture(snapshot, self.id) }
     this.head.vertigo = this.hallucination.vertigo
     if (!this.attack.isOn) this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
     else if (!this.attack.isSeized) this.head.shake(camera, this.view.scares.shake)
@@ -356,13 +357,14 @@ export class Game {
     const listener = senseInvigilator(snapshot, watched.floor, camera.position, facing, this.world)
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
+    const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, listener, friend, imagined].reduce(worstOf, threat)
+    const worst = [surgeon, listener, friend, drone, imagined].reduce(worstOf, threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
-    this.draw(moment, { ...threat, isChasing: worst.isChasing })
-    this.listen(moment, { ...threat, isChasing: worst.isChasing })
+    this.draw(perceived, { ...threat, isChasing: worst.isChasing })
+    this.listen(perceived, { ...threat, isChasing: worst.isChasing })
     if (!this.paused) this.updateHud(moment, target)
   }
 

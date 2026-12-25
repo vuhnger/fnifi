@@ -1,14 +1,12 @@
 import * as THREE from 'three'
 import { at } from '../engine/shapes.ts'
-import { TAU } from '../../../shared/common/math.ts'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
-import { type PlacedGeometry, createGeometry, createSmoothGeometry, mergeGeometries, IN_PLACE } from '../engine/geometry.ts'
-import { bakeSkin, weighVertices } from '../characters/bake.ts'
+import { mergeInPlace } from '../engine/geometry.ts'
+import { SIDES, carveBody, drapeSleeve, pointsOf, steps } from '../characters/carve.ts'
 import type { Side } from '../characters/limb.ts'
 
 const { lerp, smoothstep } = THREE.MathUtils
-const SIDES = ['L', 'R'] as const
 const STONE = new THREE.Color(0.1, 0.104, 0.1)
 const SOOT = new THREE.Color(0.006, 0.0065, 0.0065)
 
@@ -48,77 +46,6 @@ function grieve(character: Character, reveal: number) {
   })
 }
 
-function keepOnly(geometry: THREE.BufferGeometry, weights: number[]) {
-  const { array } = geometry.index!
-  const { position, normal } = geometry.attributes
-  const moved = new Map<number, number>()
-  const [positions, normals, uvs, indices]: number[][] = [[], [], [], []]
-  const move = (vertex: number) => {
-    if (!moved.has(vertex)) {
-      moved.set(vertex, moved.size)
-      positions.push(position.getX(vertex), position.getY(vertex), position.getZ(vertex))
-      normals.push(normal.getX(vertex), normal.getY(vertex), normal.getZ(vertex))
-      uvs.push(position.getX(vertex), position.getY(vertex))
-    }
-    return moved.get(vertex)!
-  }
-  for (let i = 0; i < array.length; i += 3) {
-    const corners = [array[i]!, array[i + 1]!, array[i + 2]!]
-    if (corners.every((vertex) => weights[vertex]! > 0.5)) indices.push(...corners.map(move))
-  }
-  return createGeometry({ positions, normals, uvs, indices })
-}
-
-const pointsOf = ({ attributes: { position } }: THREE.BufferGeometry) => Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i))
-
-function carveBody(character: Character) {
-  const skins: PlacedGeometry[] = []
-  const [torso, bust]: THREE.Vector3[][] = [[], []]
-  character.root.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh) || (object.material as THREE.Material).name === 'opacity') return
-    const baked = bakeSkin(object)
-    const forearms = SIDES.map((side) => weighVertices(object, character.bone(`${side}_Forearm`)))
-    const arms = SIDES.map((side) => weighVertices(object, character.bone(`${side}_UpperArm`)))
-    const shown = ['Neck', ...SIDES.map((side) => `${side}_Hand`)].map((name) => weighVertices(object, character.bone(name)))
-    skins.push({ geometry: keepOnly(baked, shown[0]!.map((_, vertex) => Math.max(...shown.map((weights) => weights[vertex]!)))), matrix: IN_PLACE })
-    pointsOf(baked).forEach((point, vertex) => {
-      if (forearms.some((weights) => weights[vertex]! > 0.5)) return
-      bust.push(point)
-      if ([...arms, shown[0]!].every((weights) => weights[vertex]! < 0.5)) torso.push(point)
-    })
-  })
-  return { skins, torso, bust }
-}
-
-function sleeve(character: Character, side: Side) {
-  const arm = new THREE.CatmullRomCurve3(['UpperArm', 'Forearm', 'Hand'].map((name) => character.bone(`${side}_${name}`).getWorldPosition(new THREE.Vector3())))
-  const [rings, sectors] = [20, 16]
-  const [positions, uvs, indices]: number[][] = [[], [], []]
-  for (let ring = 0; ring <= rings; ring++) {
-    const share = ring / rings
-    const centre = arm.getPoint(share)
-    const along = arm.getTangent(share)
-    const across = at(0, 0, 1).cross(along).normalize()
-    const up = along.clone().cross(across)
-    const width = lerp(0.03, 0.066, smoothstep(share, 0.1, 0.55))
-    const droop = 0.17 * smoothstep(share, 0.45, 1)
-    for (let sector = 0; sector <= sectors; sector++) {
-      const angle = (sector / sectors) * TAU
-      const pleat = 1 + 0.1 * Math.sin(ring * 1.9 + Math.cos(angle) * 2)
-      const point = centre.clone().addScaledVector(across, Math.cos(angle) * width * pleat).addScaledVector(up, Math.sin(angle) * width * pleat)
-      point.y -= droop * Math.max(0, (centre.y + width - point.y) / (2 * width)) ** 1.5
-      positions.push(...point)
-      uvs.push(angle * 0.1, share)
-      if (ring === 0 || sector === 0) continue
-      const last = ring * (sectors + 1) + sector
-      indices.push(last, last - 1, last - sectors - 2, last, last - sectors - 2, last - sectors - 1)
-    }
-  }
-  return createSmoothGeometry({ positions, uvs, indices })
-}
-
-const steps = (from: number, to: number, count: number, bias = 1) => Array.from({ length: count + 1 }, (_, index) => lerp(from, to, (index / count) ** bias))
-
 function weather(geometry: THREE.BufferGeometry, eyes: THREE.Vector3[]) {
   const { normal } = geometry.attributes
   const color = new THREE.Color()
@@ -140,7 +67,7 @@ function weather(geometry: THREE.BufferGeometry, eyes: THREE.Vector3[]) {
 export function carveMourner(cast: Cast, reveal: number) {
   const character = new Character(cast, 'student2')
   grieve(character, reveal)
-  const { skins, torso, bust } = carveBody(character)
+  const { skins, torso, bust } = carveBody(character, ['Neck', 'L_Hand', 'R_Hand'])
   const find = (name: string) => character.bone(name).getWorldPosition(new THREE.Vector3())
   const [hips, neck, head, eye] = [find(''), find('Neck'), find('Head'), find('LEye')]
   const crown = Math.max(...bust.map(({ y }) => y))
@@ -159,6 +86,6 @@ export function carveMourner(cast: Cast, reveal: number) {
     heights: steps(neck.y + 0.01, 0, 20), axis, ease: 0.012, columns: 40, isFront: true, pleats: 21,
     opening: () => 1.35, depth: (y) => lerp(0.06, 0.012, smoothstep(y, 0.1, neck.y)), flare: spread,
   })
-  const parts = [...skins, ...[veil, robe, ...SIDES.map((side) => sleeve(character, side))].map((geometry) => ({ geometry, matrix: IN_PLACE }))]
-  return weather(mergeGeometries(parts), [eye, find('REye')])
+  const sleeves = SIDES.map((side) => drapeSleeve(character, side, { cuff: 0.066, hang: 0.17 }))
+  return weather(mergeInPlace([...skins, veil, robe, ...sleeves]), [eye, find('REye')])
 }
