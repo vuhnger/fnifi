@@ -213,8 +213,8 @@ export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight 
 export const GUARD_ROBOT = {
   fromNight: 3,
   arrival: 80,
-  walk: 1.3,
-  approach: 3.7,
+  walk: 2.2,
+  approach: 4.7,
   reach: 1.4,
   sight: 22,
   startDistance: 26,

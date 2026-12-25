@@ -68,9 +68,10 @@ describe('the guard robot', () => {
     expect(player.bag).toEqual(['bottle'])
   })
 
-  it('is faster than a walk and slower than a sprint', () => {
-    expect(GUARD_ROBOT.approach).toBeGreaterThan(SPEED.walk)
-    expect(GUARD_ROBOT.approach).toBeLessThan(SPEED.sprint * 0.8)
+  it('almost keeps up with a sprint, and catches everybody who walks, also when the player is alone', () => {
+    expect(GUARD_ROBOT.approach).toBeLessThan(SPEED.sprint)
+    expect(GUARD_ROBOT.approach).toBeGreaterThan(SPEED.sprint * 0.9)
+    expect(GUARD_ROBOT.approach * GUARD_ROBOT.alone.pace).toBeGreaterThan(SPEED.walk)
   })
 
   it('takes only ordinary bottles, puts every one back far away and then leaves that player alone', () => {
