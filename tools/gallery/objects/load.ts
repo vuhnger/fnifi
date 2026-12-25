@@ -9,6 +9,7 @@ const { actors, stage, placeCamera, readView } = await createActorViewer()
 const load = new Load()
 const sites = new Sites()
 stage.scene.add(load.root, sites.root)
+let time = 0
 
 function show() {
   const { number, query } = readView()
@@ -27,7 +28,7 @@ function show() {
   const { floor, x, z } = terminal
   const bearer = { floor, x, z, yaw: desk.yaw + number('turn', 0), laden: true, light: false }
   const players = snapshot.players.map((player) => (player.id === carrier ? { ...player, ...bearer } : { ...player, x: 0, z: 0 }))
-  for (let frame = 0; frame < 20; frame++) actors.update(0.05, { ...snapshot, players, time: frame * 0.05 }, 'Ada', stage.camera.position, 0, true)
+  for (let frame = 0; frame < 20; frame++) actors.update(0.05, { ...snapshot, players, time: (time += 0.05) }, 'Ada', stage.camera.position, 0, true)
   sites.sync(null, [], 0)
   sites.sync(objective, [], 0)
   load.update(objective, 'Ada', stage.camera, (id) => actors.rootOf(id), 0)

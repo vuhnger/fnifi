@@ -570,8 +570,7 @@ export class Game {
     const { session, snapshot, self } = moment
     const { yaw, pitch } = this.walker
     if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
-    if (isShout(command)) session.act({ type: 'shout', call: command })
-    if (isEmote(command)) session.act({ type: 'emote', emote: command })
+    this.express(command, session)
     if (command === 'light' && !self.laden) this.light = !this.light
     if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
     const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null
@@ -581,6 +580,11 @@ export class Game {
       if (site !== null) session.act({ type: 'relay', site })
     }
     if (command === 'use') this.use(moment, target)
+  }
+
+  private express(command: Command, session: Session) {
+    if (isShout(command)) session.act({ type: 'shout', call: command })
+    if (isEmote(command)) session.act({ type: 'emote', emote: command })
   }
 
   private use({ session, self }: Moment, target: Target | null) {

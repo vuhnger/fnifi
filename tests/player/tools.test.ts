@@ -32,8 +32,8 @@ describe('the toolbar', () => {
   })
 
   it('throws cava from its own slot, never as an empty bottle', () => {
-    expect(useTool('cava', { status: 'active', recovering: false, bag: ['can', 'cava'] }, AIM)).toEqual({ type: 'cava', yaw: AIM.yaw })
-    expect(useTool('bottle', { status: 'active', recovering: false, bag: ['cava'] }, AIM)).toBeNull()
+    expect(useTool('cava', { status: 'active', recovering: false, laden: false, bag: ['can', 'cava'] }, AIM)).toEqual({ type: 'cava', yaw: AIM.yaw })
+    expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['cava'] }, AIM)).toBeNull()
   })
 
   it('throws a bottle, puts the MacBook down and drinks only when down', () => {
