@@ -18,6 +18,7 @@ const REACTION_SECONDS = 0.45
 const AIM_ERROR = 0.2
 const DARK_SECONDS = 9
 const WATCHMAN_GAP = 12
+const WATCHMAN_CLOSE = 5
 const THROW_RANGE = 6
 const HUSH_RANGE = 7
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
@@ -176,6 +177,11 @@ export class Team {
   private isDark(player: Player) {
     const since = this.sim.time - (this.spottedAt.get(player.id) ?? Infinity)
     return since >= 0 && since < DARK_SECONDS
+  }
+
+  private isCornered(player: Player) {
+    const watchman = this.sim.watchman.view()
+    return watchman !== null && this.isDark(player) && gap(player.body, watchman) < WATCHMAN_CLOSE
   }
 
   private avoidWatchman(player: Player): Goal | null {

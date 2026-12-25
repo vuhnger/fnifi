@@ -405,7 +405,7 @@
     "returned": "The machine gave back a bottle.",
     "watchman": {
       "arrived": "Keys in the corridor. The night watchman is on his round, and he only sees light.",
-      "spotted": "The watchman saw your light. Switch it off and get away from it.",
+      "spotted": "The watchman saw your light. Switch it off and walk away.",
       "taken": "He signed for your bottles and put them back around the building. He leaves you alone for a while.",
       "takenOther": "The watchman took the bottles {name} was carrying.",
       "empty": "Nothing in your bag to sign for. He leaves you alone for a while.",

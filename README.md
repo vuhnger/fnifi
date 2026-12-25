@@ -46,6 +46,8 @@ Most of these are in the tower, and you can carry one of each.
 
 From the third night, someone has lost an access card. It opens Foreningskontoret on the third floor, where the cava is. A full bottle stops him for longer than an empty one, and he is slower for the rest of the night.
 
+The night watchman is back on his round from the third night too. He does not kill anybody and he hears nothing, but he sees light: he comes for a lit flashlight, puts the bottles in your bag back around the building, and now and then locks a door behind him. Switch the light off and he loses you.
+
 ## How to win
 
 Survive five nights. A night is won when at least one of you gets out with enough bottles returned. The number of bottles grows with every player, and the building gets worse every night.
