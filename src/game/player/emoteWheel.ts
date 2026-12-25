@@ -1,7 +1,8 @@
+import { TAU } from '../../../shared/common/math.ts'
 import { type Emote, emotes } from '../../../shared/player/emotes.ts'
 
 export const WHEEL_RADIUS = 90
-export const WHEEL_SLICE = (2 * Math.PI) / emotes.length
+export const WHEEL_SLICE = TAU / emotes.length
 const REST_RADIUS = 30
 
 export class EmoteWheel {

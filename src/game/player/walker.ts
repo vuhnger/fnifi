@@ -1,4 +1,4 @@
-import { approach, bearing, wrapAngle } from '../../../shared/common/math.ts'
+import { approach, bearing, clamp, wrapAngle } from '../../../shared/common/math.ts'
 import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../../shared/game/rules.ts'
 import type { Correction } from '../../../shared/game/state.ts'
 import { type Body, type World, groundAt } from '../../../shared/map/world.ts'
@@ -77,7 +77,7 @@ export class Walker {
 
   look(dx: number, dy: number) {
     this.yaw -= dx
-    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy))
+    this.pitch = clamp(this.pitch - dy, -1.45, 1.45)
   }
 
   step(dt: number, wanted: Intent, world: World, share = 1): boolean {

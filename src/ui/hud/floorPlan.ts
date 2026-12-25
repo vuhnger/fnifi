@@ -1,3 +1,4 @@
+import { TAU } from '../../../shared/common/math.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { type Floor, passages, walls } from '../../../shared/map/building.ts'
 import { wrongnessOf } from '../../../shared/oddities/distortion.ts'
@@ -87,7 +88,7 @@ export class FloorPlan {
       const { across, down } = placeOnPlan(warp(body, night), yaw, warp(site, night))
       const isGoal = site.x === guide?.place.x && site.z === guide.place.z
       pen.beginPath()
-      pen.arc(across, down, isGoal ? 0.95 : 0.6, 0, Math.PI * 2)
+      pen.arc(across, down, isGoal ? 0.95 : 0.6, 0, TAU)
       pen.fillStyle = pen.strokeStyle = GOAL
       if (isGoal) pen.fill()
       else pen.stroke()
