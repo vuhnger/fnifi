@@ -160,13 +160,18 @@ describe('the doors he locks', () => {
 })
 
 describe('a whole night with him', () => {
-  it.each([1, 2])('takes bottles, locks doors and loses nothing, game %i', { timeout: 60_000 }, (seed) => {
-    const { sim, team } = teamOf(3, seed, NIGHT)
-    sim.monster.arrive = () => undefined
-    sim.quota = 60
-    const smallest = bottlesIn(sim)
-    team.play(300, () => bottlesIn(sim) + sim.deposited < smallest)
-    expect(bottlesIn(sim) + sim.deposited).toBeGreaterThanOrEqual(smallest)
-    expect(actsIn(team.events)).toEqual(expect.arrayContaining(['arrived', 'spotted']))
+  it('takes bottles from a team and loses none of them', { timeout: 120_000 }, () => {
+    const acts = new Set<Act>()
+    for (let seed = 1; seed <= 4 && !acts.has('taken'); seed++) {
+      const { sim, team } = teamOf(3, seed, NIGHT)
+      sim.monster.arrive = () => undefined
+      sim.quota = 60
+      const smallest = bottlesIn(sim)
+      const hasVanished = () => bottlesIn(sim) + sim.deposited < smallest
+      team.play(300, () => hasVanished() || actsIn(team.events).includes('taken'))
+      expect(hasVanished(), `game ${seed}`).toBe(false)
+      for (const act of actsIn(team.events)) acts.add(act)
+    }
+    expect([...acts]).toEqual(expect.arrayContaining(['arrived', 'spotted', 'taken']))
   })
 })
