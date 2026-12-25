@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { isStill } from '../characters/motion.ts'
 import { approach } from '../../../shared/common/math.ts'
 import { INVIGILATOR } from '../../../shared/game/rules.ts'
 import type { InvigilatorState } from '../../../shared/game/state.ts'
@@ -112,7 +113,7 @@ export class Invigilator extends Creature {
   }
 
   private clip(speed: number): ClipName {
-    if (speed < 0.12) return 'idle'
+    if (isStill(speed)) return 'idle'
     return speed < 3 ? 'walk' : 'run'
   }
 

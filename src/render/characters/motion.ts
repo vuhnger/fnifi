@@ -7,6 +7,9 @@ import type { Pose } from '../engine/track.ts'
 const LYING_LENGTH = 1.75
 const LYING_HEIGHT = 0.14
 const RUN_SPEED = 3.4
+const STILL_SPEED = 0.12
+const LAMP_AIM = 6
+export const VISIBLE_DISTANCE = { monster: 60, player: 46 }
 export const SEAT_BACK = 0.05
 const hips = new THREE.Vector3()
 
@@ -17,7 +20,13 @@ export const place = (object: THREE.Object3D, pose: Pose) => {
   object.rotation.y = pose.yaw
 }
 
+export const isStill = (speed: number) => speed < STILL_SPEED
 export const isRunning = (speed: number) => speed > RUN_SPEED
+export const stepLengthAt = (speed: number) => (isRunning(speed) ? 1.25 : 0.78)
+
+export function aimAhead({ position, target }: THREE.SpotLight, yaw: number, drop: number) {
+  target.position.set(position.x + Math.sin(yaw) * LAMP_AIM, position.y - drop, position.z + Math.cos(yaw) * LAMP_AIM)
+}
 
 export const gaitOf = (speed: number, crouched: boolean): ClipName => (speed < 0.2 ? (crouched ? 'crouch' : 'idle') : isRunning(speed) ? 'run' : 'walk')
 

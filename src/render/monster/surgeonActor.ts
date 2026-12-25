@@ -1,13 +1,11 @@
 import * as THREE from 'three'
 import type { Snapshot, SurgeonState } from '../../../shared/game/state.ts'
 import type { Assets } from '../engine/assets.ts'
-import { type Footfall, place, Stride } from '../characters/motion.ts'
+import { type Footfall, Stride, VISIBLE_DISTANCE, aimAhead, place } from '../characters/motion.ts'
 import { Surgeon } from './surgeon.ts'
 import { type Pose, Track } from '../engine/track.ts'
 
 const LAMP_POWER = 30
-const LAMP_REACH = 6
-const VISIBLE_DISTANCE = 60
 const WATCH_DISTANCE = 14
 const HEAD_LAMP = new THREE.Vector3(0, 0.12, 0.2)
 const dark: SurgeonState[] = ['stalk', 'vanish']
@@ -38,7 +36,7 @@ export class SurgeonActor {
     if (!surgeon || !pose) return
     place(body.root, pose)
     const distance = body.root.position.distanceTo(eye)
-    body.root.visible = distance < VISIBLE_DISTANCE
+    body.root.visible = distance < VISIBLE_DISTANCE.monster
     body.act(surgeon.state, surgeon.weapon)
     body.glint(dark.includes(surgeon.state) ? 0.35 : 1)
     body.watch(seen || distance < WATCH_DISTANCE ? eye : null)
@@ -51,9 +49,8 @@ export class SurgeonActor {
   private shine({ yaw }: Pose) {
     const { light, head } = this
     this.body.headPosition(head)
-    const [x, z] = [Math.sin(yaw), Math.cos(yaw)]
     light.intensity = LAMP_POWER
-    light.position.set(head.x + x * HEAD_LAMP.z, head.y + HEAD_LAMP.y, head.z + z * HEAD_LAMP.z)
-    light.target.position.set(light.position.x + x * LAMP_REACH, light.position.y - 1.2, light.position.z + z * LAMP_REACH)
+    light.position.set(head.x + Math.sin(yaw) * HEAD_LAMP.z, head.y + HEAD_LAMP.y, head.z + Math.cos(yaw) * HEAD_LAMP.z)
+    aimAhead(light, yaw, 1.2)
   }
 }

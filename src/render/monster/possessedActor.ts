@@ -2,12 +2,10 @@ import * as THREE from 'three'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import { DRAINED_LOOK, type Look, lookParts } from '../../../shared/player/look.ts'
 import type { Cast } from '../characters/character.ts'
-import { place } from '../characters/motion.ts'
+import { VISIBLE_DISTANCE, place } from '../characters/motion.ts'
 import { Track } from '../engine/track.ts'
 import { type Label, createLabel, removeLabel } from '../player/label.ts'
 import { Possessed } from './possessed.ts'
-
-const VISIBLE_DISTANCE = 46
 
 export class PossessedActor {
   readonly root = new THREE.Group()
@@ -66,7 +64,7 @@ export class PossessedActor {
     this.wear(possession.look)
     this.tag(possession.name)
     place(this.root, pose)
-    this.root.visible = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE
+    this.root.visible = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE.player
     this.body.act(possession.state)
     if (this.root.visible) this.body.update(dt, pose.speed)
   }

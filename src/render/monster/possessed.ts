@@ -6,6 +6,7 @@ import type { Cast } from '../characters/character.ts'
 import type { ClipName } from '../engine/assets.ts'
 import { AHEAD, UP } from '../engine/geometry.ts'
 import { Wearer } from '../player/wearer.ts'
+import { isRunning } from '../characters/motion.ts'
 import type { Side } from '../characters/limb.ts'
 
 type Stance = { arch: number; nod: number; roll: number; turn: number; jaw: number; lift: number; tremor: number; clip: ClipName | null }
@@ -18,7 +19,6 @@ const STANCES: Record<PossessionState, Stance> = {
   gloat: { arch: 0.62, nod: -0.42, roll: 0.7, turn: 0, jaw: 1.5, lift: 0.5, tremor: 1, clip: 'idle' },
 }
 const FRAME_SECONDS = 1 / 11
-const RUN_SPEED = 3.4
 const FOLLOW = 5
 const TURN_SECONDS = 0.7
 const PALLOR = new THREE.Color(0.27, 0.29, 0.27)
@@ -56,7 +56,7 @@ export class Possessed extends Wearer {
     if (this.pending < FRAME_SECONDS) return
     this.settle(approach(this.pending, FOLLOW))
     const { clip, jaw } = STANCES[this.state]
-    this.play(clip ?? (speed > RUN_SPEED ? 'run' : 'shamble'))
+    this.play(clip ?? (isRunning(speed) ? 'run' : 'shamble'))
     this.mouth = jaw
     super.update(this.pending, speed)
     this.pending = 0

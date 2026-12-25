@@ -2,14 +2,13 @@ import * as THREE from 'three'
 import { heightAt } from '../../../shared/map/building.ts'
 import { approach, clamp, wrapAngle } from '../../../shared/common/math.ts'
 import type { DroneState, GameEvent, Snapshot } from '../../../shared/game/state.ts'
-import { place } from '../characters/motion.ts'
+import { VISIBLE_DISTANCE, place } from '../characters/motion.ts'
 import { Cloud } from '../engine/cloud.ts'
 import { Track } from '../engine/track.ts'
 import { Drone } from './drone.ts'
 
 type Spot = Pick<Extract<GameEvent, { type: 'drone' }>, 'floor' | 'x' | 'z'>
 
-const VISIBLE_DISTANCE = 60
 const CRUISE_HEIGHT = 1.62
 const DIVE_HEIGHT = 1.2
 const FULL_SPEED = 7
@@ -64,7 +63,7 @@ export class DroneActor {
     place(root, pose)
     this.height += ((drone.state === 'dive' ? DIVE_HEIGHT : CRUISE_HEIGHT) - this.height) * approach(dt, FOLLOW)
     root.position.y += this.height + Math.sin(time * 5.1) * 0.03 + Math.sin(time * 13.7) * 0.012
-    root.visible = root.position.distanceTo(eye) < VISIBLE_DISTANCE
+    root.visible = root.position.distanceTo(eye) < VISIBLE_DISTANCE.monster
     this.lean(dt, pose.yaw, pose.speed, time)
     this.drone.turn(SPIN * dt)
     const blinks = this.isCalm ? BLINKS_WHEN_CALM : BLINKS[drone.state]

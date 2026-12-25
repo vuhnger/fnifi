@@ -1,11 +1,10 @@
+import type * as THREE from 'three'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import type { Cast } from '../characters/character.ts'
-import { place } from '../characters/motion.ts'
+import { VISIBLE_DISTANCE, place } from '../characters/motion.ts'
 import { Track } from '../engine/track.ts'
 import { Invigilator } from './invigilator.ts'
-import type * as THREE from 'three'
 
-const VISIBLE_DISTANCE = 60
 
 export class InvigilatorActor {
   readonly body: Invigilator
@@ -26,7 +25,7 @@ export class InvigilatorActor {
     body.root.visible = false
     if (!invigilator || !pose) return
     place(body.root, pose)
-    body.root.visible = body.root.position.distanceTo(eye) < VISIBLE_DISTANCE
+    body.root.visible = body.root.position.distanceTo(eye) < VISIBLE_DISTANCE.monster
     body.act(invigilator.state)
     if (body.root.visible) body.update(dt, pose.speed)
   }

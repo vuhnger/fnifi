@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { isStill } from '../characters/motion.ts'
 import { approach } from '../../../shared/common/math.ts'
 import { SURGEON, weaponRules } from '../../../shared/game/rules.ts'
 import type { SurgeonState, SurgeonWeapon } from '../../../shared/game/state.ts'
@@ -155,7 +156,7 @@ export class Surgeon extends Creature {
 
   private clip(speed: number): ClipName {
     if (this.state === 'set-trap' || this.state === 'stunned') return 'crouch'
-    if (speed < 0.12) return 'idle'
+    if (isStill(speed)) return 'idle'
     if (this.state === 'stalk') return 'walk'
     return speed < 4.2 ? 'hunt' : 'run'
   }
