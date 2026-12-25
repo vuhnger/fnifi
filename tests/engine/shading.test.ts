@@ -22,3 +22,10 @@ test('a surface in full shadow skips the shine of that light', () => {
   expect(lines.length).toBeGreaterThan(1)
   for (const line of lines) expect(line).toContain('any( greaterThan( directLight.color, vec3( 0.0 ) ) )')
 })
+
+test('a lamp shadow is looked up once per pixel, and the torch shadow keeps its soft edge', () => {
+  const [torch, lamps] = ShaderChunk.shadowmap_pars_fragment.split('float getPointShadow( samplerCubeShadow')
+  expect(lamps.split('#elif')[0].match(/texture\( shadowMap/g)).toHaveLength(1)
+  expect(lamps).not.toContain('vogelDiskSample')
+  expect(torch.match(/texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample/g)).toHaveLength(5)
+})

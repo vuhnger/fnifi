@@ -96,6 +96,8 @@ export class Stage {
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     followEye(this.renderer.shadowMap)
     this.renderer.info.autoReset = false
+    const gl = this.renderer.getContext()
+    this.renderer.capabilities.maxTextures = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)
     this.scene.background = this.scene.environment = assets.night
     this.scene.backgroundIntensity = 0.25
     this.setDaylight(false)
