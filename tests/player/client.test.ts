@@ -196,10 +196,14 @@ describe('walker', () => {
     expect(walker.height).toBe(0)
   })
 
-  it('runs for a minute on one breath', () => {
+  it('runs until the breath is spent', () => {
     const walker = new Walker(corridor)
-    sprintLaps(walker, 58)
+    walker.yaw = Math.PI / 2
+    const sprint = { ...still, forward: 1, sprint: true }
+    run(walker, STAMINA_SECONDS - 0.5, sprint)
     expect(walker.winded).toBe(false)
+    run(walker, 1, sprint)
+    expect(walker.winded).toBe(true)
   })
 
   it('is stopped by walls', () => {

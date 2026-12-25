@@ -16,7 +16,7 @@ export type { QualityName }
 
 const DUST_MOTES = 420
 const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
-const DARKNESS = 0.042
+const DARKNESS = 0.065
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)

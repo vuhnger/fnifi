@@ -5,16 +5,16 @@ import { bodyOn, perchAbove } from '../map/crawlways.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
 import { Shifter, breeds, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
-import { type Point, angleOff, bearing, clamp, distance, pointAhead, wrapAngle } from '../common/math.ts'
+import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, ANGER, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
+import { type NightRules, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide, gap } from '../map/world.ts'
 import { DOOR_HEIGHT } from '../map/shapes.ts'
 import { isSafe } from './stench.ts'
-import { FOOT, LOOK_AHEAD, MOUNT_SECONDS, WATCH_RANGE, Walker, destinations } from './walker.ts'
+import { FOOT, LOOK_AHEAD, MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, travelCost } from './walker.ts'
 
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
@@ -39,6 +39,10 @@ const SCENT_SECONDS = 2
 const REPATH_SECONDS = 0.3
 const MUTTER_SECONDS = [45, 90] as const
 const DECOY_REACH = 24
+const COMPANY = 14
+const SEEKING = { pace: 0.8, repathSeconds: 1.5 }
+const CLOSEST_PATROL = 5
+const FARTHER_PATROL = 35
 const AWAY_SECONDS = 12
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor' | 'perch'
@@ -56,6 +60,8 @@ export class Monster extends Walker {
   bike: Body & { yaw: number } = { ...EXIT, yaw: INWARD_YAW }
   target: string | null = null
   menace = 0
+  private apart = 0
+  private isSeeking = false
   cling = -1
   isPeering = false
 
@@ -173,6 +179,7 @@ export class Monster extends Walker {
     this.parkRest = 0
     this.target = null
     this.menace = 0
+    this.apart = 0
     this.fury = 0
     this.restLeft = 0
     this.stuck = 0
@@ -191,7 +198,7 @@ export class Monster extends Walker {
 
   private enter(state: MonsterState) {
     this.state = state
-    this.isPeering = false
+    this.isPeering = this.isSeeking = false
     this.stateTime = 0
     this.path = []
     this.step = 0
@@ -660,8 +667,9 @@ export class Monster extends Walker {
 
   private track(dt: number) {
     const distance = this.playerDistance(this.body)
-    const pressure = this.state === 'chase' ? 0.05 : distance < 14 ? 0.025 : distance > 30 ? -0.03 : -0.012
+    const pressure = this.state === 'chase' ? 0.05 : distance < COMPANY ? 0.025 : distance > 30 ? -0.03 : -0.012
     this.menace = clamp(this.menace + pressure * dt, 0, 1)
+    this.apart = distance < COMPANY ? 0 : this.apart + dt
   }
 
   sees(player: Player): boolean {
@@ -768,7 +776,8 @@ export class Monster extends Walker {
   }
 
   private inspect(dt: number) {
-    if (this.lured) this.follow(dt, this.chaseSpeed)
+    if (this.isSeeking) this.approachCompany(dt)
+    else if (this.lured) this.follow(dt, this.chaseSpeed)
     else if (this.wanted) this.fetch(dt, this.wanted, this.thief, SCENT_SECONDS)
     else if (this.follow(dt, this.rules.walk * (this.aloft ? 1.25 : 1.7) * (1 + LATE.haste * this.lateness))) this.beginSearch(this.body)
   }
@@ -788,7 +797,7 @@ export class Monster extends Walker {
   }
 
   private patrolGoals(): Body[] {
-    const ideal = 6 + this.menace * 50 * (1 - ANGER.closer * this.anger)
+    const ideal = CLOSEST_PATROL + this.menace * FARTHER_PATROL * (1 - ANGER.closer * this.anger)
     const score = (point: Body) => Math.abs(this.playerDistance(point) - ideal) + this.rng() * 14
     return this.openSpots(7)
       .map((point) => ({ point, score: score(point) }))
@@ -796,7 +805,27 @@ export class Monster extends Walker {
       .map(({ point }) => point)
   }
 
+  private findCompany() {
+    return closest(this.sim.standing().filter(({ status }) => status === 'active'), ({ body }) => travelCost(body, this.body))
+  }
+
+  private seekCompany() {
+    if (this.sim.night >= FIGHT_NIGHT || this.apart < COMPANY_SECONDS || !this.findCompany()) return false
+    this.enter('investigate')
+    this.isSeeking = true
+    return true
+  }
+
+  private approachCompany(dt: number) {
+    const prey = this.findCompany()
+    const isLost = !prey || (this.isRepathDue(dt, SEEKING.repathSeconds) && !this.travel(prey.body))
+    if (isLost) this.apart = 0
+    if (this.apart === 0) return this.beginSearch(isLost ? this.body : prey.body)
+    this.follow(dt, this.chaseSpeed * SEEKING.pace)
+  }
+
   private patrol(dt: number) {
+    if (this.seekCompany()) return
     if (!this.goal) {
       this.considerClimb()
       if (!this.patrolGoals().some((point) => this.travel(point))) this.travel(insideExit(3))

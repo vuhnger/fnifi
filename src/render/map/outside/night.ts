@@ -7,7 +7,7 @@ import { canvasOf } from '../../engine/canvas.ts'
 const MAP = { x: -226, z: -266, metres: 512, pixels: 1024 }
 const LAMP_REACH = 30
 const ROAD_WIDTH = 4
-const HAZE = 0.2
+const HAZE = 0.13
 
 function drawSiteMap() {
   const { canvas, context } = canvasOf(MAP.pixels, MAP.pixels)

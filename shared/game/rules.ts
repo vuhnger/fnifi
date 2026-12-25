@@ -16,7 +16,7 @@ export const isBottleNight = (night: number) => night !== SURGEON_NIGHT && night
 export const FALSE_ENDING_SECONDS = 11
 export const REACH = 2.3
 export const ACTION_REACH = REACH + 0.6
-export const NIGHT_SECONDS = 480
+export const NIGHT_SECONDS = 540
 export const DAWN_HOUR = 6
 export const LATE = { worstAfter: 360, slowestRest: 22, shortestRest: 6, haste: 0.35 }
 export const PLAYER_RADIUS = 0.28
@@ -29,7 +29,7 @@ export const JUMP = { speed: 3.1, gravity: 9.81, noise: 7 }
 export const JUMP_HEIGHT = JUMP.speed ** 2 / (2 * JUMP.gravity)
 export const LEDGE = 0.35
 export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
-export const STAMINA_SECONDS = 60
+export const STAMINA_SECONDS = 5.5
 export const LOW_BATTERY = 0.15
 export const BATTERY_SECONDS = 230
 export const DEPOSIT_SECONDS = 0.65
@@ -108,6 +108,7 @@ export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSecon
 export const LURE_SECONDS = 45
 export const MOURNERS = { perNight: [2, 2, 3, 4, 5, 6, 7, 8], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
+export const COMPANY_SECONDS = 40
 export const SURGEON_ARRIVAL = 38
 export const DISARM_BOTTLES = 8
 
@@ -337,10 +338,10 @@ const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRi
 const huntNightRules: NightRules = { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false }
 
 export const nightRules: NightRules[] = [
-  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackouts: [], rush: false, thief: false },
-  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackouts: [], rush: false, thief: true },
-  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackouts: [170], rush: true, thief: true },
-  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackouts: [130], rush: true, thief: true },
+  { arrival: 55, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [54, 96], blackouts: [], rush: false, thief: false },
+  { arrival: 51, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [46, 82], blackouts: [], rush: false, thief: true },
+  { arrival: 48, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [42, 74], blackouts: [170], rush: true, thief: true },
+  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [38, 68], blackouts: [130], rush: true, thief: true },
   fightNightRules,
   huntNightRules,
   { arrival: 40, walk: 2, run: 4.8, patrolRide: 4, ride: 7.2, sight: 18, noticeSeconds: 0.62, hearing: 1.3, lockerChance: 0.38, searchSeconds: 27, scareGap: [32, 56], blackouts: [55, 190, 330], rush: true, thief: true },
@@ -383,7 +384,7 @@ export function enrage(rules: NightRules, anger: number): NightRules {
   return angry
 }
 
-const TEAM_QUOTAS = [6, 7, 10, 13, 16]
+const TEAM_QUOTAS = [6, 8, 11, 14, 16]
 export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const
@@ -416,7 +417,7 @@ export function isTowerSpot({ floor, x, z }: Body) {
 export const clockHours = (elapsed: number) => (elapsed / NIGHT_SECONDS) * DAWN_HOUR
 export const latenessAt = (elapsed: number) => clamp((elapsed - NIGHT_SECONDS) / LATE.worstAfter, 0, 1)
 export const SCARE = {
-  buildup: [2, 4] as [number, number],
+  buildup: [1, 3] as [number, number],
   hintStrain: 0.12,
   calm: 0.35,
   calmSeconds: 50,
@@ -427,7 +428,7 @@ export const SCARE = {
   aloneWeight: 3,
   escalateAt: 0.6,
   escalatedGap: 0.7,
-  facesFrom: 3,
+  facesFrom: 2,
   lull: { chance: 0.25, stretch: 2 },
   behind: 2.6,
   flight: 4,

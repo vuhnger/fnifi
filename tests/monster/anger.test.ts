@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { ANGER, enrage, nightRules } from '../../shared/game/rules.ts'
+import { ANGER, enrage, nightRules, quotaFor } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
+const QUOTA = quotaFor(1, 1)
 const keys = Object.keys(ANGER.growth) as (keyof typeof ANGER.growth)[]
 
 function secondsUntilChase(deposited: number, seed: number) {
@@ -46,13 +47,13 @@ describe('his anger', () => {
   })
 
   it('makes him notice a player sooner when only one bottle is left', () => {
-    const [first, last] = [0, 5].map((deposited) => [1, 2, 3].reduce((sum, seed) => sum + secondsUntilChase(deposited, seed), 0))
+    const [first, last] = [0, QUOTA - 1].map((deposited) => [1, 2, 3].reduce((sum, seed) => sum + secondsUntilChase(deposited, seed), 0))
     expect(first).toBeLessThan(90)
     expect(last).toBeLessThan(first)
   })
 
   it('turns his counting into screams', () => {
-    const [calm, furious] = [linesAfter(0), linesAfter(6)]
+    const [calm, furious] = [linesAfter(0), linesAfter(QUOTA)]
     expect(new Set(calm)).toEqual(new Set(['mutter']))
     expect(new Set(furious)).toEqual(new Set(['rage']))
     expect(furious.length).toBeGreaterThan(calm.length)

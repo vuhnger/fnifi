@@ -84,9 +84,10 @@ describe('a spider', () => {
     expect(aloft / total).toBeLessThan(0.8)
   })
 
-  it('changes floors away from the stairs', { timeout: 120_000 }, () => {
+  it('changes floors away from the stairs when he hears something on another floor', { timeout: 120_000 }, () => {
     let climbs = 0
-    prowl(3, [1, 2, 5, 6, 7, 8], 300, (after, before) => {
+    prowl(3, [1, 2, 5, 6, 7, 8], 300, (after, before, sim) => {
+      sim.monster.hear(after.floor === GALLERY.floor ? ATRIUM : GALLERY, 1000)
       if (after.floor !== before.floor && !stairAt(after.floor, after.x, after.z) && !stairAt(before.floor, before.x, before.z)) climbs++
     })
     expect(climbs).toBeGreaterThan(0)

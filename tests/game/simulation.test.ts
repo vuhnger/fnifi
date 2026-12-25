@@ -95,7 +95,7 @@ describe('a lone player', () => {
 describe('the quota', () => {
   it('depends on the team alone and is the same every night until the last bottle is returned', () => {
     for (const night of bottleNights) {
-      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([6, 7, 10, 13, 16])
+      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([6, 8, 11, 14, 16])
     }
     expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
   })

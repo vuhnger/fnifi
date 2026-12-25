@@ -44,7 +44,7 @@ function tourOf(sites: readonly Placement[]) {
 export function limitFor(sim: Simulation, sites: readonly Placement[], share = 0.8) {
   const standing = sim.standing()
   const approach = Math.max(...sites.map((site) => Math.min(...standing.map((player) => walkFrom(site, player.body)))))
-  return clamp(70 + approach / PACE + (tourOf(sites) / PACE) * (standing.length === 1 ? 1.3 : share), 120, 240)
+  return clamp(95 + approach / PACE + (tourOf(sites) / PACE) * (standing.length === 1 ? 1.3 : share), 150, 280)
 }
 
 const playerBodies = (sim: Simulation): Body[] => [...sim.players.values()].filter((player) => player.status !== 'dead' && player.status !== 'left').map((player) => player.body)

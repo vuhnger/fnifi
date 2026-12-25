@@ -106,11 +106,11 @@ describe('the director', () => {
     expect(strong).toBeGreaterThanOrEqual(6)
   })
 
-  it('shows no figure on the first two nights, however long they last', () => {
-    for (const night of [1, 2]) for (let seed = 1; seed <= 3; seed++) {
+  it('shows no figure on the first night, however long it lasts, and one on every night after it', () => {
+    for (const night of [1, 2, 3, 4]) for (let seed = 1; seed <= 3; seed++) {
       const heard = listen(start(night, seed, ['a']).sim, 900)
       expect(heard.length).toBeGreaterThan(3)
-      expect(heard.some(isPeak)).toBe(false)
+      expect(heard.some(isPeak)).toBe(night > 1)
     }
   })
 
