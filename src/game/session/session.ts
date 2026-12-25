@@ -86,9 +86,7 @@ export class LocalSession implements Session {
   }
 
   drain() {
-    const events = this.events
-    this.events = []
-    return events
+    return this.events.splice(0)
   }
 
   correction() {
@@ -174,9 +172,7 @@ export class NetSession implements Session {
   }
 
   drain() {
-    const events = this.events
-    this.events = []
-    return events
+    return this.events.splice(0)
   }
 
   correction() {

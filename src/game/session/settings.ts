@@ -4,6 +4,7 @@ import { LAST_NIGHT } from '../../../shared/game/rules.ts'
 import { type QualityChoice, isQuality } from '../../render/engine/quality.ts'
 import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
+import { load, store } from './storage.ts'
 
 export type Settings = { name: string; look: Look; volume: number; sensitivity: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; hasSeenIntro: boolean; night: number; bindings: Bindings }
 
@@ -34,20 +35,5 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
   }
 }
 
-export function loadSettings() {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(KEY)
-  } catch {
-    raw = null
-  }
-  return parseSettings(raw, { calm: matchMedia('(prefers-reduced-motion: reduce)').matches })
-}
-
-export function saveSettings(settings: Settings) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(settings))
-  } catch {
-    return
-  }
-}
+export const loadSettings = () => parseSettings(load(KEY), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches })
+export const saveSettings = (settings: Settings) => store(KEY, settings)

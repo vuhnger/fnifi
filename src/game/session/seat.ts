@@ -1,3 +1,5 @@
+import { load, store } from './storage.ts'
+
 export type Seat = { code: string; token: string }
 
 const KEY = 'fnifi.seats'
@@ -20,21 +22,8 @@ export function parseSeats(raw: string | null): Seat[] {
   }
 }
 
-function loadSeats() {
-  try {
-    return parseSeats(localStorage.getItem(KEY))
-  } catch {
-    return []
-  }
-}
-
-function saveSeats(seats: Seat[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(seats.slice(0, MAX_KEPT)))
-  } catch {
-    return
-  }
-}
+const loadSeats = () => parseSeats(load(KEY))
+const saveSeats = (seats: Seat[]) => store(KEY, seats.slice(0, MAX_KEPT))
 
 export async function findSeat(code: string): Promise<Seat | null> {
   const held = (await navigator.locks?.query())?.held?.map(({ name }) => name) ?? []
