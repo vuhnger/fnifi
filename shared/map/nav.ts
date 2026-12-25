@@ -284,15 +284,26 @@ function eachStep(index: number, { doorPenalty = closedBreaches, shutters = [], 
   if (lift !== undefined) eachRide(index, lift, visit)
 }
 
+const flightAt = ({ floor, x, z }: Body) => {
+  const stair = stairAt(floor, x, z)
+  return stair && !stair.isSpiral ? stair : null
+}
+
 export function entryTo(from: Body): Body {
-  const stair = stairAt(from.floor, from.x, from.z)
-  return stair && !stair.isSpiral ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
+  const stair = flightAt(from)
+  return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
+}
+
+function cellOf(body: Body) {
+  const { floor, x, z } = entryTo(body)
+  return nearestCell(floor, x, z)
 }
 
 export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
-  const entry = entryTo(from)
-  const start = nearestCell(entry.floor, entry.x, entry.z)
-  const goal = nearestCell(to.floor, to.x, to.z)
+  const flight = flightAt(from)
+  if (flight && flight === flightAt(to)) return [{ floor: to.floor, x: to.x, z: to.z }]
+  const start = cellOf(from)
+  const goal = cellOf(to)
   if (start < 0 || goal < 0) return null
   stamp++
   const goalX = xs[goal]
@@ -326,7 +337,7 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
 export type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }
 
 export function distancesFrom(from: Body, options: PathCost = {}): Distances {
-  const start = nearestCell(from.floor, from.x, from.z)
+  const start = cellOf(from)
   const lengths = new Float32Array(cells).fill(Infinity)
   const settled = new Uint8Array(cells)
   const heap = new Heap()
@@ -346,7 +357,7 @@ export function distancesFrom(from: Body, options: PathCost = {}): Distances {
   }
   return {
     to: (body) => {
-      const index = nearestCell(body.floor, body.x, body.z)
+      const index = cellOf(body)
       if (index < 0) return Infinity
       while (!settled[index] && heap.size > 0) settleNext()
       return lengths[index] * SIZE
@@ -359,7 +370,7 @@ export function distancesFrom(from: Body, options: PathCost = {}): Distances {
 }
 
 export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => boolean {
-  const start = nearestCell(from.floor, from.x, from.z)
+  const start = cellOf(from)
   const reached = new Uint8Array(cells)
   const queue = new Int32Array(cells)
   let found = 0
@@ -371,7 +382,7 @@ export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => 
   if (start >= 0) reach(start)
   for (let head = 0; head < found; head++) eachStep(queue[head], options, reach)
   return (body) => {
-    const index = nearestCell(body.floor, body.x, body.z)
+    const index = cellOf(body)
     return index >= 0 && reached[index] === 1
   }
 }

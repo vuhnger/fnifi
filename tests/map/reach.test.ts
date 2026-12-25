@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isWalledUp } from '../../shared/map/breaches.ts'
 import { EXIT, MACHINES, NEST, doors, isSolid, roomAt, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { cellCenter, findPath, isOpenOn, nearestCell, regionFrom } from '../../shared/map/nav.ts'
+import { cellCenter, entryTo, findPath, isOpenOn, nearestCell, regionFrom } from '../../shared/map/nav.ts'
 import { BREAKER, itemSpots } from '../../shared/game/rules.ts'
 import { mountsIn, roomsFor, standAt } from '../../shared/objectives/sites.ts'
 import type { Body } from '../../shared/map/world.ts'
@@ -54,6 +54,7 @@ describe.each(nights)('night %i', (night) => {
 describe('someone standing where there is no room to walk', () => {
   const BEHIND_BENCH = { floor: 0, x: 90.6, z: 7.1 }
   const BETWEEN_SEATS = { floor: 0, x: 83.27, z: -2.07 }
+  const HALFWAY_UP = { floor: 1, x: 121.16, z: 18.7 }
 
   it.each([BEHIND_BENCH, BETWEEN_SEATS])('is found in the room they are in at $x, $z', ({ floor, x, z }) => {
     const cell = cellCenter(nearestCell(floor, x, z))
@@ -63,12 +64,15 @@ describe('someone standing where there is no room to walk', () => {
   it.each([
     { foe: 'Pantemannen', night: 4, place: BEHIND_BENCH },
     { foe: 'Pantemannen', night: 4, place: BETWEEN_SEATS },
+    { foe: 'Pantemannen', night: 4, place: HALFWAY_UP },
     { foe: 'the Surgeon', night: 6, place: BEHIND_BENCH },
+    { foe: 'the Surgeon', night: 6, place: HALFWAY_UP },
   ])('is not safe from $foe at $place.x, $place.z', ({ night, place }) => {
     const { sim } = teamOf(1, 1, night)
     const [player] = sim.standing()
     player.body = { ...place }
-    const from = cellCenter(nearestCell(place.floor, place.x, place.z))
+    const { floor, x, z } = entryTo(place)
+    const from = cellCenter(nearestCell(floor, x, z))
     sim.monster.place(from, false)
     if (night < 6) sim.monster.alert(player)
     else sim.surgeon.comeIn(0)

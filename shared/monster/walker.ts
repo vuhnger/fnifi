@@ -156,7 +156,8 @@ export abstract class Walker {
   }
 
   protected closeIn(dt: number, speed: number, goal: Body) {
-    if (goal.floor !== this.body.floor || isWalkable(goal) || this.riding || isInSpace(goal)) return
+    if (goal.floor !== this.body.floor || isWalkable(goal) || isInSpace(goal)) return
+    this.dismount()
     this.yaw = bearing(this.body, goal)
     const body = this.sim.world.move(this.body, Math.sin(this.yaw) * speed * dt, Math.cos(this.yaw) * speed * dt, FOOT.radius, JUMP_HEIGHT)
     if (isInBliss(body) || this.sim.world.barred(this.body, body)) return
