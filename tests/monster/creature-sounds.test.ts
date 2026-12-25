@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import type { InvigilatorView, MonsterView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
-import { animalShare, Calls, chooseCall, temperOf } from '../../src/audio/monster/calls.ts'
+import { type Form, forms } from '../../shared/monster/forms.ts'
+import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
@@ -154,14 +155,14 @@ describe('calls', () => {
 
   it('turn from human to animal as the nights pass', () => {
     const rng = createRng(4)
-    const animals = (night: number) => Array.from({ length: 400 }, () => chooseCall(rng, 'roaming', night)[0]).filter((name) => name === 'wetClicks' || name === 'bleat').length
+    const animals = (night: number) => Array.from({ length: 400 }, () => chooseCall(rng, 'roaming', night, 'man')[0]).filter((name) => name === 'wetClicks' || name === 'bleat').length
     expect(animalShare(5)).toBeGreaterThan(animalShare(1))
     expect(animals(5)).toBeGreaterThan(animals(1) * 1.5)
   })
 
   it('do not repeat when there is something else to say', () => {
     const rng = createRng(4)
-    for (let i = 0; i < 200; i++) expect(chooseCall(rng, 'searching', 3, 'wetClicks')[0]).not.toBe('wetClicks')
+    for (let i = 0; i < 200; i++) expect(chooseCall(rng, 'searching', 3, 'man', ['wetClicks'])[0]).not.toBe('wetClicks')
   })
 
   it('are screams for most of a hunt, at least one every few seconds', () => {
@@ -171,6 +172,35 @@ describe('calls', () => {
     const screams = studio.names().filter((name) => /scream|shriek|bellow/i.test(name))
     expect(screams.length).toBeGreaterThan(60)
     expect(screams.length).toBeGreaterThan(studio.names().length / 2)
+  })
+
+  it('give every form a voice and a scream that no other form has', () => {
+    const rng = createRng(4)
+    const said = (form: Form, reason: Temper) => new Set(Array.from({ length: 600 }, () => chooseCall(rng, reason, 4, form)[0]))
+    const screams = { spider: 'spiderScream', giant: 'giantScream', dragger: 'draggerScream' } as const
+    for (const form of ['spider', 'giant', 'dragger'] as const) {
+      const others = forms.filter((other) => other !== form)
+      const own = [...said(form, 'roaming')].filter((name) => others.every((other) => !said(other, 'roaming').has(name)))
+      expect(own.length).toBeGreaterThanOrEqual(2)
+      expect(said(form, 'roaming')).not.toContain(screams[form])
+      expect(said(form, 'hunting')).toContain(screams[form])
+      for (const other of others) expect(said(other, 'hunting')).not.toContain(screams[form])
+    }
+  })
+
+  it('come soon after he changes and more often in a strange form than as a man', () => {
+    const count = (form: Form) => {
+      const studio = createStudio()
+      const calls = new Calls(studio.engine, 3)
+      run(400, (_, dt) => calls.update(dt, { ...monster, form }, 3, 0))
+      return studio.names().filter((name) => name !== 'footstep' && name !== 'clink').length
+    }
+    expect(count('spider')).toBeGreaterThan(count('man') * 1.5)
+    const { engine, names } = createStudio()
+    const calls = new Calls(engine, 3)
+    calls.update(0.05, monster, 3, 0)
+    run(29, (_, dt) => calls.update(dt, { ...monster, form: 'giant' }, 3, 0))
+    expect(names()).not.toEqual([])
   })
 
   it('come faster in a hunt, copy the player only when calm and never sound while he is gone', () => {

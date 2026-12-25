@@ -1,6 +1,7 @@
 import type { Recipe } from './dsp.ts'
 import { bleat, inhaledSpeech, wetClicks, wrongHum } from '../monster/creature.ts'
-import { childCrying, dollCrying } from '../oddities/children.ts'
+import { childCrying, dollCrying, giggle, patter } from '../oddities/children.ts'
+import { metalMoan, scratching } from '../map/structure.ts'
 import { doorCreak, doorLocked, doorSlam, liftDoors, lockerClose, lockerOpen } from '../map/doors.ts'
 import { clink, crinkle, footstep, monsterStep, pickup, pipeKnock, roll, smash } from '../player/impacts.ts'
 import { gasHiss, hardStep, instruments, maskBreath, ratchet, saw, sawStart, springSnap, wireTwang } from '../monster/instruments.ts'
@@ -11,23 +12,25 @@ import { microwaveDoor, microwaveHum, microwavePing } from '../objects/microwave
 import { chairScrape, clatter, crawl, drag, scuttle } from '../objects/objects.ts'
 import { surfacing } from '../map/water.ts'
 import { squawk } from '../map/birds.ts'
+import { announcement, hello, murmur } from '../oddities/strangers.ts'
+import { musicBox } from '../objects/musicBox.ts'
 import { bookDrop, flush, knock, rummage, tapRun } from '../map/fittings.ts'
-import { haul, rattle } from '../monster/dragger.ts'
+import { gurgle, haul, nailScrape, rattle, whimper } from '../monster/dragger.ts'
 import { stab, tearing } from '../monster/flesh.ts'
 import { caneTap, hush } from '../monster/invigilator.ts'
-import { chuckle, sniff } from '../monster/mouth.ts'
+import { chuckle, sniff, teethGrind } from '../monster/mouth.ts'
 import { counting, keys } from '../monster/keys.ts'
-import { knuckles, longStep } from '../monster/giant.ts'
-import { jointCrack, skitter } from '../monster/skitter.ts'
+import { hollowMoan, knuckles, longBreath, longStep, spineCreak } from '../monster/giant.ts'
+import { chitter, jointCrack, nailTaps, skitter, stridulation } from '../monster/skitter.ts'
 import { bell, blood, chase, dread, heartbeat, stingerCluster, stingerDrop, stingerScrape, wind } from '../player/score.ts'
 import { flies } from '../map/flies.ts'
 import { shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven } from '../player/shouts.ts'
 import { weeping } from '../oddities/sobs.ts'
 import { rollAnswer, rollName } from '../objectives/roll.ts'
 import { applause, breathing, cough, lecture, mumble, whisper } from '../monster/throats.ts'
-import { bellow, chokedScream, fallingScream, inhaledScream, manyScreams, rage, scream, shriek } from '../monster/screams.ts'
+import { bellow, chokedScream, draggerScream, fallingScream, giantScream, inhaledScream, manyScreams, rage, scream, shriek, spiderScream } from '../monster/screams.ts'
 
-const screams = { scream, shriek, bellow, inhaledScream, chokedScream, manyScreams, fallingScream } satisfies Record<string, Recipe>
+const screams = { scream, shriek, bellow, inhaledScream, chokedScream, manyScreams, fallingScream, spiderScream, giantScream, draggerScream } satisfies Record<string, Recipe>
 
 const oneShots = {
   ...screams,
@@ -39,9 +42,12 @@ const oneShots = {
   bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk,
   whisper, mumble, rage, cough, applause,
   wetClicks, inhaledSpeech, bleat, wrongHum,
-  skitter, jointCrack, longStep, knuckles, haul, rattle,
+  skitter, jointCrack, nailTaps, stridulation, chitter,
+  longStep, knuckles, spineCreak, hollowMoan, longBreath,
+  haul, rattle, nailScrape, gurgle, whimper,
+  metalMoan, scratching, giggle, patter, hello, murmur, announcement, musicBox,
   tapRun, flush, rummage, knock, bookDrop,
-  sniff, chuckle, stab, tearing, caneTap, hush,
+  sniff, chuckle, teethGrind, stab, tearing, caneTap, hush,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   keys, counting,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
@@ -61,8 +67,10 @@ const variants: Partial<Record<SoundName, number>> = {
   shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2, sixSeven: 3,
   rollName: 2,
   footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 3, pipeKnock: 2, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, cough: 3,
-  scream: 4, shriek: 2, bellow: 2, inhaledScream: 2, chokedScream: 2, manyScreams: 2, fallingScream: 2,
+  scream: 4, shriek: 2, bellow: 2, inhaledScream: 2, chokedScream: 2, manyScreams: 2, fallingScream: 2, spiderScream: 2, giantScream: 2, draggerScream: 2,
   surfacing: 2, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, haul: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2, bookDrop: 2, stab: 4,
+  nailTaps: 2, stridulation: 2, chitter: 2, spineCreak: 2, hollowMoan: 2, nailScrape: 2, gurgle: 2, whimper: 2, teethGrind: 2,
+  metalMoan: 2, scratching: 2, giggle: 3, patter: 2, hello: 2, announcement: 2, musicBox: 2,
 }
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1

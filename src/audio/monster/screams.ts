@@ -118,3 +118,29 @@ export const rage: Recipe = (rate, seed) => {
     beneath: [{ take: first, speed: speed * 0.5, gain: 0.4 }, { take: 'pig', speed: 0.9, gain: 0.25 }], buzz: 56, space: nearRoom,
   })
 }
+
+export const spiderScream: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const take = pickTake(seed, ['pig', 'shrill'])
+  const speed = between(rng, 1.12, 1.25)
+  const legs = between(rng, 11, 15)
+  return cry(rate, rng, {
+    voices: [{ take, speed, gain: 1 }, { take: 'gasp', speed: 1.4, gain: 0.5, late: 0.95 }], beneath: [{ take: 'rasp', speed: 1.5, gain: 0.4 }], buzz: 118, space: nearRoom,
+    throat: (t) => ramp(Math.sin(TAU * legs * t), -0.9, 0.1),
+  })
+}
+
+export const giantScream: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const take = pickTake(seed, ['roar', 'wounded'])
+  const speed = between(rng, 0.52, 0.58)
+  return cry(rate, rng, { voices: [{ take, speed, endSpeed: speed * 0.75, gain: 1 }], beneath: [{ take: 'growl', speed: 0.6, gain: 0.5 }], buzz: 44, space: cave })
+}
+
+export const draggerScream: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const take = pickTake(seed, ['agony', 'wounded'])
+  const speed = between(rng, 0.86, 0.94)
+  const flood = wander(rng, 4, 17)
+  return cry(rate, rng, { voices: [{ take, speed, endSpeed: speed * 0.8, gain: 1 }], beneath: [{ take: 'groan', speed: 0.8, gain: 0.4 }], buzz: 58, space: nearRoom, throat: (t) => 0.3 + 0.7 * ramp(flood(t), -0.4, 0.3) })
+}

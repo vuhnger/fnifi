@@ -1,6 +1,6 @@
 import { between, createRng } from '../../../shared/common/rng.ts'
-import { echo, filter, finish, mix, type Recipe, saturate, shape, swell, tape, whiteNoise } from '../engine/dsp.ts'
-import { room } from '../engine/materials.ts'
+import { echo, filter, finish, level, mix, type Recipe, saturate, shape, strike, swell, tape, whiteNoise } from '../engine/dsp.ts'
+import { friction, room } from '../engine/materials.ts'
 import { pause, type Phone, speak, vowel } from './voice.ts'
 
 export const sniff: Recipe = (rate, seed) => {
@@ -32,4 +32,14 @@ export const chuckle: Recipe = (rate, seed) => {
   mix(out, dry)
   mix(out, filter(dry.slice(), rate, 'low', 240), 0.6)
   return finish(echo(saturate(out, 1.1), rate, room), rate, 0.85)
+}
+
+export const teethGrind: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const seconds = between(rng, 1.2, 1.5)
+  const out = tape(rate, seconds + 0.4)
+  mix(out, level(friction(rate, rng, seconds, 24, 72, [[740, 9, 1], [1850, 12, 1], [3050, 14, 0.5]]), 1))
+  shape(out, rate, (t) => swell(t, 0, seconds * 0.75, seconds + 0.05) ** 0.7)
+  for (const time of [between(rng, 0.4, 0.8), seconds + 0.08]) strike(out, rate, time, 0.45, [[between(rng, 1300, 1600), 0.012, 1], [between(rng, 2900, 3500), 0.006, 0.8], [380, 0.02, 0.6]])
+  return finish(echo(saturate(out, 1.8), rate, room), rate, 0.8)
 }

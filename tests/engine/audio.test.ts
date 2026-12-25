@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createRng } from '../../shared/common/rng.ts'
 import { FLOOR_HEIGHT } from '../../shared/map/building.ts'
 import { hotTub } from '../../shared/map/furniture/furniture.ts'
-import { type SoundscapeState, Soundscape, throbAt } from '../../src/audio/map/ambience.ts'
+import { REMEMBERED_SOUNDS, type SoundscapeState, Soundscape, throbAt } from '../../src/audio/map/ambience.ts'
 import { SECOND_THUMP } from '../../src/audio/player/score.ts'
 import { admission, attenuation, muffle, nextVariant, outranks, SILENCE, traits, VOICE_LIMIT, weakest } from '../../src/audio/engine/blend.ts'
 import type { LoopHandle, SoundOptions } from '../../src/audio/engine/engine.ts'
@@ -10,6 +10,7 @@ import { Bubbling } from '../../src/audio/map/bubbling.ts'
 import { Flies } from '../../src/audio/map/flies.ts'
 import { DOORSTEP } from '../../shared/monster/stench.ts'
 import { chooseDistant } from '../../src/audio/map/distant.ts'
+import { remember } from '../../src/audio/engine/recent.ts'
 import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../../src/audio/map/mood.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 import { easeTension, type Threat } from '../../src/game/fear/threat.ts'
@@ -127,25 +128,36 @@ describe('distant sounds', () => {
     expect(mean(5)).toBeLessThan(mean(1) * 0.8)
   })
 
-  test('they come from every side, never close, and never the same twice', () => {
+  test('they come from every side, never close, and never one of the last few', () => {
     const rng = createRng(9)
     const quadrants = new Set<string>()
-    let previous: OneShotName | null = null
+    let recent: readonly OneShotName[] = []
     for (let i = 0; i < 400; i++) {
-      const sound: ReturnType<typeof chooseDistant> = chooseDistant(rng, { ...calm, ...middle, powered: false }, previous)
+      const sound: ReturnType<typeof chooseDistant> = chooseDistant(rng, { ...calm, ...middle, powered: false }, recent)
       if (!sound) throw new Error('nothing to hear in the middle of the building')
       expect(sound.occluded).toBeGreaterThan(0)
-      expect(sound.name).not.toBe(previous)
+      expect(recent).not.toContain(sound.name)
       expect(Math.hypot(sound.x - middle.x, sound.z - middle.z)).toBeGreaterThan(8.9)
-      expect(['whisper', 'mumble', 'monsterStep', 'doorSlam', 'liftDing']).not.toContain(sound.name)
+      expect(['whisper', 'mumble', 'monsterStep', 'doorSlam', 'liftDing', 'giggle', 'hello', 'murmur', 'patter', 'musicBox', 'announcement']).not.toContain(sound.name)
       quadrants.add(`${sound.x > middle.x} ${sound.z > middle.z}`)
-      previous = sound.name
+      recent = remember(recent, sound.name, REMEMBERED_SOUNDS)
     }
     expect(quadrants.size).toBe(4)
   })
 
+  test('the building grows stranger as the nights pass and loses its loudspeakers with the power', () => {
+    const heardOn = (night: number, powered = true) => new Set(Array.from({ length: 1500 }, (_, seed) => chooseDistant(createRng(seed), { ...calm, ...middle, night, powered }, [])!.name))
+    const [first, second, last] = [heardOn(1), heardOn(2), heardOn(5)]
+    expect(first.size).toBeGreaterThanOrEqual(11)
+    expect(second.size).toBeGreaterThan(first.size)
+    expect(last.size).toBeGreaterThan(second.size)
+    expect([...first].every((name) => last.has(name))).toBe(true)
+    expect(last).toContain('announcement')
+    expect(heardOn(5, false)).not.toContain('announcement')
+  })
+
   test('a sound from the other floor is duller than one through a single wall', () => {
-    const sounds = Array.from({ length: 300 }, (_, seed) => chooseDistant(createRng(seed), { ...calm, ...middle }, null)!)
+    const sounds = Array.from({ length: 300 }, (_, seed) => chooseDistant(createRng(seed), { ...calm, ...middle }, [])!)
     const upstairs = sounds.filter(({ y }) => y >= FLOOR_HEIGHT)
     expect(upstairs.length).toBeGreaterThan(20)
     expect(Math.min(...upstairs.map(({ occluded }) => occluded))).toBeGreaterThan(Math.min(...sounds.map(({ occluded }) => occluded)))
@@ -178,6 +190,7 @@ describe('soundscape', () => {
   test('distant sounds keep their distance in time over a whole night', () => {
     const { played } = record(1500, () => ({ ...calm, night: 5 }))
     expect(played.length).toBeGreaterThan(30)
+    for (const [index, { name }] of played.entries()) expect(played.slice(Math.max(0, index - REMEMBERED_SOUNDS), index).map((sound) => sound.name)).not.toContain(name)
     for (let i = 1; i < played.length; i++) expect(played[i].time - played[i - 1].time).toBeGreaterThanOrEqual(MIN_GAP_SECONDS - 0.05)
   })
 

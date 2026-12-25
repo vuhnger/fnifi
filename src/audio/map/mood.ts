@@ -69,6 +69,6 @@ export type Pause = { seconds: number; hush: boolean }
 
 export function nextPause(rng: Rng, night: number): Pause {
   if (rng() < HUSH_CHANCE) return { seconds: between(rng, 45, 80), hush: true }
-  const mean = mixed(28, 9, (night - 1) / 4)
+  const mean = mixed(20, 7, (night - 1) / 4)
   return { seconds: Math.min(70, MIN_GAP_SECONDS - mean * Math.log(1 - rng() * 0.98)), hush: false }
 }

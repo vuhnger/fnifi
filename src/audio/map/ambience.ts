@@ -5,6 +5,7 @@ import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
 import { chooseDistant } from './distant.ts'
 import { ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
 import { SECOND_THUMP } from '../player/score.ts'
+import { remember } from '../engine/recent.ts'
 import type { OneShotName } from '../engine/synth.ts'
 
 export type { SoundscapeState } from './mood.ts'
@@ -13,6 +14,7 @@ const MIX_INTERVAL = 0.1
 const FACADE_Z = 18
 const CALM_LIMIT = 0.6
 const AUDIBLE_HEART = 0.03
+export const REMEMBERED_SOUNDS = 5
 
 type Speaker = Pick<AudioEngine, 'play' | 'loop' | 'throb'>
 
@@ -33,7 +35,7 @@ export class Soundscape {
   private wait = MIN_GAP_SECONDS * 2
   private hushed = false
   private hush = 0
-  private previous: OneShotName | null = null
+  private recent: readonly OneShotName[] = []
 
   constructor(engine: Speaker, seed: number) {
     this.engine = engine
@@ -90,9 +92,11 @@ export class Soundscape {
     if (state.chased || state.tension > CALM_LIMIT) return
     this.wait -= dt
     if (this.wait > 0) return
-    const distant = chooseDistant(this.rng, state, this.previous)
-    if (distant) this.engine.play(distant.name, distant)
-    this.previous = distant?.name ?? null
+    const distant = chooseDistant(this.rng, state, this.recent)
+    if (distant) {
+      this.engine.play(distant.name, distant)
+      this.recent = remember(this.recent, distant.name, REMEMBERED_SOUNDS)
+    }
     const pause = nextPause(this.rng, state.night)
     this.wait = pause.seconds
     this.hushed = pause.hush

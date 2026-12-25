@@ -191,21 +191,25 @@ describe('the sounds of a form', () => {
   const listen = (view: MonsterView) => {
     const heard: OneShotName[] = []
     const sounds = new FormSounds({ play: (name) => void heard.push(name) }, 1)
-    for (let time = 0; time < 12; time += STEP) sounds.update(STEP, view, 0)
-    return new Set(heard)
+    for (let time = 0; time < 60; time += STEP) sounds.update(STEP, view, 0)
+    return heard
   }
 
   it('tell every form from the man and from each other', () => {
-    expect(listen(base).size).toBe(0)
-    const recipes = strange.map((form) => [...listen({ ...base, form })].join())
-    expect(recipes.every((name) => name !== '')).toBe(true)
-    expect(new Set(recipes).size).toBe(strange.length)
+    expect(listen(base)).toEqual([])
+    const heard = strange.flatMap((form) => [...new Set(listen({ ...base, form }))])
+    expect(heard.length).toBeGreaterThanOrEqual(strange.length * 4)
+    expect(new Set(heard).size).toBe(heard.length)
   })
 
-  it('go on quietly while he stands still and end when he leaves', () => {
+  it('go on without steps while he stands still, never the same twice in a row, and end when he leaves', () => {
     for (const form of strange) {
-      expect(listen({ ...base, form, speed: 0 }).size).toBe(1)
-      expect(listen({ ...base, form, state: 'absent' }).size).toBe(0)
+      const [step] = listen({ ...base, form })
+      const still = listen({ ...base, form, speed: 0 })
+      expect(new Set(still).size).toBeGreaterThanOrEqual(3)
+      expect(still).not.toContain(step)
+      expect(still.every((name, index) => name !== still[index - 1])).toBe(true)
+      expect(listen({ ...base, form, state: 'absent' })).toEqual([])
     }
   })
 })

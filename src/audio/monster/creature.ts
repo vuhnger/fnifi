@@ -4,7 +4,7 @@ import { echo, filter, finish, mix, puff, ramp, type Recipe, saturate, shape, st
 import { hall } from '../engine/materials.ts'
 import { babble, pause, type Phone, speak, vibrato, vowel } from './voice.ts'
 
-function bubble(out: Float32Array, rate: number, rng: Rng, time: number, gain: number) {
+export function bubble(out: Float32Array, rate: number, rng: Rng, time: number, gain: number) {
   const seconds = between(rng, 0.018, 0.04)
   const pitch = between(rng, 320, 720)
   const tone = tape(rate, seconds)

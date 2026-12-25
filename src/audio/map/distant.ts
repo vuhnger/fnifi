@@ -18,6 +18,16 @@ const candidates: readonly Candidate[] = [
   { name: 'chairScrape', place: 'chair', height: 0.1, weight: 4, from: 1, gain: 0.9 },
   { name: 'bell', place: 'wall', height: 2.6, weight: 1, from: 1, gain: 0.8 },
   { name: 'roll', place: 'table', height: 0.1, weight: 3, from: 1, gain: 1 },
+  { name: 'knock', place: 'door', height: 1.3, weight: 3, from: 1, gain: 0.9 },
+  { name: 'bookDrop', place: 'shelf', height: 0.2, weight: 2, from: 1, gain: 1 },
+  { name: 'metalMoan', place: 'wall', height: 2.8, weight: 3.5, from: 1, gain: 1 },
+  { name: 'scratching', place: 'wall', height: 0.6, weight: 3.5, from: 1, gain: 1 },
+  { name: 'patter', place: 'door', height: 0, weight: 3, from: 2, gain: 1 },
+  { name: 'musicBox', place: 'table', height: 0.2, weight: 2, from: 2, gain: 0.9 },
+  { name: 'giggle', place: 'door', height: 1, weight: 2, from: 2, gain: 0.9 },
+  { name: 'hello', place: 'door', height: 1.6, weight: 2, from: 2, gain: 0.9 },
+  { name: 'announcement', place: 'wall', height: 2.8, weight: 1.5, from: 2, gain: 0.9, powered: true },
+  { name: 'murmur', place: 'door', height: 1.5, weight: 1.5, from: 3, gain: 1 },
   { name: 'drag', place: 'heavy', height: 0.1, weight: 3, from: 2, gain: 1 },
   { name: 'liftDing', place: 'door', height: 2, weight: 1, from: 2, gain: 0.7, powered: true },
   { name: 'doorSlam', place: 'door', height: 1.2, weight: 2, from: 3, gain: 0.8 },
@@ -31,8 +41,8 @@ function weighted(rng: Rng, allowed: readonly Candidate[]) {
   return allowed.find(({ weight }) => (ticket -= weight) < 0) ?? allowed[0]
 }
 
-export function chooseDistant(rng: Rng, state: Listener & Pick<SoundscapeState, 'night' | 'powered'>, previous: OneShotName | null): Distant | null {
-  const allowed = candidates.filter(({ name, from, powered }) => from <= state.night && name !== previous && (!powered || state.powered))
+export function chooseDistant(rng: Rng, state: Listener & Pick<SoundscapeState, 'night' | 'powered'>, recent: readonly OneShotName[]): Distant | null {
+  const allowed = candidates.filter(({ name, from, powered }) => from <= state.night && !recent.includes(name) && (!powered || state.powered))
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const { name, place, height, gain } = weighted(rng, allowed)
     const spots = placesAround(state, place, NEAREST, FARTHEST)

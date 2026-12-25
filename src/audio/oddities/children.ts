@@ -1,8 +1,9 @@
 import { between, createRng } from '../../../shared/common/rng.ts'
-import { filter, finishLoop, mix, type Recipe, saturate, strike, tape, wander } from '../engine/dsp.ts'
+import { filter, finish, finishLoop, mix, puff, type Recipe, saturate, strike, swell, tape, wander } from '../engine/dsp.ts'
 import { replay } from '../engine/takes.ts'
 import { type Clip, joinClips } from './sobs.ts'
-import { consonant, speak, vowel } from '../monster/voice.ts'
+import { hugeHall } from '../monster/throats.ts'
+import { consonant, pause, type Phone, speak, vowel } from '../monster/voice.ts'
 
 const SECONDS = 9
 const emptyRoom = [[0.031, 0.32], [0.067, 0.24], [0.119, 0.16], [0.187, 0.1]] as const
@@ -35,4 +36,31 @@ export const dollCrying: Recipe = (rate, seed) => {
   ])
   filter(filter(cry, rate, 'high', 700, { loop: true }), rate, 'low', 3400, { loop: true })
   return finishLoop(mix(saturate(cry.slice(), 2.6), cry, 0.4), rate)
+}
+
+export const giggle: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const beats = 5 + Math.floor(rng() * 4)
+  const base = between(rng, 400, 480)
+  const phones = Array.from({ length: beats }, (_, beat): Phone[] => [{ ...pause(between(rng, 0.05, 0.08)), breath: 0.8 }, vowel(beat % 3 ? 'i' : 'ae', between(rng, 0.07, 0.11), 1 - (0.5 * beat) / beats)]).flat()
+  phones.push(pause(0.12), { ...pause(0.3), breath: 1.3, voice: 0.08, formants: [600, 1900, 3000] })
+  const seconds = phones.reduce((sum, phone) => sum + phone.seconds, 0)
+  const out = tape(rate, seconds + 0.5)
+  mix(out, speak(rate, rng, phones, { pitch: (t) => base * (1.25 - (0.45 * t) / seconds + 0.06 * Math.sin(t * 40)), voicing: 1, air: 0.7, rough: 0.2, size: 1.32, slur: 0.018 }))
+  return finish(hugeHall(out, rate), rate, 0.85)
+}
+
+export const patter: Recipe = (rate, seed) => {
+  const rng = createRng(seed)
+  const steps = 11 + Math.floor(rng() * 4)
+  const out = tape(rate, steps * 0.15 + 1.4)
+  let time = 0.01
+  for (let step = 0; step <= steps; step++) {
+    if (step === steps) time += between(rng, 0.4, 0.7)
+    const force = 0.35 + 0.65 * swell(step, 0, steps * 0.7, steps * 1.6)
+    strike(out, rate, time, force, [[between(rng, 105, 135), 0.03, 1], [between(rng, 260, 340), 0.014, 0.7]])
+    puff(out, rate, rng, time, 0.03, force * 1.4, between(rng, 700, 1000), 0.8)
+    time += between(rng, 0.12, 0.155)
+  }
+  return finish(hugeHall(out, rate), rate, 0.85)
 }

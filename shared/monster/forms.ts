@@ -4,6 +4,7 @@ import type { MonsterState } from '../game/state.ts'
 
 export const forms = ['man', 'spider', 'giant', 'dragger'] as const
 export type Form = (typeof forms)[number]
+export type StrangeForm = Exclude<Form, 'man'>
 
 type Gait = { climbs: boolean; pace: number; reach: number; burst: readonly [number, number]; still: readonly [number, number] }
 type Beat = { moving: boolean; left: number }
