@@ -11,6 +11,9 @@ const BELLY = 0.13
 const PROPPED = 0.3
 const SIDES = [['L', -1], ['R', 1]] as const
 
+export const RAGGED = 'float ragged = fbm(vBind * 34.0);'
+export const SOAK = 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.008, 0.006) * (0.45 + ragged), soaked * 0.94);'
+
 const target = new THREE.Vector3()
 const pole = new THREE.Vector3()
 

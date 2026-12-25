@@ -6,7 +6,7 @@ import { blend, type DeathStage, during, type Spot } from './deathStage.ts'
 import { Entrails } from './entrails.ts'
 import { createLens, holdLens, LENS_METRES } from './lens.ts'
 import type { Operation } from './operations.ts'
-import { BACK, FEET, Patient } from './patient.ts'
+import { BACK, FEET, Patient, RAGGED, SOAK } from './patient.ts'
 import { createPool } from './pool.ts'
 import { Spray } from './spray.ts'
 import { KNIFE_GRIP, type Surgeon } from '../surgeon.ts'
@@ -52,7 +52,7 @@ wet *= 1.0 - 0.95 * smoothstep(${float(WASH.to)}, ${float(WASH.to + 0.8)}, clock
 `
 
 const wounds = `
-float ragged = fbm(vBind * 34.0);
+${RAGGED}
 float isFront = smoothstep(0.0, 0.04, vBind.z);
 float soaked = 0.0;
 float bled = 0.4 * (1.0 - exp(-max(0.0, clock - ${float(STRIKES[0])}) * 0.22));
@@ -65,8 +65,7 @@ float gash = abs(vBind.x);
 float isOpen = step(0.0, along) * step(along, 1.0) * smoothstep(lips, lips - 0.004, gash) * step(0.001, cutting) * isFront;
 soaked = max(soaked, step(0.001, cutting) * smoothstep(0.13, 0.06, gash + (ragged - 0.45) * 0.12) * smoothstep(cutting + 0.1, cutting - 0.05, along) * step(-0.15, along) * step(along, 1.2));
 soaked *= isFront;
-vec3 blood = vec3(0.2, 0.008, 0.006) * (0.45 + ragged);
-diffuseColor.rgb = mix(diffuseColor.rgb, blood, soaked * 0.94);
+${SOAK}
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.2, 0.02, 0.014), vec3(0.02, 0.001, 0.001), smoothstep(lips, lips * 0.4, gash)), isOpen);
 `
 

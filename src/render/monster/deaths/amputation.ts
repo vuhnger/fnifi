@@ -11,7 +11,7 @@ import { createFleshMaterial } from './entrails.ts'
 import { haulLight } from './haul.ts'
 import { WAKE_AT } from './haulTimes.ts'
 import { type OperatingRoom, TABLE } from './operatingRoom.ts'
-import { BACK, FEET, Patient } from './patient.ts'
+import { BACK, FEET, Patient, RAGGED, SOAK } from './patient.ts'
 import { poseSurgeon } from './posture.ts'
 import { Spray } from './spray.ts'
 import { shapeLeg } from './woodenLeg.ts'
@@ -44,13 +44,13 @@ const PARTED: Spot = [0.47, 0.08, TABLE + 0.78]
 const { smoothstep } = THREE.MathUtils
 
 const wounds = `
-float ragged = fbm(vBind * 34.0);
+${RAGGED}
 float level = vBind.y - ${CUT_HEIGHT.toFixed(3)} - (ragged - 0.47) * 0.008;
 float isRight = step(vBind.x, 0.0);
 float spread = (0.05 + 0.13 * sawn) * smoothstep(0.0, 0.08, sawn);
 float soaked = isRight * smoothstep(spread, spread * 0.6, abs(level) + (ragged - 0.45) * 0.12) * step(0.001, sawn);
 float kerf = isRight * smoothstep(0.007, 0.003, abs(level)) * step(mix(0.1, -0.12, sawn), vBind.z) * step(0.001, sawn);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.008, 0.006) * (0.45 + ragged), soaked * 0.94);
+${SOAK}
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.001, 0.001), kerf);
 `
 const cut = `

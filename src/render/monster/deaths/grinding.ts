@@ -10,7 +10,7 @@ import { BITE_AT, BITES, GROUND_AT, NIGHT, START_AT, SWALLOW, UNMASK } from './g
 import { haulLight } from './haul.ts'
 import { WAKE_AT } from './haulTimes.ts'
 import { type OperatingRoom, TABLE } from './operatingRoom.ts'
-import { BACK, FEET, Patient } from './patient.ts'
+import { BACK, FEET, Patient, RAGGED, SOAK } from './patient.ts'
 import { poseSurgeon } from './posture.ts'
 import { Spray } from './spray.ts'
 
@@ -45,9 +45,9 @@ float torn = eaten + (fbm(vBind * 21.0) - 0.47) * 0.07;
 if (vBind.y < torn) discard;
 `
 const wounds = `
-float ragged = fbm(vBind * 34.0);
+${RAGGED}
 float soaked = smoothstep(0.26, 0.05, vBind.y - eaten + (ragged - 0.45) * 0.25) * step(0.001, eaten) * step(abs(vBind.x), 0.24);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.008, 0.006) * (0.45 + ragged), soaked * 0.94);
+${SOAK}
 `
 
 export const grindingLight = (time: number) => (time >= GROUND_AT || (time >= NIGHT.from && time < NIGHT.to) ? 0 : haulLight(time))
