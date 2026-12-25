@@ -7,9 +7,10 @@ import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { stow } from '../../shared/player/deliveries.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { bottleNights } from '../support/nights.ts'
+import { LOBBY } from '../support/places.ts'
+import { runUntil } from '../support/run.ts'
 
 const FRONT = { floor: MICROWAVE.floor, x: MICROWAVE.x, z: MICROWAVE.z + 1 }
-const LOBBY = { floor: 0, x: 92, z: 8 }
 
 function playing(names: string[], night = 1, seed = 7) {
   const sim = new Simulation(seed)
@@ -17,12 +18,6 @@ function playing(names: string[], night = 1, seed = 7) {
   sim.startNight(night)
   sim.drain()
   return { sim, players: names.map((name) => sim.players.get(name)!) }
-}
-
-function run(sim: Simulation, seconds: number, until: () => boolean = () => false) {
-  let time = 0
-  for (; time < seconds && !until(); time += 0.05) sim.update(0.05)
-  return time
 }
 
 function takeSocks(sim: Simulation, player: Player) {
@@ -33,13 +28,13 @@ function takeSocks(sim: Simulation, player: Player) {
 function load(sim: Simulation, player: Player) {
   player.body = { ...player.body, ...FRONT }
   sim.act(player.id, { type: 'hold', kind: 'microwave' })
-  run(sim, MICROWAVE_LOAD_SECONDS + 0.1)
+  runUntil(sim, MICROWAVE_LOAD_SECONDS + 0.1)
 }
 
 function summon(sim: Simulation, player: Player) {
   takeSocks(sim, player)
   load(sim, player)
-  run(sim, MICROWAVE_SECONDS + 0.1)
+  runUntil(sim, MICROWAVE_SECONDS + 0.1)
 }
 
 const away = (player: Player, body: Body) => { player.body = { ...player.body, ...body } }
@@ -75,7 +70,7 @@ describe('the socks', () => {
     expect(ada.hold).toBeNull()
     stow(ada, { kind: 'can', machine: 0 })
     sim.act('ada', { type: 'hold', kind: 'machine' })
-    run(sim, 3)
+    runUntil(sim, 3)
     expect(ada.bag).toEqual(['socks'])
     expect(sim.deposited).toBe(1)
   })
@@ -91,11 +86,11 @@ describe('the microwave', () => {
     expect(ada.bag).toEqual([])
     expect(sim.microwave.view().stage).toBe('running')
     sim.powered = false
-    run(sim, MICROWAVE_SECONDS)
+    runUntil(sim, MICROWAVE_SECONDS)
     expect(sim.microwave.view().stage).toBe('running')
     sim.powered = true
     sim.drain()
-    run(sim, MICROWAVE_SECONDS)
+    runUntil(sim, MICROWAVE_SECONDS)
     expect(sim.microwave.view()).toEqual({ stage: 'done', left: 0, wanted: true })
     expect(sim.drain()).toContainEqual({ type: 'microwave', state: 'done' })
   })
@@ -109,7 +104,7 @@ describe('the microwave', () => {
     ada.status = 'hidden'
     ada.locker = lockers.findIndex(({ floor }) => floor === 1)
     sim.drain()
-    const seconds = run(sim, 90, () => !sim.microwave.view().wanted)
+    const seconds = runUntil(sim, 90, () => !sim.microwave.view().wanted)
     expect(seconds).toBeLessThan(60)
     expect(gapTo(sim, MICROWAVE)).toBeLessThan(3)
     expect(sim.microwave.view().stage).toBe('empty')
@@ -138,7 +133,7 @@ describe('the microwave', () => {
     away(ada, { floor: 0, x: LOBBY.x, z: LOBBY.z })
     away(bob, { floor: 1, x: LOBBY.x, z: LOBBY.z })
     const before = distancesFrom(sim.monster.body).to(ada.body)
-    run(sim, 3)
+    runUntil(sim, 3)
     expect(sim.microwave.view().wanted).toBe(true)
     expect(distancesFrom(sim.monster.body).to(ada.body)).toBeLessThan(before - 6)
   })
@@ -163,7 +158,7 @@ describe('the microwave', () => {
     away(ada, { floor: 0, x: lockers[locker].x + Math.sin(lockers[locker].yaw) * 0.7, z: lockers[locker].z + Math.cos(lockers[locker].yaw) * 0.7 })
     ada.status = 'hidden'
     ada.locker = locker
-    run(sim, 90, () => ada.status === 'downed')
+    runUntil(sim, 90, () => ada.status === 'downed')
     expect(ada.status).toBe('downed')
   })
 

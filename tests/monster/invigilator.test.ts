@@ -5,17 +5,17 @@ import type { Body } from '../../shared/map/world.ts'
 import { distance } from '../../shared/common/math.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
+import { LOBBY } from '../support/places.ts'
 
-const hall = { floor: 0, x: 92, z: 8 } as const
 const NIGHT = INVIGILATOR.fromNight
 
 function meeting(away: number, size = 2) {
   const { sim } = teamOf(size, 1, NIGHT)
   sim.monster.arrive = () => undefined
   sim.monster.reset()
-  sim.standing().forEach((player, index) => (player.body = index === 0 ? { ...hall, z: hall.z + away } : { floor: 0, x: 20, z: 8 }))
+  sim.standing().forEach((player, index) => (player.body = index === 0 ? { ...LOBBY, z: LOBBY.z + away } : { floor: 0, x: 20, z: 8 }))
   const [player] = sim.standing()
-  Object.assign(sim.invigilator, { body: { ...hall }, yaw: 0, state: 'listen', pause: 60 })
+  Object.assign(sim.invigilator, { body: { ...LOBBY }, yaw: 0, state: 'listen', pause: 60 })
   sim.drain()
   return { sim, invigilator: sim.invigilator, player }
 }
@@ -48,7 +48,7 @@ describe('the Invigilator', () => {
 
   it('checks a phone that keeps ringing once, and still comes for a sound somewhere else', () => {
     const { sim } = meeting(60)
-    const phone = { ...hall, x: hall.x + 6 }
+    const phone = { ...LOBBY, x: LOBBY.x + 6 }
     const ringFor = (seconds: number, spot: Body) => {
       for (let time = 0; time < seconds; time += 6) {
         sim.noise({ ...spot }, 40)
@@ -57,7 +57,7 @@ describe('the Invigilator', () => {
       return actsOf(sim).filter((act) => act === 'heard').length
     }
     expect(ringFor(60, phone)).toBe(1)
-    expect(ringFor(6, { ...hall, x: hall.x - 8 })).toBe(1)
+    expect(ringFor(6, { ...LOBBY, x: LOBBY.x - 8 })).toBe(1)
   })
 
   it('arrives out of sight and far from everyone, and later for someone alone', () => {
@@ -95,7 +95,7 @@ describe('the Invigilator', () => {
 
   it('prefers a loud decoy to quiet steps and blames nobody for it', () => {
     const { sim, invigilator, player } = meeting(3)
-    const decoy: Body = { ...hall, z: hall.z - 6 }
+    const decoy: Body = { ...LOBBY, z: LOBBY.z - 6 }
     sim.noise(player.body, 3.5)
     sim.noise(decoy, 22)
     expect(invigilator.target).toBeNull()

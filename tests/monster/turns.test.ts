@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { FIGHT_NIGHT, LAST_NIGHT, TURNS, weaponRules } from '../../shared/game/rules.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
+import { LOBBY } from '../support/places.ts'
 
-const HALL = { floor: 0, x: 92, z: 8 } as const
 const SEEDS = 6
 const SECONDS = 120
 
 function corner(size: number, night = LAST_NIGHT) {
   const { sim } = teamOf(size, 1, night)
   const [player, friend] = sim.standing()
-  player.body = { ...HALL }
-  sim.monster.place({ ...HALL, x: HALL.x + 3 }, false)
+  player.body = { ...LOBBY }
+  sim.monster.place({ ...LOBBY, x: LOBBY.x + 3 }, false)
   return { sim, player, friend }
 }
 
@@ -62,8 +62,8 @@ describe('two hunters in one building', () => {
 
   it('never lets one swing of the saw take two', () => {
     const { sim } = teamOf(2, 1, LAST_NIGHT)
-    sim.standing().forEach((player, index) => (player.body = { ...HALL, x: HALL.x + index * 0.2, z: HALL.z + 1 }))
-    Object.assign(sim.surgeon, { body: { ...HALL }, yaw: 0, state: 'attack', weapon: 'saw', target: 'p0', since: weaponRules.saw.windUp, hasStruck: false })
+    sim.standing().forEach((player, index) => (player.body = { ...LOBBY, x: LOBBY.x + index * 0.2, z: LOBBY.z + 1 }))
+    Object.assign(sim.surgeon, { body: { ...LOBBY }, yaw: 0, state: 'attack', weapon: 'saw', target: 'p0', since: weaponRules.saw.windUp, hasStruck: false })
     sim.surgeon.update(0.05)
     expect([...sim.players.values()]).toMatchObject([{ status: 'downed' }, { status: 'active', wounded: 0, drugged: 0 }])
   })
@@ -71,11 +71,11 @@ describe('two hunters in one building', () => {
   it('lets the Surgeon give up on two who keep hiding from him', () => {
     const { sim } = teamOf(2, 1, LAST_NIGHT)
     const [player, friend] = sim.standing()
-    Object.assign(sim.surgeon, { body: { ...HALL }, state: 'hunt', target: player.id, chargeIn: 1 })
+    Object.assign(sim.surgeon, { body: { ...LOBBY }, state: 'hunt', target: player.id, chargeIn: 1 })
     sim.surgeon.update(0.05)
     for (let time = 0; time < TURNS.chaseSeconds; time += 0.1) {
-      for (const { body } of [player, friend]) Object.assign(body, HALL, { z: HALL.z + 9 })
-      Object.assign(sim.surgeon, { body: { ...HALL }, since: 0, chargeIn: 1 })
+      for (const { body } of [player, friend]) Object.assign(body, LOBBY, { z: LOBBY.z + 9 })
+      Object.assign(sim.surgeon, { body: { ...LOBBY }, since: 0, chargeIn: 1 })
       sim.surgeon.update(0.1)
     }
     sim.surgeon.update(0.1)

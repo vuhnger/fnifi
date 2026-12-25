@@ -7,8 +7,9 @@ import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { carry } from '../support/bot.ts'
+import { LOBBY } from '../support/places.ts'
+import { runUntil } from '../support/run.ts'
 
-const LOBBY = { floor: 0, x: 92, z: 8 }
 const FAR = { floor: 0, x: 60, z: 8 }
 
 function playing(names: string[], night = 1, seed = 7) {
@@ -19,12 +20,6 @@ function playing(names: string[], night = 1, seed = 7) {
   const players = names.map((name) => sim.players.get(name)!)
   for (const player of players) move(player, LOBBY)
   return { sim, players }
-}
-
-function run(sim: Simulation, seconds: number, until: () => boolean = () => false) {
-  let time = 0
-  for (; time < seconds && !until(); time += 0.05) sim.update(0.05)
-  return time
 }
 
 const move = (player: Player, body: Body) => { player.body = { ...player.body, ...body } }
@@ -38,7 +33,7 @@ function leaveBike(sim: Simulation, monsterAt: Body = FAR) {
 
 function hold(sim: Simulation, player: Player, seconds = THEFT.holdSeconds + 0.1) {
   sim.act(player.id, { type: 'hold', kind: 'bike' })
-  run(sim, seconds)
+  runUntil(sim, seconds)
 }
 
 function rob(sim: Simulation, player: Player, monsterAt?: Body) {
@@ -59,7 +54,7 @@ describe('stealing from his bike', () => {
     leaveBike(sim)
     hold(sim, ada, THEFT.holdSeconds / 2)
     expect(bottlesOf(ada)).toBe(0)
-    run(sim, THEFT.holdSeconds / 2 + 0.1)
+    runUntil(sim, THEFT.holdSeconds / 2 + 0.1)
     expect(bottlesOf(ada)).toBe(THEFT.bottles)
     expect(sim.snapshot().bike.isLooted).toBe(true)
   })
@@ -69,7 +64,7 @@ describe('stealing from his bike', () => {
     rob(sim, ada)
     move(ada, ARRIVAL)
     const waits = () => Math.hypot(sim.monster.body.x - GATE_FRONT.x, sim.monster.body.z - GATE_FRONT.z) < 1.5
-    expect(run(sim, 40, waits)).toBeLessThan(40)
+    expect(runUntil(sim, 40, waits)).toBeLessThan(40)
     expect(ada.status).toBe('active')
   })
 
@@ -118,7 +113,7 @@ describe('stealing from his bike', () => {
     sim.monster.abandonHunt()
     sim.monster.place(FAR, true)
     sim.monster.bike = { ...FAR, yaw: 0 }
-    run(sim, 0.1)
+    runUntil(sim, 0.1)
     expect(sim.theft.isLooted).toBe(false)
   })
 })
@@ -128,11 +123,11 @@ describe('the hunt for the thief', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
     const start = { ...sim.monster.body }
-    run(sim, THEFT.silenceSeconds - 0.2)
+    runUntil(sim, THEFT.silenceSeconds - 0.2)
     expect(theftActs(sim.drain())).toEqual(['taken'])
     expect(sim.monster.body).toMatchObject(start)
     expect(sim.monster.view().berserk).toBe(false)
-    run(sim, 0.5)
+    runUntil(sim, 0.5)
     expect(theftActs(sim.drain())).toEqual(['scream'])
     expect(sim.monster.view()).toMatchObject({ berserk: true, state: 'chase', target: 'ada' })
   })
@@ -146,7 +141,7 @@ describe('the hunt for the thief', () => {
     const { sim, players: [ada, bo] } = playing(['ada', 'bo'])
     rob(sim, ada, { ...LOBBY, x: LOBBY.x - 20 })
     move(bo, { ...LOBBY, x: LOBBY.x - 19 })
-    run(sim, 30, () => ada.status !== 'active')
+    runUntil(sim, 30, () => ada.status !== 'active')
     expect(ada.status).not.toBe('active')
     expect(bo.status).toBe('active')
   })
@@ -154,19 +149,19 @@ describe('the hunt for the thief', () => {
   it('does not turn for noise', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
-    run(sim, THEFT.silenceSeconds + 0.2)
+    runUntil(sim, THEFT.silenceSeconds + 0.2)
     sim.monster.hear({ ...FAR, x: FAR.x - 10 }, 60)
-    run(sim, 0.5)
+    runUntil(sim, 0.5)
     expect(sim.monster.view()).toMatchObject({ state: 'chase', target: 'ada' })
   })
 
   it('does not turn for a laptop', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
-    run(sim, THEFT.silenceSeconds + 0.2)
+    runUntil(sim, THEFT.silenceSeconds + 0.2)
     ada.bag.push('laptop')
     sim.act('ada', { type: 'place', yaw: 0 })
-    run(sim, 2)
+    runUntil(sim, 2)
     expect(sim.monster.view()).toMatchObject({ berserk: true, state: 'chase', target: 'ada' })
   })
 
@@ -174,8 +169,8 @@ describe('the hunt for the thief', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
     hide(ada)
-    run(sim, 60, () => ada.status !== 'hidden')
-    run(sim, 1)
+    runUntil(sim, 60, () => ada.status !== 'hidden')
+    runUntil(sim, 1)
     expect(ada.locker).toBeNull()
     expect(sim.monster.state).toBe('attack')
   })
@@ -183,28 +178,28 @@ describe('the hunt for the thief', () => {
   it('is held up only briefly by a thrown bottle', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
-    run(sim, THEFT.silenceSeconds + 0.5)
+    runUntil(sim, THEFT.silenceSeconds + 0.5)
     sim.monster.stun()
-    run(sim, THEFT.stunSeconds - 0.2)
+    runUntil(sim, THEFT.stunSeconds - 0.2)
     expect(sim.monster.state).toBe('stunned')
-    run(sim, 0.6)
+    runUntil(sim, 0.6)
     expect(sim.monster.view()).toMatchObject({ state: 'chase', target: 'ada' })
   })
 
   it('ends when the thief is caught, and he takes no one else for it', () => {
     const { sim, players: [ada] } = playing(['ada', 'bo'])
     rob(sim, ada)
-    run(sim, 60, () => ada.status !== 'active')
-    run(sim, 0.1)
+    runUntil(sim, 60, () => ada.status !== 'active')
+    runUntil(sim, 0.1)
     expect(sim.monster.view().berserk).toBe(false)
   })
 
   it('ends when the thief leaves the game', () => {
     const { sim, players: [ada] } = playing(['ada', 'bo'])
     rob(sim, ada)
-    run(sim, THEFT.silenceSeconds + 0.5)
+    runUntil(sim, THEFT.silenceSeconds + 0.5)
     sim.removePlayer(ada.id)
-    run(sim, 0.1)
+    runUntil(sim, 0.1)
     expect(sim.monster.view()).toMatchObject({ berserk: false, state: 'retreat' })
   })
 
@@ -212,13 +207,13 @@ describe('the hunt for the thief', () => {
     const { sim, players: [ada] } = playing(['ada'])
     rob(sim, ada)
     const flee = () => { sim.monster.place(FAR, false); return false }
-    run(sim, THEFT.silenceSeconds + THEFT.limitSeconds - 1, flee)
+    runUntil(sim, THEFT.silenceSeconds + THEFT.limitSeconds - 1, flee)
     expect(sim.monster.view().berserk).toBe(true)
-    run(sim, 1.2, flee)
+    runUntil(sim, 1.2, flee)
     expect(theftActs(sim.drain())).toEqual(['taken', 'scream', 'calm'])
     expect(sim.monster.view()).toMatchObject({ berserk: false, target: null })
     move(ada, { floor: 2, x: 92, z: 8 })
-    run(sim, 200, () => sim.monster.riding)
+    runUntil(sim, 200, () => sim.monster.riding)
     expect(sim.monster.riding).toBe(true)
   })
 })
@@ -228,7 +223,7 @@ describe('leaving the bike', () => {
     const { sim, players: [ada] } = playing(['ada'], night)
     let isRiding = false
     let left = 0
-    run(sim, NIGHT_SECONDS, () => {
+    runUntil(sim, NIGHT_SECONDS, () => {
       ada.status = 'away'
       if (isRiding && !sim.monster.riding) left++
       isRiding = sim.monster.riding

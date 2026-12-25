@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START, roomAt } from '../../shared/map/building.ts'
-import { bearing, distance } from '../../shared/common/math.ts'
+import { NORTH, bearing, distance } from '../../shared/common/math.ts'
 import type { OddityEvent, OddityPlayer } from '../../shared/oddities/oddity.ts'
 import { PENGUIN_COUNT, PUB_DOOR, Penguins, isHuddled, penguinPlaces } from '../../shared/oddities/penguins.ts'
 import { pubSpots } from '../../shared/map/pub.ts'
@@ -10,7 +10,6 @@ import { type Body, World } from '../../shared/map/world.ts'
 
 const STEP = 0.05
 const MIDDLE = { floor: -1, x: 111.8, z: -3.4 } as const
-const NORTH = Math.PI
 const SOUTH = 0
 const guest = (id: string, yaw: number, body: Body = MIDDLE): OddityPlayer => ({ ...body, id, yaw, light: false })
 const upstairs = guest('cy', NORTH, START)

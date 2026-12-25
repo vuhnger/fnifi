@@ -5,6 +5,8 @@ import { roomsFor } from '../../shared/objectives/sites.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/monster/stench.ts'
 import { destinations } from '../../shared/monster/walker.ts'
 import { teamOf } from '../support/team.ts'
+import { runAndDrain } from '../support/run.ts'
+import { LOBBY } from '../support/places.ts'
 
 const INSIDE = { floor: BLISS.floor, x: 78.85, z: 8 }
 const DEEP = { floor: BLISS.floor, x: 75, z: 5.4 }
@@ -29,14 +31,6 @@ function besieged(state: 'charge' | 'hunt' | 'attack', size: number) {
   return { sim, players }
 }
 
-function run(sim: Simulation, seconds: number, watch: () => void = () => undefined) {
-  for (let time = 0; time < seconds; time += STEP) {
-    sim.update(STEP)
-    watch()
-  }
-  return sim.drain()
-}
-
 describe('the stench in Bliss', () => {
   it('has a room with a doorstep outside it and no objective in it', () => {
     expect(isInBliss(INSIDE)).toBe(true)
@@ -50,16 +44,16 @@ describe('the stench in Bliss', () => {
     const { sim, players } = playing(['ada'])
     const [ada] = players
     ada.body = { ...DEEP }
-    expect(run(sim, STENCH.fillSeconds * STENCH.coughAt - 1).some((event) => event.type === 'cough')).toBe(false)
-    expect(run(sim, 3).some((event) => event.type === 'cough')).toBe(true)
+    expect(runAndDrain(sim, STENCH.fillSeconds * STENCH.coughAt - 1).some((event) => event.type === 'cough')).toBe(false)
+    expect(runAndDrain(sim, 3).some((event) => event.type === 'cough')).toBe(true)
     const level = sim.snapshot().players[0].stench
     expect(level).toBeGreaterThan(STENCH.coughAt)
     ada.body = { ...DOORSTEP }
-    run(sim, 3)
+    runAndDrain(sim, 3)
     expect(ada.stench).toBeLessThan(level)
     expect(ada.stench).toBeGreaterThan(level - 0.1)
     ada.body = { ...DEEP }
-    run(sim, (1 - level) * STENCH.fillSeconds + 4)
+    runAndDrain(sim, (1 - level) * STENCH.fillSeconds + 4)
     expect(ada.status).toBe('downed')
   })
 
@@ -67,12 +61,12 @@ describe('the stench in Bliss', () => {
     const { sim, players } = playing(['ada'])
     const [ada] = players
     ada.body = { ...DEEP }
-    expect(run(sim, STENCH.fillSeconds + 1)).toContainEqual({ type: 'fainted', player: 'ada', fatal: false })
+    expect(runAndDrain(sim, STENCH.fillSeconds + 1)).toContainEqual({ type: 'fainted', player: 'ada', fatal: false })
     expect(ada.body).toEqual(DOORSTEP)
-    run(sim, 10)
+    runAndDrain(sim, 10)
     expect(ada.status).toBe('active')
     ada.body = { ...DEEP }
-    expect(run(sim, STENCH.fillSeconds)).toContainEqual({ type: 'fainted', player: 'ada', fatal: true })
+    expect(runAndDrain(sim, STENCH.fillSeconds)).toContainEqual({ type: 'fainted', player: 'ada', fatal: true })
     expect(sim.phase).toBe('lost')
     expect(sim.snapshot().loss).toBe('fainted')
   })
@@ -81,13 +75,13 @@ describe('the stench in Bliss', () => {
     const { sim, players } = playing(['ada', 'grace'])
     const [ada, grace] = players
     ada.body = { ...DEEP }
-    run(sim, STENCH.fillSeconds + 1)
+    runAndDrain(sim, STENCH.fillSeconds + 1)
     expect(ada.status).toBe('downed')
     expect(ada.body).toEqual(DOORSTEP)
     expect(grace.stench).toBe(0)
     grace.body = { ...DOORSTEP, x: DOORSTEP.x + 1 }
     sim.act('grace', { type: 'hold', kind: 'revive', player: 'ada' })
-    run(sim, 8)
+    runAndDrain(sim, 8)
     expect(ada.status).toBe('active')
     expect(ada.stench).toBeGreaterThan(0.5)
   })
@@ -97,7 +91,7 @@ describe('the stench in Bliss', () => {
     let seconds = 0
     while (sim.phase === 'playing' && seconds < NIGHT_SECONDS) {
       for (const player of players) if (player.status === 'active') player.body = { ...DEEP }
-      run(sim, 1)
+      runAndDrain(sim, 1)
       seconds++
     }
     expect(sim.phase).toBe('lost')
@@ -111,7 +105,7 @@ describe('the stench in Bliss', () => {
     let inside = 0
     const total = 240
     ada.body = { ...DEEP }
-    run(sim, total, () => {
+    runAndDrain(sim, total, () => {
       if (ada.stench > 0.95) ada.body = { ...DOORSTEP }
       else if (ada.stench < 0.7) ada.body = { ...DEEP }
       if (isInBliss(ada.body)) inside += STEP
@@ -126,7 +120,7 @@ describe('the stench in Bliss', () => {
     players[0].stench = STENCH.coughAt
     const heard: number[] = []
     sim.monster.hear = (_, radius) => heard.push(radius) && undefined
-    run(sim, 1)
+    runAndDrain(sim, 1)
     expect(heard).toContain(STENCH.noise)
   })
 
@@ -139,10 +133,10 @@ describe('the stench in Bliss', () => {
       ada.body = { ...DOORSTEP, x: DOORSTEP.x + 0.3 }
       sim.monster.place({ ...DOORSTEP, x: 82, z: 16 }, false)
       sim.monster.hear(ada.body, STENCH.noise)
-      run(sim, 1)
+      runAndDrain(sim, 1)
       if (sim.snapshot().monster.state === 'chase') chased++
       ada.body = { ...INSIDE }
-      const events = run(sim, STENCH.fillSeconds - 3, () => {
+      const events = runAndDrain(sim, STENCH.fillSeconds - 3, () => {
         expect(isInBliss(sim.monster.body)).toBe(false)
         expect(ada.status).toBe('active')
       })
@@ -155,7 +149,7 @@ describe('the stench in Bliss', () => {
   it.each([1, 3])('keeps the Surgeon out too, whatever he is doing, with %i in the room', (size) => {
     for (const state of ['charge', 'hunt', 'attack'] as const) {
       const { sim, players } = besieged(state, size)
-      const events = run(sim, STENCH.fillSeconds - 3, () => expect(isInBliss(sim.surgeon.body)).toBe(false))
+      const events = runAndDrain(sim, STENCH.fillSeconds - 3, () => expect(isInBliss(sim.surgeon.body)).toBe(false))
       expect(events.some((event) => event.type === 'surgeon' && event.act === 'hit')).toBe(false)
       for (const player of players) expect(player).toMatchObject({ status: 'active', wounded: 0, drugged: 0 })
     }
@@ -166,7 +160,7 @@ describe('the stench in Bliss', () => {
     Object.assign(players[0], { body: { ...DEEP }, speed: 2 })
     sim.surgeon.update = () => undefined
     for (let i = 0; i < 20; i++) sim.traps.update(1)
-    players[0].body = { floor: 0, x: 92, z: 8 }
+    players[0].body = { ...LOBBY }
     expect(sim.traps.busiestSpot()).toBeNull()
   })
 })

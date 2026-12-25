@@ -5,10 +5,10 @@ import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { roomAt } from '../../shared/map/building.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
+import { LOBBY } from '../support/places.ts'
 
 type StageName = (typeof finaleStages.both)[number]
 
-const HALL = { floor: 0, x: 92, z: 8 } as const
 const AWAY = { floor: 1, x: 55, z: 6 } as const
 
 function open(stage: StageName, size = 1) {
@@ -21,7 +21,7 @@ function open(stage: StageName, size = 1) {
 const stageOf = (sim: Simulation) => finaleStages.both[sim.finale!.view().stage]
 
 function meet(sim: Simulation, surgeon: { floor: 0 | 1; x: number; z: number }) {
-  sim.monster.place({ ...HALL }, false)
+  sim.monster.place({ ...LOBBY }, false)
   Object.assign(sim.surgeon, { body: { ...surgeon }, state: 'stalk' })
 }
 
@@ -103,7 +103,7 @@ describe('being caught on the night they share', () => {
 describe('giving him to the Surgeon', () => {
   it('counts only once the Surgeon has got to him', () => {
     const { sim } = open('bait')
-    meet(sim, { ...HALL, x: HALL.x + 8 })
+    meet(sim, { ...LOBBY, x: LOBBY.x + 8 })
     tick(sim, 0.1)
     expect(sim.finale!.view().vulnerable).toBe(true)
     sim.monster.stun()
@@ -134,9 +134,9 @@ describe('the last way out', () => {
   it('opens while he is locked in, and he is let out later', () => {
     const { sim, players: [player] } = open('escape')
     sim.surgeon.comeIn(Infinity)
-    sim.monster.place({ ...HALL }, false)
+    sim.monster.place({ ...LOBBY }, false)
     sim.monster.imprison()
-    const cell = roomAt(HALL.floor, HALL.x, HALL.z)
+    const cell = roomAt(LOBBY.floor, LOBBY.x, LOBBY.z)
     let hasLeft = false
     const wait = (seconds: number) => tick(sim, seconds, () => {
       Object.assign(player, { sheltered: 1 })

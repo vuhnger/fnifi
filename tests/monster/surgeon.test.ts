@@ -4,14 +4,14 @@ import { DISARM_BOTTLES, GLIMPSE, SURGEON, SURGEON_NIGHT, weaponCount, weaponRul
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
+import { LOBBY } from '../support/places.ts'
 
-const hall = { floor: 0, x: 92, z: 8 }
 
 function meeting(state: SurgeonState, size = 2, distance = 4) {
   const { sim } = teamOf(size, 1, SURGEON_NIGHT)
-  sim.standing().forEach((player, index) => (player.body = { ...hall, x: hall.x + index * 0.7, z: hall.z + distance }))
+  sim.standing().forEach((player, index) => (player.body = { ...LOBBY, x: LOBBY.x + index * 0.7, z: LOBBY.z + distance }))
   const [player] = sim.standing()
-  Object.assign(sim.surgeon, { body: { ...hall }, yaw: 0, state, target: player.id, switchIn: 60 })
+  Object.assign(sim.surgeon, { body: { ...LOBBY }, yaw: 0, state, target: player.id, switchIn: 60 })
   return { sim, surgeon: sim.surgeon, player }
 }
 
@@ -41,7 +41,7 @@ describe('the Surgeon', () => {
     const { sim, surgeon, player } = meeting('hunt', 1, 1.2)
     while (surgeon.state !== 'attack') sim.update(0.05)
     sim.drain()
-    player.body = { ...hall, z: hall.z + 9 }
+    player.body = { ...LOBBY, z: LOBBY.z + 9 }
     tick(sim, weaponRules[surgeon.weapon].windUp + 0.1)
     expect(sim.drain().filter(isSurgeon)).toMatchObject([{ act: 'miss' }])
     expect(player.status).toBe('active')
@@ -82,7 +82,7 @@ describe('the Surgeon', () => {
 
   it('stuns itself on a wall when a charge misses', () => {
     const { sim, surgeon, player } = meeting('charge', 1, 8)
-    Object.assign(surgeon, { body: { ...hall }, yaw: Math.PI })
+    Object.assign(surgeon, { body: { ...LOBBY }, yaw: Math.PI })
     Object.assign(player, { status: 'downed', bleed: 60 })
     surgeon.update(0)
     let elapsed = 0

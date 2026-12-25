@@ -3,16 +3,16 @@ import { ANGER, enrage, nightRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
+import { LOBBY } from '../support/places.ts'
 
-const hall = { floor: 0, x: 92, z: 8 } as const
 const keys = Object.keys(ANGER.growth) as (keyof typeof ANGER.growth)[]
 
 function secondsUntilChase(deposited: number, seed: number) {
   const { sim } = teamOf(1, seed, 1)
   const [player] = sim.standing()
-  player.body = { ...hall, z: hall.z + 5 }
+  player.body = { ...LOBBY, z: LOBBY.z + 5 }
   sim.deposited = deposited
-  sim.monster.place(hall, false)
+  sim.monster.place(LOBBY, false)
   Object.assign(sim.monster, { yaw: 0, state: 'idle', pause: 60 })
   let seconds = 0
   while (sim.monster.state !== 'chase' && seconds < 30) {
@@ -27,7 +27,7 @@ function linesAfter(deposited: number) {
   const [player] = sim.standing()
   player.status = 'hidden'
   sim.deposited = deposited
-  sim.monster.place(hall, false)
+  sim.monster.place(LOBBY, false)
   sim.drain()
   tick(sim, 400)
   return sim.drain().flatMap((event: GameEvent) => (event.type === 'voice' && (event.line === 'mutter' || event.line === 'rage') ? [event.line] : []))

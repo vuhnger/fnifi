@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OddityEvent, OddityPlayer } from '../../shared/oddities/oddity.ts'
-import { distance } from '../../shared/common/math.ts'
+import { EAST, NORTH, WEST, distance } from '../../shared/common/math.ts'
 import { Pond, pondSpots } from '../../shared/oddities/pond.ts'
 import { POND } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
@@ -8,12 +8,9 @@ import { World } from '../../shared/map/world.ts'
 import { site } from '../../src/render/map/outside/site.ts'
 
 const STEP = 0.05
-const NORTH = Math.PI
 const SOUTH = 0
 const WINDOW = { floor: 0, x: 130, z: 4 } as const
 const STEPS = { floor: -1, x: 117.3, z: -6.6 } as const
-const EAST = Math.PI / 2
-const WEST = -Math.PI / 2
 const places = [
   { place: 'the canteen', window: WINDOW, spots: [0, 1, 2, 3], toward: NORTH, away: SOUTH },
   { place: 'Escape', window: STEPS, spots: [0, 1, 4, 5], toward: EAST, away: WEST },

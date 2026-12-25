@@ -6,9 +6,9 @@ import { canReturn, stow } from '../../shared/player/deliveries.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { bottleNights } from '../support/nights.ts'
 import { tick } from '../support/bot.ts'
+import { LOBBY } from '../support/places.ts'
 
 const FRONT = { floor: FILAMENT_PRINTER.floor, x: FILAMENT_PRINTER.x, z: FILAMENT_PRINTER.z + 1.1 }
-const HALL = { floor: 0, x: 92, z: 8 }
 
 function playing(night = 3) {
   const sim = new Simulation(7)
@@ -26,10 +26,10 @@ const stage = (sim: Simulation) => sim.printer.view().stage
 
 function throwAt(state: 'charge' | 'attack' | 'hunt') {
   const { sim, player } = playing(SURGEON_NIGHT)
-  player.body = { ...HALL }
+  player.body = { ...LOBBY }
   player.bag = ['printed']
   sim.monster.reset()
-  Object.assign(sim.surgeon, { body: { ...HALL, z: HALL.z + 1.5 }, yaw: Math.PI, state, target: 'ada', switchIn: 60 })
+  Object.assign(sim.surgeon, { body: { ...LOBBY, z: LOBBY.z + 1.5 }, yaw: Math.PI, state, target: 'ada', switchIn: 60 })
   const before = sim.surgeon.armament
   sim.act('ada', { type: 'printed', yaw: 0 })
   for (let time = 0; time < 1 && sim.surgeon.state !== 'stunned'; time += 0.05) sim.update(0.05)
@@ -65,7 +65,7 @@ describe('the 3D printer', () => {
 
   it('starts only for someone beside it', () => {
     const { sim, player, print } = playing()
-    player.body = { ...HALL }
+    player.body = { ...LOBBY }
     print()
     expect(stage(sim)).toBe('empty')
   })
@@ -118,9 +118,9 @@ describe('the printed bottle', () => {
 
   it('does not stop Pantemannen, so it cannot hand him to the Surgeon on the last night', () => {
     const { sim, player } = playing()
-    player.body = { ...HALL }
+    player.body = { ...LOBBY }
     const hitWith = (kind: 'printed' | 'bottle') => {
-      sim.monster.place({ ...HALL, z: HALL.z + 1.5 }, false)
+      sim.monster.place({ ...LOBBY, z: LOBBY.z + 1.5 }, false)
       stow(player, sim.address(kind, player.body))
       sim.act('ada', kind === 'printed' ? { type: 'printed', yaw: 0 } : { type: 'throw', yaw: 0, pitch: 0 })
       let isStunned = false

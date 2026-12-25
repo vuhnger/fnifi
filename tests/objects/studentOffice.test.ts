@@ -7,9 +7,9 @@ import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { teamSizes } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
 import { tick, walkTo, carry } from '../support/bot.ts'
+import { LOBBY } from '../support/places.ts'
 
 const cardNights = bottleNights.filter((night) => isOpenOn(night, OFFICE_DOORSTEP))
-const HALL = { floor: 0, x: 92, z: 8 }
 
 function playing(night: number, seed = 7, size = 1) {
   const sim = new Simulation(seed)
@@ -24,8 +24,8 @@ const canReach = (sim: Simulation) => regionFrom(START, { doorPenalty: (door) =>
 function facing(night = 3) {
   const { sim, player } = playing(night)
   sim.mercy = true
-  player.body = { ...HALL }
-  const place = () => sim.monster.place({ ...HALL, z: HALL.z + 4 }, false)
+  player.body = { ...LOBBY }
+  const place = () => sim.monster.place({ ...LOBBY, z: LOBBY.z + 4 }, false)
   const hit = (kind: 'cava' | 'bottle' = 'cava') => {
     place()
     carry(player, [kind])
@@ -144,11 +144,11 @@ describe('a bottle of cava', () => {
     const { sim, player, place, hit } = facing()
     const pace = () => {
       place()
-      player.body = { ...HALL, z: HALL.z - 6 }
+      player.body = { ...LOBBY, z: LOBBY.z - 6 }
       Object.assign(sim.monster, { fury: 0 })
       sim.monster.alert(player)
       tick(sim, 0.6)
-      player.body = { ...HALL }
+      player.body = { ...LOBBY }
       return sim.monster.speed
     }
     const healthy = pace()
@@ -175,8 +175,8 @@ describe('a bottle of cava', () => {
 
   it('stops the Surgeon too', () => {
     const { sim, player } = playing(SURGEON_NIGHT)
-    player.body = { ...HALL }
-    Object.assign(sim.surgeon, { body: { ...HALL, z: HALL.z + 3 }, yaw: 0, state: 'hunt', target: player.id, switchIn: 60 })
+    player.body = { ...LOBBY }
+    Object.assign(sim.surgeon, { body: { ...LOBBY, z: LOBBY.z + 3 }, yaw: 0, state: 'hunt', target: player.id, switchIn: 60 })
     expect(sim.surgeon.strikeBack(player.id, 'cava')).toBe(true)
     tick(sim, CAVA.stunSeconds - 0.5)
     expect(sim.surgeon.state).toBe('stunned')

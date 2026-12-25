@@ -8,12 +8,13 @@ import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterState } from '../../shared/game/state.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
 import { messageFor } from '../../src/ui/hud/messages.ts'
+import type { Body } from '../../shared/map/world.ts'
+import { LOBBY } from '../support/places.ts'
 
 const STEP = 0.1
-const here = { floor: 0, x: 92, z: 8 }
 const faraway = { floor: 1, x: 92, z: 8 }
 
-type Scene = { night?: number; mate?: typeof here | null; state?: MonsterState; seed?: number }
+type Scene = { night?: number; mate?: Body | null; state?: MonsterState; seed?: number }
 
 function gather({ night = LOOKALIKE.fromNight, mate = faraway, state = 'patrol', seed = 5 }: Scene = {}) {
   const sim = new Simulation(3)
@@ -21,7 +22,7 @@ function gather({ night = LOOKALIKE.fromNight, mate = faraway, state = 'patrol',
   const bo = mate && sim.addPlayer('b', 'Bo')!
   sim.startNight(night)
   sim.monster.state = state
-  ada.body = { ...here }
+  ada.body = { ...LOBBY }
   if (bo) bo.body = { ...mate }
   sim.drain()
   const lookalike = new Lookalike(sim, seed)
@@ -70,7 +71,7 @@ describe('a teammate who is not there', () => {
   it.each<[string, Scene]>([
     ['on the first nights', { night: LOOKALIKE.fromNight - 1 }],
     ['alone', { mate: null }],
-    ['beside the real one', { mate: { ...here, x: here.x + 3 } }],
+    ['beside the real one', { mate: { ...LOBBY, x: LOBBY.x + 3 } }],
     ['during a hunt', { state: 'chase' }],
     ['during a search', { state: 'search' }],
     ['on the night of the Surgeon', { night: SURGEON_NIGHT }],
@@ -157,9 +158,9 @@ describe('a teammate who is not there', () => {
     const { sim } = gather()
     sim.update(0.05)
     expect(sim.snapshot('a').lookalike).toBeNull()
-    const event = { type: 'lookalike', ...here } as const
+    const event = { type: 'lookalike', ...LOBBY } as const
     expect(messageFor(event, { self: 'a', snapshot: sim.snapshot('a') })).toBeNull()
     const [[, options]] = cuesFor(event, { self: 'a', monster: { x: 0, y: 0, z: 0, occluded: 0 } })
-    expect(options).toMatchObject({ x: here.x, z: here.z })
+    expect(options).toMatchObject({ x: LOBBY.x, z: LOBBY.z })
   })
 })
