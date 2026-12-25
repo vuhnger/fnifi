@@ -74,6 +74,7 @@ export class Monster extends Walker {
   private pause = 0
   private restLeft = 0
   private stateTime = 0
+  private stunnedFor = 0
   private repath = 0
   private unseen = 0
   private lastSeen: Body | null = null
@@ -108,10 +109,6 @@ export class Monster extends Walker {
 
   private get isEntranced() {
     return this.captive || this.isPeering || this.lured !== null || this.hunted !== null || this.state === 'drag'
-  }
-
-  private get stunSeconds() {
-    return this.hunted ? THEFT.stunSeconds : STUN_SECONDS
   }
 
   private get isSilent() {
@@ -152,6 +149,7 @@ export class Monster extends Walker {
     this.riding = false
     this.speed = 0
     this.drag = 1
+    this.wounds = 0
     this.lured = null
     this.captive = false
     this.demand(null, null)
@@ -217,8 +215,9 @@ export class Monster extends Walker {
     if (!this.captive && this.state !== 'absent' && this.state !== 'attack' && this.state !== 'drag') this.retreat()
   }
 
-  stun() {
+  stun(seconds: number = this.hunted ? THEFT.stunSeconds : STUN_SECONDS) {
     if (this.captive || this.state === 'absent') return
+    this.stunnedFor = Math.max(seconds, this.state === 'stunned' ? this.stunnedFor - this.stateTime : 0)
     this.letGo()
     this.dismount()
     this.enter('stunned')
@@ -623,7 +622,7 @@ export class Monster extends Walker {
         if (this.stateTime > 2.2) this.retreat()
         return
       case 'stunned':
-        if (this.stateTime > this.stunSeconds) this.beginSearch(this.body)
+        if (this.stateTime > this.stunnedFor) this.beginSearch(this.body)
         return
       case 'retreat':
         if (this.follow(dt, this.fury > 0 ? this.rules.run : this.rules.walk * 1.75) || this.stateTime > 25) this.enter('patrol')

@@ -32,7 +32,7 @@ export type RoomKind =
 export type Room = { id: string; name: string; floor: Floor; kind: RoomKind; rects: Rect[]; number?: string }
 export type Flight = { id: string; floor: Floor; axis: 'x' | 'z'; low: number; high: number; isEnclosed: boolean; isSpiral: boolean }
 export type Stair = Flight & { rect: Rect }
-export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'lift' | 'open' | 'revolving'; width?: number; opensNight?: number }
+export type DoorPlan = { floor: Floor; x: number; z: number; alongX: boolean; kind: 'single' | 'double' | 'lift' | 'open' | 'revolving'; width?: number; opensNight?: number; needsCard?: true }
 
 export type Box = [x0: number, z0: number, x1: number, z1: number]
 
@@ -49,6 +49,6 @@ export const room = (floor: Floor, id: string, name: string, kind: RoomKind, box
 
 export const flight = (floor: Floor, id: string, axis: 'x' | 'z', low: number, high: number, isEnclosed = false, isSpiral = false): Flight => ({ id, floor, axis, low, high, isEnclosed, isSpiral })
 
-type Extra = { width?: number; opensNight?: number }
+type Extra = Pick<DoorPlan, 'width' | 'opensNight' | 'needsCard'>
 export const alongX = (floor: Floor, x: number, z: number, kind: DoorPlan['kind'] = 'single', extra: Extra = {}): DoorPlan => ({ floor, x, z, alongX: true, kind, ...extra })
 export const alongZ = (floor: Floor, x: number, z: number, kind: DoorPlan['kind'] = 'single', extra: Extra = {}): DoorPlan => ({ floor, x, z, alongX: false, kind, ...extra })

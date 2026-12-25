@@ -1,4 +1,4 @@
-import { MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
+import { CARD_DOOR, MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
 import { pick } from '../../../shared/common/rng.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
@@ -66,7 +66,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   pickup: ({ player, kind }, { self }) => {
     if (player !== self) return []
     if (kind === 'note') return [['crinkle', { gain: 0.6 }]]
-    return kind === 'bottle' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
+    return kind === 'bottle' || kind === 'cava' ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.4 }]] : [['pickup', { gain: 0.6 }]]
   },
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
   deposit: ({ machine }) => [['depositMotor', { ...at(MACHINES[machine]), gain: 0.8 }], ['depositBeep', { ...at(MACHINES[machine]), gain: 0.5 }]],
@@ -77,7 +77,8 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   shine: (event, { self }) => [['lockerClose', { ...(event.player === self ? {} : at(event)), gain: 0.25, rate: 3 }], ['powerUp', { ...(event.player === self ? {} : at(event)), gain: 0.12, rate: 3.2 }]],
   quota: () => [['receipt', { gain: 0.4 }], ['liftDing', { gain: 0.35, rate: 0.7 }]],
   dawn: (_, { monster }) => [['stingerDrop', { gain: 0.8 }], ['scream', { ...monster, gain: 1.2, rate: 0.82 }]],
-  smash: (event) => [['smash', at(event, 0.2)]],
+  smash: (event) => [['smash', { ...at(event, event.hit ? 1.4 : 0.2), rate: event.isCava ? 0.72 : 1 }]],
+  card: ({ act }) => (act === 'used' ? [['depositBeep', { ...at(CARD_DOOR, 1.1), gain: 0.6 }]] : []),
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],

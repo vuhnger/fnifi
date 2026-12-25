@@ -20,16 +20,17 @@ describe.each(nights)('night %i', (night) => {
   const hiding = lockers.filter((locker) => isOpenOn(night, locker))
   const bottles = itemSpots.filter((spot) => isOpenOn(night, spot))
 
-  it('locks exactly the doors that open later or have been walled up', () => {
-    const isShut = ({ id, opensNight }: (typeof doors)[number]) => opensNight > night || isWalledUp(sim.world, id)
+  it('locks exactly the doors that open later, need the access card or have been walled up', () => {
+    const isShut = ({ id, opensNight, needsCard }: (typeof doors)[number]) => needsCard || opensNight > night || isWalledUp(sim.world, id)
     expect(doors.filter(({ id }) => sim.world.doorLocked[id])).toEqual(doors.filter(isShut))
   })
 
-  it('joins every player, bottle, note, hiding place, site and spawn to the way out', () => {
+  it('joins every player, bottle, note, hiding place, site and spawn to the way out, and only the cava lies behind a lock', () => {
     sim.monster.arrive()
-    const places = [...sim.standing().map(({ body }) => body), ...sim.items, ...sites, ...hiding, ...bottles, ...open, ...MACHINES.filter((machine) => isOpenOn(night, machine)), BREAKER, sim.monster.body]
+    const places = [...sim.standing().map(({ body }) => body), ...sim.items.filter(({ kind }) => kind !== 'cava'), ...sites, ...hiding, ...bottles, ...open, ...MACHINES.filter((machine) => isOpenOn(night, machine)), BREAKER, sim.monster.body]
     if (isOpenOn(night, NEST)) places.push(NEST)
     expect(places.filter((place) => !isReached(place))).toEqual([])
+    expect(sim.items.filter((item) => item.kind === 'cava' && isReached(item))).toEqual([])
   })
 
   it('leaves a way back out of every open room', () => {

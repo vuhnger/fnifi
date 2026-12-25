@@ -214,8 +214,8 @@ export class Scares {
     }, () => this.root.remove(pivot))
   }
 
-  throw({ x, y, z, toX, toZ, floor, seconds }: Extract<GameEvent, { type: 'throw' }>) {
-    const bottle = this.prototypes.create('bottle')
+  throw({ x, y, z, toX, toZ, floor, seconds, isCava }: Extract<GameEvent, { type: 'throw' }>) {
+    const bottle = this.prototypes.create(isCava ? 'cava' : 'bottle')
     const pivot = new THREE.Group()
     pivot.add(bottle)
     bottle.position.y = -0.11

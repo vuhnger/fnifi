@@ -157,7 +157,8 @@
       "drink": "Gets you up when you are down",
       "laptop": "Put it down and he comes to it",
       "camera": "Take a picture",
-      "uvLamp": "Light up his footprints"
+      "uvLamp": "Light up his footprints",
+      "cava": "Throw it at him, it hurts him"
     },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
@@ -190,6 +191,7 @@
     "deposit": "Return your bottles",
     "socks": "Put his socks in the microwave",
     "collect": "Find bottles",
+    "office": "Unlock Foreningskontoret",
     "planet": "Answer the questions, quickly",
     "home": "Go back through the gate",
     "distance": "{distance} m"
@@ -275,7 +277,9 @@
       "drink": "Take the energy drink",
       "laptop": "Take the MacBook",
       "camera": "Take the camera",
-      "uvLamp": "Take the UV lamp"
+      "uvLamp": "Take the UV lamp",
+      "card": "Take the access card",
+      "cava": "Take the cava bottle"
     },
     "microwave": {
       "load": "Heat the socks",
@@ -287,6 +291,7 @@
     },
     "bike": "Take bottles from his bike",
     "doorLocked": "The door is locked",
+    "card": { "held": "Unlock with the access card", "missing": "Foreningskontoret. You need an access card" },
     "doorClose": "Close the door",
     "doorOpen": "Open the door",
     "lift": {
@@ -374,6 +379,11 @@
     "camera": "Four pictures left. If he is where you point it, the print shows him through every wall, with the distance on it.",
     "uvLamp": "Three flashes left in it. It makes his shoe prints glow, and the toes point where he went. The bare feet are not his.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
+    "card": "An access card from one of the student societies. It opens Foreningskontoret on floor 3.",
+    "cardLost": "Someone lost an access card in {room}, floor {floor}. It opens Foreningskontoret on floor {office}, where the cava is.",
+    "cardUsed": "The lock lets go. Take the cava with you.",
+    "cava": "Full, and heavy. Throw it at him: it knocks him down for longer, and he is slower for the rest of the night.",
+    "cavaHit": "That hurt him. He is slower now.",
     "socksDone": "He can smell his socks. He is coming to the canteen, and no locker will hide you.",
     "socksReturned": "He has his socks back. He is leaving.",
     "arrival": "Someone let themselves in.",

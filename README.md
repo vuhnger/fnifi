@@ -44,6 +44,8 @@ Most of these are in the tower, and you can carry one of each.
 | Camera | Four pictures that show him through walls |
 | UV lamp | Three flashes that make his footprints glow |
 
+From the third night, someone has lost an access card. It opens Foreningskontoret on the third floor, where the cava is. A full bottle stops him for longer than an empty one, and he is slower for the rest of the night.
+
 ## How to win
 
 Survive five nights. A night is won when at least one of you gets out with enough bottles returned. The number of bottles grows with every player, and the building gets worse every night.

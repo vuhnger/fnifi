@@ -3,7 +3,7 @@ import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
+import { CAVA, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
 import { GATE_FRONT, isInSpace } from '../map/universe.ts'
@@ -25,6 +25,7 @@ export abstract class Walker {
   speed = 0
   riding = false
   drag = 1
+  protected wounds = 0
   protected path: Body[] = []
   protected step = 0
   protected goal: Body | null = null
@@ -41,6 +42,14 @@ export abstract class Walker {
   protected abstract get rushing(): boolean
 
   protected considerRiding() {}
+
+  cripple() {
+    this.wounds = Math.min(CAVA.wounds, this.wounds + 1)
+  }
+
+  private get limp() {
+    return 1 - this.wounds * CAVA.slowdown
+  }
 
   protected dismount() {}
 
@@ -81,7 +90,7 @@ export abstract class Walker {
   }
 
   protected isOpen(point: Body) {
-    return isOpenOn(this.sim.night, point)
+    return isOpenOn(this.sim.night, point) || this.sim.office.isOpenAt(point)
   }
 
   protected pointIn(room: (typeof rooms)[number]): Body {
@@ -146,7 +155,7 @@ export abstract class Walker {
     const error = wrapAngle(heading - this.yaw)
     const { radius, turn } = this.riding ? BIKE : FOOT
     this.yaw = wrapAngle(this.yaw + clamp(error, -turn * dt, turn * dt))
-    const pace = speed * this.drag * this.sim.universe.pace * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
+    const pace = speed * this.drag * this.limp * this.sim.universe.pace * (this.riding ? Math.max(0.2, Math.cos(Math.min(1.5, Math.abs(error)))) : 1)
     const angle = this.riding && Math.abs(error) < 0.6 ? this.yaw : heading
     const stride = Math.min(pace * dt, distance(next, this.body) + 0.05)
     const moved = this.moved(angle, stride, radius)
@@ -161,7 +170,8 @@ export abstract class Walker {
     if (goal.floor !== this.body.floor || isWalkable(goal) || isInSpace(goal)) return
     this.dismount()
     this.yaw = bearing(this.body, goal)
-    const body = this.sim.world.move(this.body, Math.sin(this.yaw) * speed * dt, Math.cos(this.yaw) * speed * dt, FOOT.radius, JUMP_HEIGHT)
+    const stride = speed * this.limp * dt
+    const body = this.sim.world.move(this.body, Math.sin(this.yaw) * stride, Math.cos(this.yaw) * stride, FOOT.radius, JUMP_HEIGHT)
     if (isInBliss(body) || this.sim.world.barred(this.body, body)) return
     this.speed = distance(body, this.body) / dt
     this.body = body

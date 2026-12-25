@@ -19,7 +19,7 @@ export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: numbe
 export const lengthOf = ({ x1, z1, x2, z2 }: Pick<Wall, 'x1' | 'z1' | 'x2' | 'z2'>) => Math.hypot(x2 - x1, z2 - z1)
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
 type Passage = Opening & { id: number; opensNight: number; rooms: [string, string] }
-export type Door = Passage & { kind: 'single' | 'double' | 'lift' }
+export type Door = Passage & { kind: 'single' | 'double' | 'lift'; needsCard: boolean }
 export type Breach = Passage & { walledDoor: number | null }
 
 export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sort((a, b) => a - b)
@@ -162,11 +162,11 @@ function carve({ floor, x, z, alongX, width }: Opening) {
   return { ...wall, ...(alongX ? { x1: before.x2, x2: after.x1 } : { z1: before.z2, z2: after.z1 }) }
 }
 
-for (const { floor, x, z, alongX, kind, width, opensNight } of doorPlans) {
+for (const { floor, x, z, alongX, kind, width, opensNight, needsCard = false } of doorPlans) {
   const opening: Opening = { floor, x, z, alongX, width: width ?? (kind === 'double' ? 1.9 : 1.05) }
   const removed = carve(opening)
   if (kind === 'revolving') walls.push({ ...removed, kind: 'entrance' })
-  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, kind, opensNight: opensNight ?? 1, rooms: removed.rooms })
+  else if (kind !== 'open') doors.push({ ...opening, id: doors.length, kind, opensNight: opensNight ?? 1, needsCard, rooms: removed.rooms })
 }
 
 for (const { walledRoom, ...place } of breachPlans) {
@@ -175,6 +175,8 @@ for (const { walledRoom, ...place } of breachPlans) {
   const walled = doors.find((door) => door.floor === place.floor && walledRoom !== undefined && door.rooms.includes(walledRoom))
   breaches.push({ ...opening, id: doors.length + breaches.length, opensNight: Infinity, rooms, walledDoor: walled?.id ?? null })
 }
+
+export const CARD_DOOR = doors.find(({ needsCard }) => needsCard)!
 
 export const passages: readonly (Door | Breach)[] = [...doors, ...breaches]
 

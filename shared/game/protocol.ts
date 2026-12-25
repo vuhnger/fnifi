@@ -50,6 +50,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('nest') }),
   z.strictObject({ type: z.literal('shout'), call: z.enum(shouts) }),
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
+  z.strictObject({ type: z.literal('cava'), yaw: angle }),
   z.strictObject({ type: z.literal('drink') }),
   z.strictObject({ type: z.literal('snap'), yaw: angle }),
   z.strictObject({ type: z.literal('shine'), yaw: angle }),

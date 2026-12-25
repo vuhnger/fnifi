@@ -1,4 +1,4 @@
-import { type Floor, type Opening, type Rect, type Room, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Opening, type Rect, type Room, type Stair, CARD_DOOR, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
 import { clamp, distance, memoize } from '../common/math.ts'
@@ -387,7 +387,7 @@ export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => 
   }
 }
 
-const lockedOn = (night: number) => (door: number) => (passages[door].opensNight > night ? Infinity : 0)
+const lockedOn = (night: number) => (door: number) => (passages[door].opensNight > night || door === CARD_DOOR.id ? Infinity : 0)
 
 const openRoomsOn = memoize((night: number) => {
   const isReached = regionFrom(START, { doorPenalty: lockedOn(night) })

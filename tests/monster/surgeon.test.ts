@@ -51,7 +51,7 @@ describe('the Surgeon', () => {
     for (const { state, lost } of [{ state: 'charge', lost: 1 }, { state: 'attack', lost: 1 }, { state: 'hunt', lost: 0 }, { state: 'stalk', lost: 0 }] as const) {
       const { surgeon, player } = meeting(state)
       const before = surgeon.armament
-      expect(surgeon.strikeBack(player.id)).toBe(true)
+      expect(surgeon.strikeBack(player.id, false)).toBe(true)
       expect(before - surgeon.armament, state).toBe(lost)
       expect(surgeon.state).toBe('stunned')
     }

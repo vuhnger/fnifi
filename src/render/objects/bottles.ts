@@ -3,10 +3,11 @@ import type { ItemKind } from '../../../shared/game/rules.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
 import { createInstantCamera } from './instantCamera.ts'
 import { createLaptop } from './laptops.ts'
+import { createAccessCard } from './accessCard.ts'
 import { createSocks } from './socks.ts'
 import { createUvLamp } from './uvLamp.ts'
 
-type Shape = { profile: [number, number][]; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number }
+type Shape = { profile: [number, number][]; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number; foil?: [number, number][] }
 
 function label(background: string, stripe: string, word: string) {
   const { canvas, context } = canvasOf(512, 128)
@@ -51,6 +52,15 @@ function build(): Partial<Record<ItemKind, Shape>> {
       labelFrom: 0.018,
       labelTo: 0.116,
       radius: 0.027,
+    },
+    cava: {
+      profile: [[0, 0.012], [0.03, 0.002], [0.04, 0], [0.0435, 0.008], [0.0435, 0.14], [0.0405, 0.165], [0.033, 0.192], [0.0225, 0.222], [0.0165, 0.25], [0.0148, 0.29]],
+      material: new THREE.MeshPhysicalMaterial({ color: 0x0b140c, roughness: 0.16, clearcoat: 0.7 }),
+      label: label('#dcd3ba', '#6d5420', 'Cava'),
+      labelFrom: 0.045,
+      labelTo: 0.115,
+      radius: 0.0436,
+      foil: [[0.0228, 0.2225], [0.0174, 0.25], [0.0162, 0.283], [0.0182, 0.286], [0.0182, 0.293], [0.0162, 0.296], [0.0172, 0.306], [0.0165, 0.316], [0.01, 0.321], [0, 0.322]],
     },
     last: {
       profile: [[0, 0.004], [0.026, 0], [0.031, 0.012], [0.031, 0.125], [0.028, 0.15], [0.0135, 0.19], [0.0125, 0.225], [0.0145, 0.23], [0.0145, 0.24], [0.011, 0.24]],
@@ -107,10 +117,13 @@ function sheet() {
   return group
 }
 
+const latheOf = (profile: [number, number][]) => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 24)
+
 export function createItem(kind: ItemKind): THREE.Group {
   if (kind === 'battery') return batteries()
   if (kind === 'note') return sheet()
   if (kind === 'socks') return createSocks()
+  if (kind === 'card') return createAccessCard()
   if (kind === 'laptop') return createLaptop(false)
   if (kind === 'camera') return createInstantCamera()
   if (kind === 'uvLamp') return createUvLamp()
@@ -118,7 +131,7 @@ export function createItem(kind: ItemKind): THREE.Group {
   const group = new THREE.Group()
   const shape = shapes[kind]
   if (!shape) return group
-  const body = new THREE.Mesh(new THREE.LatheGeometry(shape.profile.map(([x, y]) => new THREE.Vector2(x, y)), 24), shape.material)
+  const body = new THREE.Mesh(latheOf(shape.profile), shape.material)
   body.castShadow = true
   group.add(body)
   if (shape.label && shape.labelFrom !== undefined && shape.labelTo !== undefined && shape.radius) {
@@ -127,6 +140,7 @@ export function createItem(kind: ItemKind): THREE.Group {
     wrap.position.y = shape.labelFrom + height / 2
     group.add(wrap)
   }
+  if (shape.foil) group.add(new THREE.Mesh(latheOf(shape.foil), new THREE.MeshStandardMaterial({ color: 0xa98235, roughness: 0.38, metalness: 0.9 })))
   if (kind === 'bottle' || kind === 'large') {
     const top = shape.profile[shape.profile.length - 1]
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(top[0] + 0.002, top[0] + 0.002, 0.014, 16), new THREE.MeshStandardMaterial({ color: kind === 'large' ? 0x1d4b2a : 0xb3221d, roughness: 0.5 }))

@@ -8,6 +8,7 @@ import { BAG_SIZE, BREAKER, NIGHTS, PLAYER_RADIUS, SPEED, itemSpots } from '../.
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
 import { type Body, World } from '../../shared/map/world.ts'
+import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { type Goal, findGuide, followPath, goalsFor, turnTowards } from '../../src/game/player/guide.ts'
 
 function firstNight(name = 'a') {
@@ -56,6 +57,9 @@ describe('the next goal', () => {
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))
   it('puts the power before bottles', () => expect(firstGoal({ powered: false })).toEqual({ kind: 'power', places: [BREAKER] }))
+  it('sends the one with the access card to the office on the third floor', () => {
+    expect(firstGoal({}, { bag: ['card'] })).toEqual({ kind: 'office', places: [OFFICE_DOORSTEP] })
+  })
   it('puts hiding before everything', () => expect(firstGoal({ exitOpen: true, monster: chasing })?.kind).toBe('hide'))
   it('never sends anyone past him to hide', () => {
     const { self } = firstNight()

@@ -24,6 +24,7 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
   home: ['gate', 'goal'],
   power: ['power', 'calm'],
   deposit: ['machine', 'calm'],
+  office: ['card', 'calm'],
   collect: ['bottle', 'calm'],
 }
 

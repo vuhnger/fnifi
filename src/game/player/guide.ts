@@ -3,12 +3,13 @@ import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { entryTo, findPath, walkableLine } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle } from '../../../shared/game/rules.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
+import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isHunted } from '../fear/threat.ts'
 import { distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body }
 type Route = Progress & { place: Body; path: readonly Body[] }
@@ -55,6 +56,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [stage === 'disarm' && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
     [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', MACHINES],
+    [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
     [isIdle && bottles > 0, 'deposit', MACHINES],
   ]

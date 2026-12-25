@@ -67,7 +67,7 @@ export const thirdFloorDoors: DoorPlan[] = [
   alongX(FLOOR, 124.8, 10),
   alongX(FLOOR, 127.1, 10),
   alongX(FLOOR, 131.8, 14.4),
-  alongX(FLOOR, 136.4, 10),
+  alongX(FLOOR, 136.4, 10, 'single', { needsCard: true }),
   alongX(FLOOR, 139.4, 9.2),
   alongZ(FLOOR, 138.5, 16),
 ]

@@ -1,6 +1,6 @@
-import { roomAt } from '../../../shared/map/building.ts'
+import { CARD_DOOR, roomAt } from '../../../shared/map/building.ts'
 import { pick } from '../../../shared/common/rng.ts'
-import { NIGHTS, isGadget } from '../../../shared/game/rules.ts'
+import { type ItemKind, NIGHTS, isGadget } from '../../../shared/game/rules.ts'
 import { isInEarshot } from '../../../shared/player/shouts.ts'
 import { isInBliss } from '../../../shared/monster/stench.ts'
 import type { GameEvent, Snapshot } from '../../../shared/game/state.ts'
@@ -16,6 +16,9 @@ type Message = { text: string; seconds: number; isCaption?: true }
 const { trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
+
+const finds = ['last', 'socks', 'card', 'cava'] as const
+const isFind = (kind: ItemKind): kind is (typeof finds)[number] => (finds as readonly string[]).includes(kind)
 
 const FRESHLY_FAINTED = 0.8
 
@@ -48,9 +51,11 @@ const messages: EventHandlers<Audience, Message | null> = {
     return listener && isInEarshot(monster, listener) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null
   },
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player }, { self }) => (player === self && (kind === 'last' || kind === 'socks' || isGadget(kind)) ? { text: toasts[kind], seconds: 7 } : null),
+  pickup: ({ kind, player }, { self }) => (player === self && (isFind(kind) || isGadget(kind)) ? { text: toasts[kind], seconds: 7 } : null),
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   microwave: ({ state }) => (state === 'started' ? null : { text: state === 'done' ? toasts.socksDone : toasts.socksReturned, seconds: 6 }),
+  card: (event) => ({ text: event.act === 'used' ? toasts.cardUsed : fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1, office: CARD_DOOR.floor + 1 }), seconds: 9 }),
+  smash: ({ hit, isCava }) => (hit && isCava ? { text: toasts.cavaHit, seconds: 4 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 8 }),

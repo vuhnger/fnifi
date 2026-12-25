@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINE, START } from '../../shared/map/building.ts'
 import { finaleStages } from '../../shared/game/state.ts'
-import { BURN, LURE_SECONDS } from '../../shared/game/rules.ts'
+import { BURN, CAVA, LURE_SECONDS } from '../../shared/game/rules.ts'
 import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
@@ -51,6 +51,28 @@ describe('the fight with Pantemannen', () => {
       expect(sim.monster.drag).toBeLessThan(1)
     }
     expect(BURN.beams).toBe(2)
+  })
+
+  it('loses ground to a bottle of cava, but not while he retreats or attacks', () => {
+    for (const { state, gained } of [{ state: 'patrol', gained: CAVA.burn }, { state: 'retreat', gained: 0 }] as const) {
+      const { sim } = fightOf(1, 1, stageOf('light'))
+      sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
+      sim.standing()[0].light = false
+      sim.monster.state = state
+      sim.finale!.update(0.1)
+      sim.finale!.hurt()
+      expect(sim.finale!.view().progress, state).toBeCloseTo(gained)
+    }
+  })
+
+  it('goes on to the next stage when a bottle of cava finishes the light', () => {
+    const { sim } = fightOf(1, 1, stageOf('light'))
+    sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
+    sim.finale!.update(0.1)
+    for (let bottles = 0; bottles < 1 / CAVA.burn; bottles++) sim.finale!.hurt()
+    const before = sim.finale!.view().stage
+    sim.finale!.update(0.1)
+    expect(sim.finale!.view().stage).not.toBe(before)
   })
 
   it.each(['downed', 'away'] as const)('never locks a %s player in the cell with him', (status) => {

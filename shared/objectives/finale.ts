@@ -16,6 +16,8 @@ export abstract class Stage {
 
   abstract update(dt: number): boolean
 
+  hurt() {}
+
   end() {}
 }
 
@@ -72,6 +74,10 @@ export class Finale {
 
   update(dt: number) {
     if (this.stage.update(dt)) this.next()
+  }
+
+  hurt() {
+    this.stage.hurt()
   }
 
   get opensExit() {

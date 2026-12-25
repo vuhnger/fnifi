@@ -82,6 +82,12 @@ describe('messages', () => {
     expect(hear(theft('calm'), 'b')).toBeNull()
   })
 
+  it('tells everyone which room and floor the access card was lost in', () => {
+    const text = hear({ type: 'card', act: 'lost', ...START })?.text
+    expect(text).toContain(roomAt(START.floor, START.x, START.z)!.name)
+    expect(text).toContain(`floor ${START.floor + 1}`)
+  })
+
   it('captions him only for those close enough to hear him', () => {
     const { monster } = new Simulation(1).snapshot('a')
     const voice = { type: 'voice', line: 'mutter' } as const
@@ -97,7 +103,7 @@ describe('messages', () => {
 })
 
 describe('prompts', () => {
-  const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, action: { type: 'door', id: 0 } })
+  const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, card: null, action: { type: 'door', id: 0 } })
   const machine = (ready: 'feed' | 'empty' | 'dark'): Target => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } })
   const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, latch: 0, assigned: null, holder: null }
   const place = (usable: boolean): Target => ({ kind: 'site', site, objective: 'switches', usable, action: { type: 'hold', kind: 'objective', site: 1 } })
@@ -106,6 +112,12 @@ describe('prompts', () => {
     expect(describeTarget(door(false), [])).toBe(prompts.doorOpen)
     expect(describeTarget(door(false, true), [])).toBe(prompts.doorClose)
     expect(describeTarget(door(true), [])).toBe(prompts.doorLocked)
+  })
+
+  it('says whether the access card for the office is in the bag', () => {
+    const office = (card: 'held' | 'missing') => ({ ...door(true), card }) as Target
+    expect(describeTarget(office('missing'), [])).toBe(prompts.card.missing)
+    expect(describeTarget(office('held'), ['card'])).toBe(prompts.card.held)
   })
 
   it('counts only bottles at the machine', () => expect(describeTarget(machine('feed'), ['can', 'note', 'bottle'])).toContain('2'))

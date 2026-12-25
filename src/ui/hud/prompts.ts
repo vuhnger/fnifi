@@ -9,7 +9,8 @@ const { prompts, universe } = strings
 
 const hold = (action: string) => fill(strings.hud.holding, { action })
 
-function describeDoor({ locked, open }: TargetOf<'door'>) {
+function describeDoor({ locked, open, card }: TargetOf<'door'>) {
+  if (card) return prompts.card[card]
   if (locked) return prompts.doorLocked
   return open ? prompts.doorClose : prompts.doorOpen
 }
@@ -65,7 +66,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
 
 export function canUse(target: Target) {
   switch (target.kind) {
-    case 'door': return !target.locked
+    case 'door': return !target.locked || target.card === 'held'
     case 'lift': return target.state === 'call' || target.state === 'ride'
     case 'machine': return target.ready === 'feed'
     case 'microwave': return isMicrowaveUsable(target.ready)

@@ -2,7 +2,7 @@ import { launchCage } from './cage.ts'
 import { Finale, Stage, TaskStage } from './finale.ts'
 import { bearing, wrapAngle } from '../common/math.ts'
 import { launchers } from './plays.ts'
-import { BEAM, BURN, EYE_STANDING } from '../game/rules.ts'
+import { BEAM, BURN, CAVA, EYE_STANDING } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { Body } from '../map/world.ts'
 import { gap } from '../monster/walker.ts'
@@ -25,6 +25,7 @@ class BurnStage extends Stage {
   }
 
   update(dt: number) {
+    if (this.progress === 1) return true
     const { monster } = this.sim
     this.sim.restock('battery', BURN.batteries)
     this.isVulnerable = !['retreat', 'attack'].includes(monster.state)
@@ -42,6 +43,10 @@ class BurnStage extends Stage {
     this.progress = Math.min(1, this.progress + share)
     if (Math.floor(this.progress * BURN.rounds) > before) this.sim.monster.recoil()
     return this.progress === 1
+  }
+
+  hurt() {
+    if (this.isVulnerable) this.progress = Math.min(1, this.progress + CAVA.burn)
   }
 
   private provoke(dt: number) {

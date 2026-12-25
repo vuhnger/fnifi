@@ -124,12 +124,12 @@ if (view === 'monster') {
   names.forEach((name, index) => stand(name, index % 2 ? 'walk' : 'idle', index * 1.1 - 1.65, 1))
   look(0, 1.5, 6.2, 0, 0.95, 0)
 } else if (view === 'items') {
-  ;(['bottle', 'large', 'can', 'last', 'battery', 'note'] as const).forEach((kind, index) => {
+  ;(['bottle', 'large', 'can', 'last', 'battery', 'card', 'cava', 'note'] as const).forEach((kind, index) => {
     const item = createItem(kind)
-    item.position.x = index * 0.13 - 0.36
+    item.position.x = index * 0.13 - 0.46
     scene.add(item)
   })
-  look(0, 0.25, 0.95, 0, 0.12, 0)
+  look(0, 0.3, 1.2, 0, 0.12, 0)
 } else if (view === 'socks') {
   scene.add(createItem('socks'))
   look(0, 0.5, 0.45, 0.03, 0, 0.03)

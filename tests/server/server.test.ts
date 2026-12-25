@@ -204,6 +204,12 @@ describe('protocol', () => {
     }
   })
 
+  it('knows a thrown bottle of cava', () => {
+    const throwing = (yaw: number) => JSON.stringify({ t: 'act', action: { type: 'cava', yaw } })
+    expect(parseClientMessage(throwing(1))).toEqual({ t: 'act', action: { type: 'cava', yaw: 1 } })
+    expect(parseClientMessage(throwing(1e9))).toBeNull()
+  })
+
   it('cleans names', () => {
     expect(parseClientMessage('{"t":"create","name":"  <b>Åse</b> 2 "}')).toEqual({ t: 'create', name: 'bÅseb 2' })
   })

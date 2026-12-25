@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
+import { type Door, type Floor, EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt } from '../../../shared/map/building.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
@@ -22,7 +22,7 @@ type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
 
 export type Target =
   | { kind: 'item'; item: Item; action: Action }
-  | { kind: 'door'; open: boolean; locked: boolean; action: Action }
+  | { kind: 'door'; open: boolean; locked: boolean; card: 'held' | 'missing' | null; action: Action }
   | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
   | { kind: 'locker'; action: Action }
   | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
@@ -63,6 +63,12 @@ function liftTarget(floor: Floor, { world, powered, lift }: Surroundings, free: 
   const isLocked = world.doorLocked[liftDoorOn(floor)!.id]
   const state = isLocked ? 'locked' : !powered ? 'dark' : lift.stops.includes(floor) ? 'coming' : free
   return { kind: 'lift', floor, state, action: { type: 'lift', floor } }
+}
+
+function doorTarget({ id, needsCard }: Door, { world, self }: Surroundings): Target {
+  const locked = world.doorLocked[id]
+  const card = !locked || !needsCard ? null : self.bag.includes('card') ? 'held' : 'missing'
+  return { kind: 'door', open: world.doorOpen[id], locked, card, action: { type: 'door', id } }
 }
 
 function trapTarget({ id, held }: TrapView, self: PlayerView, players: readonly PlayerView[]): Target {
@@ -166,9 +172,8 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   }
   for (const door of doors) {
     if (isWalledUp(world, door.id)) continue
-    const open = world.doorOpen[door.id]
-    if (door.kind === 'lift' && open) continue
-    consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : ({ kind: 'door', open, locked: world.doorLocked[door.id], action: { type: 'door', id: door.id } }), { upright: true, blocked: false })
+    if (door.kind === 'lift' && world.doorOpen[door.id]) continue
+    consider({ ...door, y: 0 }, door.width / 2 + 0.25, () => door.kind === 'lift' ? liftTarget(door.floor, surroundings, 'call') : doorTarget(door, surroundings), { upright: true, blocked: false })
   }
   for (const locker of lockers.filter((entry) => canHide(world, view, entry))) {
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }

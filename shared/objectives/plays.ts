@@ -330,7 +330,7 @@ function launchVault(setting: Setting) {
   const { sim } = setting
   const bodies = presentBodies(sim)
   const safe = placeNear(setting, 'safe', (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(bodies, doorsOf(mount).map((door) => door.id)))
-  const release = safe && placeNear(setting, 'release', (mount) => isWithin(walkBetween(safe, mount), isSolo(sim) ? 20 : 35, SPREAD))
+  const release = safe && placeNear(setting, 'release', (mount) => isWithin(walkBetween(mount, safe), isSolo(sim) ? 20 : 35, SPREAD))
   return release && new Vault(setting, [release, safe])
 }
 

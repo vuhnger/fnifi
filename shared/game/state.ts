@@ -166,8 +166,10 @@ export type GameEvent =
   | { type: 'stage'; foe: Foe; stage: number }
   | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
-  | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number }
-  | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean }
+  | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; isCava: boolean }
+  | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; isCava: boolean }
+  | { type: 'card'; act: 'lost'; floor: Floor; x: number; z: number }
+  | { type: 'card'; act: 'used'; player: string }
   | { type: 'voice'; line: 'mutter' | 'spot' | 'lost' | 'hear' | 'rage' | 'steal' }
   | { type: 'chase'; player: string }
   | { type: 'escaped' }
@@ -224,6 +226,7 @@ export type Action =
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
   | { type: 'throw'; yaw: number; pitch: number }
+  | { type: 'cava'; yaw: number }
   | { type: 'drink' }
   | { type: 'snap'; yaw: number }
   | { type: 'shine'; yaw: number }
