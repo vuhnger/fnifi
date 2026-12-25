@@ -1,4 +1,4 @@
-import { Finale, Stage, TaskStage } from './finale.ts'
+import { EscapeStage, Finale, Stage, TaskStage } from './finale.ts'
 import { launchers } from './plays.ts'
 import { DISARM_BOTTLES, SURGEON_ARRIVAL } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
@@ -18,21 +18,6 @@ class DisarmStage extends Stage {
     this.isVulnerable = surgeon.isExposed
     this.progress = 1 - surgeon.armament / this.weapons
     return surgeon.armament === 0
-  }
-}
-
-export class EscapeStage extends Stage {
-  readonly opensExit = true
-
-  constructor(sim: Simulation) {
-    super(sim)
-    sim.setPower(false)
-    sim.surgeon.rearm()
-  }
-
-  update(dt: number): boolean
-  update() {
-    return false
   }
 }
 

@@ -60,6 +60,21 @@ export class TaskStage extends Stage {
   }
 }
 
+export class EscapeStage extends Stage {
+  readonly opensExit = true
+
+  constructor(sim: Simulation) {
+    super(sim)
+    sim.setPower(false)
+    sim.surgeon.rearm()
+  }
+
+  update(dt: number): boolean
+  update() {
+    return false
+  }
+}
+
 export class Finale {
   readonly foe: Foe
   private readonly sim: Simulation

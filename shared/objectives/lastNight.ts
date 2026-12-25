@@ -1,7 +1,6 @@
 import { launchCage } from './cage.ts'
-import { Finale, GoadStage, TaskStage } from './finale.ts'
+import { EscapeStage, Finale, GoadStage, TaskStage } from './finale.ts'
 import { doorsOf } from './sites.ts'
-import { EscapeStage } from './sixthNight.ts'
 import { closest, distance } from '../common/math.ts'
 import { pick } from '../common/rng.ts'
 import { launchers } from './plays.ts'
