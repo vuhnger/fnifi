@@ -47,8 +47,8 @@ type Moment = { dt: number; session: Session; snapshot: Snapshot; self: PlayerVi
 
 const FLICKER_RANGE = 22
 const GUIDE_SECONDS = 1
-const ARROW_RATE = 6
-const ARROW_REST = 0.6
+const ARROW_RATE = 4
+const ARROW_REST = 1.2
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
 const DEATH_ROOM = 4

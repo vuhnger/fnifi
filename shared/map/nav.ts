@@ -289,6 +289,11 @@ const flightAt = ({ floor, x, z }: Body) => {
   return stair && !stair.isSpiral ? stair : null
 }
 
+export function mouthsAround(body: Body): Body[] {
+  const stair = flightAt(body)
+  return stair ? [stair.floor, stair.floor + 1].map((floor) => cellCenter(linkOf(stair, floor))) : []
+}
+
 export function entryTo(from: Body): Body {
   const stair = flightAt(from)
   return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from

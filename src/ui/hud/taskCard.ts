@@ -17,9 +17,10 @@ export class TaskCard {
   private readonly badge = h('div', { class: 'badge' }, this.ring, this.icon, this.arrow)
   private readonly words = h('strong')
   private readonly stairs = createIcon('upstairs')
+  private readonly climb = h('b', { class: 'climb' })
   private readonly room = h('span')
   private readonly distance = h('b')
-  private readonly way = h('p', { class: 'way' }, this.stairs, this.room, this.distance)
+  private readonly way = h('p', { class: 'way' }, this.stairs, this.climb, this.room, this.distance)
   private readonly places = h('ol')
   readonly root = h('div', { class: 'task' }, this.badge, this.words, this.way, this.places)
 
@@ -53,7 +54,8 @@ export class TaskCard {
     if (!isPointing) return
     const { room, distance, climb } = describeWay(guide, self.floor)
     this.stairs.classList.toggle('on', climb !== null)
-    if (climb) setIcon(this.stairs, climb)
+    if (climb) setIcon(this.stairs, climb.icon)
+    text(this.climb, climb?.text ?? '')
     text(this.room, room)
     text(this.distance, fill(strings.guide.distance, { distance }))
     this.arrow.style.rotate = `${turn.toFixed(2)}rad`

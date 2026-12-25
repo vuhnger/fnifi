@@ -1,6 +1,6 @@
 import { type FinaleView, type Foe, type ObjectiveView, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { GoalKind, Guide } from '../../game/player/guide.ts'
-import { strings } from '../../locales/strings.ts'
+import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
 import { describeStep } from './objectives.ts'
 import { nameGoal } from './universe.ts'
@@ -67,8 +67,10 @@ export function describeTask({ objective, finale, players }: Pick<Snapshot, 'obj
   return finale && describeFinale(finale, players)
 }
 
-export function describeWay(guide: Guide, floor: number): { room: string; distance: number; climb: 'upstairs' | 'downstairs' | null } {
-  const { place, distance } = guide
-  const climb = place.floor > floor ? 'upstairs' : 'downstairs'
-  return { room: nameGoal(guide), distance: Math.ceil(distance), climb: place.floor === floor ? null : climb }
+export function describeWay(guide: Guide, floor: number): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
+  const floors = Math.abs(guide.place.floor - floor)
+  const isUp = guide.place.floor > floor
+  const { up, down, farUp, farDown } = strings.guide
+  const line = floors === 1 ? (isUp ? up : down) : isUp ? farUp : farDown
+  return { room: nameGoal(guide), distance: Math.ceil(guide.distance), climb: floors === 0 ? null : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
 }

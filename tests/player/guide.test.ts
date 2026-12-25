@@ -31,23 +31,27 @@ const objective = { id: 1, kind: 'switches', stage: 'split', left: 60, limit: 60
 
 const gapTo = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.hypot(from.x - to.x, from.z - to.z)
 
-function walkToNearest(world: World, start: Body, places: Goal['places']) {
+function walkToNearest(world: World, start: Body, places: Goal['places'], sway = 0) {
   const goals: Goal[] = [{ kind: 'collect', places }]
   const step = SPEED.walk / 60
   let body = start
   let guide = findGuide(body, goals, world)!
   let heading = turnTowards(body, 0, guide.ahead)
   let sharpestTurn = 0
+  let flips = 0
   const chosen = new Set([JSON.stringify(guide.place)])
-  for (let frame = 1; frame < 60 * 100 && (body.floor !== guide.place.floor || gapTo(body, guide.place) >= 1.2); frame++) {
+  for (let frame = 1; frame < 60 * 200 && (body.floor !== guide.place.floor || gapTo(body, guide.place) >= 1.2); frame++) {
     guide = frame % 60 === 0 ? findGuide(body, goals, world, guide)! : { ...guide, ...followPath(body, guide.path) }
     chosen.add(JSON.stringify(guide.place))
     const next = turnTowards(body, 0, guide.ahead)
-    sharpestTurn = Math.max(sharpestTurn, Math.abs(wrapAngle(next - heading)))
+    const turned = Math.abs(wrapAngle(next - heading))
+    sharpestTurn = Math.max(sharpestTurn, turned)
+    if (turned > Math.PI / 4) flips++
     heading = next
-    body = world.move(body, Math.sin(-heading) * step, Math.cos(-heading) * step, PLAYER_RADIUS)
+    const course = Math.sin(frame / 30) * sway - heading
+    body = world.move(body, Math.sin(course) * step, Math.cos(course) * step, PLAYER_RADIUS)
   }
-  return { body, place: guide.place, chosen, sharpestTurn }
+  return { body, place: guide.place, chosen, sharpestTurn, flips }
 }
 
 describe('the next goal', () => {
@@ -136,6 +140,21 @@ describe('the way', () => {
       body = walk.body
       left = left.filter((spot) => spot.floor !== walk.place.floor || gapTo(spot, walk.place) > 1)
     }
+  })
+
+  it.each([
+    ['straight up the stairs', START, { floor: 1, x: 62, z: 10 }, 0],
+    ['swaying up the stairs', START, { floor: 1, x: 62, z: 10 }, 0.5],
+    ['up the tower', { floor: 0, x: -18, z: -9 }, { floor: 4, x: -23, z: -16 }, 0.3],
+    ['down the tower', { floor: 6, x: -18, z: -9 }, { floor: 1, x: -8, z: -19 }, 0.3],
+    ['up the spiral stairs', { floor: -1, x: 49, z: 13 }, { floor: 0, x: 49, z: 13 }, 0.6],
+  ])('keeps the arrow steady %s', (_, start, place, sway) => {
+    const world = new World()
+    world.doorOpen.fill(true)
+    const walk = walkToNearest(world, start as Body, [place as Body], sway)
+    expect(walk.body.floor).toBe(place.floor)
+    expect(gapTo(walk.body, place)).toBeLessThan(1.2)
+    expect(walk.flips).toBeLessThan(3)
   })
 
   it('moves on to the next goal when every way is locked', () => {

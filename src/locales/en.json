@@ -199,7 +199,11 @@
     "office": "Unlock Foreningskontoret",
     "planet": "Answer the questions, quickly",
     "home": "Go back through the gate",
-    "distance": "{distance} m"
+    "distance": "{distance} m",
+    "up": "1 floor up",
+    "down": "1 floor down",
+    "farUp": "{floors} floors up",
+    "farDown": "{floors} floors down"
   },
   "universe": {
     "planets": {

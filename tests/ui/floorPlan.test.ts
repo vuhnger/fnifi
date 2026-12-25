@@ -43,5 +43,11 @@ describe('floor plan', () => {
 describe('the way', () => {
   it('names the room and rounds the distance up', () => expect(describeWay(guideTo({}), 1)).toEqual({ room: 'Smalltalk', distance: 13, climb: null }))
 
-  it('says which way to climb', () => expect([0, 2].map((floor) => describeWay(guideTo({}), floor).climb)).toEqual(['upstairs', 'downstairs']))
+  it.each([
+    [0, { icon: 'upstairs', text: '1 floor up' }],
+    [1, null],
+    [2, { icon: 'downstairs', text: '1 floor down' }],
+    [-1, { icon: 'upstairs', text: '2 floors up' }],
+    [4, { icon: 'downstairs', text: '3 floors down' }],
+  ])('counts the stairs from floor %i', (floor, climb) => expect(describeWay(guideTo({}), floor).climb).toEqual(climb))
 })

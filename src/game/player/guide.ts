@@ -1,6 +1,6 @@
 import { EXIT, MACHINES, MICROWAVE, NEST, roomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
-import { entryTo, findPath, walkableLine } from '../../../shared/map/nav.ts'
+import { findPath, mouthsAround, walkableLine } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle } from '../../../shared/game/rules.ts'
 import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
@@ -8,18 +8,19 @@ import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/univer
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { isHunted } from '../fear/threat.ts'
-import { distance } from '../../../shared/common/math.ts'
+import { clamp, distance } from '../../../shared/common/math.ts'
 
 export type GoalKind = 'trapped' | 'socks' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
-type Progress = { distance: number; ahead: Body }
-type Route = Progress & { place: Body; path: readonly Body[] }
+type Progress = { distance: number; ahead: Body; path: readonly Body[] }
+type Spot = { place: Body; next: number; gap: number }
+type Route = Progress & { place: Body }
 export type Guide = Route & { planet?: PlanetName; kind: GoalKind; room: string }
 
 const FLOOR_PENALTY = 25
-const LOOKAHEAD = 5
-const REACHED = 0.5
-const STAIR_REACH = 1
+const FARTHEST_AHEAD = 5
+const NEAREST_AHEAD = 1.5
+const AHEAD_STEP = 0.25
 const CANDIDATES = 3
 const SAME_PLACE = 1
 const OFF_PATH = 1.5
@@ -81,35 +82,53 @@ export const turnTowards = (from: Body, yaw: number, { x, z }: Body) => yaw - Ma
 
 const separation = (a: Body, b: Body) => distance(a, b) + Math.abs(a.floor - b.floor) * FLOOR_PENALTY
 
-function nearestOn(path: readonly Body[], from: Body) {
-  let nearest = -1
-  for (let i = 0; i < path.length; i++) {
-    if (path[i].floor === from.floor && (nearest < 0 || distance(path[i], from) < distance(path[nearest], from))) nearest = i
+const between = (a: Body, b: Body, share: number): Body => ({ floor: share < 0.5 ? a.floor : b.floor, x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share })
+
+function nearestBetween(a: Body, b: Body, { x, z }: Body) {
+  const length = distance(a, b)
+  return length === 0 ? a : between(a, b, clamp(((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / length ** 2, 0, 1))
+}
+
+const isSamePlace = (a: Body, b: Body) => a.floor === b.floor && distance(a, b) < SAME_PLACE
+
+function nearestOn(path: readonly Body[], from: Body): Spot {
+  const mouths = mouthsAround(from)
+  const exit = path.findLastIndex((cell) => mouths.some((mouth) => isSamePlace(mouth, cell)))
+  const first = Math.max(0, exit)
+  let nearest: Spot = { place: path[first], next: first + 1, gap: distance(from, path[first]) }
+  if (exit >= 0) return nearest
+  for (let next = 1; next < path.length; next++) {
+    if (path[next - 1].floor !== from.floor) continue
+    const place = nearestBetween(path[next - 1], path[next], from)
+    const gap = distance(from, place)
+    if (nearest.place.floor !== from.floor || gap < nearest.gap) nearest = { place, next, gap }
   }
   return nearest
 }
 
-const middleOf = (cells: readonly Body[]): Body => ({
-  floor: cells[0].floor,
-  x: cells.reduce((sum, { x }) => sum + x, 0) / cells.length,
-  z: cells.reduce((sum, { z }) => sum + z, 0) / cells.length,
-})
+function walkAlong(path: readonly Body[], { place, next, gap }: Spot, reach: number): Body {
+  let left = Math.max(0, reach - gap)
+  let here = place
+  for (let i = next; i < path.length; i++) {
+    const length = distance(here, path[i])
+    if (length > left) return between(here, path[i], left / length)
+    left -= length
+    here = path[i]
+  }
+  return here
+}
 
 export function followPath(from: Body, path: readonly Body[]): Progress {
-  const entry = entryTo(from)
-  const start = Math.max(0, nearestOn(path, entry))
-  const climb = path.findIndex((cell, i) => i > start && cell.floor !== path[i - 1].floor)
-  const isAtStair = climb > 0 && distance(entry, path[climb - 1]) < STAIR_REACH
-  const next = isAtStair ? climb : entry === from ? path.findIndex((cell, i) => i >= start && distance(from, cell) > REACHED) : start
-  const upcoming = [path.at(next)!]
-  let walked = distance(from, path[start])
-  for (let i = start + 1; i < path.length; i++) {
-    walked += distance(path[i], path[i - 1])
-    if (i > next && walked < LOOKAHEAD && path[i].floor === upcoming[0].floor) upcoming.push(path[i])
+  const spot = nearestOn(path, from)
+  const left = [spot.place, ...path.slice(spot.next)]
+  const walked = left.reduce((sum, cell, i) => (i > 0 ? sum + distance(cell, left[i - 1]) : sum), spot.gap)
+  let reach = FARTHEST_AHEAD
+  let ahead = walkAlong(path, spot, reach)
+  while (reach > NEAREST_AHEAD && (ahead.floor !== from.floor || !walkableLine(from.floor, from, ahead, true))) {
+    reach -= AHEAD_STEP
+    ahead = walkAlong(path, spot, reach)
   }
-  const fewest = Math.max(1, upcoming.length / 2)
-  while (upcoming.length > fewest && !walkableLine(from.floor, from, middleOf(upcoming), true)) upcoming.pop()
-  return { distance: walked, ahead: middleOf(upcoming) }
+  return { distance: walked, ahead, path: left }
 }
 
 export function findSpaceGuide(from: Body, { planets: views }: Snapshot['universe']): Guide {
@@ -122,20 +141,20 @@ export function findSpaceGuide(from: Body, { planets: views }: Snapshot['univers
 function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
   const place = { floor, x, z }
   const path = findPath(from, place, { doorPenalty: (door) => (world.doorLocked[door] ? Infinity : 0), shutters: world.shutters })
-  return path ? [{ place, path, ...followPath(from, path) }] : []
+  return path ? [{ place, ...followPath(from, path) }] : []
 }
 
 function isUsablePath(from: Body, path: readonly Body[], world: World) {
-  const entry = entryTo(from)
-  const nearest = path[nearestOn(path, entry)]
-  if (!nearest || distance(nearest, entry) > OFF_PATH || !walkableLine(entry.floor, entry, nearest)) return false
+  const { place, gap } = nearestOn(path, from)
+  const isNear = place.floor === from.floor && gap <= OFF_PATH && walkableLine(from.floor, from, place)
+  if (!isNear && !mouthsAround(from).some((mouth) => isSamePlace(mouth, place))) return false
   return !path.some((cell, i) => i > 0 && world.barred(path[i - 1], cell))
 }
 
 function keepRoute(from: Body, places: readonly Body[], world: World, { place, path }: Route): Route | undefined {
-  const isWanted = places.some((other) => other.floor === place.floor && distance(other, place) < SAME_PLACE)
+  const isWanted = places.some((other) => isSamePlace(other, place))
   if (!isWanted) return undefined
-  return isUsablePath(from, path, world) ? { place, path, ...followPath(from, path) } : findRoute(from, place, world)[0]
+  return isUsablePath(from, path, world) ? { place, ...followPath(from, path) } : findRoute(from, place, world)[0]
 }
 
 export function findGuide(from: Body, goals: readonly Goal[], world: World, previous: Guide | null = null): Guide | null {
