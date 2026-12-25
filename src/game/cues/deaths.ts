@@ -1,4 +1,5 @@
 import { HUSH_AT, SEIZED_AT } from '../../render/monster/deaths/hushing.ts'
+import { HUSH_RATE } from '../../audio/monster/invigilator.ts'
 import { shuffled } from '../../../shared/common/rng.ts'
 import type { OneShotName } from '../../audio/engine/synth.ts'
 import { type DeathName, deathNames } from '../../render/monster/deaths/deaths.ts'
@@ -26,7 +27,7 @@ type TimedSound = readonly [name: OneShotName, wait: number, gain: number, rate:
 export const hushingSounds: readonly TimedSound[] = [
   ['caneTap', 0, 0.9, 0.85],
   ['sniff', 0.1, 0.5, 1],
-  ['hush', HUSH_AT + 0.1, 1.2, 1],
+  ['hush', HUSH_AT + 0.1, 1.2, HUSH_RATE],
   ['stingerDrop', SEIZED_AT, 1.1, 1],
   ['inhaledScream', SEIZED_AT, 1.1, 1.1],
 ]

@@ -53,6 +53,7 @@ const CANE_LENGTH = 1.22
 const CANE_GRIP = 0.1
 const TAP_LENGTH = 0.62
 const FOLLOW = 7
+const BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.2), 1.5)
 const LIPS = new THREE.Vector3(0, 0.03, 0.11)
 
 const target = new THREE.Vector3()
@@ -73,7 +74,6 @@ function createCane() {
   ])
   const cane = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }))
   cane.castShadow = true
-  cane.frustumCulled = false
   return cane
 }
 
@@ -94,6 +94,16 @@ export class Invigilator extends Creature {
     this.curls = { L: measureCurls(this, 'L', () => FIST), R: measureCurls(this, 'R', () => FIST) }
     this.hush = measureCurls(this, 'L', (finger) => (finger === 1 ? HUSHED : FIST))
     this.reshape(shape)
+    this.bound()
+  }
+
+  private bound() {
+    this.root.updateMatrixWorld(true)
+    this.root.traverse((part) => {
+      if (!(part instanceof THREE.SkinnedMesh)) return
+      part.boundingSphere = BOUNDS.clone().applyMatrix4(part.matrixWorld.clone().invert())
+      part.frustumCulled = true
+    })
   }
 
   protected override patchHead(material: THREE.Material, uniforms: Uniforms) {
