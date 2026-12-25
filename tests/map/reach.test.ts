@@ -79,4 +79,16 @@ describe('someone standing where there is no room to walk', () => {
     for (let time = 0; time < 60 && player.status === 'active'; time += 0.05) sim.update(0.05)
     expect(player.status).not.toBe('active')
   })
+  it('is not safe up the tower from someone who keeps changing his route', () => {
+    const { sim } = teamOf(1, 1, 4)
+    const [player] = sim.standing()
+    player.body = { floor: 3, x: -10.2, z: -10.2 }
+    sim.monster.place({ floor: 1, x: -15.25, z: -17.5 }, false)
+    sim.monster.alert(player)
+    for (let time = 0; time < 20 && sim.monster.body.floor < 3; time += 0.05) {
+      sim.monster.reroute()
+      sim.update(0.05)
+    }
+    expect(sim.monster.body.floor).toBe(3)
+  })
 })

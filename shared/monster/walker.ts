@@ -1,7 +1,7 @@
 import { type Floor, EXIT, doors, isSolid, rooms } from '../map/building.ts'
 import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
-import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
+import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -95,7 +95,9 @@ export abstract class Walker {
 
   protected travel(goal: Body) {
     this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : { ...goal }
-    this.path = findPath(this.body, this.goal, this.passage(3)) ?? []
+    const path = findPath(this.body, this.goal, this.passage(3)) ?? []
+    const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && entryTo(this.body) !== this.body
+    this.path = isAlreadyClimbing ? path.slice(1) : path
     this.step = 0
     this.considerRiding()
     return this.path.length > 0
