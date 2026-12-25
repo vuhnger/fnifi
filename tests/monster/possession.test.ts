@@ -3,6 +3,7 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath } from '../../shared/map/nav.ts'
 import { BLISS, DOORSTEP } from '../../shared/monster/stench.ts'
 import { POSSESSION } from '../../shared/game/rules.ts'
+import { LIFT } from '../../shared/objects/lift.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Action, GameEvent } from '../../shared/game/state.ts'
@@ -44,6 +45,18 @@ const hideAway = (sim: Simulation, players: readonly Player[]) => {
 }
 
 describe('a possessed player', () => {
+  it('rides the lift with the body it steers and never leaves it in the shaft', () => {
+    const { sim, host, others: [prey] } = possess(2)
+    run(sim, POSSESSION.wakeSeconds + STEP)
+    prey.body = { floor: 3, x: LIFT.x, z: LIFT.z - 6 }
+    sim.possession.body = { floor: 0, ...LIFT }
+    sim.possession.stun(true)
+    sim.lift.send(3)
+    run(sim, 12, () => sim.lift.view().floor === 3 && sim.lift.view().stops.length === 0)
+    expect(sim.possession.body.floor).toBe(3)
+    expect(host.body.floor).toBe(3)
+  })
+
   it('wakes away from the others and gives them a head start', () => {
     for (const seed of seeds) {
       const { sim, host, others } = possess(3, seed)

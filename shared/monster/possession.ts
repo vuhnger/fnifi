@@ -1,6 +1,7 @@
 import { type Rng, between } from '../common/rng.ts'
 import { bearing, wrapAngle } from '../common/math.ts'
 import { lockers } from '../map/furniture/furniture.ts'
+import { EXIT } from '../map/building.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { PossessionState, PossessionView } from '../game/state.ts'
@@ -47,6 +48,7 @@ export class Possession extends Walker {
   reset() {
     this.isActive = false
     this.host = this.target = this.avoided = null
+    this.body = { ...EXIT }
   }
 
   begin(victim: Player, from: Body) {
