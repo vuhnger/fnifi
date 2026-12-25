@@ -6,9 +6,10 @@ import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../../shared/od
 import { smear } from '../../map/decor/art.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
-import { DOTS } from './fonts.ts'
+import { DOTS } from '../../engine/fonts.ts'
 import { Portrait } from './portrait.ts'
-import { type Act, at, ease, flicker, merged, painted, rod, slab, turnTo } from './shapes.ts'
+import type { Act } from './act.ts'
+import { at, ease, flicker, merged, painted, rod, slab, turnTo } from '../../engine/shapes.ts'
 
 const SHELL = 0x8f948e
 const RUBBER = 0x141414

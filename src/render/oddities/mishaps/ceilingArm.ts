@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { ball } from '../../map/areas/arrangements/pieces.ts'
-import { at, ease, merged, rod, slab } from '../pieces/shapes.ts'
+import { at, ease, merged, rod, slab } from '../../engine/shapes.ts'
 import { PlacedEffect } from '../../objects/touches/placed.ts'
 
 const [TILE, VOID, SKIN, BRUISE, NAIL] = [0xa9a79c, 0x040404, 0x4b4137, 0x2c201d, 0x0d0908]

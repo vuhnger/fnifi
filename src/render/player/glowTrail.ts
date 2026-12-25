@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { Mark } from '../../../shared/player/trail.ts'
 import { FOOT, SOLE, drawPrint, sideOf } from '../oddities/mishaps/prints.ts'
-import { merged } from '../oddities/pieces/shapes.ts'
+import { merged } from '../engine/shapes.ts'
 
 const SECONDS = 16
 const FADE_SECONDS = 5

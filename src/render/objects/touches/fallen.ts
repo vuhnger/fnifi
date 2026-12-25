@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../../shared/map/building.ts'
 import { clamp } from '../../../../shared/common/math.ts'
-import { at, merged, slab } from '../../oddities/pieces/shapes.ts'
+import { at, merged, slab } from '../../engine/shapes.ts'
 
 const GRAVITY = 9.8
 const THICKNESS = 0.032

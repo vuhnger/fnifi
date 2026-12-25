@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { createRng } from '../../../shared/common/rng.ts'
-import { at, merged, painted, rod } from '../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod } from '../engine/shapes.ts'
 
 const BALL = 0.026
 const [ROPE, FLECK, STEEL, BRASS] = [0xd8d6cc, 0xa8242a, 0xb4b7ba, 0xa98a45]

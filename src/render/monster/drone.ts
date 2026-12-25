@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
-import { at, merged, painted, rod, slab } from '../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 
 const CARBON = 0x17181a
 const STEEL = 0x6d7074

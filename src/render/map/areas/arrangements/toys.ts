@@ -1,5 +1,5 @@
 import { between, shuffled } from '../../../../../shared/common/rng.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, PAPER, STEEL, type Scene, type Shapes, WOOD, around, ball, count, move, puddle, standing, tip } from './pieces.ts'
 
 const SQUARE = 0.045

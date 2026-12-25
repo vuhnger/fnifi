@@ -1,6 +1,6 @@
 import { TAU } from '../../../shared/common/math.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { SANS } from '../oddities/pieces/fonts.ts'
+import { SANS } from '../engine/fonts.ts'
 import type { TakeName } from './lecturer.ts'
 import { STARTS, slideAt, takeAt } from './performance.ts'
 

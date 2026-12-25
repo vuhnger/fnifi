@@ -8,7 +8,7 @@ import { isWalkable } from '../../../shared/map/nav.ts'
 import { createRng } from '../../../shared/common/rng.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { floorScenes, lights } from '../../../src/render/map/areas/arrangements/floor.ts'
-import { merged } from '../../../src/render/oddities/pieces/shapes.ts'
+import { merged } from '../../../src/render/engine/shapes.ts'
 
 const MOST_TRIANGLES = 9000
 const place = (kind: FloorKind) => ({ kind, floor: 1, x: 10, z: 10 })

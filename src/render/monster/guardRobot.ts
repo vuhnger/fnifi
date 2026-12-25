@@ -3,7 +3,7 @@ import { TAU, approach, clamp, wrapAngle } from '../../../shared/common/math.ts'
 import type { GuardRobotState } from '../../../shared/game/state.ts'
 import { measureAhead } from '../characters/character.ts'
 import { type Chunks, emboss, patchMaterial } from '../characters/skin.ts'
-import { merged } from '../oddities/pieces/shapes.ts'
+import { merged } from '../engine/shapes.ts'
 import {
   BELLOWS_FOOT,
   EYES_AT,

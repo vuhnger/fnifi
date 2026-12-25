@@ -4,8 +4,8 @@ import type { Assets } from '../engine/assets.ts'
 import { Chairs, Coffee, Lift, Printer, Projector, Sleeper } from './pieces/gadgets.ts'
 import { Lecture } from './pieces/lecture.ts'
 import { Robot } from './pieces/robot.ts'
-import { typefaces } from './pieces/fonts.ts'
-import type { Act, Glow } from './pieces/shapes.ts'
+import { typefaces } from '../engine/fonts.ts'
+import type { Act, Glow } from './pieces/act.ts'
 
 export class OddityField {
   readonly root = new THREE.Group()

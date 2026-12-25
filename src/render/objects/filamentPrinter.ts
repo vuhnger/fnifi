@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FILAMENT_PRINTER, FLOOR_HEIGHT, PRINT_BED } from '../../../shared/map/building.ts'
 import { PRINT_SECONDS } from '../../../shared/game/rules.ts'
 import type { PrinterView } from '../../../shared/game/state.ts'
-import { at, merged, rod, slab } from '../oddities/pieces/shapes.ts'
+import { at, merged, rod, slab } from '../engine/shapes.ts'
 import { createGrowingBottle, growBottle, PRINT_COLOR, PRINT_HEIGHT } from './printedBottle.ts'
 import { Readout } from './readout.ts'
 

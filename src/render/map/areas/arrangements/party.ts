@@ -1,6 +1,6 @@
 import { CEILING_HEIGHT } from '../../../../../shared/map/building.ts'
 import { type Rng, between, pick } from '../../../../../shared/common/rng.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, type Light, PAPER, type Scene, WOOD, around, ball, count, lying, move, puddle } from './pieces.ts'
 
 const BALLOONS = 7

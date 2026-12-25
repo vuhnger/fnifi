@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { drawingOf } from '../../engine/canvas.ts'
 import { screenGeometry } from '../../map/monitors.ts'
-import { MONO } from '../../oddities/pieces/fonts.ts'
-import { flicker } from '../../oddities/pieces/shapes.ts'
+import { MONO } from '../../engine/fonts.ts'
+import { flicker } from '../../engine/shapes.ts'
 import { wrapWords } from './paper.ts'
 
 const WIDTH = 512

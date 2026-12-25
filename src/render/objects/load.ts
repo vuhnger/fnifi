@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { heightAt } from '../../../shared/map/building.ts'
 import type { ObjectiveView } from '../../../shared/game/state.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
-import { flicker } from '../oddities/pieces/shapes.ts'
+import { flicker } from '../engine/shapes.ts'
 import { GRIP } from '../player/actors.ts'
 import { createTerminal, glowScreen } from './terminal.ts'
 

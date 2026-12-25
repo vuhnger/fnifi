@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { at, merged, painted, rod } from '../../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod } from '../../engine/shapes.ts'
 
 const LEATHER = 0x4a2a16
 const WOOD = 0x8a5f35

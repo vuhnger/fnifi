@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Cast } from '../../characters/character.ts'
 import { UP } from '../../engine/geometry.ts'
-import { merged, painted } from '../../oddities/pieces/shapes.ts'
+import { merged, painted } from '../../engine/shapes.ts'
 import type { Surgeon } from '../surgeon.ts'
 import { Abduction } from './abduction.ts'
 import { AMPUTATED_AT, FIT, KICK, LIFT, PARTING, SAWING, SCREWS, SEVERED_AT, SHOW, TOSS } from './amputationTimes.ts'

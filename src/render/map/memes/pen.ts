@@ -1,6 +1,6 @@
 import { TAU } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
-import { SANS } from '../../oddities/pieces/fonts.ts'
+import { SANS } from '../../engine/fonts.ts'
 
 export type Pen = CanvasRenderingContext2D
 export type Area = { x: number; y: number; width: number; height: number }

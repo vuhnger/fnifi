@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Creature } from './creature.ts'
 import { across, alongArm, isArm, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
 import { Tailor, dress } from './garment.ts'
-import { rod, slab } from '../oddities/pieces/shapes.ts'
+import { rod, slab } from '../engine/shapes.ts'
 import { CROWN, HAIRLINE, NECKLINE, hairline } from './agedSkin.ts'
 import { emboss, patchMaterial } from '../characters/skin.ts'
 

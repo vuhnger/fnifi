@@ -4,7 +4,7 @@ import { TAU } from '../../../shared/common/math.ts'
 import { TRAP } from '../../../shared/game/rules.ts'
 import type { TrapKind, TrapView } from '../../../shared/game/state.ts'
 import { Cloud } from '../engine/cloud.ts'
-import { at, merged, painted, rod, slab } from '../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 import { createInstrumentMaterial } from '../monster/weapons.ts'
 
 type Condition = TrapView['state']

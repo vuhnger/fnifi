@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { between, pick } from '../../../../shared/common/rng.ts'
-import { at, painted, rod, slab } from '../../oddities/pieces/shapes.ts'
+import { at, painted, rod, slab } from '../../engine/shapes.ts'
 import { type Bit, type Disorder, pinSheet, spreadFrom, strip, stroke } from './bits.ts'
 
 const STICKY = { width: 0.086, height: 0.086, colors: [0xd8c34a, 0xe0cf62, 0xcdb53c, 0xd9c558, 0xb9803c], lines: 2 }

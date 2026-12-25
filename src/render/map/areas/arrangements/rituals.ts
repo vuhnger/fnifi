@@ -1,6 +1,6 @@
 import { type Rng, between, pick } from '../../../../../shared/common/rng.ts'
 import { HAND, drawPrint } from '../../../oddities/mishaps/prints.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, type Light, PAPER, PORCELAIN, type Scene, STEEL, WOOD, around, ball, count, lying, move, puddle, standing, tip } from './pieces.ts'
 
 const CANDLES = 13

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { LAID_TABLE } from '../../../../shared/map/furniture/roomDetails.ts'
 import { lathe } from '../../engine/geometry.ts'
-import { at, merged, painted, rod, slab } from '../../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 
 const PORCELAIN = 0xd9d6cc
 const STEEL = 0x9a9c9e

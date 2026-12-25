@@ -1,7 +1,7 @@
 import { CEILING_HEIGHT } from '../../../../../shared/map/building.ts'
 import { between, pick } from '../../../../../shared/common/rng.ts'
 import { HAND, drawPrint } from '../../../oddities/mishaps/prints.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, INK, PAPER, STEEL, type Scene, around, ball, count, lying, move, puddle, standing, tip } from './pieces.ts'
 
 const SHOES = 16

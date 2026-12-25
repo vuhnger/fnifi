@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { at, merged, painted, rod } from '../../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod } from '../../engine/shapes.ts'
 
 const FUR = 0x3a322a
 const SPEED = 2.6

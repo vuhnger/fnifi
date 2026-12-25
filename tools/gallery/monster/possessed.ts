@@ -5,7 +5,7 @@ import { DRAINED_LOOK } from '../../../shared/player/look.ts'
 import { loadCast } from '../../../src/render/engine/assets.ts'
 import { Possessed } from '../../../src/render/monster/possessed.ts'
 import { createLabel } from '../../../src/render/player/label.ts'
-import { typefaces } from '../../../src/render/oddities/pieces/fonts.ts'
+import { typefaces } from '../../../src/render/engine/fonts.ts'
 import { createStudio } from '../studio.ts'
 
 const STEP = 0.05

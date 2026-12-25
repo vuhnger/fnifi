@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { drawingOf } from '../../engine/canvas.ts'
-import { HAND } from '../../oddities/pieces/fonts.ts'
-import { ease } from '../../oddities/pieces/shapes.ts'
+import { HAND } from '../../engine/fonts.ts'
+import { ease } from '../../engine/shapes.ts'
 import { wrapWords } from './paper.ts'
 
 const WIDTH = 1024

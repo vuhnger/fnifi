@@ -1,7 +1,7 @@
 import { between, pick } from '../../../../../shared/common/rng.ts'
 import { strip } from '../../disorder/bits.ts'
 import { FOOT, HAND, drawPrint, sideOf } from '../../../oddities/mishaps/prints.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, PAPER, PORCELAIN, STEEL, type Scene, type Shapes, around, ball, count, move, puddle, tip, turned } from './pieces.ts'
 
 const [RED_PAPER, LEATHER, SOLE, PENCIL, HAIR, SHELL] = [0x7a1512, 0x2a1c14, 0x0f0e0d, 0xa87c1f, 0x17110c, 0x9da08d]

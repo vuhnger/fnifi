@@ -4,7 +4,7 @@ import type { ObjectiveView, RollView } from '../../../shared/game/state.ts'
 import { registerHeight } from '../../../shared/objectives/registers.ts'
 import { strings } from '../../locales/strings.ts'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
-import { HAND } from '../oddities/pieces/fonts.ts'
+import { HAND } from '../engine/fonts.ts'
 import { nameOnRoll } from './nameOnRoll.ts'
 
 const SHEET = { width: 1024, height: 720 }

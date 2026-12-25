@@ -1,16 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { FLOOR_HEIGHT } from '../../../../shared/map/building.ts'
-import { clamp, wrapAngle } from '../../../../shared/common/math.ts'
-import type { OddityView } from '../../../../shared/oddities/oddity.ts'
-
-export type Glow = { position: THREE.Vector3; color: number; intensity: number; distance: number }
-export type Act = {
-  readonly root: THREE.Object3D
-  readonly glow?: Glow
-  show(view: OddityView | null, powered: boolean): void
-  update(dt: number, time: number, eye: THREE.Vector3): void
-}
+import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
+import { clamp, wrapAngle } from '../../../shared/common/math.ts'
 
 export const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const levelOf = (floor: number) => floor * FLOOR_HEIGHT

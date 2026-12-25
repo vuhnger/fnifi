@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { patchMaterial } from '../../characters/skin.ts'
 import { IN_PLACE } from '../../engine/geometry.ts'
-import { at, merged, painted, rod, slab } from '../../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 import type { DeathStage } from './deathStage.ts'
 import { shapeLeg } from './woodenLeg.ts'
 

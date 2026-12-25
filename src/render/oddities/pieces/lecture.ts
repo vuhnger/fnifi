@@ -8,10 +8,11 @@ import { strings } from '../../../locales/strings.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { Character } from '../../characters/character.ts'
 import { SEAT_BACK } from '../../characters/motion.ts'
-import { HAND } from './fonts.ts'
-import { type Figure, gloom, sculpt } from './figures.ts'
+import { HAND } from '../../engine/fonts.ts'
+import { type Figure, gloom, sculpt } from '../../characters/figures.ts'
 import { Beam, Screen } from './screen.ts'
-import { type Act, type Glow, at, ease, flicker, levelOf, turnTo } from './shapes.ts'
+import type { Act, Glow } from './act.ts'
+import { at, ease, flicker, levelOf, turnTo } from '../../engine/shapes.ts'
 
 const CROWD = 26
 const LINES = 7

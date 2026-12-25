@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { merged, slab } from '../../oddities/pieces/shapes.ts'
+import { merged, slab } from '../../engine/shapes.ts'
 import { PlacedEffect } from './placed.ts'
 
 const UNITS = 12

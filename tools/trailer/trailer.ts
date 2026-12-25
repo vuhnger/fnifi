@@ -1,4 +1,4 @@
-import '../../src/render/oddities/pieces/fonts.ts'
+import '../../src/render/engine/fonts.ts'
 import { FRAMES_PER_SECOND, type Shot, type ShotName, shots } from './shots.ts'
 import { stageTake } from './takes.ts'
 

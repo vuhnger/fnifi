@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import type { Assets, CharacterName, ClipName } from '../../engine/assets.ts'
-import { Character } from '../../characters/character.ts'
+import type { Assets, CharacterName, ClipName } from '../engine/assets.ts'
+import { Character } from './character.ts'
 
 export type Figure = { body: THREE.BufferGeometry; head: THREE.BufferGeometry; neck: THREE.Vector3; hips: THREE.Vector3 }
 

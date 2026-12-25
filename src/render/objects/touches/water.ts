@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { clamp } from '../../../../shared/common/math.ts'
-import { at, merged, rod } from '../../oddities/pieces/shapes.ts'
+import { at, merged, rod } from '../../engine/shapes.ts'
 
 const SPOUT = at(0, 0.99, -0.045)
 const BASIN = 0.876

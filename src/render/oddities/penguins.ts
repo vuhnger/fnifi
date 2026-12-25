@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { TAU, bearing, clamp, distance, wrapAngle } from '../../../shared/common/math.ts'
 import { PENGUIN_COUNT, PUB_DOOR, type PenguinsView, penguinPlaces } from '../../../shared/oddities/penguins.ts'
 import type { PlayerView } from '../../../shared/game/state.ts'
-import { at, ease, merged, painted, rod } from './pieces/shapes.ts'
+import { at, ease, merged, painted, rod } from '../engine/shapes.ts'
 
 type Ring = [y: number, halfWidth: number, halfDepth: number, shift: number, white: number]
 type Aim = { x: number; y: number; z: number }

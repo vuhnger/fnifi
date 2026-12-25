@@ -7,7 +7,7 @@ import { createRng } from '../../../shared/common/rng.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { scenes } from '../../../src/render/map/areas/arrangements.ts'
-import { merged } from '../../../src/render/oddities/pieces/shapes.ts'
+import { merged } from '../../../src/render/engine/shapes.ts'
 
 const MOST_TRIANGLES = 6000
 

@@ -3,7 +3,7 @@ import { TAU } from '../../../../shared/common/math.ts'
 import { between, createRng, type Rng } from '../../../../shared/common/rng.ts'
 import { patchMaterial } from '../../characters/skin.ts'
 import { IN_PLACE } from '../../engine/geometry.ts'
-import { at, merged, painted, rod, slab } from '../../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../../engine/shapes.ts'
 
 export const TRAY = 0.95
 export const MOUTH = 1.2

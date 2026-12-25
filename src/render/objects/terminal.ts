@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { canvasOf, textureOf } from '../engine/canvas.ts'
-import { at, merged, painted, rod, slab } from '../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 
 const CREAM = 0x9a9078
 const TAN = 0x6b4a31

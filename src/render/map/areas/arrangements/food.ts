@@ -1,5 +1,5 @@
 import { between } from '../../../../../shared/common/rng.ts'
-import { at, rod, slab } from '../../../oddities/pieces/shapes.ts'
+import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, PORCELAIN, SKIN, STEEL, type Scene, type Shapes, around, ball, count, move, puddle, standing, tip, turned } from './pieces.ts'
 
 const [ICING, SPONGE, JAM, CARROT, BREAD, BOX, MEAT, WAX] = [0xbfb4a6, 0x8d6a3c, 0x4b0b0a, 0xa3521c, 0x9a7442, 0x35505a, 0x5a1512, 0xa89a7a]

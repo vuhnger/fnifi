@@ -11,7 +11,7 @@ import { AHEAD, UP } from '../engine/geometry.ts'
 import { type Curl, type Side, curlFingers, measureCurls } from './fingers.ts'
 import { sewKnitwear } from './knitwear.ts'
 import { bendLimb } from '../characters/limb.ts'
-import { merged, rod } from '../oddities/pieces/shapes.ts'
+import { merged, rod } from '../engine/shapes.ts'
 import type { Shape } from './variants.ts'
 
 type Point = readonly [number, number, number]

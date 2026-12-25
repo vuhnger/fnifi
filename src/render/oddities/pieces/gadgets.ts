@@ -9,10 +9,11 @@ import { Character } from '../../characters/character.ts'
 import { noise } from '../../engine/noise.ts'
 import { placement } from '../../map/props/props.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
-import { DOTS, HAND, MONO, typefaces } from './fonts.ts'
+import { DOTS, HAND, MONO, typefaces } from '../../engine/fonts.ts'
 import { screenFor } from './lecture.ts'
 import { Beam, Screen } from './screen.ts'
-import { type Act, type Glow, at, ease, flicker, levelOf, merged, rod, slab } from './shapes.ts'
+import type { Act, Glow } from './act.ts'
+import { at, ease, flicker, levelOf, merged, rod, slab } from '../../engine/shapes.ts'
 import { displaceShader } from '../../engine/displacement.ts'
 
 const PAGES = 44

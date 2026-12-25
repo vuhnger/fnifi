@@ -1,7 +1,7 @@
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { BOOK_STACK } from '../../../../shared/map/furniture/roomDetails.ts'
-import { levelOf, merged, slab } from '../../oddities/pieces/shapes.ts'
+import { levelOf, merged, slab } from '../../engine/shapes.ts'
 
 const CLOTHS = [0x4a2320, 0x23303f, 0x2f3a2a, 0x5a4a33, 0x33272f, 0x6a6257, 0x1f1f22, 0x57301c]
 const PAPER = 0xb7a888

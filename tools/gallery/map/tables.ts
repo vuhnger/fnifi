@@ -5,7 +5,7 @@ import { createRng } from '../../../shared/common/rng.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { glowing, scenes } from '../../../src/render/map/areas/arrangements.ts'
 import { floorScenes, lights } from '../../../src/render/map/areas/arrangements/floor.ts'
-import { merged, slab } from '../../../src/render/oddities/pieces/shapes.ts'
+import { merged, slab } from '../../../src/render/engine/shapes.ts'
 import { createStudio } from '../studio.ts'
 
 const query = new URLSearchParams(location.hash.slice(1))

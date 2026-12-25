@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { props } from '../../../../shared/map/furniture/furniture.ts'
 import { placement } from '../../map/props/props.ts'
-import { at, ease, merged, rod, slab } from '../../oddities/pieces/shapes.ts'
+import { at, ease, merged, rod, slab } from '../../engine/shapes.ts'
 
 const STEEL = 0x767b7e
 const LINING = 0xa9b0b0

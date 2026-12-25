@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { TAU } from '../../../shared/common/math.ts'
-import { at, merged, painted, rod, slab } from '../oddities/pieces/shapes.ts'
+import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 
 const SHELL = 0xb4b1a6
 const RUBBER = 0x0b0b0c

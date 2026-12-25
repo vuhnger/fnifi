@@ -3,7 +3,7 @@ import { doors, type Floor, WALL_THICKNESS } from '../../../../shared/map/buildi
 import { isLookingAt, type Watcher } from '../../../../shared/oddities/glimpse.ts'
 import { distance, TAU } from '../../../../shared/common/math.ts'
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
-import { merged, painted, slab } from '../../oddities/pieces/shapes.ts'
+import { merged, painted, slab } from '../../engine/shapes.ts'
 
 const FLOOR: Floor = 0
 const DOORS_BELOW = new Set(['shell', 'scheme', 'r1242', 'r1234', 'wcWest', 'wardrobe'])

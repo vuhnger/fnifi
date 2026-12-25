@@ -1,6 +1,6 @@
 import { PUB_WINDOW } from '../../../../shared/map/pub.ts'
 import { FLOOR_HEIGHT } from '../../../../shared/map/building.ts'
-import { ease } from '../../oddities/pieces/shapes.ts'
+import { ease } from '../../engine/shapes.ts'
 import data from './site.json' with { type: 'json' }
 
 export type Spot = [x: number, z: number]
