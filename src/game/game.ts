@@ -2,33 +2,30 @@ import * as THREE from 'three'
 import { roomAt } from '../../shared/map/building.ts'
 import type { SnapEvent } from '../../shared/player/camera.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { approach, distance, TAU, wrapAngle } from '../../shared/common/math.ts'
+import { TAU } from '../../shared/common/math.ts'
 import { type Hall, hallIn } from '../../shared/objectives/halls.ts'
 import { prepareObjectives } from '../../shared/objectives/objectives.ts'
-import { CODE_DIGITS } from '../../shared/objectives/plays.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, SURGEON_NIGHT, LOW_BATTERY, OPERATION_SECONDS } from '../../shared/game/rules.ts'
-import { type Catcher, type Correction, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from '../../shared/game/state.ts'
-import { isShout } from '../../shared/player/shouts.ts'
-import { isEmote } from '../../shared/player/emotes.ts'
+import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY } from '../../shared/game/rules.ts'
+import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
-import { World, isBeside } from '../../shared/map/world.ts'
+import { World } from '../../shared/map/world.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import type { Assets } from '../render/engine/assets.ts'
 import { beamLength, exposureReach } from '../render/player/beam.ts'
-import { operationNames } from '../render/monster/deaths/operations.ts'
-import { FACE_SECONDS } from '../render/monster/scares.ts'
 import { type GraphicsChoice, View } from '../render/view.ts'
 import type { Hud } from '../ui/hud/hud.ts'
 import { cueArrangement } from './cues/arrangementCues.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
 import { type Cadence, isFrameDue } from './cadence.ts'
-import { type Command, Controls } from './player/controls.ts'
-import { DeathDeck } from './cues/deaths.ts'
+import { Actions } from './player/actions.ts'
+import { Attack, attackSeconds } from './player/attack.ts'
+import { Compass } from './player/compass.ts'
+import { Controls } from './player/controls.ts'
 import { type EventHandlers, handleEvent } from './cues/events.ts'
-import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, separation, turnTowards } from './player/guide.ts'
+import { separation } from './player/guide.ts'
 import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Projection } from './objectives/projection.ts'
@@ -39,8 +36,7 @@ import type { Session } from './session/session.ts'
 import type { Settings } from './session/settings.ts'
 import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
-import { type Target, findTarget, isHold } from './player/targets.ts'
-import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './player/tools.ts'
+import { type Target, findTarget } from './player/targets.ts'
 import { Doubt } from './fear/doubt.ts'
 import { type Threat, easeTension, occlusionOf, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
@@ -51,18 +47,10 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 type Moment = { film: Hall | null; dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
 
 const FLICKER_RANGE = 22
-const GUIDE_SECONDS = 1
-const ARROW_RATE = 4
-const ARROW_REST = 1.2
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
-const DEATH_ROOM = 4
-const DRINK_SECONDS = 6
-const SEIZED_SECONDS = 1.8
 const CAMERA_LAMP = { beam: 1, throw: 14, beat: 0 }
 const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
-
-const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
 
 function filmedHall({ objective }: Snapshot) {
   const lecture = objective?.lecture
@@ -77,6 +65,9 @@ const BLACKOUTS: Partial<Record<HauntEvent['act'], number>> = { entered: 1, lid:
 export class Game {
   readonly view: View
   readonly controls: Controls
+  private readonly actions: Actions
+  private readonly attack: Attack
+  private readonly compass = new Compass()
   session: Session | null = null
   private readonly sounds: Sounds
   private readonly hud: Hud
@@ -89,19 +80,10 @@ export class Game {
   private status: PlayerView['status'] = 'active'
   private taken: PlayerView['taken'] = null
   private isSeated = false
-  private isSeized = false
-  private light = true
-  private tool: Tool = 'bottle'
   private paused = false
-  private holding = false
   private sendIn = 0
   private flickerIn = 0
-  private aired: string | null = null
   private snap: SnapEvent | null = null
-  private guide: Guide | null = null
-  private guideIn = 0
-  private arrow = 0
-  private attack = 0
   private tension = 0
   private readonly doubt = new Doubt(Math.random)
   private time = 0
@@ -109,7 +91,6 @@ export class Game {
   private curtain = 0
   private intro: Intro | null = null
   private finishIntro = () => {}
-  private readonly deaths = new DeathDeck(Math.random)
   private night = 0
   private readonly head = new Head()
   private readonly gaze = new Gaze()
@@ -120,7 +101,7 @@ export class Game {
     door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
     power: ({ on }) => this.setPower(on),
     warp: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
-    radio: ({ digits }) => (this.aired = digits),
+    radio: ({ digits }) => (this.actions.aired = digits),
     throw: (event) => {
       this.view.scares.throw(event)
       this.hallucination.watchThrow(event)
@@ -150,7 +131,7 @@ export class Game {
     caught: ({ player, by }, { night, players }) => {
       const self = players.find(({ id }) => id === player)
       if (this.curtain > 0) this.curtain = attackSeconds(night, by)
-      if (self && player === this.session?.id) this.startAttack(night, self, by)
+      if (self && player === this.session?.id) this.attack.start(night, self, this.world, by)
     },
   }
 
@@ -160,7 +141,9 @@ export class Game {
     this.settings = settings
     this.onCurtain = onCurtain
     this.controls = new Controls(host, settings)
+    this.actions = new Actions(this.controls, hud, () => this.pause(true))
     this.view = new View(host, assets, settings, frameCap, (footfall) => sounds.step(footfall))
+    this.attack = new Attack(this.view, sounds, settings)
     this.hallucination = new Hallucination(this.view, sounds, (...spot) => this.disturbLamps(...spot))
     this.projection = new Projection(this.view)
     this.worsening = new Worsening(hud, this.view.building)
@@ -285,7 +268,7 @@ export class Game {
   private relocate(correction: Correction) {
     const isElsewhere = isInSpace(correction.body) !== isInSpace(this.walker.body)
     this.walker.correct(correction, this.world)
-    if (isElsewhere) this.guideIn = 0
+    if (isElsewhere) this.compass.refresh()
   }
 
   private enter(snapshot: Snapshot, self: PlayerView | undefined) {
@@ -304,13 +287,11 @@ export class Game {
     scares.clear()
     this.hallucination.reset()
     this.night = snapshot.night
-    this.attack = 0
-    this.aired = null
-    this.light = true
-    this.tool = 'bottle'
+    this.attack.reset()
+    this.actions.reset()
     this.status = 'active'
     this.taken = null
-    this.isSeated = this.isSeized = false
+    this.isSeated = false
     this.paused = false
     if (self) {
       this.walker = new Walker(self)
@@ -344,35 +325,6 @@ export class Game {
     if (!this.settings.calm) this.view.building.lamps.disturb(floor, x, z, seconds)
   }
 
-  private startAttack(night: number, self: PlayerView, by?: Catcher) {
-    const { scares, stage: { camera } } = this.view
-    const reachFrom = (yaw: number) => distance(self, this.world.reach(self.floor, self, yaw, DEATH_ROOM))
-    this.isSeized = by === 'possessed'
-    this.attack = this.isSeized ? SEIZED_SECONDS : attackSeconds(night, by)
-    if (this.isSeized) return this.sounds.seize()
-    if (by === 'invigilator') {
-      scares.shush(camera, reachFrom, this.settings.calm)
-      this.sounds.shush()
-    } else if (by === 'drone') {
-      scares.blast(camera, reachFrom, this.settings.calm)
-      this.sounds.stagger()
-    } else if (by !== 'surgeon') {
-      const death = this.deaths.draw()
-      scares.attack(camera, death, reachFrom, this.settings.calm)
-      this.sounds.attack(death)
-    } else {
-      const operation = operationNames[Math.floor(Math.random() * operationNames.length)]
-      scares.operate(camera, operation, reachFrom, this.settings.calm)
-      this.sounds.operate(operation)
-    }
-  }
-
-  private endAttack() {
-    this.attack = 0
-    this.view.scares.clear()
-    this.sounds.clearShots()
-  }
-
   private absorb({ world }: Session) {
     if (world.revision === this.revision) return
     this.revision = world.revision
@@ -390,15 +342,15 @@ export class Game {
     this.move(moment)
     this.hallucination.update(dt, { snapshot, self, walker: this.walker, world: this.world })
     this.head.vertigo = this.hallucination.vertigo
-    if (this.attack <= 0) this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
-    else if (!this.isSeized) this.head.shake(camera, this.view.scares.shake)
+    if (!this.attack.isOn) this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
+    else if (!this.attack.isSeized) this.head.shake(camera, this.view.scares.shake)
     else if (snapshot.possession) this.head.face(dt, camera, snapshot.possession)
     ears.copy(camera.position)
     this.stare(moment)
     this.view.footage.aim(camera, film)
     const target = this.findTarget(moment)
-    this.updateGuide(moment)
-    if (snapshot.phase === 'playing') this.obey(moment, target)
+    this.updateCompass(moment)
+    if (snapshot.phase === 'playing') this.actions.obey({ ...moment, target, walker: this.walker, isAttacked: this.attack.isOn, isPaused: this.paused })
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
     const listener = senseInvigilator(snapshot, watched.floor, camera.position, facing, this.world)
@@ -423,7 +375,7 @@ export class Game {
       walker.place(self, locker.yaw)
       walker.pitch = 0
     }
-    if (self.status === 'active' && this.attack > 0) this.endAttack()
+    if (self.status === 'active' && this.attack.isOn) this.attack.end()
     this.status = self.status
     this.view.stage.snap()
   }
@@ -449,11 +401,7 @@ export class Game {
   private move({ dt, self, snapshot, isActive }: Moment) {
     const { walker, controls, sounds } = this
     const { x: turn, y: tilt } = controls.look()
-    if (this.attack > 0) {
-      this.attack -= dt
-      if (canDrink(self) && self.bleed < DRINK_SECONDS) this.endAttack()
-      return
-    }
+    if (this.attack.isOn) return this.attack.update(dt, self)
     if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)
     if (self.taken === 'possessed') return walker.beMoved(dt, self, self.yaw, 0)
     if (this.paused || self.taken) return
@@ -473,22 +421,8 @@ export class Game {
     })
   }
 
-  private updateGuide({ dt, session, snapshot, self, isActive }: Moment) {
-    this.guideIn -= dt
-    if (!isActive || this.guideIn <= 0) {
-      this.guideIn = isActive ? GUIDE_SECONDS : 0
-      this.guide = isActive ? this.chooseGuide(this.hallucination.fool(snapshot), self, session.world.items) : null
-    }
-    if (!this.guide) return
-    const { body } = this.walker
-    this.guide = { ...this.guide, ...followPath(body, this.guide.path) }
-    if (isBeside(body, this.guide.ahead, ARROW_REST)) return
-    this.arrow += wrapAngle(turnTowards(body, 0, this.guide.ahead) - this.arrow) * approach(dt, ARROW_RATE)
-  }
-
-  private chooseGuide(snapshot: Snapshot, self: PlayerView, items: WorldState['items']) {
-    const { body } = this.walker
-    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), this.world, this.guide)
+  private updateCompass({ dt, session, snapshot, self, isActive }: Moment) {
+    this.compass.update(dt, isActive, { body: this.walker.body, world: this.world, self, items: session.world.items, imagine: () => this.hallucination.fool(snapshot) })
   }
 
   private report({ dt, session, self, watched, isActive }: Moment) {
@@ -500,7 +434,7 @@ export class Game {
     const { stage, scares, actors, phantom } = this.view
     const { camera } = stage
     stage.throw = exposureReach(beamLength(this.world, watched.floor, camera.position, yaw, pitch), Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera), phantom.body.distanceAhead(camera)))
-    session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.light })
+    session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.actions.light })
   }
 
   private flicker({ dt, snapshot, watched }: Moment, { place, distance, isPresent }: Threat) {
@@ -537,7 +471,7 @@ export class Game {
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
     building.swell = swellAt(snapshot.night, snapshot.elapsed)
-    this.worsening.update(dt, progressOf(snapshot.night, snapshot.elapsed), this.attack > 0 || isChasing)
+    this.worsening.update(dt, progressOf(snapshot.night, snapshot.elapsed), this.attack.isOn || isChasing)
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
@@ -598,95 +532,22 @@ export class Game {
   }
 
   private updateHud({ dt, session, snapshot, self, watched }: Moment, target: Target | null) {
-    const { guide, walker } = this
+    const { walker, compass, actions } = this
     this.hud.update(dt, {
       world: this.world,
-      snapshot, self, target, guide,
+      snapshot, self, target,
+      guide: compass.guide,
       body: walker.body,
       yaw: walker.yaw,
-      turn: walker.yaw + this.arrow,
+      turn: walker.yaw + compass.arrow,
       digits: this.controls.digits,
-      tool: this.tool,
+      tool: actions.tool,
       emotes: this.controls.emotes,
-      relay: canRelay(snapshot, this.aired),
+      relay: canRelay(snapshot, actions.aired),
       stamina: walker.stamina,
-      attacked: this.attack > 0,
+      attacked: this.attack.isOn,
       spectating: watched.id === self.id ? null : watched.name,
       isReconnecting: session.isReconnecting,
     })
-  }
-
-  private obey(moment: Moment, target: Target | null) {
-    const { controls } = this
-    this.enterCode(moment, target)
-    const { laden, taken, seat } = moment.self
-    if (!moment.isActive || laden || taken || seat !== null || this.attack > 0) controls.emotes.close()
-    this.tool = heldTool(this.tool, moment.self.bag)
-    for (const command of controls.commands()) {
-      if (command === 'pause') return this.pause(true)
-      if (this.paused || this.attack > 0) continue
-      if (moment.self.taken === 'possessed') this.resist(command, moment.session)
-      else this.perform(command, moment, target)
-    }
-    if (this.holding && !controls.using) {
-      this.holding = false
-      moment.session.act({ type: 'release' })
-    }
-  }
-
-  private enterCode({ session, self }: Moment, target: Target | null) {
-    const { controls } = this
-    if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
-    if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
-    if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
-    if (target?.kind !== 'keypad' && target?.kind !== 'station') this.selectTool(tools[Number(controls.digits.at(-1)) - 1], self.bag)
-    controls.digits = ''
-  }
-
-  private selectTool(tool: Tool | undefined, bag: PlayerView['bag']) {
-    if (tool && isCarried(tool, bag)) this.tool = tool
-  }
-
-  private answer(session: Session, { planet: { question }, action }: Extract<Target, { kind: 'station' }>, digit: number) {
-    if (!question || !(digit >= 1 && digit <= question.choices.length)) return
-    session.act({ ...action, choice: digit - 1 })
-  }
-
-  private perform(command: Command, moment: Moment, target: Target | null) {
-    const { session, snapshot, self } = moment
-    const { yaw, pitch } = this.walker
-    if (command === 'jump') this.jump(self)
-    this.express(command, session)
-    if (command === 'light' && !self.laden) this.light = !this.light
-    if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
-    const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null
-    if (use) session.act(use)
-    if (command === 'relay' && canRelay(snapshot, this.aired)) session.act({ type: 'relay' })
-    if (command === 'use') this.use(moment, target)
-  }
-
-  private jump({ status, held, seat }: PlayerView) {
-    if (status === 'active' && !held && seat === null) this.walker.jump()
-  }
-
-  private resist(command: Command, session: Session) {
-    if (command === 'use' && !this.hud.dismiss()) session.act({ type: 'struggle' })
-  }
-
-  private express(command: Command, session: Session) {
-    if (isShout(command)) session.act({ type: 'shout', call: command })
-    if (isEmote(command)) session.act({ type: 'emote', emote: command })
-  }
-
-  private use({ session, self }: Moment, target: Target | null) {
-    if (this.hud.dismiss()) {
-      this.controls.using = false
-      return
-    }
-    if (self.status === 'hidden') return session.act({ type: 'unhide' })
-    if (self.seat !== null) return session.act({ type: 'rise' })
-    if (!target || target.kind === 'keypad' || target.kind === 'station' || (target.kind === 'site' && !target.usable) || (target.kind === 'locker' && target.isLaden)) return
-    session.act(target.action)
-    this.holding = isHold(target)
   }
 }

@@ -5,7 +5,7 @@ import { strings, waitUntilReady } from './support/lobby.ts'
 import { openBrowser } from './support/browser.ts'
 import { playWithFriend } from './support/friends.ts'
 
-type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
+type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; compass: { guide: { kind: string; distance: number } | null }; view: { stage: { render(): void } } } }
 type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number; isEmote?: boolean }
 
 const walks: Expect[] = [
@@ -23,13 +23,13 @@ const DOOR_SECONDS = 10
 
 async function followArrow(page: Page) {
   const read = (seen = -1) => page.evaluate(([doorOpen, turnedAt]) => {
-    const { time, walker, guide } = (window as unknown as Probe).fnifi
+    const { time, walker, compass: { guide } } = (window as unknown as Probe).fnifi
     const arrow = document.querySelector<SVGElement>('.task .arrow')!
     if (time > turnedAt) walker.yaw -= parseFloat(arrow.style.rotate)
     return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', isAtDoor: document.querySelector('.prompt.on')?.textContent?.includes(doorOpen) ?? false }
   }, [strings.prompts.doorOpen, seen] as const)
   await page.evaluate(() => (window as unknown as { fnifi: { session: LocalSession } }).fnifi.session.sim.layBottles())
-  await page.waitForFunction(() => (window as unknown as Probe).fnifi.guide !== null)
+  await page.waitForFunction(() => (window as unknown as Probe).fnifi.compass.guide !== null)
   const start = await read()
   const deadline = start.time + start.distance / SPEED.walk + DOOR_SECONDS
   let { distance } = start

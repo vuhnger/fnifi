@@ -11,7 +11,6 @@ import { launchShutterDrop } from './shutterDrop.ts'
 import { type Destination, type Placement, walkBetween } from './sites.ts'
 import type { PlannedKind, SiteKind } from '../game/state.ts'
 
-export { CODE_DIGITS } from './code.ts'
 
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
 

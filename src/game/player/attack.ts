@@ -1,0 +1,79 @@
+import { distance } from '../../../shared/common/math.ts'
+import { pick } from '../../../shared/common/rng.ts'
+import { OPERATION_SECONDS, SURGEON_NIGHT } from '../../../shared/game/rules.ts'
+import { type Catcher, type PlayerView, canDrink } from '../../../shared/game/state.ts'
+import type { World } from '../../../shared/map/world.ts'
+import { operationNames } from '../../render/monster/deaths/operations.ts'
+import { FACE_SECONDS } from '../../render/monster/scares.ts'
+import type { View } from '../../render/view.ts'
+import { DeathDeck } from '../cues/deaths.ts'
+import type { Sounds } from '../cues/sounds.ts'
+import type { Settings } from '../session/settings.ts'
+
+const DEATH_ROOM = 4
+const DRINK_SECONDS = 6
+const SEIZED_SECONDS = 1.8
+
+export const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || night === SURGEON_NIGHT ? OPERATION_SECONDS : FACE_SECONDS)
+
+export class Attack {
+  isSeized = false
+  private left = 0
+  private readonly deaths = new DeathDeck(Math.random)
+  private readonly view: View
+  private readonly sounds: Sounds
+  private readonly settings: Settings
+
+  constructor(view: View, sounds: Sounds, settings: Settings) {
+    this.view = view
+    this.sounds = sounds
+    this.settings = settings
+  }
+
+  get isOn() {
+    return this.left > 0
+  }
+
+  reset() {
+    this.left = 0
+    this.isSeized = false
+  }
+
+  start(night: number, self: PlayerView, world: World, by?: Catcher) {
+    this.isSeized = by === 'possessed'
+    this.left = this.isSeized ? SEIZED_SECONDS : attackSeconds(night, by)
+    if (this.isSeized) return this.sounds.seize()
+    this.play((yaw) => distance(self, world.reach(self.floor, self, yaw, DEATH_ROOM)), by)
+  }
+
+  update(dt: number, self: PlayerView) {
+    this.left -= dt
+    if (canDrink(self) && self.bleed < DRINK_SECONDS) this.end()
+  }
+
+  end() {
+    this.left = 0
+    this.view.scares.clear()
+    this.sounds.clearShots()
+  }
+
+  private play(reachFrom: (yaw: number) => number, by?: Catcher) {
+    const { scares, stage: { camera } } = this.view
+    const { calm } = this.settings
+    if (by === 'invigilator') {
+      scares.shush(camera, reachFrom, calm)
+      this.sounds.shush()
+    } else if (by === 'drone') {
+      scares.blast(camera, reachFrom, calm)
+      this.sounds.stagger()
+    } else if (by === 'surgeon') {
+      const operation = pick(Math.random, operationNames)
+      scares.operate(camera, operation, reachFrom, calm)
+      this.sounds.operate(operation)
+    } else {
+      const death = this.deaths.draw()
+      scares.attack(camera, death, reachFrom, calm)
+      this.sounds.attack(death)
+    }
+  }
+}
