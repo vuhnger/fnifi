@@ -1,8 +1,8 @@
 # Five Nights at Ifi
 
-A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed the machine in the canteen and get out before the man on the bicycle finds you. Play alone or with up to four others.
+A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed the bottle machine and get out before the man on the bicycle finds you. Play alone or with up to four others.
 
-**[Play it now](https://postcards-dialogue-symbol-reach.trycloudflare.com)** on a computer with a keyboard and mouse.
+**[Play it now](https://postcards-dialogue-symbol-reach.trycloudflare.com)** on a computer with a keyboard and mouse. If it runs slowly, turn on hardware acceleration in the browser. The options also have lighter graphics and a setting for less flashing and shaking.
 
 [![Pantemannen in a dark corridor with his neck bent and his mouth torn open](pictures/pantemannen.jpg)](https://github.com/vuhnger/fnifi/releases/download/v0.25.0/five-nights-at-ifi.mp4)
 
@@ -10,13 +10,13 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 ## How to play
 
-Find bottles, carry up to six at a time to the machine in the canteen, and leave through the main entrance when it has enough. The arrow at the top always points to what to do next.
+Find bottles, carry up to six at a time to the nearest of the four bottle machines, and leave through the main entrance when they have enough. The arrow at the top always points to what to do next.
 
-Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding the machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
+Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding a machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
 
 At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
-Friends on the same team can split up for tasks that pay in bottles, such as holding every power switch at once or reading a door code over the radio. Hold E to help up someone who is down.
+Friends on the same team can split up for tasks that pay in bottles, such as holding every power switch at once or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
 | Key | |
 | --- | --- |
@@ -26,13 +26,27 @@ Friends on the same team can split up for tasks that pay in bottles, such as hol
 | C | Crouch |
 | E or left click | Use, or hold to work |
 | F | Flashlight |
-| Q or right click | Throw a bottle |
+| Q or right click | Throw a bottle, or use the item in your hand |
+| Scroll or 1 to 5 | Change what you hold |
 | Z X V B | Call out to the others |
 | R | Read the code over the radio |
 
+You can change the keys in the menu.
+
+## What you can find
+
+Most of these are in the tower, and you can carry one of each.
+
+| Item | |
+| --- | --- |
+| Energy drink | Gets you up once without help |
+| MacBook | Put it down and he comes to the sound |
+| Camera | Four pictures that show him through walls |
+| UV lamp | Three flashes that make his footprints glow |
+
 ## How to win
 
-Survive five nights. A night is won when at least one of you gets out with the machine fed. The number of bottles grows with every player.
+Survive five nights. A night is won when at least one of you gets out with enough bottles returned. The number of bottles grows with every player, and the building gets worse every night.
 
 On the fifth night he does not let you leave, and you have to beat him: close the switches to blow the lights, keep your flashlights on him together, lure him behind the shutters, and decide what to do with the last bottle.
 
@@ -49,7 +63,7 @@ It is past six and the doors are still locked. The Surgeon charges, sets traps, 
 
 <table>
 <tr>
-<td width="50%"><img src="pictures/canteen.jpg" alt=""><br>The canteen, where the machine is.</td>
+<td width="50%"><img src="pictures/canteen.jpg" alt=""><br>The canteen, with one of the machines.</td>
 <td width="50%"><img src="pictures/bridge-floor.jpg" alt=""><br>The second floor.</td>
 </tr>
 <tr>
@@ -66,7 +80,7 @@ It is past six and the doors are still locked. The Surgeon charges, sets traps, 
 </tr>
 <tr>
 <td width="50%"><img src="pictures/portal.jpg" alt=""><br>A meeting room that leads somewhere else.</td>
-<td width="50%"><img src="pictures/planets.jpg" alt=""><br>Four planets, each with an IN1020 task and a reward.</td>
+<td width="50%"><img src="pictures/planets.jpg" alt=""><br>Four planets, each with an IN1020 task and a reward that lasts the whole run.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/hot-tub.jpg" alt=""><br>The hot tub in the tower.</td>
@@ -84,6 +98,8 @@ It is past six and the doors are still locked. The Surgeon charges, sets traps, 
 
 ## Run it yourself
 
+You need Node 24 and pnpm.
+
 ```
 pnpm install
 pnpm build
@@ -91,6 +107,8 @@ pnpm start
 ```
 
 Then open http://localhost:8787.
+
+To work on the game, run `pnpm dev:server` and `pnpm dev` in two terminals and open http://localhost:5173. Run `pnpm check` before you push. [AGENTS.md](AGENTS.md) explains the code and the rules for changing it.
 
 ## Public game
 
@@ -100,3 +118,7 @@ Run these on the machine that hosts it. A push to `main` changes nothing here. T
 deploy/release.sh v1.2.3
 deploy/release.sh rollback
 ```
+
+## Credits
+
+The floor plans, characters, textures, map data and recordings come from others. [LICENSES.txt](LICENSES.txt) lists them all. Pantemannen is fictional.
