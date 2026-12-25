@@ -16,6 +16,7 @@ export const VIEWS = {
   lecture: 'oddities/oddities.html#kind=lecture&beam=1',
   robot: 'oddities/oddities.html#kind=robot&beam=1',
   man: 'oddities/haunt.html#form=man&beam=1',
+  invigilator: 'oddities/haunt.html#form=man&invigilator=listen&beam=1',
   spider: 'oddities/haunt.html#form=spider&beam=1',
   giant: 'oddities/haunt.html#form=giant&beam=1',
   dragger: 'oddities/haunt.html#form=dragger&beam=1',

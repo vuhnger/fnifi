@@ -29,7 +29,7 @@ const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, s
   state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
 
 const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
-  invigilator !== null && invigilator.state !== 'absent' && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
+  invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
