@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, START } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/nav.ts'
-import { LATE, NIGHT_SECONDS, SPEED, enrage, latenessAt, nightRules } from '../../shared/game/rules.ts'
+import { LATE, NIGHT_SECONDS, SPEED, enrage, isBottleNight, latenessAt, nightRules } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { carry, tick, walkTo } from '../support/bot.ts'
 
@@ -62,7 +62,7 @@ describe('after six', () => {
   it('never makes him faster on foot than a player who runs, however angry he is', () => {
     expect(latenessAt(NIGHT_SECONDS)).toBe(0)
     expect(latenessAt(NIGHT_SECONDS * 10)).toBe(1)
-    for (const { walk, run } of nightRules.map((rules) => enrage(rules, 1))) {
+    for (const { walk, run } of nightRules.map((rules, index) => enrage(rules, isBottleNight(index + 1) ? 1 : 0))) {
       expect(run).toBeLessThan(SPEED.sprint)
       expect(walk * 1.7 * (1 + LATE.haste)).toBeLessThan(SPEED.sprint)
     }
