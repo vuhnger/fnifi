@@ -18,6 +18,7 @@ export const VIEWS = {
   man: 'oddities/haunt.html#form=man&beam=1',
   invigilator: 'oddities/haunt.html#form=man&invigilator=listen&beam=1',
   watchman: 'oddities/haunt.html#form=man&state=chase&invigilator=listen&watchman=approach&dutyX=80&beam=1',
+  both: 'oddities/shared.html#form=man&surgeon=hunt&beam=1',
   spider: 'oddities/haunt.html#form=spider&beam=1',
   giant: 'oddities/haunt.html#form=giant&beam=1',
   dragger: 'oddities/haunt.html#form=dragger&beam=1',

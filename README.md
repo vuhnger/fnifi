@@ -61,6 +61,8 @@ It is past six and the doors are still locked. The Surgeon charges, sets traps, 
 
 Then the bottles are back, and so is somebody in the collector's coat. The seventh night is a bottle night like the first five, only worse: he is faster, the power goes three times, and there are three objectives to do before morning.
 
+On the eighth night they are both on shift. Pantemannen comes to light and noise, the Surgeon comes to whoever is alone, and they never go for the same person at once. Get the lights back, finish the round, hit Pantemannen beside the Surgeon so that he is mended instead of you, lock him in, and run. Whoever dies wakes up when the others finish the part they are on.
+
 ![The Surgeon reaching for the player](pictures/surgeon.jpg)
 
 </details>

@@ -66,7 +66,8 @@ const { browser, base, close } = await openBrowser()
 try {
   const qualities = Object.keys(BUDGETS) as (keyof typeof BUDGETS)[]
   const files = [...new Set(Object.values(VIEWS).map((path) => path.split('#')[0]))]
-  const results = (await Promise.all(qualities.flatMap((quality) => files.map((file) => countViews(browser, base, quality, file))))).flat()
+  const results: Awaited<ReturnType<typeof countViews>> = []
+  for (const quality of qualities) results.push(...(await Promise.all(files.map((file) => countViews(browser, base, quality, file)))).flat())
   for (const { line } of results) console.log(line)
   if (results.some(({ isOver }) => isOver)) process.exitCode = 1
 } finally {
