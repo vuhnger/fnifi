@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLocks } from '../../shared/map/breaches.ts'
-import { EXIT, MACHINE, MACHINES, NEST, START, doors } from '../../shared/map/building.ts'
+import { EXIT, MACHINE, MACHINES, NEST, START, doors, isUnderground } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { findPath, isWalkable } from '../../shared/map/nav.ts'
 import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
+import { UNDERGROUND } from '../../shared/map/underground.ts'
 import { type Body, World } from '../../shared/map/world.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { type Goal, findGuide, followPath, goalsFor, turnTowards } from '../../src/game/player/guide.ts'
@@ -59,6 +60,14 @@ describe('the next goal', () => {
   it('sends an empty-handed player to bottles', () => expect(firstGoal({})?.kind).toBe('collect'))
   it('sends a full bag to the machines its bottles belong in', () => expect(firstGoal({}, { bag: Array(BAG_SIZE).fill('can'), deliveries: [1, 1, 3, 3, 3, 3] })).toEqual({ kind: 'deposit', places: [1, 1, 3, 3, 3, 3].map((machine) => MACHINES[machine]) }))
   it('sends the bottles that fill the quota to the machine', () => expect(firstGoal({ deposited: quota - 1 }, { bag: ['can'], deliveries: [1] })?.kind).toBe('deposit'))
+  it('sends a sack to whichever machine is nearest', () => expect(firstGoal({}, { bag: ['sack', 'can'], deliveries: [1] })).toEqual({ kind: 'deposit', places: MACHINES }))
+  it('leads to the sacks only from the floor they are on', () => {
+    const { snapshot, self, items } = firstNight()
+    const sack = { id: 999, kind: 'sack' as const, floor: UNDERGROUND, x: 20, y: 0, z: 10, note: 0, machine: null }
+    const placesFrom = (body: Body) => goalsFor(snapshot, { ...self, ...body }, [...items, sack])[0]!.places
+    expect(placesFrom(START)).not.toContain(sack)
+    expect(placesFrom({ floor: UNDERGROUND, x: 30, z: 10 })).toEqual([sack])
+  })
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))
   it('puts the power before bottles', () => expect(firstGoal({ powered: false })).toEqual({ kind: 'power', places: [BREAKER] }))
@@ -106,6 +115,16 @@ describe('the next goal', () => {
 
 describe('the way', () => {
   const to = (place: Goal['places'][number]) => findGuide(START, [{ kind: 'collect', places: [place] }], new World())
+
+  it('never takes the floor below as a short cut', () => {
+    const west = { floor: -1, x: -4, z: 6.4 }
+    const pub = { floor: -1, x: 109.5, z: -3.5 }
+    const guide = findGuide(west, [{ kind: 'collect', places: [pub] }], new World())!
+    expect(guide.path.length).toBeGreaterThan(0)
+    expect(guide.path.filter(isUnderground)).toEqual([])
+    const down = findGuide(west, [{ kind: 'collect', places: [{ floor: UNDERGROUND, x: 20, z: 10 }] }], new World())!
+    expect(down.path.some(isUnderground)).toBe(true)
+  })
 
   it('leads to the canteen by a real walk', () => {
     const guide = to(MACHINE)!

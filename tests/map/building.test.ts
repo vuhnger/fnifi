@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, doors, heightAt, isSolid, roomAt, rooms, stairMouth, stairs, walls } from '../../shared/map/building.ts'
+import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, descents, doors, heightAt, isSolid, isUndergroundRoom, roomAt, rooms, stairMouth, stairs, walls } from '../../shared/map/building.ts'
 import { hotTub, lockers, props, spots } from '../../shared/map/furniture/furniture.ts'
 import { distancesFrom, findPath, isOpenOn, nearestCell } from '../../shared/map/nav.ts'
 import { BREAKER, MAX_PLAYERS, itemSpots, quotaFor } from '../../shared/game/rules.ts'
@@ -54,7 +54,7 @@ describe('building', () => {
     for (const room of rooms.filter((entry) => entry.kind !== 'stairs' && !isSolid(entry))) {
       const [area] = room.rects
       const target = { floor: room.floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }
-      expect(findPath(start, target), room.id).not.toBeNull()
+      expect(findPath(start, target, isUndergroundRoom(room) ? { doorPenalty: () => 0 } : {}), room.id).not.toBeNull()
     }
   })
 
@@ -73,7 +73,7 @@ describe('building', () => {
     const archive = { floor: -1, x: 56, z: 11.4 }
     expect(roomAt(archive.floor, archive.x, archive.z)?.id).toBe('archive')
     expect([1, 2, 3, 5].map((night) => isOpenOn(night, archive))).toEqual([false, false, true, true])
-    const exits = doors.filter(({ rooms: sides }) => sides.includes('archive'))
+    const exits = doors.filter(({ id, rooms: sides }) => sides.includes('archive') && !descents.includes(id))
     expect(exits).toHaveLength(2)
     for (const { id } of exits) expect(findPath(archive, start, { doorPenalty: (door) => (door === id ? Infinity : 0) })).not.toBeNull()
   })
@@ -137,7 +137,7 @@ describe('world', () => {
       for (const share of [0.1, 0.3, 0.49, 0.51, 0.7, 0.9]) {
         const body = onStair(stair, share)
         const mouth = stairMouth(stair, body.floor)
-        const [first] = findPath(body, start)!
+        const [first] = findPath(body, start, { doorPenalty: () => 0 })!
         expect(first.floor).toBe(body.floor)
         expect(distance(first, mouth)).toBeLessThan(1)
       }

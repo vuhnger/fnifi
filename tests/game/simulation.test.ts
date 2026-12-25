@@ -6,6 +6,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { depositAll, tick, walkTo, carry } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
+import { UNDERGROUND } from '../../shared/map/underground.ts'
 
 function solo(night = 1, seed = 7) {
   const sim = new Simulation(seed)
@@ -330,7 +331,7 @@ describe('Pantemannen', () => {
       expect(modes.size).toBe(2)
       expect(longest).toBeLessThan(12)
     }
-    expect(visited.size).toBe(floors.length)
+    expect([...visited].sort((a, b) => a - b)).toEqual(floors.filter((floor) => floor !== UNDERGROUND))
   }, 60000)
 
   it('gets harder every night', () => {

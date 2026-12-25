@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isWalledUp } from '../../shared/map/breaches.ts'
-import { EXIT, MACHINES, NEST, doors, isSolid, roomAt, rooms } from '../../shared/map/building.ts'
+import { EXIT, MACHINES, NEST, doors, isSolid, isUnderground, roomAt, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { cellCenter, entryTo, findPath, isOpenOn, nearestCell, regionFrom } from '../../shared/map/nav.ts'
 import { BREAKER, itemSpots } from '../../shared/game/rules.ts'
@@ -38,7 +38,7 @@ describe.each(nights)('night %i', (night) => {
   })
 
   it('has bottles, a hiding place and somewhere for an objective on every floor with an open room', () => {
-    const floors = floorsOf(open.filter(({ kind }) => kind !== 'corridor'))
+    const floors = floorsOf(open.filter((place) => place.kind !== 'corridor' && !isUnderground(place)))
     expect(floorsOf(bottles)).toEqual(floors)
     expect(floorsOf(hiding)).toEqual(floors.filter((floor) => night > 1 || floor >= 0))
     expect(floorsOf(sites)).toEqual(floors)

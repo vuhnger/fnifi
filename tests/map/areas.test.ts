@@ -39,8 +39,8 @@ describe('areas', () => {
 
   it('gives every area a light of its own', () => {
     const lit = [...new Set(placeLamps().map(({ area }) => area))]
-    expect(lit).toHaveLength(10)
-    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(10)
+    expect(lit).toHaveLength(11)
+    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(11)
   })
 
   it('never sways a lamp above its full strength or below darkness', () => {

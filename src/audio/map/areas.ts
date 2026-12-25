@@ -1,5 +1,5 @@
 import { type AreaName, areaAt } from '../../../shared/map/areas.ts'
-import type { Floor } from '../../../shared/map/building.ts'
+import { type Floor, isUnderground } from '../../../shared/map/building.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { COLD_ROOM } from '../../../shared/map/furniture/roomDetails.ts'
 import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
@@ -22,6 +22,14 @@ const beds: Record<AreaName, Bed> = {
   basement: { loop: 'pipes', gain: 0.9, needsPower: false },
 }
 
+const undergroundBed: Bed = { loop: 'pipes', gain: 1.3, needsPower: false }
+
+function bedAt(floor: Floor, x: number, z: number) {
+  const area = areaAt(floor, x, z)
+  if (isUnderground({ floor, x, z })) return undergroundBed
+  return area && beds[area]
+}
+
 const isTooNear = ({ source }: Bed, listener: { x: number; z: number }) => source !== undefined && distance(source, listener) < source.quietWithin
 
 export class AreaSounds {
@@ -35,8 +43,8 @@ export class AreaSounds {
   }
 
   update({ floor, x, z, powered }: Pick<SoundscapeState, 'floor' | 'x' | 'z' | 'powered'>, isHushed: boolean) {
-    const area = areaAt(floor as Floor, x, z)
-    const wanted = area && (powered || !beds[area].needsPower) ? beds[area] : null
+    const bed = bedAt(floor, x, z)
+    const wanted = bed && (powered || !bed.needsPower) ? bed : null
     if (wanted === this.bed) return this.hush(isHushed || (wanted !== null && isTooNear(wanted, { x, z })))
     this.end()
     this.bed = wanted

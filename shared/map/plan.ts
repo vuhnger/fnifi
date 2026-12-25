@@ -1,5 +1,6 @@
 import { type DoorPlan, type Flight, type Room, type Stair, alongX, alongZ, flight, room } from './shapes.ts'
 import { towerDoors, towerFlights, towerRooms } from './tower.ts'
+import { undergroundDoors, undergroundFlights, undergroundRooms } from './underground.ts'
 import { thirdFloorDoors, thirdFloorFlights, thirdFloorRooms } from './thirdFloor.ts'
 
 export const rooms: Room[] = [
@@ -89,7 +90,7 @@ export const rooms: Room[] = [
   room(0, 'print1462', 'Kopirom', 'print', [[-14, 0, -5, 7.6]], '1462'),
   room(0, 'liftsN', 'Heis', 'shaft', [[-10.2, 7.6, -7.45, 14.4]]),
   room(0, 'lobbyN', 'Heishall', 'corridor', [[-7.45, 7.6, -5.15, 14.4]]),
-  room(0, 'coreStairN', 'Rømningstrapp', 'shaft', [[-5.15, 7.6, -2, 14.4]]),
+  room(0, 'coreStairN', 'Rømningstrapp', 'stairs', [[-5.15, 7.6, -2, 14.4]]),
   room(0, 'stairA', 'Trapp', 'stairs', [[29.5, 17.8, 36.6, 20.3]]),
   room(0, 'stairB', 'Trapp', 'stairs', [[109.2, 17.8, 116.3, 20.3]]),
   room(0, 'stairN', 'Trapp', 'stairs', [[5.9, 16.4, 15.7, 19.5]]),
@@ -252,8 +253,11 @@ export const rooms: Room[] = [
   room(-1, 'archive', 'Arkiv', 'archive', [[39, 5.6, 73.55, 17.2]]),
   room(-1, 'archiveLanding', 'Trapperom', 'corridor', [[73.55, 5.6, 76.65, 7.6]]),
   room(-1, 'coreStair2', 'Arkivtrapp', 'stairs', [[73.55, 7.6, 76.65, 14.4]]),
+  room(-1, 'coreStairN', 'Rømningstrapp', 'stairs', [[-5.15, 7.6, -2, 14.4]]),
+  room(-1, 'westLanding', 'Trapperom', 'corridor', [[-5.15, 5.2, -2, 7.6]]),
   ...thirdFloorRooms,
   ...towerRooms,
+  ...undergroundRooms,
 ]
 
 const flights: Flight[] = [
@@ -265,8 +269,10 @@ const flights: Flight[] = [
   flight(-1, 'stairV', 'x', 119.3, 112.5, true),
   flight(-1, 'spiral', 'z', 3.4, 0, false, true),
   flight(-1, 'coreStair2', 'z', 7.6, 14.4, true),
+  flight(-1, 'coreStairN', 'z', 7.6, 14.4, true),
   ...towerFlights,
   ...thirdFloorFlights,
+  ...undergroundFlights,
 ]
 
 export const stairs: Stair[] = flights.map((entry) => ({ ...entry, rect: rooms.find(({ id }) => id === entry.id)!.rects[0] }))
@@ -371,4 +377,5 @@ export const doorPlans: DoorPlan[] = [
   alongZ(-1, 73.55, 6.6, 'single', { opensNight: 3 }),
   ...towerDoors,
   ...thirdFloorDoors,
+  ...undergroundDoors,
 ]

@@ -5,6 +5,7 @@ import type { MournerTouch, MournerView } from '../oddities/mourners.ts'
 import type { OddityEvent, OddityView } from '../oddities/oddity.ts'
 import type { PenguinsView } from '../oddities/penguins.ts'
 import type { LookalikeView } from '../oddities/lookalike.ts'
+import type { DepthsView, HauntEvent } from '../oddities/depths.ts'
 import type { PondView } from '../oddities/pond.ts'
 import type { SnapEvent } from '../player/camera.ts'
 import type { ShineEvent } from '../player/trail.ts'
@@ -14,6 +15,7 @@ import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
+import type { SackEvent } from '../objects/sacks.ts'
 import type { TouchEvent } from '../objects/touch.ts'
 import type { PlanetName } from '../map/universe.ts'
 import type { Body, Shutter } from '../map/world.ts'
@@ -160,6 +162,7 @@ export type Snapshot = {
   printer: PrinterView
   laptops: LaptopView[]
   universe: UniverseView
+  depths: DepthsView | null
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -223,6 +226,8 @@ export type GameEvent =
   | MournerTouch
   | TouchEvent
   | MishapEvent
+  | HauntEvent
+  | SackEvent
 
 export type Action =
   | { type: 'item'; id: number }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { DroneView, MonsterView, SurgeonView } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
-import { easeTension, huntersOf, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, worstOf } from '../../src/game/fear/threat.ts'
+import { easeTension, huntersOf, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -89,5 +89,18 @@ describe('the threat', () => {
     expect(settle(0, chase)).toBeCloseTo(1)
     expect(settle(1, gone)).toBeCloseTo(0)
     expect(easeTension(0, chase, 0.1)).toBeGreaterThan(1 - easeTension(1, gone, 0.1))
+  })
+})
+
+describe('unease', () => {
+  const figure = { id: 1, player: 'b', floor: -2, x: 20, z: 10, yaw: 0, speed: 0 }
+
+  it('grows with the time below and peaks when somebody runs at you', () => {
+    expect(unease(null)).toBe(0)
+    const [early, late] = [0, 1].map((dread) => unease({ dread, figures: [{ ...figure, mood: 'creep' }] }))
+    expect(early).toBeGreaterThan(0)
+    expect(late).toBeGreaterThan(early!)
+    expect(late).toBeLessThan(1)
+    expect(unease({ dread: 0, figures: [{ ...figure, mood: 'chase' }] })).toBe(1)
   })
 })

@@ -1,4 +1,4 @@
-import { type Floor, roomAt, stairAt } from '../map/building.ts'
+import { type Floor, isUnderground, roomAt, stairAt } from '../map/building.ts'
 import { type Spot, spots } from '../map/furniture/furniture.ts'
 import { clamp } from '../common/math.ts'
 import { distanceToWalkable } from '../map/nav.ts'
@@ -68,6 +68,28 @@ export const LOOKALIKE = {
   litSeconds: 2.5,
   turnSeconds: 1.6,
   unseenSeconds: { before: 30, after: 4 },
+} as const
+export const SACK = { fromNight: 2, perNight: 2, bottles: 3, apart: 45, announceSeconds: 30, clinkSeconds: { least: 7, most: 12 } } as const
+export const DEPTHS = {
+  worstAfter: 100,
+  figures: { least: 1, most: 3 },
+  figureSeconds: { calm: [9, 15], worst: [4, 7] },
+  scareSeconds: { calm: [14, 22], worst: [6, 10] },
+  range: { nearest: 8, farthest: 20, forget: 34 },
+  reach: 1.1,
+  turnDistance: 5,
+  turnSeconds: 1.3,
+  staredSeconds: 5,
+  stillSeconds: 25,
+  creepSpeed: { calm: 1.7, worst: 3 },
+  rushSpeed: 3.9,
+  rushSeconds: 6,
+  wakeDistance: 3.4,
+  callSeconds: 7,
+  blackSeconds: 2.6,
+  torchSeconds: 9,
+  mercySeconds: 12,
+  dragDistance: 35,
 } as const
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
 export const INTRUSION = { fromNight: FIGHT_NIGHT, stench: { from: 0.1, to: 0.35 }, waitSeconds: 2.5, lookSeconds: 5, doorway: 1.6 } as const
@@ -333,18 +355,21 @@ export type BottleKind = (typeof bottleKinds)[number]
 export const gadgetKinds = ['drink', 'laptop', 'camera', 'uvLamp'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
 export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp'], ['drink'], ['laptop']]
-export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', 'printed', ...gadgetKinds] as const
+export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', 'printed', 'sack', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type ThrownKind = 'bottle' | 'cava' | 'printed'
 export type Item = { id: number; kind: ItemKind; floor: Floor; x: number; y: number; z: number; note: number; machine: number | null }
 
-export const pantValue: Record<BottleKind, number> = { bottle: 2, can: 2, large: 3 }
+export const pantValue: Record<BottleKind | 'sack', number> = { bottle: 2, can: 2, large: 3, sack: 6 }
 export const isBottle = (kind: ItemKind): kind is BottleKind => (bottleKinds as readonly string[]).includes(kind)
 
 export const isGadget = (kind: ItemKind): kind is GadgetKind => (gadgetKinds as readonly string[]).includes(kind)
 export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (isGadget(kind) ? !bag.includes(kind) : bag.filter((carried) => !isGadget(carried)).length < BAG_SIZE)
 
-export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && distanceToWalkable(spot) < 1.5)
+export const isReturnable = (kind: ItemKind): kind is keyof typeof pantValue => kind in pantValue
+export const sackedIn = (bag: readonly ItemKind[]) => bag.filter((kind) => kind === 'sack').length * SACK.bottles
+
+export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && !isUnderground(spot) && distanceToWalkable(spot) < 1.5)
 export function isTowerSpot({ floor, x, z }: Body) {
   const room = roomAt(floor, x, z)
   return room !== null && isInTower(room)

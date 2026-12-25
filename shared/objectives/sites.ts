@@ -1,4 +1,4 @@
-import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, doors, passages, roomAt, rooms, walls, lengthOf } from '../map/building.ts'
+import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, descents, doors, isUndergroundRoom, passages, roomAt, rooms, walls, lengthOf } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
 import { distance, memoize } from '../common/math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from '../map/nav.ts'
@@ -102,8 +102,8 @@ export const doorsOf = (site: { floor: Floor; room: string }): Door[] => doors.f
 const sealable = memoize((room: Room) => {
   const own = new Set(doorsOf({ floor: room.floor, room: room.id }).map((door) => door.id))
   if (own.size === 0) return false
-  const outside = regionFrom(START, { doorPenalty: (door) => (own.has(door) ? Infinity : 0) })
-  return rooms.every((other) => mountsIn(other).every((mount) => outside(standAt(mount)) === (other !== room)))
+  const outside = regionFrom(START, { doorPenalty: (door) => (own.has(door) || descents.includes(door) ? Infinity : 0) })
+  return rooms.every((other) => isUndergroundRoom(other) || mountsIn(other).every((mount) => outside(standAt(mount)) === (other !== room)))
 })
 
 export function* prepareSites() {

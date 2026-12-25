@@ -49,14 +49,14 @@ function takeBottle({ bag, deliveries }: Carrier, order: number): ItemKind {
 
 export const takeAnyBottle = (carrier: Carrier) => (carrier.deliveries.length > 0 ? takeBottle(carrier, 0) : null)
 
-export const canReturn = ({ bag, deliveries }: Carrier, machine: number) => machine >= 0 && (bag.includes('last') || deliveries.includes(machine))
+export const canReturn = ({ bag, deliveries }: Carrier, machine: number) => machine >= 0 && (bag.includes('last') || bag.includes('sack') || deliveries.includes(machine))
 
 export function takeReturn(carrier: Carrier, machine: number): ItemKind | null {
   const { bag, deliveries } = carrier
   const last = takeKind(bag, 'last')
   if (last) return last
   const order = deliveries.indexOf(machine)
-  return order < 0 ? null : takeBottle(carrier, order)
+  return order < 0 ? takeKind(bag, 'sack') : takeBottle(carrier, order)
 }
 
 export function listLoads({ bag, deliveries }: Carrier): Load[] {

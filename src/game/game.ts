@@ -12,6 +12,7 @@ import { isShout } from '../../shared/player/shouts.ts'
 import { isEmote } from '../../shared/player/emotes.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World, isBeside } from '../../shared/map/world.ts'
+import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import type { Assets } from '../render/engine/assets.ts'
@@ -38,7 +39,7 @@ import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget, isHold } from './player/targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './player/tools.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -59,6 +60,7 @@ const attackSeconds = (night: number, by?: Catcher) => (by === 'surgeon' || nigh
 
 const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
+const BLACKOUTS: Partial<Record<HauntEvent['act'], number>> = { entered: 1, lid: 0.5, gone: 2.5, rose: 1.2, taken: 9 }
 
 export class Game {
   readonly view: View
@@ -111,6 +113,10 @@ export class Game {
     deposit: ({ kind, machine }) => this.view.scares.feed(kind, this.view.building.machines.mouths[machine], mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
     scare: (event) => {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
+    },
+    haunt: ({ act, player, floor, x, z }) => {
+      const seconds = BLACKOUTS[act]
+      if (seconds && player === this.session?.id) this.disturbLamps(floor, x, z, seconds)
     },
     shout: ({ player, call }) => this.view.actors.shout(player, call),
     touch: (event) => this.view.touches.play(event),
@@ -370,7 +376,7 @@ export class Game {
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const worst = worstOf(worstOf(worstOf(threat, surgeon), listener), this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world))
     const felt = this.doubt.feel(dt, worst, snapshot, self)
-    this.tension = easeTension(this.tension, felt, dt)
+    this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
     this.draw(moment, { ...threat, isChasing: worst.isChasing })
     this.listen(moment, { ...threat, isChasing: worst.isChasing })

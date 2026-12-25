@@ -76,6 +76,10 @@ export type PropModel =
   | 'phone'
   | 'vendingMachine'
   | 'handDryer'
+  | 'dumpster'
+  | 'skip'
+  | 'wreck'
+  | 'pillar'
 
 export type Prop = {
   id: number
@@ -167,6 +171,10 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   phone: [0.24, 0.22, 0.12, false],
   vendingMachine: [0.9, 0.8, 1.9, true],
   handDryer: [0.27, 0.2, 0.32, false],
+  dumpster: [1.37, 0.78, 1.22, true],
+  skip: [5.6, 2.3, 2.2, true],
+  wreck: [1.8, 4.4, 1.45, true],
+  pillar: [0.5, 0.5, 3.2, true],
 }
 
 export const props: Prop[] = []

@@ -1,4 +1,4 @@
-import { type Floor, type Opening, type Rect, type Room, type Stair, CARD_DOOR, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Opening, type Rect, type Room, type Stair, CARD_DOOR, START, bounds, descents, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
 import { clamp, distance, memoize } from '../common/math.ts'
@@ -267,9 +267,9 @@ function eachRide(index: number, lift: Floor, visit: (next: number, step: number
   for (const [cab, to] of cabs) if (to !== from) visit(cab, LIFT_COST + LIFT_FLOOR_COST * (Math.abs(lift - from) + Math.abs(to - from)))
 }
 
-export const closedBreaches = (door: number) => (door < doors.length ? 0 : Infinity)
+export const closedWays = (door: number) => (door < doors.length && !descents.includes(door) ? 0 : Infinity)
 
-function eachStep(index: number, { doorPenalty = closedBreaches, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
+function eachStep(index: number, { doorPenalty = closedWays, shutters = [], stairs: climbs = true, lift }: PathCost, visit: (next: number, step: number) => void) {
   const { offsets } = grids[gridOf[index]]
   for (let direction = 0; direction < offsets.length; direction++) {
     const step = steps[index * offsets.length + direction]

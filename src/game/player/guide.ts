@@ -1,7 +1,7 @@
-import { EXIT, MACHINES, MICROWAVE, NEST, roomAt } from '../../../shared/map/building.ts'
+import { EXIT, MACHINES, MICROWAVE, NEST, descents, isUnderground, roomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { findPath, mouthsAround, walkableLine } from '../../../shared/map/nav.ts'
-import { hasRoom, BREAKER, type Item, isBottle } from '../../../shared/game/rules.ts'
+import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
 import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/universe.ts'
@@ -44,6 +44,12 @@ const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || s
 
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
+const hasSack = ({ bag }: PlayerView) => bag.includes('sack')
+
+const machinesFor = (self: PlayerView) => (hasSack(self) ? MACHINES : self.deliveries.map((machine) => MACHINES[machine]))
+
+const isLoaded = (self: PlayerView, returns: number, missing: number) => hasSack(self) || !hasRoom(self.bag, 'bottle') || (missing > 0 && returns >= missing)
+
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
   const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota } = snapshot
   const stage = stageOf(snapshot)
@@ -54,6 +60,9 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const isFleeing = hunters.length > 0
   const isWithinReach = (locker: Body) => hunters.every((foe) => separation(self, locker) < separation(foe, locker))
   const isIdle = objective === null && finale === null
+  const returns = bottles + sackedIn(self.bag)
+  const machines = machinesFor(self)
+  const isBelow = isUnderground(self)
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const captives = players.filter(({ id, held }) => id !== self.id && held)
@@ -75,10 +84,11 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
-    [isIdle && bottles > 0 && (!hasRoom(self.bag, 'bottle') || (missing > 0 && bottles >= missing)), 'deposit', self.deliveries.map((machine) => MACHINES[machine])],
+    [isIdle && returns > 0 && isLoaded(self, returns, missing), 'deposit', machines],
+    [isIdle && isBelow, 'collect', items.filter(({ kind }) => kind === 'sack')],
     [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
-    [isIdle && bottles > 0, 'deposit', self.deliveries.map((machine) => MACHINES[machine])],
+    [isIdle && returns > 0, 'deposit', machines],
   ]
   return goals.flatMap(([applies, kind, places]) => (applies && places.length > 0 ? [{ kind, places }] : []))
 }
@@ -145,7 +155,8 @@ export function findSpaceGuide(from: Body, { planets: views }: Snapshot['univers
 
 function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
   const place = { floor, x, z }
-  const path = findPath(from, place, { doorPenalty: (door) => (world.doorLocked[door] ? Infinity : 0), shutters: world.shutters })
+  const isDetour = (door: number) => descents.includes(door) && !isUnderground(from) && !isUnderground(place)
+  const path = findPath(from, place, { doorPenalty: (door) => (world.doorLocked[door] || isDetour(door) ? Infinity : 0), shutters: world.shutters })
   return path ? [{ place, ...followPath(from, path) }] : []
 }
 

@@ -8,6 +8,7 @@ import { furnishForeningskontor } from './foreningskontor.ts'
 import { furnishKitchen } from './kitchen.ts'
 import { furnishLate } from './lateFurniture.ts'
 import { furnishTower } from './towerFurniture.ts'
+import { furnishBunker, furnishGarage, furnishMirror, furnishWaste } from './undergroundFurniture.ts'
 
 export { type Locker, type Prop, type PropModel, type Spot, lockers, props, spots } from './placement.ts'
 
@@ -426,6 +427,9 @@ function furnish(room: Room) {
     archive: () => archive(room, area, rng),
     nest: () => nest(room),
     toilet: () => toilet(room, area, rng),
+    garage: () => (room.id === 'mirror' ? furnishMirror(room) : furnishGarage(room, area, rng)),
+    bunker: () => furnishBunker(room, area, rng),
+    waste: () => furnishWaste(room, area, rng),
   }
   for (const machine of MACHINES) furnishMachine(room, machine)
   if (!isInTower(room) || !furnishTower(room, rng)) layouts[room.kind]?.()

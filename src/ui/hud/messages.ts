@@ -17,7 +17,7 @@ const { machines, trail, touches, toasts, captions, robot, objectives, finale, r
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
-const finds = ['last', 'socks', 'card', 'cava', 'printed'] as const
+const finds = ['last', 'socks', 'card', 'cava', 'printed', 'sack'] as const
 const isFind = (kind: ItemKind): kind is (typeof finds)[number] => (finds as readonly string[]).includes(kind)
 
 const FRESHLY_FAINTED = 0.8
@@ -29,6 +29,8 @@ const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 
   if (!listener || !isInEarshot(event, listener)) return null
   return { text: fill(room.says, { name: nameOf(event.player, audience), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
 }
+
+const isHauntLine = (act: string): act is keyof typeof toasts.below => act in toasts.below
 
 const touchLines: Partial<Record<TouchOutcome, string[]>> = touches
 
@@ -102,6 +104,13 @@ const messages: EventHandlers<Audience, Message | null> = {
   },
   shout: (event, audience) => (event.player === audience.self ? null : readCall(event, audience)),
   mimic: readCall,
+  sack: ({ act }) => (act === 'hinted' ? { text: toasts.sacks, seconds: 9 } : null),
+  haunt: (event, audience) => {
+    if (event.player !== audience.self) return null
+    if (event.act === 'call') return readCall({ ...event, player: event.as }, audience)
+    const line = isHauntLine(event.act) ? toasts.below[event.act] : undefined
+    return line ? { text: line, seconds: 7 } : null
+  },
   fainted: ({ player, fatal }, audience) => {
     if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(player, audience) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }

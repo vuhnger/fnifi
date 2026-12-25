@@ -12,6 +12,7 @@ import type { Assets } from '../engine/assets.ts'
 import { type Bike, createBike } from '../characters/bike.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
+import { Impostors } from '../oddities/impostors.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
 import { bendLimb } from '../characters/limb.ts'
@@ -149,6 +150,7 @@ export class Actors {
   readonly head = new THREE.Vector3()
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
   private readonly friends: Friend[]
+  private readonly impostors: Impostors
   private lookalike: LookalikeFigure | null = null
   private readonly track = new Track()
   private readonly clock = new Clock()
@@ -172,7 +174,8 @@ export class Actors {
     this.watchman = new WatchmanActor(assets)
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
-    this.root.add(...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
+    this.impostors = new Impostors(assets, onStep)
+    this.root.add(this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
@@ -198,6 +201,7 @@ export class Actors {
   }
 
   update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean, watchedId = selfId) {
+    this.impostors.seat(snapshot)
     const seated = this.seat(snapshot.players.filter((player) => player.id !== selfId))
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
@@ -206,6 +210,7 @@ export class Actors {
       this.invigilator.push(snapshot)
       this.watchman.push(snapshot)
       this.drone.push(snapshot)
+      this.impostors.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
@@ -216,6 +221,7 @@ export class Actors {
     this.watchman.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
     this.imitate(dt, snapshot, eye)
+    this.impostors.update(dt, snapshot, time, eye)
   }
 
   private imitate(dt: number, { lookalike: view, players }: Snapshot, eye: THREE.Vector3) {

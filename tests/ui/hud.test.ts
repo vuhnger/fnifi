@@ -46,6 +46,18 @@ describe('messages', () => {
     expect(list([3], {} as FinaleView)).toEqual([])
   })
 
+  it('tells everybody about the sacks, and only the player who is haunted what happens below', () => {
+    expect(hear({ type: 'sack', act: 'hinted' } as GameEvent)?.text).toBe(toasts.sacks)
+    expect(hear({ type: 'sack', act: 'clinked', floor: -2, x: 20, z: 10 } as GameEvent)).toBeNull()
+    const haunt = { type: 'haunt', player: 'a', floor: -2, x: 20, z: 10 } as const
+    for (const act of ['entered', 'taken', 'woke', 'expelled'] as const) {
+      expect(hear({ ...haunt, act })?.text).toBe(toasts.below[act])
+      expect(hear({ ...haunt, act }, 'b')).toBeNull()
+    }
+    expect(hear({ ...haunt, act: 'lid' })).toBeNull()
+    expect(hear({ ...haunt, ...START, act: 'call', as: 'b', call: 'help' })?.text).toContain('Bo')
+  })
+
   it('names the teammate who was caught and stays silent about yourself', () => {
     expect(hear({ type: 'caught', player: 'b', fatal: false })?.text).toContain('Bo')
     expect(hear({ type: 'caught', player: 'a', fatal: false })).toBeNull()
@@ -158,6 +170,8 @@ describe('prompts', () => {
   })
 
   it('counts only the bottles that belong in the machine', () => expect(describeTarget(machine('feed'), { bag: ['can', 'note', 'bottle', 'can'], deliveries: [1, 1, 3] })).toContain('2'))
+
+  it('counts a sack as the bottles in it at every machine', () => expect(describeTarget(machine('feed'), { bag: ['can', 'sack', 'can'], deliveries: [1, 3] })).toContain('4'))
 
   it('says why a machine or a place cannot be used', () => {
     expect(describeTarget(machine('dark'), empty)).toBe(prompts.machineDark)

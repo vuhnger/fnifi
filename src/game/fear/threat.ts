@@ -1,6 +1,7 @@
 import { heightAt } from '../../../shared/map/building.ts'
 import { approach, distance } from '../../../shared/common/math.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
+import type { DepthsView } from '../../../shared/oddities/depths.ts'
 import type { DroneState, DroneView, MonsterView, Snapshot, SurgeonState, SurgeonView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 
@@ -64,6 +65,14 @@ function tensionGoal({ distance, isSeen, isChasing }: Threat) {
 }
 
 export const worstOf = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)
+
+const CHARGES = new Set<string>(['chase', 'feint'])
+const UNEASE = { least: 0.25, most: 0.6 }
+
+export function unease(depths: DepthsView | null) {
+  if (!depths) return 0
+  return depths.figures.some(({ mood }) => CHARGES.has(mood)) ? 1 : UNEASE.least + (UNEASE.most - UNEASE.least) * depths.dread
+}
 
 export function easeTension(tension: number, threat: Threat, dt: number) {
   const goal = tensionGoal(threat)
