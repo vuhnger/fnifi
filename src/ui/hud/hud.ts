@@ -2,6 +2,7 @@ import { CODE_DIGITS } from '../../../shared/objectives/plays.ts'
 import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LAST_NIGHT, LOW_BATTERY } from '../../../shared/game/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
+import { roomById } from '../../../shared/map/building.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import type { EmoteWheel } from '../../game/player/emoteWheel.ts'
@@ -15,7 +16,7 @@ import { EmotePicker } from './emotePicker.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from '../keys.ts'
-import { describeTrance } from './lecture.ts'
+import { describeFootage, describeTrance } from './lecture.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { BottleCount } from './bottleCount.ts'
@@ -70,6 +71,8 @@ export class Hud {
   private readonly toolbar = new Toolbar()
   private readonly emotes = new EmotePicker()
   readonly print = new Print()
+  private readonly trance = h('div', { class: 'trance' })
+  private readonly footage = h('p', { class: 'footage' })
   private readonly lids = h('div', { class: 'lids' })
   private readonly bottles = new BottleCount()
   private readonly deliveries = new DeliveryList()
@@ -108,7 +111,7 @@ export class Hud {
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
-      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
+      this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
       this.question.root, this.card, this.paper)
@@ -162,6 +165,9 @@ export class Hud {
     this.root.classList.toggle('drugged', self.drugged)
     this.root.classList.toggle('out', self.taken === 'out')
     this.root.classList.toggle('waking', self.concussed > CONCUSSED_SECONDS - WAKING_SECONDS)
+    this.root.classList.toggle('entranced', self.taken === 'possessed')
+    this.root.classList.toggle('calm', this.settings.calm)
+    this.updateFootage(snapshot)
     this.radio.classList.toggle('on', relay)
     this.plan.update(dt, { ...state, night: snapshot.night, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
@@ -181,6 +187,13 @@ export class Hud {
       if (left > dt) this.timers.set(element, left - dt)
       else this.flash(element, 0)
     }
+  }
+
+  private updateFootage(snapshot: Snapshot) {
+    const lecture = snapshot.objective?.lecture
+    const isFilmed = lecture?.stage === 'cut'
+    this.root.classList.toggle('filmed', isFilmed)
+    if (isFilmed) text(this.footage, describeFootage(roomById(lecture.floor, lecture.room).name, formatClock(snapshot), snapshot.time))
   }
 
   private updateBars({ self, stamina }: HudState, dt: number) {

@@ -12,7 +12,8 @@ const SECOND_WIND = 0.3
 const WINDED_PACE = 0.85
 const LANDING_DIP = 0.14
 const LANDING_SECONDS = 0.1
-const HAULED = { ease: 11, turn: 5, pitch: 0.62 }
+const HAULED = { pitch: 0.62 }
+const MOVED = { ease: 11, turn: 5 }
 const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62, ski: 2.4 }
 const SKI_GRIP = 2
 type Gait = keyof typeof STRIDE
@@ -56,11 +57,16 @@ export class Walker {
     this.body = world.move(body, x, z, PLAYER_RADIUS, JUMP_HEIGHT)
   }
 
-  beHauled(dt: number, { floor, x, z }: Body, hauler: Body) {
-    const ease = approach(dt, HAULED.ease)
+  beHauled(dt: number, body: Body, hauler: Body) {
+    this.beMoved(dt, body, bearing(this.body, hauler), HAULED.pitch)
+  }
+
+  beMoved(dt: number, { floor, x, z }: Body, yaw: number, pitch: number) {
+    const ease = approach(dt, MOVED.ease)
+    const turn = approach(dt, MOVED.turn)
     const { body } = this
-    this.place({ floor, x: body.x + (x - body.x) * ease, z: body.z + (z - body.z) * ease }, this.yaw + wrapAngle(bearing(this.body, hauler) - this.yaw) * approach(dt, HAULED.turn))
-    this.pitch += (HAULED.pitch - this.pitch) * approach(dt, HAULED.turn)
+    this.place({ floor, x: body.x + (x - body.x) * ease, z: body.z + (z - body.z) * ease }, this.yaw + wrapAngle(yaw - this.yaw) * turn)
+    this.pitch += (pitch - this.pitch) * turn
     this.speed = this.sway = 0
   }
 

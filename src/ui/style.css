@@ -195,6 +195,18 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .out::before, .waking::before { content: ''; position: absolute; inset: 0; background: #000; }
 .waking::before { animation: wake 3s ease-in forwards; }
 @keyframes wake { 40% { opacity: 0.55; } 55% { opacity: 0.9; } 100% { opacity: 0; } }
+#world[data-sight='film'] canvas { filter: grayscale(1) contrast(1.4) brightness(1.15); }
+#world[data-sight='trance'] canvas { filter: saturate(0.3) contrast(1.3) sepia(0.35) hue-rotate(-28deg); }
+.footage, .trance { display: none; position: absolute; }
+.filmed > :not(.footage) { visibility: hidden; }
+.filmed .footage { display: block; left: var(--edge); top: 1.1rem; white-space: pre; font: 700 1.1rem/1 'Sometype Mono Variable', monospace; }
+.filmed::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 2px, #0000004d 2px 4px), radial-gradient(#0000 45%, #000000b3); }
+.filmed::after { content: ''; position: absolute; inset: -20%; opacity: 0.16; background: repeating-conic-gradient(#fff 0 0.00012%, #000 0 0.00031%); animation: grain 0.9s steps(6) infinite; }
+@keyframes grain { to { translate: 7% -9%; } }
+.entranced .trance { display: block; inset: 0; overflow: hidden; background: radial-gradient(#0000 22%, #0b0204f2 86%); }
+.entranced .trance::before { content: ''; position: absolute; inset: -60%; background: repeating-radial-gradient(#0000 0 5vmin, #1a02064d 9vmin 12vmin, #0000 16vmin); animation: draw 7s ease-in-out infinite alternate; }
+@keyframes draw { from { scale: 1.45; rotate: 0deg; } to { scale: 1; rotate: 18deg; } }
+.calm .trance::before, .calm.filmed::after { animation: none; }
 .reeking::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#6b6a1c55, #3d4310e6); opacity: var(--stench); }
 .attacked > * { visibility: hidden; }
 .film { --slat: 2.6vh; position: fixed; inset: 0; pointer-events: none; text-shadow: 0 0 0.6rem #000, 0 1px 3px #000; }
@@ -230,7 +242,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .badge .arrow { inset: -0.9rem; }
   .task li { width: 1.8rem; height: 1.8rem; padding: 0.25rem; }
 }
-@media (prefers-reduced-motion: reduce) { .receipt, .receipt.false, .badge.new { animation: none; } .note, .night { transition-duration: 0.01s; } }
+@media (prefers-reduced-motion: reduce) { .trance::before, .filmed::after { animation: none; } .receipt, .receipt.false, .badge.new { animation: none; } .note, .night { transition-duration: 0.01s; } }
 
 .keyboard {
   position: fixed;

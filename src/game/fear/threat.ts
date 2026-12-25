@@ -11,6 +11,7 @@ export type Threat = { place: Body; distance: number; isPresent: boolean; isVisi
 
 const ABSENT_DISTANCE = 99
 const FLOOR_DISTANCE = 14
+const PURSUIT_DISTANCE = 16
 const CHEST_HEIGHT = 1.4
 const VIEW_CONE = 0.6
 const RISE_RATE = 2.5
@@ -41,6 +42,12 @@ export const senseSurgeon = ({ surgeon, finale }: Pick<Snapshot, 'surgeon' | 'fi
 
 export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
   invigilator && sensePlace(invigilator, false, floor, eye, facing, world)
+
+export function sensePossessed({ possession, players }: Pick<Snapshot, 'possession' | 'players'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
+  if (!possession || possession.state === 'waking' || players.some(({ id, taken }) => id === self && taken === 'possessed')) return null
+  const threat = sensePlace(possession, false, floor, eye, facing, world)
+  return { ...threat, isChasing: possession.state === 'hunt' && threat.isVisible && threat.distance < PURSUIT_DISTANCE }
+}
 
 function sensePlace(place: Body & { state: string }, isChasing: boolean, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {
   const isPresent = place.state !== 'absent'

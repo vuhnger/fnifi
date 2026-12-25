@@ -115,6 +115,10 @@ describe('the far ends of the building', () => {
       const { sim } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
       const isThere = sim.objectives.destination === 'tower' ? isUpTheTower : isInBasement
+      if (sim.objectives.plan[0] === 'lecture') {
+        expect(sim.objectives.launch('lecture', sim.objectives.destination)).toBe(true)
+        sim.objectives.lapse()
+      }
       const [kind] = sim.objectives.plan
       run(sim, 90)
       const { current } = sim.objectives
@@ -195,7 +199,7 @@ describe('playing an objective', () => {
     }
   })
 
-  const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall'].includes(kind))
+  const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall', 'lecture'].includes(kind))
 
   it.each(chores.flatMap((kind) => [false, true].map((isReversed) => ({ kind, isReversed }))))('$kind can be done by one player while the other stays away, reversed: $isReversed', ({ kind, isReversed }) => {
     const { sim } = started(kind, 2)

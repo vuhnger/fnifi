@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../shared/map/building.ts'
-import { findPath } from '../../shared/map/nav.ts'
+import { findPath, isWalkable } from '../../shared/map/nav.ts'
 import { KIDNAPPING, LECTURE, isBottleNight } from '../../shared/game/rules.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
@@ -196,7 +196,7 @@ describe('the cut', () => {
       expect(sim.monster.state).toBe('absent')
       expect(sim.possession.isActive).toBe(true)
       expect(possessedIn(sim)).toEqual(size === 1 ? [] : [victim])
-      expect([...sim.players.values()].filter(({ seat }) => seat)).toHaveLength(size - 1)
+      expect([...sim.players.values()].every(({ seat }) => !seat)).toBe(true)
     }
   })
 
@@ -207,8 +207,12 @@ describe('the cut', () => {
     for (const id of sim.players.keys()) sim.act(id, { type: 'rise' })
     expect([...sim.players.values()].every(({ seat, sheltered }) => seat && sheltered > 0)).toBe(true)
     attend(sim, lecture, 12, () => lecture.stage === 'hunt')
-    for (const id of sim.players.keys()) sim.act(id, { type: 'rise' })
-    expect([...sim.players.values()].every(({ seat }) => !seat)).toBe(true)
+    const watchers = [...sim.players.values()].filter(({ taken }) => !taken)
+    expect(watchers).toHaveLength(2)
+    for (const { seat, body } of watchers) {
+      expect(seat).toBeNull()
+      expect(isWalkable(body)).toBe(true)
+    }
   })
 
   it('stops, and counts as watched, when the one he came for is gone', () => {

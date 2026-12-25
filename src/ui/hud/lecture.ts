@@ -25,3 +25,5 @@ export function shareOfLecture({ stage, shown }: LectureView, players: readonly 
 }
 
 export const describeTrance = (possession: PossessionView | null, key: string) => fill(strings.hud.possessed, { seconds: Math.ceil(possession?.left ?? 0), key })
+
+export const describeFootage = (room: string, clock: string, time: number) => `${words.camera}  ${room}  ${clock}:${String(Math.floor(time % 60)).padStart(2, '0')}`

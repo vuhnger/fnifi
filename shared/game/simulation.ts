@@ -607,19 +607,21 @@ export class Simulation {
     return player.status === 'active' && !(this.isLaden(player) && handsNeeded.has(type))
   }
 
+  private actRestrained(player: Player, action: Action) {
+    if (action.type === 'release') player.hold = null
+    else if (action.type === 'unhide') this.leaveLocker(player)
+    else if (action.type === 'struggle') this.possession.struggle(player)
+    else if (player.taken === 'possessed') return true
+    else if (action.type === 'shout') this.shouting.shout(player, action.call)
+    else if (action.type === 'rise' && !this.kidnapping.isActive) this.rise(player)
+    else return false
+    return true
+  }
+
   act(id: string, action: Action) {
     const player = this.players.get(id)
     if (!player || this.phase !== 'playing') return
-    if (action.type === 'release') {
-      player.hold = null
-      return
-    }
-    if (action.type === 'unhide') return this.leaveLocker(player)
-    if (action.type === 'struggle') return this.possession.struggle(player)
-    if (player.taken === 'possessed') return
-    if (action.type === 'shout') return this.shouting.shout(player, action.call)
-    if (action.type === 'rise' && !this.kidnapping.isActive) return this.rise(player)
-    if (player.taken || player.seat) return
+    if (this.actRestrained(player, action) || player.taken || player.seat) return
     if (action.type === 'drink') return this.drink(player)
     if (!this.canDo(player, action)) return
     if (isForObjective(action)) return this.objectives.act(player, action)
@@ -748,7 +750,7 @@ export class Simulation {
     player.body = { floor: stand.floor, x, z }
   }
 
-  private rise(player: Player) {
+  rise(player: Player) {
     if (!player.seat) return
     player.body = { ...player.seat.stand }
     player.seat = null

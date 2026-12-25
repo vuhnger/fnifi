@@ -7,6 +7,7 @@ import { lectureSeats } from '../../../../shared/oddities/odditySites.ts'
 import { strings } from '../../../locales/strings.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { Character } from '../../characters/character.ts'
+import { SEAT_BACK } from '../../characters/motion.ts'
 import { HAND } from './fonts.ts'
 import { type Figure, gloom, sculpt } from './figures.ts'
 import { Beam, Screen } from './screen.ts'
@@ -22,7 +23,7 @@ const boardIn = (room: Room) => {
   return { board: inside('board') ?? inside('whiteboard'), projector: inside('projector') }
 }
 
-export function screenFor(view: OddityView, screen: Screen, beam: Beam): THREE.Vector3 | null {
+export function screenFor(view: Pick<OddityView, 'floor' | 'x' | 'z'>, screen: Screen, beam: Beam, isPaper = false): THREE.Vector3 | null {
   const room = roomAt(view.floor, view.x, view.z)
   const { board, projector } = room ? boardIn(room) : {}
   if (!board) return null
@@ -30,7 +31,7 @@ export function screenFor(view: OddityView, screen: Screen, beam: Beam): THREE.V
   const [width, height] = chalk ? [6.2, 1.7] : [2.9, 1.14]
   const forward = at(Math.sin(board.yaw), 0, Math.cos(board.yaw))
   const middle = at(board.x, levelOf(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
-  screen.cover(width, height, chalk)
+  screen.cover(width, height, chalk && !isPaper)
   screen.mesh.position.copy(middle).addScaledVector(forward, chalk ? 0.09 : 0.03)
   screen.mesh.rotation.y = board.yaw
   const lens = projector ? at(projector.x, levelOf(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(levelOf(board.floor) + 2.95)
@@ -129,7 +130,7 @@ export class Lecture implements Act {
 
   private sit(figure: Figure, seat: Chorus['seats'][number]) {
     const matrix = new THREE.Matrix4().compose(at(seat.x, seat.y, seat.z), new THREE.Quaternion().setFromAxisAngle(at(0, 1, 0), seat.yaw), at(seat.size, seat.size, seat.size))
-    return matrix.multiply(new THREE.Matrix4().makeTranslation(-figure.hips.x, 0, -figure.hips.z - 0.05))
+    return matrix.multiply(new THREE.Matrix4().makeTranslation(-figure.hips.x, 0, -figure.hips.z - SEAT_BACK))
   }
 
   private heads(turned: number, time: number, eye: THREE.Vector3 | null) {

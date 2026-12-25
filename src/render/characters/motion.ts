@@ -1,11 +1,14 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { groundAt } from '../../../shared/map/world.ts'
 import type { ClipName } from '../engine/assets.ts'
+import type { Character } from './character.ts'
 import type { Pose } from '../engine/track.ts'
 
 const LYING_LENGTH = 1.75
 const LYING_HEIGHT = 0.14
 const RUN_SPEED = 3.4
+export const SEAT_BACK = 0.05
+const hips = new THREE.Vector3()
 
 export type Footfall = { monster: boolean; isSurgeon?: boolean; x: number; y: number; z: number; speed: number }
 
@@ -22,6 +25,15 @@ export const lay = (body: THREE.Object3D, lying: boolean, height = 0) => {
   body.rotation.x = lying ? -Math.PI / 2 : 0
   body.position.y = lying ? LYING_HEIGHT : height
   body.position.z = lying ? LYING_LENGTH / 2 : 0
+}
+
+export function seat(character: Character) {
+  character.play('sit', 0)
+  character.root.position.set(0, 0, 0)
+  character.root.updateWorldMatrix(true, true)
+  hips.setFromMatrixPosition(character.bone('Pelvis').matrixWorld)
+  character.root.parent!.worldToLocal(hips)
+  character.root.position.set(-hips.x, 0, -hips.z - SEAT_BACK)
 }
 
 export class Stride {

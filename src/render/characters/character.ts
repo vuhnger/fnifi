@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { distance } from '../../../shared/common/math.ts'
 import type { Assets, CharacterName, ClipName } from '../engine/assets.ts'
 import type { Bike } from './bike.ts'
 import { assignDepthMaterials } from '../engine/depth.ts'
@@ -15,6 +16,8 @@ const pole = new THREE.Vector3()
 const facing = new THREE.Quaternion()
 const position = new THREE.Vector3()
 const lean = new THREE.Quaternion()
+const direction = new THREE.Vector3()
+const IN_VIEW = 0.78
 
 export class Character {
   readonly root: THREE.Group
@@ -83,6 +86,15 @@ export class Character {
 
   headPosition(out: THREE.Vector3) {
     return this.bone('Head').getWorldPosition(out)
+  }
+
+  isInView(camera: THREE.Camera) {
+    this.headPosition(position).sub(camera.position).normalize()
+    return position.dot(camera.getWorldDirection(direction)) > IN_VIEW
+  }
+
+  distanceAhead(camera: THREE.Camera) {
+    return this.root.visible && this.isInView(camera) ? distance(this.root.getWorldPosition(position), camera.position) : Infinity
   }
 
   ride(bike: Bike) {

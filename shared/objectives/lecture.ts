@@ -84,6 +84,7 @@ export class Lecture extends Objective {
 
   private afterCut() {
     this.stage = 'hunt'
+    for (const player of this.sim.players.values()) this.sim.rise(player)
     if (!this.sim.possession.isActive) this.outcome = this.sim.unharmed().length > 0 ? 'completed' : 'failed'
   }
 

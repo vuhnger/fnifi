@@ -1,5 +1,5 @@
-import { type Door, WALL_THICKNESS, roomAt } from '../map/building.ts'
-import { bearing, distance, memoize, wrapAngle } from '../common/math.ts'
+import { type Door, type Floor, WALL_THICKNESS, roomAt } from '../map/building.ts'
+import { bearing, distance, wrapAngle } from '../common/math.ts'
 import { cellCenter, findPath, isOpenOn, nearestCell } from '../map/nav.ts'
 import { doorInto, seatsOf, sites } from '../oddities/odditySites.ts'
 import type { Seat, Site } from '../oddities/oddity.ts'
@@ -45,13 +45,18 @@ function arrange(site: Site, door: Door, outside: Body): HallSeat[] {
   return chosen
 }
 
-const halls = memoize((_: null): Hall[] =>
+let arranged: Hall[] | null = null
+
+const arrangeHalls = () =>
   sites.lecture.flatMap((site) => {
     const door = doorInto(site.floor, site.room)
     const outside = door && outsideOf(door, site.room)
     const seats = outside ? arrange(site, door, outside) : []
     return door && outside && seats.length === MAX_PLAYERS ? [{ ...site, door, outside, seats }] : []
-  }),
-)
+  })
 
-export const hallsOn = (night: number) => halls(null).filter((hall) => isOpenOn(night, hall.outside) && hall.seats.every(({ stand }) => isOpenOn(night, stand)))
+const halls = () => (arranged ??= arrangeHalls())
+
+export const hallIn = (floor: Floor, room: string) => halls().find((hall) => hall.floor === floor && hall.room === room)
+
+export const hallsOn = (night: number) => halls().filter((hall) => isOpenOn(night, hall.outside) && hall.seats.every(({ stand }) => isOpenOn(night, stand)))

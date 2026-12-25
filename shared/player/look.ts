@@ -11,7 +11,7 @@ const createLook = (choose: (part: LookPart) => number) => Object.fromEntries(lo
 
 export const seatLook = (color: number) => createLook((part) => (EXTRAS.has(part) ? 0 : color))
 
-export const DRAINED_LOOK: Look = { ...seatLook(0), jacket: 5 }
+export const DRAINED_LOOK: Look = { ...seatLook(0), jacket: 8, trousers: 4 }
 
 export const randomLook = () => createLook((part) => (part === 'costume' ? 0 : Math.floor(Math.random() * lookChoices[part])))
 

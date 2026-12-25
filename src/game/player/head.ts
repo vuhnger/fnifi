@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { headroomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
-import { approach, clamp, TAU, wrapAngle } from '../../../shared/common/math.ts'
+import { approach, bearing, clamp, distance, TAU, wrapAngle } from '../../../shared/common/math.ts'
 import { CONCUSSED_SECONDS, EYE_STANDING } from '../../../shared/game/rules.ts'
 import { type PlayerStatus, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
-import { groundAt } from '../../../shared/map/world.ts'
+import { type Body, groundAt } from '../../../shared/map/world.ts'
 import type { Walker } from './walker.ts'
 
 type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; lean: number }
@@ -12,6 +12,9 @@ type Pose = { x: number; z: number; yaw: number; pitch: number; height: number; 
 const LOCKER = { lean: 0.3, height: 1.58, yaw: 0.7, pitch: 0.4 }
 const FLOORED = { height: 0.35, lean: 0.5 }
 const HAULED = { height: 0.34, lean: 0.12, jolt: 0.025, joltsPerSecond: 1.7 }
+const EYE_SEATED = 1.2
+const ENTRANCED = { lean: 0.16, swaysPerSecond: 0.11, bob: 0.05, stridesPerSecond: 1.7, run: 5 }
+const SEIZED = { turn: 9, sink: 1.1, face: 1.72, floor: 0.5 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
 const BLAST = { reach: 45, seconds: 2.2, turn: 0.17, push: 0.09 }
@@ -24,7 +27,7 @@ const position = new THREE.Vector3()
 
 export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: PlayerView) {
   if (!WATCHING.has(self.status)) return self
-  return players.find(isUnharmed) ?? self
+  return players.find((player) => isUnharmed(player) && player.taken !== 'possessed') ?? self
 }
 
 function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {
@@ -39,14 +42,21 @@ function dizziness({ stench, concussed }: PlayerView) {
   return Math.max(stench ** 2, Math.min(1, (2 * concussed) / CONCUSSED_SECONDS))
 }
 
-function ownPose(walker: Walker, { status, locker, taken }: PlayerView, isCalm: boolean, time: number): Pose {
+function entrancedPose({ body: { x, z }, yaw, pitch }: Walker, speed: number, isCalm: boolean, time: number): Pose {
+  const stride = isCalm ? 0 : Math.abs(Math.sin(time * TAU * ENTRANCED.stridesPerSecond)) * Math.min(1, speed / ENTRANCED.run)
+  return { x, z, yaw, pitch, height: EYE_STANDING + stride * ENTRANCED.bob, lean: isCalm ? 0 : sway(time, ENTRANCED) }
+}
+
+function ownPose(walker: Walker, { status, locker, taken, seat, speed }: PlayerView, isCalm: boolean, time: number): Pose {
   if (status === 'hidden' && locker !== null) return peekFrom(lockers[locker], walker)
   const { body: { x, z }, yaw, pitch } = walker
   if (LYING.has(status)) return { x, z, yaw, pitch, ...FLOORED }
+  if (taken === 'possessed') return entrancedPose(walker, speed, isCalm, time)
   if (taken) {
     const jolt = isCalm ? 0 : Math.sin(time * TAU * HAULED.joltsPerSecond)
     return { x, z, yaw, pitch, height: HAULED.height + Math.abs(jolt) * HAULED.jolt, lean: isCalm ? 0 : jolt * HAULED.lean }
   }
+  if (seat !== null) return { x, z, yaw, pitch, height: EYE_SEATED, lean: 0 }
   const swing = isCalm ? 0 : Math.sin(walker.phase * Math.PI) * walker.sway
   return { x, z, yaw, pitch, height: walker.eye + walker.height + Math.abs(swing) * 0.055, lean: swing * 0.006 }
 }
@@ -84,6 +94,15 @@ export class Head {
     camera.rotation.x += wave(49, 2) * BLAST.turn
     camera.rotation.y += wave(43, 5) * BLAST.turn
     camera.rotation.z += wave(53, 3) * BLAST.turn
+  }
+
+  face(dt: number, camera: THREE.Camera, foe: Body) {
+    const level = groundAt(foe.floor, foe.x, foe.z)
+    camera.position.y += (level + SEIZED.floor - camera.position.y) * approach(dt, SEIZED.sink)
+    const yaw = bearing(camera.position, foe) + Math.PI
+    const pitch = Math.atan2(level + SEIZED.face - camera.position.y, distance(camera.position, foe))
+    const turn = approach(dt, SEIZED.turn)
+    camera.rotation.set(camera.rotation.x + (pitch - camera.rotation.x) * turn, camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * turn, this.roll, 'YXZ')
   }
 
   shake(camera: THREE.Camera, strength: number) {

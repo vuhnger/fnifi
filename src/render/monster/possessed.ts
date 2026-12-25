@@ -15,7 +15,7 @@ const STANCES: Record<PossessionState, Stance> = {
   hunt: { arch: -0.5, nod: -0.62, roll: 0.5, turn: 0.2, jaw: 1.25, lift: 1, tremor: 0.5, clip: null },
   search: { arch: -0.16, nod: -0.1, roll: 0.75, turn: 1.15, jaw: 0.7, lift: 0.6, tremor: 0.6, clip: 'idle' },
   stunned: { arch: -1.05, nod: -0.7, roll: 0.2, turn: 0, jaw: 1.4, lift: 1, tremor: 1.6, clip: 'crouch' },
-  gloat: { arch: 0.62, nod: 0.3, roll: 0.6, turn: 0, jaw: 1.5, lift: 0.5, tremor: 1, clip: 'idle' },
+  gloat: { arch: 0.62, nod: -0.42, roll: 0.7, turn: 0, jaw: 1.5, lift: 0.5, tremor: 1, clip: 'idle' },
 }
 const FRAME_SECONDS = 1 / 11
 const RUN_SPEED = 3.4
@@ -23,7 +23,7 @@ const FOLLOW = 5
 const TURN_SECONDS = 0.7
 const PALLOR = new THREE.Color(0.5, 0.53, 0.5)
 const ROLLED_BACK = 0.85
-const STRETCH = { neck: 1.45, forearm: 1.12, hand: 1.2 }
+const STRETCH = { neck: 1.45, forearm: 1.2, hand: 1.28 }
 const ELBOW = { out: 0.34, up: 1.12, ahead: 0.24 }
 const LIMP_WRIST = 1.5
 const target = new THREE.Vector3()

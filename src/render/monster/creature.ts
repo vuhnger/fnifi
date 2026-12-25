@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { distance } from '../../../shared/common/math.ts'
 import type { CharacterName } from '../engine/assets.ts'
 import { Character } from '../characters/character.ts'
 import type { Cast } from '../characters/character.ts'
@@ -11,7 +10,6 @@ import { twitch } from './twitch.ts'
 import type { Shape } from './variants.ts'
 import { UP, AHEAD } from '../engine/geometry.ts'
 
-const IN_VIEW = 0.78
 const target = new THREE.Vector3()
 const wanted = new THREE.Vector3()
 const front = new THREE.Vector3()
@@ -89,15 +87,6 @@ export abstract class Creature extends Character {
     this.bone('Head').scale.setScalar(shape.head)
     this.root.scale.setScalar(shape.size)
     this.pace = shape.reversed ? -1 : 1
-  }
-
-  isInView(camera: THREE.Camera) {
-    this.headPosition(target).sub(camera.position).normalize()
-    return target.dot(camera.getWorldDirection(wanted)) > IN_VIEW
-  }
-
-  distanceAhead(camera: THREE.Camera) {
-    return this.root.visible && this.isInView(camera) ? distance(this.root.position, camera.position) : Infinity
   }
 
   watch(at: THREE.Vector3 | null, strength = 1) {

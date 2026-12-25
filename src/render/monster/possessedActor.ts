@@ -28,6 +28,10 @@ export class PossessedActor {
     this.root.visible = false
   }
 
+  distanceAhead(camera: THREE.Camera) {
+    return this.root.visible ? this.body.distanceAhead(camera) : Infinity
+  }
+
   wear(look: Look) {
     if (lookParts.every((part) => look[part] === this.worn[part])) return
     this.body.root.removeFromParent()

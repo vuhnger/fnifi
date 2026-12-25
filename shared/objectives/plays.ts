@@ -288,7 +288,10 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches', 'delivery'), one('vault', 'lecture')]
-  if (night === 4) return ['lecture', one('code', 'rounds', 'switches', 'delivery'), one('shutter', 'vault', 'call', 'rollcall')]
+  if (night === 4) {
+    const second = one('code', 'rounds', 'switches', 'delivery')
+    return ['lecture', second, second === 'rounds' ? one('shutter', 'vault', 'call') : one('shutter', 'vault', 'call', 'rollcall')]
+  }
   if (!isBottleNight(night)) return []
   const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call', 'rollcall', 'lecture'), 'shutter'])
   const opener = plan.find((kind) => !staysPut.has(kind))!

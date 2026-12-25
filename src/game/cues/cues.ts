@@ -73,6 +73,13 @@ const droneCues: Record<Extract<GameEvent, { type: 'drone' }>['act'], (spot: Lis
   blast: (spot) => [['explosion', at(spot)], ['smash', at(spot, 0.4), 0.06]],
 }
 
+const possessionCues: Partial<Record<Extract<GameEvent, { type: 'possession' }>['act'], (spot: Listener) => Cue[]>> = {
+  waking: (spot) => [['chokedScream', { ...at(spot, 1.2), gain: 1.4, rate: 0.55, occluded: 0.3 }], ['stingerScrape', { gain: 0.5, rate: 0.6 }, 0.6]],
+  hunt: (spot) => [['inhaledScream', { ...at(spot, 1.6), gain: 1.1, rate: 0.7 }]],
+  stunned: (spot) => [['chokedScream', { ...at(spot, 1.2), gain: 1, rate: 0.8 }]],
+  over: (spot) => [['bookDrop', { ...at(spot, 0.1), gain: 0.8, rate: 0.6 }], ['cough', { ...at(spot, 1.4), gain: 0.9 }, 0.8]],
+}
+
 const shoutSounds: Record<Shout, OneShotName> = { come: 'shoutCome', danger: 'shoutDanger', help: 'shoutHelp', quiet: 'shoutQuiet' }
 
 const rollCues: Record<Extract<GameEvent, { type: 'roll' }>['act'], (spot: Listener) => Cue[]> = {
@@ -149,6 +156,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   invigilator: (event) => (event.act === 'hit' ? [['chokedScream', { ...at(event, 1.4), gain: 0.9 }]] : []),
   watchman: (event) => watchmanCues[event.act](event),
   drone: (event) => droneCues[event.act](event),
+  possession: (event) => possessionCues[event.act]?.(event) ?? [],
   mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.15 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
   theft: ({ act, player }, { self }) => {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]

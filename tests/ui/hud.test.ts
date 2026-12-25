@@ -236,7 +236,7 @@ describe('the line about yourself', () => {
 })
 
 describe('the task card', () => {
-  const finale = (stage: number, progress = 0) => ({ objective: null, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
+  const finale = (stage: number, progress = 0) => ({ objective: null, possession: null, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
 
   it('names every stage of the fight and says how far it is', () => {
     const tasks = strings.finale.pantemannen.map((_, stage) => describeTask(finale(stage), 'a', null)!)
@@ -276,7 +276,7 @@ describe('the task card', () => {
     expect(sim.objectives.launch('switches')).toBe(true)
     sim.update(0.05)
     const { objective, players } = sim.snapshot('a')
-    const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, players }, 'a', null)!
+    const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, possession: null, players }, 'a', null)!
     expect(show({})).toMatchObject({ icon: 'switch', tone: 'goal', share: 0.5 })
     expect(show({}).places.filter(({ isOwn }) => isOwn)).toHaveLength(1)
     expect(show({}, 5).tone).toBe('danger')

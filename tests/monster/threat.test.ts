@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
-import type { DroneView, MonsterView, SurgeonView } from '../../shared/game/state.ts'
+import type { DroneView, MonsterView, PossessionView, SurgeonView } from '../../shared/game/state.ts'
+import { DRAINED_LOOK } from '../../shared/player/look.ts'
 import { World } from '../../shared/map/world.ts'
-import { easeTension, huntersOf, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
+import { easeTension, huntersOf, occlusionOf, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -63,6 +64,19 @@ describe('the threat', () => {
     const senseDrone = (target: string) => senseThreat({ monster: idle, surgeon: null, drone: { ...drone, target } }, 'a', 0, eye, east, new World())
     expect(senseDrone('a')).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
     expect(senseDrone('b')).toMatchObject({ isPresent: true, isChasing: false })
+  })
+
+  it('is a possessed friend while they hunt nearby, but not to the possessed and not before it wakes', () => {
+    const sim = new Simulation(1)
+    sim.addPlayer('a', 'Ada')
+    const { players } = sim.snapshot('a')
+    const possession: PossessionView = { floor: 0, x: 80, z: 15.4, yaw: 0, speed: 5, state: 'hunt', name: 'Bboo', look: DRAINED_LOOK, left: 40, grip: 0 }
+    const senseIt = (change: Partial<PossessionView>, crowd = players) => sensePossessed({ possession: { ...possession, ...change }, players: crowd }, 'a', 0, eye, east, new World())
+    expect(senseIt({})).toMatchObject({ isSeen: true, isChasing: true, distance: 5 })
+    expect(senseIt({ state: 'search' })).toMatchObject({ isSeen: true, isChasing: false })
+    expect(senseIt({ floor: 1 })).toMatchObject({ isChasing: false })
+    expect(senseIt({ state: 'waking' })).toBeNull()
+    expect(senseIt({}, [{ ...players[0], taken: 'possessed' }])).toBeNull()
   })
 
   it('is the Invigilator too, who never chases by sight', () => {

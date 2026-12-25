@@ -11,6 +11,9 @@ import { OddityField } from './oddities/oddities.ts'
 import { Phantom } from './monster/phantom.ts'
 import { MournerField } from './oddities/mourners.ts'
 import { type Build, Pacer, type QualityChoice, type QualityName, buildOf, chooseQuality, lowerQuality, qualities, sameBuild } from './engine/quality.ts'
+import { Footage } from './objectives/footage.ts'
+import { Lecturer } from './objectives/lecturer.ts'
+import { LectureScreen } from './objectives/lectureScreen.ts'
 import { Scares } from './monster/scares.ts'
 import { Sites } from './map/sites.ts'
 import { Space } from './map/space/space.ts'
@@ -22,6 +25,8 @@ import { TouchField } from './objects/touches/touches.ts'
 import { Traps } from './objects/traps.ts'
 
 export type GraphicsChoice = { quality: QualityChoice; frames: number }
+
+type Sight = 'plain' | 'film' | 'trance'
 
 const PRIMING_SCALE = 0.1
 const REHEARSAL_FRAMES = 2
@@ -42,6 +47,9 @@ export class View {
   readonly touches = new TouchField()
   readonly mishaps = new MishapField()
   readonly trail = new GlowTrail()
+  readonly footage = new Footage()
+  readonly lectureScreen = new LectureScreen()
+  readonly lecturer: Lecturer
   readonly mourners: MournerField
   readonly echoes: Echoes
   readonly phantom: Phantom
@@ -49,6 +57,7 @@ export class View {
   framesPerSecond = 0
   private choice: GraphicsChoice
   actors: Actors
+  private readonly host: HTMLElement
   private readonly assets: Assets
   private readonly frameCap: number
   private readonly prototypes = new Prototypes()
@@ -61,6 +70,7 @@ export class View {
   private accents: Accents
 
   constructor(host: HTMLElement, assets: Assets, { quality: picked, frames }: GraphicsChoice, frameCap: number, onStep: (footfall: Footfall) => void) {
+    this.host = host
     host.replaceChildren(this.canvas)
     this.assets = assets
     this.frameCap = frameCap
@@ -75,14 +85,19 @@ export class View {
     this.items = new Items(this.prototypes, quality.view)
     this.scares = new Scares(assets, this.prototypes, this.building)
     this.oddities = new OddityField(assets, this.building.root)
+    this.lecturer = new Lecturer(assets)
     this.mourners = new MournerField(assets)
     this.echoes = new Echoes(assets)
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.mourners.root, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
+  }
+
+  tint(sight: Sight) {
+    this.host.dataset.sight = sight
   }
 
   seat(seats: number) {
@@ -97,7 +112,7 @@ export class View {
   }
 
   private shareLights() {
-    const accents = new Accents([this.building.landmarks.root, this.scares.root, this.oddities.root, this.actors.root], this.seats > 0 ? 2 : 1)
+    const accents = new Accents([this.building.landmarks.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.actors.root], this.seats > 0 ? 2 : 1)
     this.stage.scene.add(accents.root)
     return accents
   }

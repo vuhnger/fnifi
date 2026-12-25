@@ -63,7 +63,7 @@ describe('footfalls', () => {
 describe('radio', () => {
   const terminal: SiteView = { id: 7, kind: 'terminal', room: '1201', floor: 0, x: 0, z: 0, yaw: 0, state: 'engaged', progress: 1, assigned: null, holder: null }
   const objective = {
-    id: 1, kind: 'code', left: 60, limit: 60, progress: 0, named: null, code: '1423', roll: null, sites: [terminal],
+    id: 1, kind: 'code', left: 60, limit: 60, progress: 0, named: null, code: '1423', roll: null, lecture: null, sites: [terminal],
   } as const
   const roster = [{ id: 'a', name: 'Ada' }, { id: 'b', name: 'Bo' }]
   type Crew = Parameters<typeof canRelay>[0]

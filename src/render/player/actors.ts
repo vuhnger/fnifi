@@ -16,7 +16,7 @@ import { Impostors } from '../oddities/impostors.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
 import { bendLimb } from '../characters/limb.ts'
-import { type Footfall, gaitOf, isRunning, lay, place, Stride } from '../characters/motion.ts'
+import { type Footfall, gaitOf, isRunning, lay, place, seat as seatFigure, Stride } from '../characters/motion.ts'
 import { DroneActor } from '../monster/droneActor.ts'
 import { InvigilatorActor } from '../monster/invigilatorActor.ts'
 import { PossessedActor } from '../monster/possessedActor.ts'
@@ -45,7 +45,7 @@ export class Friend {
   track = new Track()
   id = ''
   private shown: Pose | null = null
-  private readonly torch = new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6)
+  private readonly torch: THREE.SpotLight | null
   private readonly stride = new Stride()
   private readonly emoter = new Emoter()
   private readonly assets: Assets
@@ -55,8 +55,10 @@ export class Friend {
   private calledFor = 0
   private worn: Look | null = null
 
-  constructor(assets: Assets) {
+  constructor(assets: Assets, hasTorch = true) {
     this.assets = assets
+    this.torch = hasTorch ? new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6) : null
+    if (!this.torch) return
     this.torch.position.set(0.18, 1.35, 0.25)
     this.root.add(this.torch, this.torch.target)
   }
@@ -73,6 +75,14 @@ export class Friend {
     this.called = createLabel(strings.shouts[call], 2.24, 1.7)
     this.calledFor = SHOUT_SECONDS
     this.root.add(this.called)
+  }
+
+  hideName() {
+    if (this.plate) this.plate.visible = false
+  }
+
+  reveal() {
+    if (this.character) this.character.root.visible = true
   }
 
   imitate() {
@@ -96,8 +106,8 @@ export class Friend {
     this.shown = pose ?? null
     this.calledFor -= dt
     if (this.called) this.called.visible = this.calledFor > 0 && view !== undefined && !UNSEEN.has(view.status)
-    if (!view || !pose || UNSEEN.has(view.status)) {
-      this.torch.intensity = 0
+    this.shine(null)
+    if (!view || !pose || UNSEEN.has(view.status) || view.taken === 'possessed') {
       if (this.character) this.character.root.visible = this.plate!.visible = false
       return
     }
@@ -110,14 +120,20 @@ export class Friend {
     this.plate!.visible = near && !lying && !isWatched
     lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
     const isSkiing = view.emote?.emote === 'ski'
-    character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
+    if (view.seat === null || lying) character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
+    else seatFigure(character)
     if (near) character.update(lying ? 0 : dt, pose.speed)
     if (near) this.emoter.perform(character, lying ? null : view.emote, time)
     if (near && view.taken === 'dragged') this.liftLegs(character)
     if (near && view.laden) this.liftArms(character)
-    this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
-    this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
+    if (!lying) this.shine(view)
     if (!lying && !isSkiing && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+
+  private shine(view: PlayerView | null) {
+    if (!this.torch) return
+    this.torch.intensity = view?.light && view.battery > 0 && view.seat === null ? TORCH : 0
+    if (view) this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
   }
 
   private liftArms(character: Wearer) {
@@ -153,6 +169,7 @@ export class Actors {
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
   private readonly friends: Friend[]
   private readonly impostors: Impostors
+  private readonly own: Friend
   private lookalike: LookalikeFigure | null = null
   private readonly track = new Track()
   private readonly clock = new Clock()
@@ -178,7 +195,8 @@ export class Actors {
     this.bike = createBike((kind) => prototypes.create(kind))
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
     this.impostors = new Impostors(assets, onStep)
-    this.root.add(this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.possessed.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
+    this.own = new Friend(assets, false)
+    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.watchman.body.root, this.drone.root, this.possessed.root, this.bike.root, this.lamp, this.lamp.target, this.watchman.light, this.watchman.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
@@ -188,6 +206,11 @@ export class Actors {
     this.drone.clear()
     this.possessed.clear()
     if (this.lookalike) this.lookalike.root.visible = false
+  }
+
+  film() {
+    this.own.reveal()
+    for (const friend of [this.own, ...this.friends]) friend.hideName()
   }
 
   rootOf(id: string) {
@@ -206,6 +229,7 @@ export class Actors {
 
   update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean, watchedId = selfId) {
     this.impostors.seat(snapshot)
+    const audience = snapshot.objective?.lecture ? snapshot.players.find((player) => player.id === selfId) : undefined
     const seated = this.seat(snapshot.players.filter((player) => player.id !== selfId))
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
@@ -217,9 +241,12 @@ export class Actors {
       this.impostors.push(snapshot)
       this.possessed.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
+      if (audience) this.own.track.push(snapshot.time, audience)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
+    this.own.update(dt, audience, time, eye, true, () => undefined)
+    if (audience && snapshot.players.length === 1) this.possessed.wear(audience.look)
     this.haunt(dt, snapshot, time, this.track.at(time) ?? { ...snapshot.monster }, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
     this.invigilator.update(dt, snapshot, time, eye)
@@ -246,7 +273,7 @@ export class Actors {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.watchman.body.distanceAhead(camera))
+    return Math.min(this.monster.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.watchman.body.distanceAhead(camera), this.possessed.distanceAhead(camera))
   }
 
   private haunt(dt: number, { night, monster: view, bike: parked }: Snapshot, time: number, pose: Pose, eye: THREE.Vector3, seen: boolean) {

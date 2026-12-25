@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import type { DroneView, InvigilatorView, MonsterView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
+import { hallsOn } from '../../shared/objectives/halls.ts'
+import { DRAINED_LOOK } from '../../shared/player/look.ts'
+import type { DroneView, InvigilatorView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
@@ -11,6 +13,8 @@ import { ShotQueue } from '../../src/audio/engine/queue.ts'
 import { DroneSounds } from '../../src/audio/monster/drone.ts'
 import { InvigilatorSounds } from '../../src/audio/monster/invigilator.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
+import { LectureSounds } from '../../src/audio/objectives/lecture.ts'
+import { PossessedSounds } from '../../src/audio/monster/possessed.ts'
 import { WatchmanSounds } from '../../src/audio/monster/watchman.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 
@@ -341,5 +345,52 @@ describe('the night watchman', () => {
     const { engine, names } = createStudio()
     new WatchmanSounds(engine, 3).update(30, null, listener)
     expect(names()).toEqual([])
+  })
+})
+
+describe('the possessed', () => {
+  const possession: PossessionView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 5.3, state: 'hunt', name: 'Aad', look: DRAINED_LOOK, left: 40, grip: 0 }
+
+  function listen(change: Partial<PossessionView>, isOwn = false) {
+    const { engine, names } = createStudio()
+    const sounds = new PossessedSounds(engine, 3)
+    run(10, (time, dt) => sounds.update(dt, { ...possession, x: 80 + time * (change.speed ?? possession.speed), ...change }, listener, isOwn))
+    return (sound: OneShotName) => names().filter((name) => name === sound).length
+  }
+
+  it('is heard running and breathing, but never with the steps of a teammate', () => {
+    const heard = listen({})
+    expect(heard('monsterStep')).toBeGreaterThan(40)
+    expect(heard('inhaledSpeech')).toBeGreaterThan(0)
+    expect(heard('footstep')).toBe(0)
+  })
+
+  it('stands still while it wakes, and whispers only to the one inside', () => {
+    expect(listen({ state: 'waking', speed: 0 })('monsterStep')).toBe(0)
+    expect(listen({})('whisper')).toBe(0)
+    expect(listen({}, true)('whisper')).toBeGreaterThan(1)
+  })
+})
+
+describe('the lecturer', () => {
+  const [{ floor, room }] = hallsOn(4)
+  const lecture: LectureView = { stage: 'watch', floor, room, shown: 0, missing: [], victim: null }
+
+  function attend(change: Partial<LectureView>) {
+    const studio = createStudio()
+    const sounds = new LectureSounds(studio.engine, 3)
+    run(20, (_, dt) => sounds.update(dt, { ...lecture, ...change }, listener))
+    return studio
+  }
+
+  it('talks at an ordinary pace first and drags the words out at the end', () => {
+    const rates = [{ shown: 2 }, { shown: 29 }].map((change) => attend(change).heard.filter(({ name }) => name === 'mumble').map(({ options }) => options.rate!))
+    expect(Math.min(...rates[0])).toBeGreaterThan(1)
+    expect(Math.max(...rates[1])).toBeLessThan(0.7)
+  })
+
+  it('stops talking while somebody looks away, and before and after the lecture', () => {
+    expect(new Set(attend({ missing: ['a'] }).names())).toEqual(new Set(['whisper']))
+    for (const stage of ['gather', 'cut', 'hunt'] as const) expect(attend({ stage }).names()).toEqual([])
   })
 })

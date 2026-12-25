@@ -49,6 +49,7 @@ export class Kidnapping {
     this.victim = victim
     this.hall = hall
     this.since = 0
+    this.sim.setDoor(hall.door.id, false, false)
     this.sim.monster.vanish()
     this.sim.invigilator.reset()
     this.sim.watchman.leave()
