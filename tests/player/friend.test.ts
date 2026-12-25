@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { Friend } from '../../src/render/player/actors.ts'
+import { Friend } from '../../src/render/player/friend.ts'
 import type { Assets } from '../../src/render/engine/assets.ts'
 
 vi.mock('../../src/render/player/wearer.ts', () => ({ Wearer: class { root = Object.assign(new THREE.Group(), { name: 'figure' }); play() {} update() {} castShadows() {} } }))

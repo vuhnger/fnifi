@@ -1,0 +1,138 @@
+import * as THREE from 'three'
+import type { Look } from '../../../shared/player/look.ts'
+import type { Shout } from '../../../shared/player/shouts.ts'
+import type { PlayerStatus, PlayerView } from '../../../shared/game/state.ts'
+import { strings } from '../../locales/strings.ts'
+import { type Pose, Track, follow } from '../engine/track.ts'
+import type { Assets } from '../engine/assets.ts'
+import { type Footfall, Stride, VISIBLE_DISTANCE, gaitOf, lay, place, seat, stepLengthAt } from '../characters/motion.ts'
+import { LookalikeFigure } from '../oddities/lookalike.ts'
+import { Emoter } from './emotes.ts'
+import { createLabel, type Label, removeLabel } from './label.ts'
+import { Wearer } from './wearer.ts'
+
+const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
+const TORCH = 46
+const JUMP_FOLLOW = 18
+const HELD_ANKLES = { spread: 0.12, height: 0.6, reach: 0.72 }
+const SHOUT_SECONDS = 2.5
+export const GRIP = { height: 0.98, reach: 0.46, spread: 0.2 }
+
+const ankle = new THREE.Vector3()
+const palm = new THREE.Vector3()
+const elbow = new THREE.Vector3()
+const knee = new THREE.Vector3()
+
+export class Friend {
+  readonly root = new THREE.Group()
+  track = new Track()
+  id = ''
+  private shown: Pose | null = null
+  private readonly torch: THREE.SpotLight | null
+  private readonly stride = new Stride()
+  private readonly emoter = new Emoter()
+  private readonly assets: Assets
+  private character: Wearer | null = null
+  private plate: Label | null = null
+  private called: Label | null = null
+  private calledFor = 0
+  private worn: Look | null = null
+
+  constructor(assets: Assets, hasTorch = true) {
+    this.assets = assets
+    this.torch = hasTorch ? new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6) : null
+    if (!this.torch) return
+    this.torch.position.set(0.18, 1.35, 0.25)
+    this.root.add(this.torch, this.torch.target)
+  }
+
+  meet(id: string) {
+    if (this.id === id) return
+    this.id = id
+    this.track = new Track()
+    this.shown = null
+  }
+
+  shout(call: Shout) {
+    if (this.called) removeLabel(this.called)
+    this.called = createLabel(strings.shouts[call], 2.24, 1.7)
+    this.calledFor = SHOUT_SECONDS
+    this.root.add(this.called)
+  }
+
+  hideName() {
+    if (this.plate) this.plate.visible = false
+  }
+
+  reveal() {
+    if (this.character) this.character.root.visible = true
+  }
+
+  imitate() {
+    return this.character && this.plate && new LookalikeFigure(this.character.root, this.plate, this.assets.clips.idle)
+  }
+
+  private wear(view: PlayerView) {
+    if (this.worn === view.look) return
+    this.worn = view.look
+    this.character?.root.removeFromParent()
+    this.character?.dispose()
+    if (this.plate) removeLabel(this.plate)
+    this.character = new Wearer(this.assets, view.look)
+    this.plate = createLabel(view.name)
+    this.root.add(this.character.root, this.plate)
+  }
+
+  update(dt: number, view: PlayerView | undefined, time: number, eye: THREE.Vector3, isWatched: boolean, onStep: (footfall: Footfall) => void) {
+    const goal = view && this.track.at(time)
+    const pose = goal && follow(this.shown, goal, dt)
+    this.shown = pose ?? null
+    this.calledFor -= dt
+    if (this.called) this.called.visible = this.calledFor > 0 && view !== undefined && !UNSEEN.has(view.status)
+    this.shine(null)
+    if (!view || !pose || UNSEEN.has(view.status) || view.taken === 'possessed') {
+      if (this.character) this.character.root.visible = this.plate!.visible = false
+      return
+    }
+    this.wear(view)
+    const character = this.character!
+    const lying = view.status === 'downed' || view.status === 'dead' || view.taken !== null
+    place(this.root, pose)
+    const near = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE.player
+    character.root.visible = near && !isWatched
+    this.plate!.visible = near && !lying && !isWatched
+    lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
+    const isSkiing = view.emote?.emote === 'ski'
+    if (view.seat === null || lying) character.play(lying || isSkiing ? 'idle' : gaitOf(pose.speed, view.crouched))
+    else seat(character)
+    character.castShadows(view.seat === null)
+    if (near) character.update(lying ? 0 : dt, pose.speed)
+    if (near) this.emoter.perform(character, lying ? null : view.emote, time)
+    if (near && view.taken === 'dragged') this.liftLegs(character)
+    if (near && view.laden) this.liftArms(character)
+    if (!lying) this.shine(view)
+    if (!lying && !isSkiing && view.height === 0 && this.stride.step(pose.speed * dt, stepLengthAt(pose.speed))) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+
+  private shine(view: PlayerView | null) {
+    if (!this.torch) return
+    this.torch.intensity = view?.light && view.battery > 0 && view.seat === null ? TORCH : 0
+    if (view) this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
+  }
+
+  private liftArms(character: Wearer) {
+    this.root.updateWorldMatrix(true, true)
+    for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
+      this.root.localToWorld(palm.set(outward * GRIP.spread, GRIP.height + 0.12, GRIP.reach - 0.02))
+      character.bendArm(side, palm, elbow.set(0, -1, 0))
+    }
+  }
+
+  private liftLegs(character: Wearer) {
+    this.root.updateWorldMatrix(true, true)
+    for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
+      this.root.localToWorld(ankle.set(outward * HELD_ANKLES.spread, HELD_ANKLES.height, HELD_ANKLES.reach))
+      character.bendLeg(side, ankle, knee.set(0, 1, 0))
+    }
+  }
+}

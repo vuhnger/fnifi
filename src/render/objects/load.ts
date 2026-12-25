@@ -3,7 +3,7 @@ import { heightAt } from '../../../shared/map/building.ts'
 import type { ObjectiveView } from '../../../shared/game/state.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { flicker } from '../engine/shapes.ts'
-import { GRIP } from '../player/actors.ts'
+import { GRIP } from '../player/friend.ts'
 import { createTerminal, glowScreen } from './terminal.ts'
 
 const CLOSENESS = 0.6

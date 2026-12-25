@@ -3,7 +3,7 @@ import type { OddityView } from '../../shared/oddities/oddity.ts'
 import type { SiteView } from '../../shared/game/state.ts'
 import { Haunts, cueShots, dronesOf } from '../../src/game/fear/haunts.ts'
 import { canRelay } from '../../src/game/session/relay.ts'
-import { treads } from '../../src/render/player/actors.ts'
+import { treads } from '../../src/render/monster/pantemannenActor.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep } from '../../src/ui/hud/objectives.ts'
 
