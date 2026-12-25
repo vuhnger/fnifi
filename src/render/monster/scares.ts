@@ -102,7 +102,7 @@ export class Scares {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.ghost.distanceAhead(camera), this.surgeon.distanceAhead(camera))
+    return Math.min(...[this.ghost, this.surgeon, this.invigilator].map((figure) => figure.distanceAhead(camera)))
   }
 
   play(scare: Scare, camera: THREE.Camera) {
