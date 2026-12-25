@@ -82,7 +82,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   answer: (event, { self }) => describeAnswer(event, self),
   shine: ({ player, marks }, { self }) => (player === self ? { text: describeTrail(marks), seconds: 5, isCaption: true } : null),
   touch: describeTouch,
-  objective: ({ kind, state }) => (state === 'started' ? null : { text: objectives[kind][state], seconds: 6 }),
+  objective: ({ kind, state }, { snapshot }) => (state === 'started' && snapshot.finale ? null : { text: objectives[kind][state], seconds: 6 }),
 }
 
 export const messageFor = (event: GameEvent, audience: Audience) => handleEvent(messages, event, audience) ?? null

@@ -6,7 +6,8 @@ import { DOORSTEP } from '../../shared/monster/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
 import type { Target } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
-import { describeCondition, describeQuota } from '../../src/ui/hud/hud.ts'
+import { describeQuota } from '../../src/ui/hud/bottleCount.ts'
+import { describeCondition } from '../../src/ui/hud/hud.ts'
 import { messageFor } from '../../src/ui/hud/messages.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
 import { listFirstKeys } from '../../src/ui/keys.ts'
@@ -41,6 +42,12 @@ describe('messages', () => {
     expect(hear(answer, 'a', { monster: { ...monster, ...START, state: 'patrol' } })?.text).toContain(`${roomAt(START.floor, START.x, START.z)!.name}, floor ${START.floor + 1}`)
     expect(hear(answer, 'a', { monster: { ...monster, state: 'absent' } })?.text).toBe(strings.touches.strangeVoice[0])
     expect(hear(answer, 'b')).toBeNull()
+  })
+
+  it('names an objective when it starts, but leaves the word to the fight during one', () => {
+    const start = { type: 'objective', id: 1, kind: 'code', state: 'started', credit: 0 } as const
+    expect(hear(start)?.text).toBe(strings.objectives.code.started)
+    expect(hear(start, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })).toBeNull()
   })
 
   it('says something else when the last quota is reached', () => {
@@ -161,8 +168,10 @@ describe('the task card', () => {
   const finale = (stage: number, progress = 0) => ({ objective: null, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
 
   it('names every stage of the fight and says how far it is', () => {
-    strings.finale.pantemannen.forEach(({ title, text }, stage) => expect(describeTask(finale(stage), 'a', null)).toMatchObject({ title, text, status: '' }))
-    expect(describeTask(finale(1, 0.5), 'a', null)?.status).toContain('50')
+    const tasks = strings.finale.pantemannen.map((_, stage) => describeTask(finale(stage), 'a', null)!)
+    expect(tasks.map(({ text, share }) => ({ text, share }))).toEqual(strings.finale.pantemannen.map(({ text }) => ({ text, share: null })))
+    expect(new Set(tasks.map(({ icon }) => icon)).size).toBe(tasks.length)
+    expect(describeTask(finale(1, 0.5), 'a', null)?.share).toBe(0.5)
   })
 
   it('does not ask a player who is alone to aim together', () => {
@@ -180,7 +189,31 @@ describe('the task card', () => {
   })
 
   it('puts an urgent goal before the stage', () => {
-    expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toBe(strings.guide.hide)
+    expect(describeTask(finale(1), 'a', { kind: 'hide', room: '', distance: 4, place: { floor: 0, x: 0, z: 0 }, path: [], ahead: { floor: 0, x: 0, z: 0 } })).toMatchObject({ icon: 'hide', tone: 'danger', text: strings.guide.hide })
+  })
+
+  it('shows every place in the objective, which one is yours and how much time is left', () => {
+    const sim = new Simulation(1)
+    sim.addPlayer('a', 'Ada')
+    sim.startNight(1)
+    sim.monster.arrive = () => undefined
+    expect(sim.objectives.launch('switches')).toBe(true)
+    sim.update(0.05)
+    const { objective, players } = sim.snapshot('a')
+    const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, players }, 'a', null)!
+    expect(show({})).toMatchObject({ icon: 'switch', tone: 'goal', share: 0.5 })
+    expect(show({}).places.filter(({ isOwn }) => isOwn)).toHaveLength(1)
+    expect(show({}, 5).tone).toBe('danger')
+    const states = [{ state: 'done' }, { state: 'engaged', holder: 'a' }, { state: 'engaged', holder: null }, { state: 'held', holder: 'a' }] as const
+    expect(states.map((change) => show(change).places[0].state)).toEqual(['done', 'busy', 'slipping', 'open'])
+  })
+
+  it('never says more than a glance can take in', () => {
+    const { steps, guide, finale } = strings
+    const lines = [guide, steps, finale].flatMap(function read(value: unknown): string[] {
+      return typeof value === 'string' ? [value] : Object.entries(value as object).filter(([key]) => key !== 'started').flatMap(([, inner]) => read(inner))
+    })
+    expect(lines.filter((line) => line.split(' ').length > 7)).toEqual([])
   })
 
   it('announces the stage that begins', () => {

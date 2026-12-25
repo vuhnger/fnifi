@@ -161,8 +161,6 @@
     },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
-    "seconds": "{seconds} s",
-    "share": "{percent} %",
     "holding": "Hold: {action}",
     "gettingUp": "Back on your feet in {seconds} s",
     "downed": "You are down. {seconds} s left. {key} calls for help",
@@ -182,19 +180,19 @@
     "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
-    "hide": { "title": "He is after you", "text": "Get out of his sight, then hide in a locker." },
-    "revive": { "title": "Someone is down", "text": "Reach them and hold {key} to help them up." },
-    "trapped": { "title": "You are caught", "text": "Hold {key} to work the wire off your ankle." },
-    "free": { "title": "Someone is caught", "text": "Hold {key} to get them loose. It is quicker with two." },
-    "leave": { "title": "Get out", "text": "The main entrance is open." },
-    "last": { "title": "The last bottle", "text": "Carry it to where he lives. Or feed it to the machine." },
-    "power": { "title": "The power is out", "text": "Turn it back on at the fuse box." },
-    "deposit": { "title": "Return your bottles", "text": "Feed them to the nearest bottle machine." },
-    "socks": { "title": "He wants his socks", "text": "He finds you in any locker. Put them back in the microwave, or lead him away from the others." },
-    "collect": { "title": "Find bottles", "text": "The arrow points to the nearest one." },
-    "way": "{place}, {distance} m",
-    "above": "{place}, upstairs, {distance} m",
-    "below": "{place}, downstairs, {distance} m"
+    "hide": "Lose him, then hide",
+    "revive": "Help your friend up",
+    "trapped": "Hold {key} to get loose",
+    "free": "Free your friend",
+    "leave": "Leave by the main entrance",
+    "last": "Give it to him, or a machine",
+    "power": "Turn the power back on",
+    "deposit": "Return your bottles",
+    "socks": "Put his socks in the microwave",
+    "collect": "Find bottles",
+    "planet": "Answer the questions, quickly",
+    "home": "Go back through the gate",
+    "distance": "{distance} m"
   },
   "universe": {
     "planets": {
@@ -263,9 +261,7 @@
     "trace": "He is {distance} m away",
     "traceAbove": "He is {distance} m away, above you",
     "traceBelow": "He is {distance} m away, below you",
-    "traceNone": "He is not in the building",
-    "planet": { "title": "Learn to survive", "text": "Answer the questions on the planet. Be quick, the clock is running." },
-    "home": { "title": "Go back", "text": "Step through the gate in the middle, back into the building." }
+    "traceNone": "He is not in the building"
   },
   "prompts": {
     "items": {
@@ -378,7 +374,7 @@
     "camera": "Four pictures left. If he is where you point it, the print shows him through every wall, with the distance on it.",
     "uvLamp": "Three flashes left in it. It makes his shoe prints glow, and the toes point where he went. The bare feet are not his.",
     "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
-    "socksDone": "He can smell his socks. He is coming to the canteen, and he is furious.",
+    "socksDone": "He can smell his socks. He is coming to the canteen, and no locker will hide you.",
     "socksReturned": "He has his socks back. He is leaving.",
     "arrival": "Someone let themselves in.",
     "quota": "That is enough bottles.",
@@ -479,66 +475,49 @@
   },
   "objectives": {
     "switches": {
-      "title": "Emergency power",
-      "together": "Split up and hold {key} at one switch each until all of them are held at once.",
-      "holding": "Keep holding {key}. The others are on their way to theirs.",
-      "alone": "Hold {key} at each switch, then run to the next before the first one trips again.",
+      "started": "Emergency power",
       "split": "Do not let go. The others are far away.",
       "completed": "The walls are humming. The machine gives you something back.",
       "failed": "The power died. Someone heard it.",
       "lapsed": "The switches no longer matter."
     },
     "rounds": {
-      "title": "The night round",
-      "together": "Split up and hold {key} at every watch clock before time runs out.",
-      "alone": "Hold {key} at every watch clock before time runs out.",
+      "started": "The night round",
       "split": "The watchman always walked alone.",
       "completed": "The round is done. Someone has signed for you.",
       "failed": "The round was never finished. It never will be.",
       "lapsed": "The clocks have stopped by themselves."
     },
     "code": {
-      "title": "The code",
-      "together": "One of you holds {key} at the screen to read a code. Another waits at the keypad to type it in.",
-      "holding": "Keep holding {key} and tell the others the numbers.",
-      "alone": "Hold {key} at the screen, remember the code, then type it in at the keypad.",
+      "started": "The code",
       "split": "Say the numbers out loud. He is listening too.",
       "completed": "Correct code. Something came loose down in the canteen.",
       "failed": "The screen is black. Your reflection stayed.",
       "lapsed": "The screen has stopped asking."
     },
     "vault": {
-      "title": "The locked room",
-      "together": "One of you holds {key} at the door release. Another goes into the locked room and holds {key} at the safe.",
-      "holding": "Keep holding {key}. Let go early and the door locks again.",
-      "alone": "Hold {key} at the door release, then run to the safe before the door locks again.",
+      "started": "The locked room",
       "split": "The door stays open as long as someone holds on.",
       "completed": "The safe is empty. It was warm in there.",
       "failed": "The lock opened by itself. The safe is gone.",
       "lapsed": "The room no longer needs a lock."
     },
     "shutter": {
-      "title": "The fire shutter",
-      "together": "Go to one crank each. When the shutter falls between you, hold {key} at both.",
-      "alone": "Go to a crank and wait for the shutter to fall, then hold {key}.",
+      "started": "The fire shutter",
       "split": "The shutter is down. He is on one of the sides.",
       "completed": "The shutter is going up. Count how many you are.",
       "failed": "The shutter went up without you.",
       "lapsed": "The shutter hangs still."
     },
     "call": {
-      "title": "The telephone",
-      "together": "Only {name} can answer the phone. Stay 12 metres away from it until the call is over.",
-      "alone": "Go to the phone without the others and hold {key} until the voice stops.",
+      "started": "The telephone",
       "split": "Stay back. Whoever is calling can hear you.",
       "completed": "The call is over. The voice was your own.",
       "failed": "It stopped ringing. Someone else answered.",
       "lapsed": "It is no longer ringing."
     },
     "cage": {
-      "title": "The cage",
-      "together": "One of you holds {key} at the phone, then gets out before he comes. The others hold {key} at the cranks until the shutters fall.",
-      "alone": "Hold {key} at the crank first. Then hold {key} at the phone and get out before he comes.",
+      "started": "The cage",
       "split": "Hold the crank until he is inside.",
       "completed": "The shutters are down. He is behind them.",
       "failed": "The phone went dead. He is still out here.",
@@ -547,32 +526,41 @@
   },
   "finale": {
     "pantemannen": [
-      { "title": "Overload the grid", "text": "Close the switches to blow the lights.", "started": "He is not leaving. Blow the lights and end this." },
-      { "title": "Burn him", "text": "Keep your flashlights on him together. One beam only slows him.", "alone": "Keep your flashlight on him.", "started": "It is dark. He cannot stand a flashlight." },
-      { "title": "The cage", "text": "Lure him behind the shutters.", "started": "He is weak now. Lock him in." },
-      { "title": "The last bottle", "text": "Pick it up at the machine.", "carried": "Someone has it. Stay close to them.", "started": "He is locked in. The machine gave something back." }
+      { "text": "Blow the lights", "started": "He is not leaving. Blow the lights and end this." },
+      { "text": "All flashlights on him", "alone": "Keep your flashlight on him", "started": "It is dark. He cannot stand a flashlight." },
+      { "text": "Lure him into the cage", "started": "He is weak now. Lock him in." },
+      { "text": "Take the last bottle", "carried": "Protect the last bottle", "started": "He is locked in. The machine gave something back." }
     ],
     "surgeon": [
-      { "title": "Find some light", "text": "Close the switches before he comes.", "started": "You are still inside. So is somebody else." },
-      { "title": "Call for help", "text": "Answer the telephone.", "started": "That is not him. Get to a telephone." },
-      { "title": "Take his tools", "text": "Throw a bottle when he raises his hand or runs at you.", "started": "Help is an hour away. Knock the tools out of his hands." },
-      { "title": "Get out", "text": "Run to the main entrance. Jump the wires.", "started": "The front door is open. He has more tools." }
+      { "text": "Find some light", "started": "You are still inside. So is somebody else." },
+      { "text": "Call for help", "started": "That is not him. Get to a telephone." },
+      { "text": "Throw bottles when he attacks", "started": "Help is an hour away. Knock the tools out of his hands." },
+      { "text": "Run out, jump the wires", "started": "The front door is open. He has more tools." }
     ]
   },
-  "brief": {
-    "code": "The code is {code}",
-    "crank": "Hold {key} at the cranks on both sides at the same time.",
-    "someone": "one of you"
+  "steps": {
+    "switch": { "go": "Hold a switch", "together": "Hold one switch each", "next": "Quick, the next switch", "hold": "Keep holding" },
+    "clock": { "go": "Stamp every clock", "hold": "Keep holding" },
+    "terminal": { "go": "Read the code", "hold": "Keep holding", "told": "Keep holding, say the code" },
+    "keypad": { "go": "Type in the code", "together": "Wait at the keypad", "hold": "Type in the code", "told": "Type {code}" },
+    "release": { "go": "Open the locked room", "hold": "Keep the door open" },
+    "safe": { "go": "Empty the safe", "next": "Quick, empty the safe", "hold": "Keep holding", "waiting": "Wait by the locked room" },
+    "crank": { "go": "Turn the crank", "hold": "Keep turning", "waiting": "Wait at the crank", "spread": "Go to one crank each" },
+    "phone": { "go": "Answer the phone", "together": "Answer the phone alone", "hold": "Keep listening", "waiting": "The others are too close" },
+    "lure": "Lure him with the phone",
+    "trap": "Get away from the phone",
+    "keepAway": "{name} answers. Stay 12 m back",
+    "covered": "Guard the others"
   },
   "sites": {
-    "switch": { "name": "Switch", "prompt": "Keep the switch on", "busy": "Someone is already holding it" },
-    "clock": { "name": "Watch clock", "prompt": "Stamp", "busy": "Someone is stamping" },
-    "terminal": { "name": "Screen", "prompt": "Read the code", "busy": "Someone is reading" },
-    "keypad": { "name": "Keypad", "prompt": "Enter the code", "busy": "Wait" },
-    "release": { "name": "Door release", "prompt": "Keep the door open", "busy": "Someone is holding the door" },
-    "safe": { "name": "Safe", "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
-    "crank": { "name": "Crank", "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
-    "phone": { "name": "Telephone", "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" }
+    "switch": { "prompt": "Keep the switch on", "busy": "Someone is already holding it" },
+    "clock": { "prompt": "Stamp", "busy": "Someone is stamping" },
+    "terminal": { "prompt": "Read the code", "busy": "Someone is reading" },
+    "keypad": { "prompt": "Enter the code", "busy": "Wait" },
+    "release": { "prompt": "Keep the door open", "busy": "Someone is holding the door" },
+    "safe": { "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
+    "crank": { "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
+    "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" }
   },
   "lecture": {
     "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],

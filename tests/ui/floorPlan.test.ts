@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SiteView } from '../../shared/game/state.ts'
 import { type Guide, turnTowards } from '../../src/game/player/guide.ts'
-import { strings } from '../../src/locales/strings.ts'
 import { isNearGoal, placeOnPlan, warp } from '../../src/ui/hud/floorPlan.ts'
 import { describeWay } from '../../src/ui/hud/task.ts'
 
@@ -42,13 +40,8 @@ describe('floor plan', () => {
   })
 })
 
-describe('way line', () => {
-  const objective = { sites: [{ kind: 'phone', x: site.x, z: site.z } as SiteView] }
+describe('the way', () => {
+  it('names the room and rounds the distance up', () => expect(describeWay(guideTo({}), 1)).toEqual({ room: 'Smalltalk', distance: 13, climb: null }))
 
-  it('names the thing the arrow points to', () => {
-    expect(describeWay(guideTo({}), 1, objective)).toBe(`${strings.sites.phone.name}, Smalltalk, 13 m`)
-    expect(describeWay(guideTo({}), 0, objective)).toContain('upstairs')
-  })
-
-  it('names only the room for a bottle', () => expect(describeWay(guideTo({ kind: 'collect' }), 1, null)).toBe('Smalltalk, 13 m'))
+  it('says which way to climb', () => expect([0, 2].map((floor) => describeWay(guideTo({}), floor).climb)).toEqual(['upstairs', 'downstairs']))
 })

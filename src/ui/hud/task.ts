@@ -1,12 +1,36 @@
-import { type Foe, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
-import type { Guide } from '../../game/player/guide.ts'
-import { fill, strings } from '../../locales/strings.ts'
-import { objectiveBrief, siteText } from './objectives.ts'
+import { type FinaleView, type Foe, type ObjectiveView, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
+import type { GoalKind, Guide } from '../../game/player/guide.ts'
+import { strings } from '../../locales/strings.ts'
+import type { IconName } from './icons.ts'
+import { describeStep } from './objectives.ts'
 import { nameGoal } from './universe.ts'
 
-type Task = { title: string; text: string; status?: string }
+type Tone = 'calm' | 'goal' | 'danger'
+type Place = { icon: IconName; state: 'open' | 'busy' | 'slipping' | 'done'; share: number; isOwn: boolean }
+export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; places: Place[]; isOrdered: boolean }
 
-const { hud, universe } = strings
+const HURRY_SECONDS = 20
+const ordered = new Set<ObjectiveView['kind']>(['code', 'vault'])
+
+const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
+  trapped: ['trapped', 'danger'],
+  hide: ['hide', 'danger'],
+  revive: ['revive', 'danger'],
+  free: ['trapped', 'danger'],
+  socks: ['socks', 'danger'],
+  leave: ['leave', 'goal'],
+  last: ['last', 'goal'],
+  planet: ['planet', 'goal'],
+  home: ['gate', 'goal'],
+  power: ['power', 'calm'],
+  deposit: ['machine', 'calm'],
+  collect: ['bottle', 'calm'],
+}
+
+const stageIcons: Record<Foe, readonly IconName[]> = {
+  pantemannen: ['power', 'flashlight', 'cage', 'last'],
+  surgeon: ['power', 'phone', 'bottle', 'leave'],
+}
 
 function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
   if ('alone' in stage && stage.alone && players.filter(isUnharmed).length === 1) return stage.alone
@@ -14,23 +38,35 @@ function describeStage(stage: (typeof strings.finale)[Foe][number], players: rea
   return stage.text
 }
 
-export function describeWay(guide: Guide, floor: number, objective: { sites: readonly Pick<SiteView, 'kind' | 'x' | 'z'>[] } | null) {
-  const { way, above, below } = strings.guide
-  const { kind, place, distance } = guide
-  const line = place.floor === floor ? way : place.floor > floor ? above : below
-  const site = kind === 'objective' && objective?.sites.find(({ x, z }) => x === place.x && z === place.z)
-  const names = [site && siteText[site.kind].name, nameGoal(guide)]
-  return fill(line, { place: names.filter(Boolean).join(', '), distance: Math.ceil(distance) })
+function stateOf({ state, holder }: SiteView): Place['state'] {
+  if (state === 'done') return 'done'
+  if (state === 'engaged') return holder ? 'busy' : 'slipping'
+  return 'open'
 }
 
+function describeObjective(objective: ObjectiveView, players: readonly PlayerView[], self: string, guide: Guide | null): Task {
+  const { kind, left, limit, sites } = objective
+  const { icon, text, site: own } = describeStep(objective, players, self, guide)
+  const places = sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
+  return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: ordered.has(kind) }
+}
+
+const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, places: [], isOrdered: false })
+
+const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
+  createTask(stageIcons[foe][stage], describeStage(strings.finale[foe][stage], players), 'goal', progress || null)
+
 export function describeTask({ objective, finale, players }: Pick<Snapshot, 'objective' | 'finale' | 'players'>, self: string, guide: Guide | null): Task | null {
-  if (guide?.kind === 'planet' || guide?.kind === 'home') return universe[guide.kind]
-  if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return strings.guide[guide.kind]
-  const stage = finale && strings.finale[finale.foe][finale.stage]
-  if (objective) {
-    const { title } = stage ?? strings.objectives[objective.kind]
-    return { title, text: objectiveBrief(objective, players, self), status: fill(hud.seconds, { seconds: Math.ceil(objective.left) }) }
+  if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') {
+    const [icon, tone] = goals[guide.kind]
+    return createTask(icon, strings.guide[guide.kind], tone)
   }
-  if (!stage) return null
-  return { title: stage.title, text: describeStage(stage, players), status: finale.progress ? fill(hud.share, { percent: Math.floor(finale.progress * 100) }) : '' }
+  if (objective) return describeObjective(objective, players, self, guide)
+  return finale && describeFinale(finale, players)
+}
+
+export function describeWay(guide: Guide, floor: number): { room: string; distance: number; climb: 'upstairs' | 'downstairs' | null } {
+  const { place, distance } = guide
+  const climb = place.floor > floor ? 'upstairs' : 'downstairs'
+  return { room: nameGoal(guide), distance: Math.ceil(distance), climb: place.floor === floor ? null : climb }
 }

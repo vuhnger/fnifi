@@ -84,11 +84,36 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .hud { pointer-events: none; font-size: 0.95rem; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
 .hud .top { position: absolute; inset: 1.1rem var(--edge) auto; display: grid; grid-template-columns: 1fr minmax(0, 30rem) 1fr; gap: 1rem; align-items: start; }
 .clock { font: 900 1.7rem/1 'Doto Variable', monospace; }
-.task { text-align: center; text-wrap: balance; display: grid; gap: 0.15rem; opacity: 0; transition: opacity 0.4s; }
-.way { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 0.2rem; font-weight: 700; }
-.way svg { flex: none; width: 1.5rem; height: 1.5rem; stroke-width: 2.6; }
-.way.goal { color: var(--goal); }
-.way.goal svg { stroke: var(--goal); }
+.bottles { display: flex; flex-wrap: wrap; gap: 0.15rem; max-width: 15rem; margin: 0.5rem 0 0.4rem -0.3rem; }
+.bottles svg { width: 1.6rem; height: 1.6rem; opacity: 0.6; }
+.bottles .returned { fill: var(--lit); opacity: 1; }
+.task { --tone: var(--lit); display: grid; justify-items: center; gap: 0.3rem; padding-top: 0.9rem; text-align: center; opacity: 0; transition: opacity 0.4s; }
+.task[data-tone='goal'] { --tone: var(--goal); }
+.task[data-tone='danger'] { --tone: #ff8a7d; }
+.task strong { font-size: 1.4rem; line-height: 1.2; color: var(--tone); text-wrap: balance; }
+.badge { position: relative; width: 5.6rem; height: 5.6rem; margin-bottom: 1rem; padding: 1.2rem; border-radius: 50%; background: #0b0c0ad9; }
+.badge svg { display: block; width: 100%; height: 100%; }
+.badge .ring { position: absolute; inset: 0; stroke-width: 6; stroke-linecap: butt; }
+.ring :first-child { opacity: 0.25; }
+.badge .arrow { position: absolute; inset: -1.3rem; width: auto; height: auto; fill: var(--tone); visibility: hidden; }
+.badge .arrow.on { visibility: visible; }
+.badge.new { animation: arrive 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes arrive { from { scale: 1.7; } }
+.way { display: flex; gap: 0.5rem; align-items: center; justify-content: center; }
+.way svg { flex: none; display: none; width: 1.6rem; height: 1.6rem; stroke-width: 2; }
+.way svg.on { display: block; }
+.way b { font-variant-numeric: tabular-nums; }
+.task ol { list-style: none; display: flex; gap: 0.4rem; margin: 0.3rem 0 0; padding: 0; }
+.task li { position: relative; width: 2.4rem; height: 2.4rem; padding: 0.4rem; border: 2px solid #d9d6c640; background: linear-gradient(to top, #f2b84b80 calc(var(--share) * 100%), #0000 0) #0b0c0acc; }
+.task li svg { display: block; width: 100%; height: 100%; stroke: var(--lit); }
+.task li.own { border-color: var(--tone); }
+.task li:is(.busy, .done, .slipping) { background: var(--goal); }
+.task li:is(.busy, .done, .slipping) svg { stroke: var(--ink); filter: none; }
+.task li.done svg { stroke-width: 3; }
+.task li.slipping { animation: slip 0.8s steps(2) infinite; }
+@keyframes slip { to { background: #0b0c0acc; } }
+.ordered li + li { margin-left: 0.9rem; }
+.ordered li + li::before { content: ''; position: absolute; left: -1.15rem; top: calc(50% - 0.25rem); width: 0.5rem; height: 0.5rem; border: solid var(--lit); border-width: 2px 2px 0 0; rotate: 45deg; }
 .plan { position: absolute; right: var(--edge); bottom: max(1.1rem, env(safe-area-inset-bottom)); width: 11rem; height: 11rem; background: #0b0c0acc; mask-image: radial-gradient(closest-side, #000 82%, transparent); }
 .crew { list-style: none; padding: 0; text-align: right; }
 .crew .downed { color: #ff8a7d; font-weight: 700; }
@@ -106,7 +131,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .toolbar li:has(span:not(:empty)) svg { height: 72%; }
 .toolbar .empty svg { opacity: 0.3; }
 .toolbar .held { border-color: var(--lit); }
-.hud svg { fill: none; stroke: var(--lit); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
+.hud svg { fill: none; stroke: var(--tone, var(--lit)); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000); }
 .toolbar .last svg { stroke: #ff8a7d; }
 .cell { width: 3.4rem; height: 0.85rem; border: 2px solid var(--lit); padding: 2px; }
 .cell i, .lungs i, .progress i { display: block; height: 100%; background: var(--lit); transform-origin: left; will-change: transform; }
@@ -183,11 +208,16 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .receipt { width: min(23rem, 94vw); }
   .hud .top { grid-template-columns: 1fr auto; }
   .top > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  .task, .toast { text-align: left; }
-  .way { justify-content: flex-start; }
 }
 @media (max-height: 34rem) { .receipt { padding-top: 2rem; } .receipt h1 { margin-bottom: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .receipt, .receipt.false { animation: none; } .note, .night { transition-duration: 0.01s; } }
+@media (max-height: 34rem) {
+  .task { gap: 0.1rem; }
+  .task strong { font-size: 1.1rem; }
+  .badge { width: 3.4rem; height: 3.4rem; margin-bottom: 0.7rem; padding: 0.7rem; }
+  .badge .arrow { inset: -0.9rem; }
+  .task li { width: 1.8rem; height: 1.8rem; padding: 0.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .receipt, .receipt.false, .badge.new, .task li.slipping { animation: none; } .note, .night { transition-duration: 0.01s; } }
 
 .keyboard {
   position: fixed;

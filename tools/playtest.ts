@@ -23,7 +23,7 @@ const DOOR_SECONDS = 10
 async function followArrow(page: Page) {
   const read = (seen = -1) => page.evaluate(([doorOpen, turnedAt]) => {
     const { time, walker, guide } = (window as unknown as Probe).fnifi
-    const arrow = document.querySelector<SVGElement>('.way svg')!
+    const arrow = document.querySelector<SVGElement>('.task .arrow')!
     if (time > turnedAt) walker.yaw -= parseFloat(arrow.style.rotate)
     return { time, distance: guide?.distance ?? Infinity, shown: document.querySelector('.task.on .way')?.textContent ?? '', isAtDoor: document.querySelector('.prompt.on')?.textContent?.includes(doorOpen) ?? false }
   }, [strings.prompts.doorOpen, seen] as const)

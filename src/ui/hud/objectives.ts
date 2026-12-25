@@ -1,15 +1,44 @@
 import type { ObjectiveView, SiteKind, SiteView } from '../../../shared/game/state.ts'
+import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
+import type { IconName } from './icons.ts'
 
-type Brief = { alone: string; together: string; holding?: string }
+type Lines = { go: string; hold: string; together?: string; next?: string; waiting?: string; told?: string }
+type Objective = Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code'> & { sites: readonly SiteView[] }
+type Step = { icon: IconName; text: string; site: SiteView | null }
 
-export const siteText: Record<SiteKind, { name: string; prompt: string; busy: string; waiting?: string }> = strings.sites
+const { sites, steps, room } = strings
 
-export function objectiveBrief({ kind, stage, named, latching, code, sites }: Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code'> & { sites: readonly Pick<SiteView, 'kind' | 'holder'>[] }, players: readonly { id: string; name: string }[], self: string): string {
-  const { alone, together, holding = together }: Brief = strings.objectives[kind]
-  if (kind === 'call') return named === self ? alone : fill(together, { name: players.find((player) => player.id === named)?.name ?? strings.brief.someone })
-  if (latching || players.length === 1) return alone
-  if (sites.some(({ holder }) => holder === self)) return holding
-  if (code !== null) return fill(strings.brief.code, { code: [...code].join(' ') })
-  return stage === 'split' ? strings.brief.crank : together
+export const siteText: Record<SiteKind, { prompt: string; busy: string; waiting?: string }> = sites
+
+function findOwnSite({ kind, named, sites }: Objective, self: string, guide: Guide | null) {
+  if (kind === 'call') return named === self ? sites[0] : undefined
+  return sites.find(({ holder }) => holder === self)
+    ?? sites.find(({ floor, x, z }) => guide?.kind === 'objective' && guide.place.floor === floor && guide.place.x === x && guide.place.z === z)
+    ?? sites.find(({ assigned }) => assigned === self)
+}
+
+const tellCode = (code: string, line: string = steps.keypad.told) => fill(line, { code: [...code].join(' ') })
+
+function describeSite({ kind, state, holder }: SiteView, { code, stage, latching, sites, kind: objective }: Objective, self: string, isAlone: boolean) {
+  const lines: Lines = steps[kind]
+  if (objective === 'cage' && kind === 'phone') return steps.lure
+  if (code !== null && lines.told) return tellCode(code, lines.told)
+  if (state === 'waiting' && lines.waiting) return stage === 'gather' && !isAlone ? steps.crank.spread : lines.waiting
+  if (holder === self) return lines.hold
+  if (latching && lines.next && sites.some((site) => site.state === 'engaged')) return lines.next
+  return (!isAlone && !latching && lines.together) || lines.go
+}
+
+function describeSupport({ kind, named, code, sites }: Objective, players: readonly { id: string; name: string }[]): Step {
+  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: players.find(({ id }) => id === named)?.name ?? room.someone }), site: null }
+  if (code !== null) return { icon: 'keypad', text: tellCode(code), site: null }
+  if (kind === 'cage' && sites[0].state === 'engaged') return { icon: 'cage', text: steps.trap, site: null }
+  return { icon: (sites.find(({ state }) => state !== 'done') ?? sites[0]).kind, text: steps.covered, site: null }
+}
+
+export function describeStep(objective: Objective, players: readonly { id: string; name: string }[], self: string, guide: Guide | null): Step {
+  const site = findOwnSite(objective, self, guide)
+  if (!site) return describeSupport(objective, players)
+  return { icon: site.kind, text: describeSite(site, objective, self, players.length === 1), site }
 }

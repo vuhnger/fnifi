@@ -9,13 +9,15 @@ import type { Settings } from '../../game/session/settings.ts'
 import type { Target } from '../../game/player/targets.ts'
 import type { Tool } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { h, svg, text } from '../dom.ts'
+import { h, text } from '../dom.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from '../keys.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
-import { describeTask, describeWay } from './task.ts'
+import { BottleCount } from './bottleCount.ts'
+import { describeTask } from './task.ts'
+import { TaskCard } from './taskCard.ts'
 import { Print } from './print.ts'
 import { Toolbar } from './toolbar.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
@@ -56,11 +58,6 @@ function describeMate({ name, status }: PlayerView) {
   return text ? fill(text, { name }) : name
 }
 
-export function describeQuota({ exitOpen, deposited, quota }: Pick<Snapshot, 'exitOpen' | 'deposited' | 'quota'>) {
-  if (quota > 0) return fill(hud.quota, { count: deposited, quota })
-  return exitOpen ? hud.exitOpen : ''
-}
-
 const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
 
 export class Hud {
@@ -69,7 +66,7 @@ export class Hud {
   private readonly toolbar = new Toolbar()
   readonly print = new Print()
   private readonly lids = h('div', { class: 'lids' })
-  private readonly quota = h('p', { class: 'quota' })
+  private readonly bottles = new BottleCount()
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
   private readonly question = new QuestionPanel()
@@ -85,13 +82,7 @@ export class Hud {
   private readonly progress: HTMLElement
   private readonly caption = h('p', { class: 'caption', 'aria-live': 'polite' })
   private readonly toast = h('p', { class: 'toast', role: 'status' })
-  private readonly task: HTMLElement
-  private readonly taskTitle = h('strong')
-  private readonly taskText = h('span')
-  private readonly taskTime = h('time')
-  private readonly way: HTMLElement
-  private readonly wayText = h('span')
-  private readonly arrow = svg('0 0 24 24', 'M12 3v18M5 10l7-7 7 7')
+  private readonly task = new TaskCard()
   private readonly plan = new FloorPlan()
   private readonly crew = h('ul', { class: 'crew' })
   private readonly card = h('div', { class: 'night' })
@@ -108,11 +99,9 @@ export class Hud {
     this.prompt = h('div', { class: 'prompt' }, this.key, this.label)
     this.progress = h('div', { class: 'progress' }, this.bar)
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
-    this.way = h('p', { class: 'way' }, this.arrow, this.wayText)
-    this.task = h('div', { class: 'task' }, this.taskTitle, this.taskText, this.taskTime, this.way)
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.quota, this.trace), h('div', {}, this.task, this.toast), this.crew),
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
       this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
@@ -170,7 +159,7 @@ export class Hud {
     this.radio.classList.toggle('on', relay)
     this.plan.update(dt, { ...state, night: snapshot.night, sites: snapshot.objective?.sites ?? [] })
     text(this.clock, formatClock(snapshot))
-    text(this.quota, describeQuota(snapshot))
+    this.bottles.update(snapshot)
     text(this.view, describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
@@ -178,7 +167,7 @@ export class Hud {
     this.toolbar.update(self.bag, state.tool, nameKey(bindings.throw))
     this.toolbar.root.hidden = state.spectating !== null
     this.updatePrompt(state)
-    this.updateTask(state)
+    this.task.update(describeTask(snapshot, self.id, state.guide), state, nameKey(bindings.use))
     this.updateCrew(snapshot, self.id)
     for (const [element, left] of this.timers) {
       if (left > dt) this.timers.set(element, left - dt)
@@ -203,19 +192,6 @@ export class Hud {
     this.key.hidden = !isHidden && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
     this.dot.classList.toggle('near', target !== null)
-  }
-
-  private updateTask({ snapshot, self, guide, turn }: HudState) {
-    const task = describeTask(snapshot, self.id, guide)
-    this.task.classList.toggle('on', task !== null)
-    text(this.taskTitle, task?.title ?? '')
-    text(this.taskText, fill(task?.text ?? '', { key: nameKey(this.settings.bindings.use) }))
-    text(this.taskTime, task?.status ?? '')
-    this.way.hidden = guide === null || guide.kind === 'trapped'
-    if (!guide) return
-    text(this.wayText, describeWay(guide, self.floor, snapshot.objective))
-    this.way.classList.toggle('goal', guide.kind === 'objective')
-    this.arrow.style.rotate = `${turn.toFixed(2)}rad`
   }
 
   private updateCrew({ players }: Snapshot, self: string) {

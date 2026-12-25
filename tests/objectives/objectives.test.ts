@@ -15,8 +15,8 @@ import { canUse, mountsIn, roomsFor, standAt, walkBetween, walkFrom } from '../.
 import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
-import { strings } from '../../src/locales/strings.ts'
-import { objectiveBrief, siteText } from '../../src/ui/hud/objectives.ts'
+import { fill, strings } from '../../src/locales/strings.ts'
+import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf } from '../support/team.ts'
 
 const nights = [1, 2, 3, 4, 5]
@@ -584,15 +584,55 @@ describe('targeting a site', () => {
 
 describe('the words', () => {
   it('cover every objective and site without dashes', () => {
-    const lines = [...objectiveKinds.flatMap((kind) => Object.values(strings.objectives[kind])), ...siteKinds.flatMap((kind) => Object.values(siteText[kind]))]
+    const lines = [...objectiveKinds.flatMap((kind) => Object.values(strings.objectives[kind])), ...siteKinds.flatMap((kind) => Object.values(siteText[kind])), ...siteKinds.flatMap((kind) => Object.values(strings.steps[kind]))]
     expect(lines.every((line) => line.length > 0 && !/[\u2013\u2014*]/.test(line))).toBe(true)
   })
 
   it('tell the named player and the others different things', () => {
-    const view = { kind: 'call', stage: 'active', named: 'a', latching: false, code: null, sites: [] } as const
-    const players = [{ id: 'a', name: 'Ada$&' }, { id: 'b', name: 'Bo' }]
-    expect(objectiveBrief(view, players, 'a')).toBe(strings.objectives.call.alone)
-    expect(objectiveBrief(view, players, 'b')).toContain('Ada$&')
-    expect(objectiveBrief(view, players, 'b')).not.toContain('{name}')
+    const { sim } = started('call', 2)
+    const objective = sim.snapshot().objective!
+    const other = objective.named === 'p0' ? 'p1' : 'p0'
+    const players = [{ id: objective.named!, name: 'Ada$&' }, { id: other, name: 'Bo' }]
+    expect(describeStep(objective, players, objective.named!, null)).toMatchObject({ icon: 'phone', text: strings.steps.phone.together })
+    expect(describeStep(objective, players, other, null)).toMatchObject({ icon: 'keepAway', text: fill(strings.steps.keepAway, { name: 'Ada$&' }) })
+  })
+
+  it('follow a player through the locked room, one step at a time', () => {
+    const { sim } = started('vault', 2)
+    const [release, safe] = sitesOf(sim)
+    const read = (id: string) => {
+      const { objective, players } = sim.snapshot(id)
+      return describeStep(objective!, players, id, null).text
+    }
+    put(sim, 'p0', standAt(release))
+    run(sim, 0.2)
+    expect([read('p0'), read('p1')]).toEqual([strings.steps.release.go, strings.steps.safe.waiting])
+    hold(sim, 'p0', release)
+    run(sim, 2)
+    expect([read('p0'), read('p1')]).toEqual([strings.steps.release.hold, strings.steps.safe.go])
+    put(sim, 'p1', standAt(safe))
+    hold(sim, 'p1', safe)
+    run(sim, 0.5)
+    expect(read('p1')).toBe(strings.steps.safe.hold)
+  })
+
+  it('hurry a lone player to the next switch once the first one is running out', () => {
+    const { sim } = started('switches', 1)
+    const [first] = sitesOf(sim)
+    const read = () => describeStep(sim.snapshot('p0').objective!, sim.snapshot('p0').players, 'p0', null).text
+    run(sim, 0.2)
+    expect(read()).toBe(strings.steps.switch.go)
+    put(sim, 'p0', standAt(first))
+    hold(sim, 'p0', first)
+    run(sim, 2)
+    expect(read()).toBe(strings.steps.switch.next)
+  })
+
+  it('give a player without a place of their own something to do', () => {
+    const { sim } = started('code', 3)
+    run(sim, 0.2)
+    const { objective, players } = sim.snapshot()
+    const spare = players.find(({ id }) => objective!.sites.every(({ assigned }) => assigned !== id))!
+    expect(describeStep(objective!, players, spare.id, null).text).toBe(strings.steps.covered)
   })
 })
