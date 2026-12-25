@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START, roomAt } from '../../shared/map/building.ts'
-import { NIGHTS } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { DOORSTEP } from '../../shared/monster/stench.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
@@ -52,7 +52,7 @@ describe('messages', () => {
 
   it('says something else when the last quota is reached', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
-    expect(hear({ type: 'quota' }, 'a', { night: NIGHTS })?.text).toBe(toasts.quotaLast)
+    expect(hear({ type: 'quota' }, 'a', { night: FIGHT_NIGHT })?.text).toBe(toasts.quotaLast)
   })
 
   it('warns a player who coughs in Bliss, and nobody else or anywhere else', () => {

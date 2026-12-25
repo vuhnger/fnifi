@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, NEST } from '../../shared/map/building.ts'
-import { FALSE_ENDING_SECONDS, NIGHTS, SURGEON_ARRIVAL, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { FALSE_ENDING_SECONDS, FIGHT_NIGHT, SURGEON_ARRIVAL, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
 function bringHome() {
-  const { sim, team } = teamOf(1, 1, NIGHTS)
+  const { sim, team } = teamOf(1, 1, FIGHT_NIGHT)
   const [player] = sim.standing()
   Object.assign(player, { bag: ['last'], body: { ...NEST } })
   sim.act(player.id, { type: 'nest' })
@@ -15,7 +15,7 @@ function bringHome() {
 describe('the false ending', () => {
   it('announces the win, holds it, and then breaks into a sixth night', () => {
     const { sim } = bringHome()
-    expect(sim.snapshot()).toMatchObject({ phase: 'ending', night: NIGHTS, ending: 'home', surgeon: null })
+    expect(sim.snapshot()).toMatchObject({ phase: 'ending', night: FIGHT_NIGHT, ending: 'home', surgeon: null })
     tick(sim, FALSE_ENDING_SECONDS - 1)
     expect(sim.phase).toBe('ending')
     tick(sim, 1.5)

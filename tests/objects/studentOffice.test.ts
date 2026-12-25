@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { CARD_DOOR, START, doors, roomAt } from '../../shared/map/building.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { BATTERIES, CARD, CAVA, NIGHTS, SURGEON_NIGHT, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
+import { BATTERIES, CARD, CAVA, SURGEON_NIGHT, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { teamSizes } from '../support/team.ts'
+import { bottleNights } from '../support/nights.ts'
 import { tick, walkTo } from '../support/bot.ts'
 
-const nights = Array.from({ length: NIGHTS }, (_, index) => index + 1)
-const cardNights = nights.filter((night) => isOpenOn(night, OFFICE_DOORSTEP))
+const cardNights = bottleNights.filter((night) => isOpenOn(night, OFFICE_DOORSTEP))
 const HALL = { floor: 0, x: 92, z: 8 }
 
 function playing(night: number, seed = 7, size = 1) {
@@ -37,8 +37,8 @@ function facing(night = 3) {
 
 describe('the access card', () => {
   it('is lost on every night the third floor is open, and on no other', () => {
-    expect(cardNights).toEqual(nights.slice(2))
-    for (const night of nights) {
+    expect(cardNights).toEqual(bottleNights.slice(2))
+    for (const night of bottleNights) {
       const { sim } = playing(night)
       expect(lying(sim, 'card').length, `night ${night}`).toBe(cardNights.includes(night) ? 1 : 0)
       expect(lying(sim, 'cava').length > 0, `night ${night}`).toBe(cardNights.includes(night))

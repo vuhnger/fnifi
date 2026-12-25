@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, MACHINES, NEST, START, doors, floors } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { BAG_SIZE, BREAKER, NIGHTS, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, FIGHT_NIGHT, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { depositAll, tick, walkTo } from '../support/bot.ts'
+import { bottleNights } from '../support/nights.ts'
 
 function solo(night = 1, seed = 7) {
   const sim = new Simulation(seed)
@@ -78,7 +79,7 @@ describe('a night', () => {
 
 describe('a lone player', () => {
   it('gets fewer bottles to return and a duller Pantemannen every night', () => {
-    for (let night = 1; night <= NIGHTS; night++) {
+    for (const night of bottleNights) {
       const [alone, together] = [rulesFor(night, 1), rulesFor(night, 2)]
       expect(quotaFor(night, 1)).toBeLessThan(quotaFor(night, 2))
       expect(alone.sight).toBeLessThan(together.sight)
@@ -90,7 +91,7 @@ describe('a lone player', () => {
 
 describe('the quota', () => {
   it('depends on the team alone and is the same every night until the last bottle is returned', () => {
-    for (let night = 1; night <= NIGHTS; night++) {
+    for (const night of bottleNights) {
       expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([4, 7, 10, 13, 16])
     }
     expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
@@ -330,9 +331,9 @@ describe('Pantemannen', () => {
   }, 60000)
 
   it('gets harder every night', () => {
-    for (let night = 1; night < nightRules.length; night++) {
-      expect(nightRules[night].run).toBeGreaterThan(nightRules[night - 1].run)
-      expect(nightRules[night].arrival).toBeLessThan(nightRules[night - 1].arrival)
+    for (const night of bottleNights.slice(1).filter((later) => later <= FIGHT_NIGHT)) {
+      expect(nightRules[night - 1].run).toBeGreaterThan(nightRules[night - 2].run)
+      expect(nightRules[night - 1].arrival).toBeLessThan(nightRules[night - 2].arrival)
     }
   })
 })

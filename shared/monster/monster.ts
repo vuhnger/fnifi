@@ -4,7 +4,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { wrapAngle, distance } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, DRAG, EYE_CROUCHED, EYE_STANDING, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, isBottle, latenessAt } from '../game/rules.ts'
+import { type NightRules, DRAG, EYE_CROUCHED, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide } from '../map/world.ts'
@@ -19,7 +19,6 @@ const OFFSCREEN_BIKE_SECONDS = 1
 const RIDE_STEPS = { calm: 16, chase: 34 }
 const RIDE_STATES = ['patrol', 'investigate', 'retreat', 'chase']
 export const CRAWL_NIGHT = 4
-const LAST_NIGHT = 5
 const DOOR_EASE = 0.6
 const RISE_SECONDS = 0.6
 const DROP_SECONDS = 0.35
@@ -438,8 +437,8 @@ export class Monster extends Walker {
     if (!this.aloft) return
     this.fallFrom = this.cling
     this.grace = GRACE_SECONDS
-    this.climbRest = this.sim.night >= LAST_NIGHT ? between(this.rng, 16, 30) : between(this.rng, 25, 45)
-    this.take('drop', this.sim.night >= LAST_NIGHT && this.state !== 'stunned' ? between(this.rng, 1.2, 4) : SCUTTLE_SECONDS)
+    this.climbRest = this.sim.night >= FIGHT_NIGHT ? between(this.rng, 16, 30) : between(this.rng, 25, 45)
+    this.take('drop', this.sim.night >= FIGHT_NIGHT && this.state !== 'stunned' ? between(this.rng, 1.2, 4) : SCUTTLE_SECONDS)
   }
 
   private hold(dt: number) {
@@ -473,7 +472,7 @@ export class Monster extends Walker {
 
   private considerClimb() {
     if (!this.canClimb || this.grip !== 'none' || this.climbRest > 0 || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return
-    if (this.rng() < (this.sim.night >= LAST_NIGHT ? 0.55 : 0.4)) this.climb(between(this.rng, 14, 26))
+    if (this.rng() < (this.sim.night >= FIGHT_NIGHT ? 0.55 : 0.4)) this.climb(between(this.rng, 14, 26))
     else this.climbRest = 6
   }
 
@@ -498,7 +497,7 @@ export class Monster extends Walker {
     this.stuck = 0
     this.bikeLost = 0
     this.grace = GRACE_SECONDS
-    this.warpRest = this.sim.night >= LAST_NIGHT ? between(this.rng, 28, 50) : between(this.rng, 45, 75)
+    this.warpRest = this.sim.night >= FIGHT_NIGHT ? between(this.rng, 28, 50) : between(this.rng, 45, 75)
     const nearest = this.nearestTo(point)
     if (nearest) this.yaw = Math.atan2(nearest.body.x - point.x, nearest.body.z - point.z)
     if (this.canClimb && clingable(point) && this.overhead() === CEILING_HEIGHT && this.rng() < 0.5) {
@@ -598,7 +597,7 @@ export class Monster extends Walker {
     this.lastSeen = { ...player.body }
     this.knownLocker = null
     if (!fresh) return
-    if (this.sim.night >= LAST_NIGHT && this.grip === 'none' && !this.riding && clingable(this.body) && this.rng() < 0.4) this.crouch(between(this.rng, 3, 6))
+    if (this.sim.night >= FIGHT_NIGHT && this.grip === 'none' && !this.riding && clingable(this.body) && this.rng() < 0.4) this.crouch(between(this.rng, 3, 6))
     this.sim.emit({ type: 'voice', line: 'spot' })
     this.sim.emit({ type: 'chase', player: player.id })
   }
@@ -777,7 +776,7 @@ export class Monster extends Walker {
 
   private considerSlip(player: Player) {
     const distance = gap(this.body, player.body)
-    if (this.wanted || this.sim.night < LAST_NIGHT || this.drag < 1 || this.riding || this.slipRest > 0 || this.stateTime < 2.5 || this.unseen > 0 || distance < 6 || distance > 14) return false
+    if (this.wanted || this.sim.night < FIGHT_NIGHT || this.drag < 1 || this.riding || this.slipRest > 0 || this.stateTime < 2.5 || this.unseen > 0 || distance < 6 || distance > 14) return false
     if (!this.canClimb || !clingable(this.body) || this.overhead() < CEILING_HEIGHT) return false
     this.slipRest = 5
     if (this.rng() > 0.35) return false

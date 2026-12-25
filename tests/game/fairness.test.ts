@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { START } from '../../shared/map/building.ts'
-import { BLEED_SECONDS, NIGHTS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../../shared/game/rules.ts'
+import { BLEED_SECONDS, FIGHT_NIGHT, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
+import { bottleNights } from '../support/nights.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
 const beside = { ...hall, x: hall.x + 0.6 }
@@ -28,7 +29,7 @@ function secondsUntil(sim: ReturnType<typeof meeting>['sim'], type: GameEvent['t
 
 describe('a fair night', () => {
   it('leaves everyone alone for the first 40 seconds', () => {
-    for (const size of sizes) for (let night = 1; night <= NIGHTS; night++) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
+    for (const size of sizes) for (const night of bottleNights) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
     expect(SURGEON_ARRIVAL + SURGEON.noticeSeconds + weaponRules.syringe.windUp).toBeGreaterThan(39)
   })
 
@@ -45,7 +46,7 @@ describe('a fair night', () => {
 })
 
 describe('a catch', () => {
-  it.each([1, 2, 3, 4, 5])('comes after he has been heard on night %i', (night) => {
+  it.each(bottleNights)('comes after he has been heard on night %i', (night) => {
     const { sim, player } = meeting(2, night)
     player.yaw = Math.PI / 2
     expect(secondsUntil(sim, 'chase')).toBeLessThan(30)
@@ -54,7 +55,7 @@ describe('a catch', () => {
   })
 
   it('cannot follow right after a friend has helped', () => {
-    const { sim, player, friend } = meeting(2, NIGHTS)
+    const { sim, player, friend } = meeting(2, FIGHT_NIGHT)
     sim.capture(player)
     friend.body = { ...hall, z: hall.z + 1 }
     sim.act(friend.id, { type: 'hold', kind: 'revive', player: player.id })

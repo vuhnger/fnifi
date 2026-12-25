@@ -1,5 +1,5 @@
 import { CODE_DIGITS } from '../../../shared/objectives/plays.ts'
-import { CONCUSSED_SECONDS, NIGHTS, DAWN_HOUR, canWakeAgain, clockHours, LOW_BATTERY } from '../../../shared/game/rules.ts'
+import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LOW_BATTERY } from '../../../shared/game/rules.ts'
 import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
@@ -30,7 +30,7 @@ const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, de
 const WAKING_SECONDS = 3
 
 function formatClock({ night, elapsed }: Snapshot) {
-  const hours = night > NIGHTS ? DAWN_HOUR : clockHours(elapsed) % 24
+  const hours = isBottleNight(night) ? clockHours(elapsed) % 24 : DAWN_HOUR
   const minutes = Math.floor((hours % 1) * 6) * 10
   return `${String(Math.floor(hours)).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
@@ -120,7 +120,7 @@ export class Hud {
   night({ night, quota, stash, players }: Snapshot) {
     const keys = listFirstKeys(this.settings.bindings, players.length)
     this.card.replaceChildren(
-      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === NIGHTS ? hud.goalLast : hud.goal, { quota }))] : []),
+      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === FIGHT_NIGHT ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(stash ? [h('p', {}, hud.stash[stash])] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
     this.flash(this.card, night === 1 ? 8 : stash ? 7 : 5)

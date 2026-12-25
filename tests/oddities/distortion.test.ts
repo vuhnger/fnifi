@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT, floors } from '../../shared/map/building.ts'
 import { wrongnessOf } from '../../shared/oddities/distortion.ts'
-import { SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { LAST_NIGHT } from '../../shared/game/rules.ts'
 import { Groans, swellAt } from '../../src/audio/monster/groans.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
 import { cutAtKnots } from '../../src/render/map/cut.ts'
@@ -10,7 +10,7 @@ import { bend, displacementAt, followEye, KNOT_SPACING, SLANT } from '../../src/
 import { thin } from '../../src/render/engine/thin.ts'
 
 const NIGHT_SECONDS = 600
-const nights = Array.from({ length: SURGEON_NIGHT }, (_, index) => index + 1)
+const nights = Array.from({ length: LAST_NIGHT }, (_, index) => index + 1)
 const places = floors.flatMap((floor) => Array.from({ length: 28 * 12 }, (_, index) => new THREE.Vector3(-30 + (index % 28) * 6, floor * FLOOR_HEIGHT + 1.6, -30 + Math.floor(index / 28) * 6)))
 const shiftAt = (place: THREE.Vector3) => displacementAt(place, new THREE.Vector3())
 const meanShift = () => {
@@ -40,7 +40,7 @@ describe('how wrong a night is', () => {
 describe('the bent building', () => {
   it('never folds, even in the middle of a swell on the last night', () => {
     for (const swell of [-1, 1]) {
-      bend(wrongnessOf(SURGEON_NIGHT), 3, false, swell)
+      bend(wrongnessOf(LAST_NIGHT), 3, false, swell)
       for (const place of places) {
         for (const step of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]) {
           const kept = shiftAt(place.clone().add(step)).sub(shiftAt(place)).dot(step) + 1

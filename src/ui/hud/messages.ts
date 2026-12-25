@@ -1,6 +1,6 @@
 import { CARD_DOOR, roomAt } from '../../../shared/map/building.ts'
 import { pick } from '../../../shared/common/rng.ts'
-import { type ItemKind, NIGHTS, isGadget } from '../../../shared/game/rules.ts'
+import { type ItemKind, FIGHT_NIGHT, isGadget } from '../../../shared/game/rules.ts'
 import { isInEarshot } from '../../../shared/player/shouts.ts'
 import { isInBliss } from '../../../shared/monster/stench.ts'
 import type { GameEvent, Snapshot } from '../../../shared/game/state.ts'
@@ -57,7 +57,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   card: (event) => ({ text: event.act === 'used' ? toasts.cardUsed : fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1, office: CARD_DOOR.floor + 1 }), seconds: 9 }),
   smash: ({ hit, isCava }) => (hit && isCava ? { text: toasts.cavaHit, seconds: 4 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
-  quota: (_, { snapshot }) => ({ text: snapshot.night === NIGHTS ? toasts.quotaLast : toasts.quota, seconds: 6 }),
+  quota: (_, { snapshot }) => ({ text: snapshot.night === FIGHT_NIGHT ? toasts.quotaLast : toasts.quota, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 8 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
   trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(player, audience) }), seconds: 5 } : null),

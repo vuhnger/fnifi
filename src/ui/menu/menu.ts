@@ -1,6 +1,6 @@
 import { CODE_LENGTH, NAME_LENGTH } from '../../../shared/game/protocol.ts'
 import { type Look, lookParts, withNext } from '../../../shared/player/look.ts'
-import { MAX_PLAYERS, NIGHTS } from '../../../shared/game/rules.ts'
+import { MAX_PLAYERS, lastKnownNight } from '../../../shared/game/rules.ts'
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
 import { frameLimits } from '../../game/cadence.ts'
 import type { Curtain } from '../../game/game.ts'
@@ -262,7 +262,7 @@ export class Menu {
 
   private won(snapshot: Snapshot, seat: Seat) {
     this.print('won', verdict(fill(result.won, { night: snapshot.night })),
-      h('dl', {}, line(result.nightsLeft, String(NIGHTS - snapshot.night)), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
+      h('dl', {}, line(result.nightsLeft, String(lastKnownNight(snapshot.night) - snapshot.night)), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
       h('p', {}, strings.nights[snapshot.night - 1].won),
       this.onward(snapshot, seat, fill(result.next, { night: snapshot.night + 1 })), row(result.giveUp, this.actions.quit))
   }
@@ -270,7 +270,7 @@ export class Menu {
   private lost(snapshot: Snapshot, seat: Seat) {
     this.print('lost', verdict(result[snapshot.loss ?? 'caught']),
       h('p', {}, snapshot.loss === 'fainted' ? result.faintedLine : pick(strings.caught)),
-      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: Math.max(NIGHTS, snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
+      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: lastKnownNight(snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }
 

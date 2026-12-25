@@ -51,7 +51,8 @@ import {
   MICROWAVE_LOAD_SECONDS,
   MOURNERS,
   MOVE_BURST,
-  NIGHTS,
+  FIGHT_NIGHT,
+  LAST_NIGHT,
   NIGHT_SECONDS,
   REACH,
   REMAINS_AFTER_NIGHT,
@@ -68,6 +69,7 @@ import {
   gadgetShelves,
   hasRoom,
   isBottle,
+  isBottleNight,
   isTowerSpot,
   itemSpots,
   liftBetween,
@@ -206,7 +208,7 @@ export class Simulation {
 
   get exitOpen() {
     if (this.night === SURGEON_NIGHT) return this.finale?.opensExit ?? false
-    return this.deposited >= this.quota && (this.night < NIGHTS || this.lastBottle === 'done')
+    return this.deposited >= this.quota && (this.night !== FIGHT_NIGHT || this.lastBottle === 'done')
   }
 
   emit(event: GameEvent) {
@@ -296,7 +298,7 @@ export class Simulation {
   }
 
   startNight(night: number) {
-    this.night = Math.max(1, Math.min(SURGEON_NIGHT, night))
+    this.night = Math.max(1, Math.min(LAST_NIGHT, night))
     if (this.night === 1) this.banked = 0
     this.money = this.banked
     this.phase = 'playing'
@@ -337,7 +339,7 @@ export class Simulation {
     this.scatter()
     this.office.stock((this.seed ^ (this.night * 0x27d4eb2f)) >>> 0)
     this.revision++
-    this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, this.night === SURGEON_NIGHT ? [] : this.freeSpots())
+    this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.freeSpots() : [])
     this.emit({ type: 'night', night: this.night })
     if (this.night === SURGEON_NIGHT) this.finale = startSixthNight(this)
   }
@@ -362,12 +364,12 @@ export class Simulation {
     if (this.phase === 'lobby') this.startNight(1)
     else if (this.phase === 'lost') this.retry()
     else if (this.phase === 'won') this.startNight(this.night + 1)
-    else if (this.phase === 'ending' && this.night === NIGHTS) this.startNight(SURGEON_NIGHT)
+    else if (this.phase === 'ending' && this.night === FIGHT_NIGHT) this.startNight(this.night + 1)
     else if (this.phase === 'ending') this.toLobby()
   }
 
   private retry() {
-    const isRematch = this.finale !== null && this.night === NIGHTS
+    const isRematch = this.finale !== null && isBottleNight(this.night)
     this.startNight(this.night)
     if (!isRematch) return
     this.deposited = this.quota
@@ -394,7 +396,7 @@ export class Simulation {
     let index = 0
     for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
     for (const note of [this.night * 2 - 1, this.night * 2]) if (!this.notes.includes(note)) this.lay('note', free[index++], note)
-    if (this.night < SURGEON_NIGHT) this.lay('socks', homes.socks)
+    if (isBottleNight(this.night)) this.lay('socks', homes.socks)
     this.scatterGadgets(free.slice(index))
   }
 
@@ -767,7 +769,7 @@ export class Simulation {
     const players = [...this.players.values()]
     if (players.some((player) => player.recovering || canDrink(player) || isExpectedBack(player))) return
     const escaped = players.some(hasEscaped)
-    if (escaped && this.night === SURGEON_NIGHT) return this.finish('morning')
+    if (escaped && this.night === LAST_NIGHT) return this.finish('morning')
     this.conclude(escaped ? 'won' : 'lost', reason)
   }
 
@@ -807,7 +809,7 @@ export class Simulation {
   }
 
   private quotaReached() {
-    if (this.night < NIGHTS) return this.emit({ type: 'quota' })
+    if (this.night !== FIGHT_NIGHT) return this.emit({ type: 'quota' })
     this.finale = startFight(this)
   }
 
@@ -861,15 +863,15 @@ export class Simulation {
   private passMilestones(before: number) {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
-    if (this.night <= NIGHTS && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
+    if (isBottleNight(this.night) && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
     if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
     if (this.night >= GLIMPSE.fromNight && passed(GLIMPSE.at)) this.surgeon.glimpse()
   }
 
   private breakEnding(dt: number) {
-    if (this.night !== NIGHTS) return
+    if (this.night !== FIGHT_NIGHT) return
     this.curtainIn -= dt
-    if (this.curtainIn <= 0) this.startNight(SURGEON_NIGHT)
+    if (this.curtainIn <= 0) this.startNight(this.night + 1)
   }
 
   private haunt(dt: number) {

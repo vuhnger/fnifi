@@ -107,7 +107,7 @@ export class Team {
 
   private foe() {
     const { monster, surgeon, night, world } = this.sim
-    if (night < SURGEON_NIGHT) return { body: monster.body, target: monster.target, isPresent: monster.state !== 'absent', isChasing: monster.state === 'chase', sees: (player: Player) => monster.sees(player) }
+    if (night !== SURGEON_NIGHT) return { body: monster.body, target: monster.target, isPresent: monster.state !== 'absent', isChasing: monster.state === 'chase', sees: (player: Player) => monster.sees(player) }
     const { body } = surgeon
     return {
       body,
@@ -151,10 +151,10 @@ export class Team {
   private defend(player: Player) {
     const { world, night } = this.sim
     const { body, isChasing } = this.foe()
-    const isTimely = night < SURGEON_NIGHT || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
+    const isTimely = night !== SURGEON_NIGHT || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
     if (!isChasing || !isTimely || !player.bag.some(isBottle) || gap(player.body, body) > FEAR) return
     if (!world.clear(player.body.floor, player.body, body, 1.4)) return
-    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (night < SURGEON_NIGHT ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
+    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (night !== SURGEON_NIGHT ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
   }
 
   private hunted(player: Player, body: Body) {

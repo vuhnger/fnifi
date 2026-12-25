@@ -4,7 +4,7 @@ import { distance, memoize } from '../common/math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
-import { BREAKER, NIGHTS, REACH } from '../game/rules.ts'
+import { BREAKER, LAST_NIGHT, REACH } from '../game/rules.ts'
 import type { SiteKind, SiteView } from '../game/state.ts'
 import { BLISS } from '../monster/stench.ts'
 import { isInTower } from '../map/tower.ts'
@@ -107,8 +107,8 @@ const sealable = memoize((room: Room) => {
 
 export function* prepareSites() {
   for (const room of rooms) yield mountsIn(room)
-  for (let night = 1; night <= NIGHTS; night++) yield roomsOn(night)
-  for (const room of roomsOn(NIGHTS)) {
+  for (let night = 1; night <= LAST_NIGHT; night++) yield roomsOn(night)
+  for (const room of roomsOn(LAST_NIGHT)) {
     if (siteRooms.safe.includes(room.kind)) yield sealable(room)
     if (!Object.values(siteRooms).some((kinds) => kinds.includes(room.kind))) continue
     while (!distancesOf(room).settle(CELLS_PER_STEP)) yield room

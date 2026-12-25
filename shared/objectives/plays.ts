@@ -1,7 +1,7 @@
 import { Delivery } from './delivery.ts'
 import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from '../common/rng.ts'
-import { CARRY, NIGHTS, RELAY_NOISE, RING_SECONDS } from '../game/rules.ts'
+import { CARRY, RELAY_NOISE, RING_SECONDS, isBottleNight } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Destination, type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
@@ -379,14 +379,14 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches', 'delivery'), 'vault']
   if (night === 4) return [one('code', 'rounds', 'switches', 'delivery'), 'shutter', one('vault', 'call')]
-  if (night > NIGHTS) return []
+  if (!isBottleNight(night)) return []
   const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call'), 'shutter'])
   const opener = plan.find((kind) => kind !== 'vault' && kind !== 'shutter')!
   return [opener, ...plan.filter((kind) => kind !== opener)]
 }
 
 export function destinationFor(rng: Setting['rng'], night: number): Destination | null {
-  if (night === 1 || night > NIGHTS) return null
+  if (night === 1 || !isBottleNight(night)) return null
   if (night === 2) return 'tower'
   if (night === 3) return 'libraryBasement'
   return pick(rng, ['tower', 'libraryBasement'])

@@ -19,8 +19,8 @@ import { findTarget } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf } from '../support/team.ts'
+import { bottleNights } from '../support/nights.ts'
 
-const nights = [1, 2, 3, 4, 5]
 const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3 }
 const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !== 'rounds')
 
@@ -65,11 +65,11 @@ function winsTheRest(sim: Simulation, team: Team) {
 
 describe('the plan', () => {
   it('teaches one simple objective first and varies the rest by seed', () => {
-    const plans = Array.from({ length: 40 }, (_, seed) => nights.map((night) => planFor(createRng(seed), night)))
+    const plans = Array.from({ length: 40 }, (_, seed) => bottleNights.map((night) => planFor(createRng(seed), night)))
     expect(plans.every(([first]) => first.join() === 'switches')).toBe(true)
     expect(new Set(plans.map((plan) => JSON.stringify(plan))).size).toBeGreaterThan(20)
     expect(new Set(plans.flat(2)).size).toBe(objectiveKinds.length)
-    for (const plan of plans) for (const night of [plan[0], plan[1], plan[2], plan[3], plan[4]]) expect(night.some((kind) => splitting.includes(kind))).toBe(true)
+    for (const plan of plans) for (const night of plan) expect(night.some((kind) => splitting.includes(kind))).toBe(true)
   })
 
   it('is the same for the same seed', () => {
@@ -102,14 +102,14 @@ describe('the far ends of the building', () => {
   it('are left alone on the first night and both visited in every run', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const rng = createRng(seed)
-      const [first, ...rest] = nights.map((night) => destinationFor(rng, night))
+      const [first, ...rest] = bottleNights.map((night) => destinationFor(rng, night))
       expect(first).toBeNull()
       expect(rest).not.toContain(null)
       expect(new Set(rest)).toEqual(new Set(['tower', 'libraryBasement']))
     }
   })
 
-  it.each([2, 3, 4, 5].flatMap((night) => [1, 3, 5].map((size) => ({ night, size }))))('one objective takes $size there on night $night', ({ night, size }) => {
+  it.each(bottleNights.slice(1).flatMap((night) => [1, 3, 5].map((size) => ({ night, size }))))('one objective takes $size there on night $night', ({ night, size }) => {
     for (const seed of [1, 2, 3, 4]) {
       const { sim } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
@@ -125,7 +125,7 @@ describe('the far ends of the building', () => {
 })
 
 describe('sites', () => {
-  it.each(nights)('stand in rooms that can be reached on night %i', (night) => {
+  it.each(bottleNights)('stand in rooms that can be reached on night %i', (night) => {
     const open = regionFrom(START, { doorPenalty: (door) => (passages[door]!.opensNight > night ? Infinity : 0) })
     for (const kind of siteKinds) {
       const offered = roomsFor(kind, night)

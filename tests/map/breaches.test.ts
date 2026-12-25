@@ -6,8 +6,8 @@ import { isOpenOn, isWalkable, regionFrom } from '../../shared/map/nav.ts'
 import { itemSpots, PLAYER_RADIUS, EYE_STANDING } from '../../shared/game/rules.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
 import { World } from '../../shared/map/world.ts'
+import { nights } from '../support/nights.ts'
 
-const NIGHTS = [1, 2, 3, 4, 5, 6]
 const SEEDS = Array.from({ length: 12 }, (_, index) => index * 7919 + 1)
 
 function worldOn(seed: number, night: number) {
@@ -26,7 +26,7 @@ describe('breaches', () => {
 
   it('pile up from night to night and differ between games', () => {
     for (const seed of SEEDS) {
-      const open = NIGHTS.map((night) => breaches.filter(({ id }) => !chooseLocks(seed, night)[id]))
+      const open = nights.map((night) => breaches.filter(({ id }) => !chooseLocks(seed, night)[id]))
       open.slice(1).forEach((later, index) => {
         expect(later.length).toBeGreaterThan(open[index]!.length)
         expect(later).toEqual(expect.arrayContaining(open[index]!))
@@ -35,7 +35,7 @@ describe('breaches', () => {
     expect(new Set(SEEDS.map((seed) => chooseLocks(seed, 2).join())).size).toBeGreaterThan(4)
   })
 
-  it.each(NIGHTS)('keep every place in reach on night %i', (night) => {
+  it.each(nights)('keep every place in reach on night %i', (night) => {
     const places = [...lockers, ...itemSpots, ...rooms.flatMap((room) => mountsIn(room).map(standAt))].filter((place) => isOpenOn(night, place))
     for (const seed of SEEDS) {
       const { doorLocked } = worldOn(seed, night)

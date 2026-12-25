@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INVIGILATOR, NIGHTS, SPEED, SURGEON_NIGHT, hasInvigilator } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, INVIGILATOR, SPEED, SURGEON_NIGHT, hasInvigilator } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { distance } from '../../shared/common/math.ts'
@@ -43,7 +43,7 @@ describe('the Invigilator', () => {
   it('comes on every night from the fourth except the Surgeon\'s own', () => {
     const nights = Array.from({ length: SURGEON_NIGHT + 2 }, (_, index) => index + 1)
     expect(nights.filter(hasInvigilator)).toEqual([4, 5, 7, 8])
-    expect(NIGHTS).toBeLessThan(SURGEON_NIGHT)
+    expect(FIGHT_NIGHT).toBeLessThan(SURGEON_NIGHT)
   })
 
   it('arrives out of sight and far from everyone, and later for someone alone', () => {

@@ -1,6 +1,6 @@
 import { type Look, randomLook } from '../../../shared/player/look.ts'
 import { NAME_LENGTH, lookSchema } from '../../../shared/game/protocol.ts'
-import { SURGEON_NIGHT } from '../../../shared/game/rules.ts'
+import { LAST_NIGHT } from '../../../shared/game/rules.ts'
 import { type QualityChoice, isQuality } from '../../render/engine/quality.ts'
 import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
@@ -29,7 +29,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     calm: typeof calm === 'boolean' ? calm : defaults.calm,
     captions: typeof captions === 'boolean' ? captions : true,
     hasSeenIntro: hasSeenIntro === true,
-    night: Math.round(within(saved.night, 1, SURGEON_NIGHT, 1)),
+    night: Math.round(within(saved.night, 1, LAST_NIGHT, 1)),
     bindings: parseBindings(saved.bindings),
   }
 }

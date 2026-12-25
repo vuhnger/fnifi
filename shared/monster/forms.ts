@@ -1,5 +1,5 @@
 import { type Rng, between, pick } from '../common/rng.ts'
-import { NIGHTS } from '../game/rules.ts'
+import { isBottleNight } from '../game/rules.ts'
 import type { MonsterState } from '../game/state.ts'
 
 export const forms = ['man', 'spider', 'giant', 'dragger'] as const
@@ -22,7 +22,7 @@ const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [55, 90],
 export const ROAMING_HASTE = 1.3
 const HUNTING_STILLNESS = 0.45
 
-export const formsOn = (night: number) => (night > NIGHTS ? [] : forms.filter((form) => fromNight[form] <= night))
+export const formsOn = (night: number) => (isBottleNight(night) ? forms.filter((form) => fromNight[form] <= night) : [])
 
 export class Shifter {
   form: Form = 'man'

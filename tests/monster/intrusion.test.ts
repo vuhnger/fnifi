@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INTRUSION, NIGHTS, STENCH } from '../../shared/game/rules.ts'
+import { INTRUSION, FIGHT_NIGHT, STENCH } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/monster/stench.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
@@ -33,7 +33,7 @@ const visit = INTRUSION.stench.from * STENCH.fillSeconds + INTRUSION.waitSeconds
 
 describe('the one time he opens Bliss', () => {
   it('stands in the open door, looks in and goes away without touching anyone', () => {
-    const { sim, ada } = shelter(NIGHTS)
+    const { sim, ada } = shelter(FIGHT_NIGHT)
     let looked = 0
     const events = run(sim, visit, () => {
       expect(isInBliss(sim.monster.body)).toBe(false)
@@ -47,19 +47,19 @@ describe('the one time he opens Bliss', () => {
   })
 
   it('shuts the door first when somebody left it open', () => {
-    const { sim } = shelter(NIGHTS, true)
+    const { sim } = shelter(FIGHT_NIGHT, true)
     const moves = run(sim, visit).filter((event) => isDoorEvent(true)(event) || isDoorEvent(false)(event))
     expect(moves).toMatchObject([{ open: false, slam: true }, { open: true, slam: false }])
   })
 
   it('leaves the other nights alone', () => {
-    for (let night = 1; night < NIGHTS; night++) expect(run(shelter(night).sim, visit).some(isDoorEvent(true))).toBe(false)
+    for (let night = 1; night < FIGHT_NIGHT; night++) expect(run(shelter(night).sim, visit).some(isDoorEvent(true))).toBe(false)
   })
 
   it('happens once, also when the night is played again', () => {
-    const { sim, ada } = shelter(NIGHTS)
+    const { sim, ada } = shelter(FIGHT_NIGHT)
     run(sim, visit)
-    sim.startNight(NIGHTS)
+    sim.startNight(FIGHT_NIGHT)
     sim.monster.place(FAR, false)
     sim.world.doorOpen[BLISS_DOOR.id] = false
     ada.body = { ...DEEP }
@@ -68,14 +68,14 @@ describe('the one time he opens Bliss', () => {
   })
 
   it('waits while somebody could see him appear', () => {
-    const { sim } = shelter(NIGHTS)
+    const { sim } = shelter(FIGHT_NIGHT)
     const bo = sim.addPlayer('bo', 'Bo')!
     Object.assign(bo, { status: 'active', body: { ...DOORSTEP, x: DOORSTEP.x + 2 } })
     expect(run(sim, visit).some(isDoorEvent(true))).toBe(false)
   })
 
   it('catches nobody who walks out past him without a chase first', () => {
-    const { sim, ada } = shelter(NIGHTS)
+    const { sim, ada } = shelter(FIGHT_NIGHT)
     while (!(sim.monster.isPeering && sim.world.doorOpen[BLISS_DOOR.id])) sim.update(STEP)
     ada.body = { ...DOORSTEP, x: DOORSTEP.x + 0.6 }
     sim.drain()

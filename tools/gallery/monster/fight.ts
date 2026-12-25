@@ -1,5 +1,5 @@
 import { MACHINE } from '../../../shared/map/building.ts'
-import { NIGHTS } from '../../../shared/game/rules.ts'
+import { FIGHT_NIGHT } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { finaleStages } from '../../../shared/game/state.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
@@ -19,7 +19,7 @@ stage.scene.add(actors.root, items.root, sites.root)
 function fightAt(name: string, seed: number, players: number) {
   const sim = new Simulation(seed)
   for (let index = 0; index < players; index++) sim.addPlayer(`p${index}`, `P${index}`)
-  sim.startNight(NIGHTS)
+  sim.startNight(FIGHT_NIGHT)
   sim.deposited = sim.quota - 1
   const [player] = sim.standing()
   player.bag = ['can']

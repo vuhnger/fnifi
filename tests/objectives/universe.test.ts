@@ -4,7 +4,7 @@ import { findPath, isWalkable } from '../../shared/map/nav.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { type QuestionKind, createQuestion, gates, inputPairs, parts, runProgram, services } from '../../shared/objectives/questions.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { MAX_PLAYERS, NIGHTS, PLAYER_RADIUS, REACH, SPEED, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { MAX_PLAYERS, FIGHT_NIGHT, PLAYER_RADIUS, REACH, SPEED, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { ARRIVAL, CAP_RADIUS, GATE_FRONT, HUB, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from '../../shared/map/universe.ts'
@@ -199,7 +199,7 @@ describe('the gate', () => {
     expect(sim.drain()).toContainEqual({ type: 'gate', state: 'moved', player: player.id })
   })
 
-  it.each([1, 3, NIGHTS])('keeps him from ever reaching someone in space on night %i', (night) => {
+  it.each([1, 3, FIGHT_NIGHT])('keeps him from ever reaching someone in space on night %i', (night) => {
     const { sim, player } = crew(1, night)
     player.body = { ...GATE_FRONT }
     sim.monster.place({ floor: 0, x: GATE_FRONT.x, z: GATE_FRONT.z + 4 }, false)
@@ -213,7 +213,7 @@ describe('the gate', () => {
   })
 
   it('closes and brings everyone back when the last fight begins', () => {
-    const { sim, players: [player, other] } = crew(2, NIGHTS)
+    const { sim, players: [player, other] } = crew(2, FIGHT_NIGHT)
     enter(sim, player)
     sim.credit(sim.quota - sim.deposited)
     sim.update(0.1)

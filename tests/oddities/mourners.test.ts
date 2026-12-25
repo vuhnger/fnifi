@@ -4,9 +4,10 @@ import { bearing, distance } from '../../shared/common/math.ts'
 import { Mourners, WEEPING_SPOT } from '../../shared/oddities/mourners.ts'
 import { isWalkable } from '../../shared/map/nav.ts'
 import type { OddityPlayer } from '../../shared/oddities/oddity.ts'
-import { MOURNERS, NIGHTS } from '../../shared/game/rules.ts'
+import { MOURNERS } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { World } from '../../shared/map/world.ts'
+import { bottleNights } from '../support/nights.ts'
 
 const STEP = 1 / 30
 const seeds = [1, 2, 3, 4, 5, 6]
@@ -20,7 +21,7 @@ function run(mourners: Mourners, seconds: number, players: OddityPlayer[]) {
 describe('the mourners', () => {
   it('start in the archive on walkable floor, as many as the night asks for', () => {
     for (const seed of seeds) {
-      for (let night = 1; night <= NIGHTS; night++) {
+      for (const night of bottleNights) {
         const views = new Mourners(seed, night, new World()).view()
         expect(views).toHaveLength(MOURNERS.perNight[night - 1])
         for (const view of views) {
@@ -70,7 +71,7 @@ describe('the mourners', () => {
 
   it('never leave the archive, and ignore whoever is outside it', () => {
     for (const seed of seeds) {
-      const mourners = new Mourners(seed, NIGHTS, new World())
+      const mourners = new Mourners(seed, bottleNights.at(-1)!, new World())
       const before = mourners.view()
       run(mourners, 5, [playerAt(43, 4.5, Math.PI)])
       expect(mourners.view()).toEqual(before)

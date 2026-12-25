@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINE, rooms } from '../../shared/map/building.ts'
 import { distancesFrom, isWalkable } from '../../shared/map/nav.ts'
-import { MERCY_SECONDS, NIGHTS, isBottle, itemSpots } from '../../shared/game/rules.ts'
+import { MERCY_SECONDS, FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
+import { bottleNights } from '../support/nights.ts'
 
 function playing(names: string[], night = 1, seed = 7) {
   const sim = new Simulation(seed)
@@ -70,7 +71,7 @@ describe('mercy for a lone player', () => {
   })
 
   it('returns the last bottle to the machine', () => {
-    const { sim, first } = playing(['ada'], NIGHTS)
+    const { sim, first } = playing(['ada'], FIGHT_NIGHT)
     first.bag = ['last']
     sim.capture(first)
     const last = sim.items.find((item) => item.kind === 'last')!
@@ -78,7 +79,7 @@ describe('mercy for a lone player', () => {
     expect(Math.hypot(last.x - MACHINE.x, last.z - MACHINE.z)).toBeLessThan(2)
   })
 
-  it.each([1, 2, 3, 4, 5])('has Pantemannen walk away before the player is up on night %i', (night) => {
+  it.each(bottleNights)('has Pantemannen walk away before the player is up on night %i', (night) => {
     const { sim, first } = playing(['ada'], night)
     const spot = middleOf('corridor')
     first.body = spot

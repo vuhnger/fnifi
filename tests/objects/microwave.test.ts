@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { MACHINE, MICROWAVE, SOCKS } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { distancesFrom } from '../../shared/map/nav.ts'
-import { MICROWAVE_LOAD_SECONDS, MICROWAVE_SECONDS, NIGHTS } from '../../shared/game/rules.ts'
+import { MICROWAVE_LOAD_SECONDS, MICROWAVE_SECONDS } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Body } from '../../shared/map/world.ts'
+import { bottleNights } from '../support/nights.ts'
 
 const FRONT = { floor: MICROWAVE.floor, x: MICROWAVE.x, z: MICROWAVE.z + 1 }
 const LOBBY = { floor: 0, x: 92, z: 8 }
@@ -45,7 +46,7 @@ const gapTo = (sim: Simulation, at: Body) => Math.hypot(sim.monster.body.x - at.
 
 describe('the socks', () => {
   it('lie within reach of the microwave every night, one pair', () => {
-    for (let night = 1; night <= NIGHTS; night++) {
+    for (const night of bottleNights) {
       const { sim, players: [ada] } = playing(['ada'], night, night)
       const socks = sim.items.filter(({ kind }) => kind === 'socks')
       expect(socks).toHaveLength(1)
@@ -98,7 +99,7 @@ describe('the microwave', () => {
     expect(sim.drain()).toContainEqual({ type: 'microwave', state: 'done' })
   })
 
-  it.each([1, NIGHTS])('brings him to the canteen on night %i, even before he was due', (night) => {
+  it.each([1, ...bottleNights.slice(-2)])('brings him to the canteen on night %i, even before he was due', (night) => {
     const { sim, players: [ada] } = playing(['ada'], night)
     expect(sim.monster.state).toBe('absent')
     summon(sim, ada)

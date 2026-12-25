@@ -8,6 +8,7 @@ const INWARD = Math.PI
 export class Intrusion {
   private stage: 'waiting' | 'listening' | 'looking' | 'done' = 'waiting'
   private left = 0
+  private doneOn = 0
   private readonly sim: Simulation
 
   constructor(sim: Simulation) {
@@ -15,15 +16,15 @@ export class Intrusion {
   }
 
   reset() {
-    this.stage = this.stage === 'done' && this.sim.night === INTRUSION.night ? 'done' : 'waiting'
+    this.stage = this.doneOn === this.sim.night ? 'done' : 'waiting'
     this.left = 0
   }
 
   update(dt: number) {
     const { night, finale, monster } = this.sim
-    if (this.stage === 'done' || night !== INTRUSION.night || finale) return
+    if (this.stage === 'done' || night < INTRUSION.fromNight || finale) return
     if (this.stage === 'waiting') return this.arrive()
-    if (!monster.isPeering) return void (this.stage = 'done')
+    if (!monster.isPeering) return this.finish()
     this.left -= dt
     if (this.stage === 'listening' && (this.left <= 0 || this.isOpen)) this.look()
     else if (this.stage === 'looking' && this.left <= 0) this.leave()
@@ -49,8 +50,13 @@ export class Intrusion {
   }
 
   private leave() {
-    this.stage = 'done'
+    this.finish()
     this.sim.monster.retreat()
+  }
+
+  private finish() {
+    this.stage = 'done'
+    this.doneOn = this.sim.night
   }
 
   private isTimely() {

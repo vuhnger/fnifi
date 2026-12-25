@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { nights } from '../../support/nights.ts'
 import { roomAt } from '../../../shared/map/building.ts'
 import { bearing } from '../../../shared/common/math.ts'
 import { MEME_WALL, MemeWall, RESTLESS } from '../../../shared/map/furniture/memes.ts'
-import { NIGHTS } from '../../../shared/game/rules.ts'
 import { strings } from '../../../src/locales/strings.ts'
 
 const VIEW = 0.93
@@ -62,7 +62,7 @@ describe('the wall of memes', () => {
 
   it('starts each night where the night before ended, with every meme turned at last', () => {
     let last = 0
-    for (let night = 1; night <= NIGHTS; night++) {
+    for (const night of nights) {
       const wall = new MemeWall(night)
       expect(wall.turned).toBe(last)
       for (let visit = 0; visit <= RESTLESS.length; visit++) {

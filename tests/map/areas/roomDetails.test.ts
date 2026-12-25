@@ -3,7 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, doors, roomAt } from '../../../shared/map
 import { bearing } from '../../../shared/common/math.ts'
 import type { Restless } from '../../../shared/map/furniture/restless.ts'
 import { BOOK_STACK, BUCKET, LADLES, LAID_TABLE, layTable, rollBucket, stackBooks, takeLadles } from '../../../shared/map/furniture/roomDetails.ts'
-import { MAX_PLAYERS, SURGEON_NIGHT } from '../../../shared/game/rules.ts'
+import { MAX_PLAYERS, LAST_NIGHT } from '../../../shared/game/rules.ts'
 import { createBookStack } from '../../../src/render/map/areas/bookStack.ts'
 
 const spend = (thing: Restless, seconds: number, ...watchers: Parameters<Restless['update']>[1][number][]) => {
@@ -32,7 +32,7 @@ describe('the stack of books', () => {
   const reader = facing(BOOK_STACK.floor, { x: 40, z: 11 }, BOOK_STACK)
 
   it('goes on from where it was the night before', () => {
-    for (let night = 1; night < SURGEON_NIGHT; night++) {
+    for (let night = 1; night < LAST_NIGHT; night++) {
       const stack = stackBooks(night)
       for (let look = 0; look < 6; look++) {
         spend(stack, 2, reader)

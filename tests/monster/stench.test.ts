@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NIGHTS, NIGHT_SECONDS, STENCH, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { LAST_NIGHT, NIGHT_SECONDS, STENCH, SURGEON_NIGHT } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { roomsFor } from '../../shared/objectives/sites.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/monster/stench.ts'
@@ -43,7 +43,7 @@ describe('the stench in Bliss', () => {
     expect(isInBliss(DEEP)).toBe(true)
     expect(isInBliss(DOORSTEP)).toBe(false)
     expect(destinations).not.toContain(BLISS)
-    for (const kind of ['switch', 'clock', 'phone', 'release'] as const) expect(roomsFor(kind, NIGHTS)).not.toContain(BLISS)
+    for (const kind of ['switch', 'clock', 'phone', 'release'] as const) expect(roomsFor(kind, LAST_NIGHT)).not.toContain(BLISS)
   })
 
   it('builds up inside, makes the player cough and wears off slowly outside', () => {
