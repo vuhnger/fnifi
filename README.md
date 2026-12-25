@@ -16,7 +16,7 @@ Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off
 
 At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
-Friends on the same team can split up for tasks that pay in bottles, such as holding every power switch at once or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
+Friends on the same team can split up for tasks that pay in bottles, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
 | Key | |
 | --- | --- |

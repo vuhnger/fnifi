@@ -54,7 +54,7 @@ export class Objectives {
 
   act(player: Player, action: ObjectiveAction) {
     if (action.type === 'code') this.current?.enter(player, action.site, action.digits)
-    else if (action.type === 'relay') this.current?.relay(player, action.site)
+    else if (action.type === 'relay') this.current?.relay(player)
     else this.current?.lower(player, action.yaw)
   }
 

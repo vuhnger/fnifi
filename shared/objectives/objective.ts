@@ -2,7 +2,7 @@ import { doors, roomAt } from '../map/building.ts'
 import { type Rng, between } from '../common/rng.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Destination, type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
-import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, RollView, SiteState } from '../game/state.ts'
+import type { GameEvent, ObjectiveKind, ObjectiveView, RollView, SiteState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 import { clamp, distance } from '../common/math.ts'
 
@@ -10,7 +10,6 @@ export type Site = Placement & {
   id: number
   seconds: number
   charge: number
-  latch: number
   denied: number
   done: boolean
   engaged: boolean
@@ -63,14 +62,10 @@ export abstract class Objective {
   readonly id: number
   readonly sites: Site[]
   outcome: 'completed' | 'failed' | null = null
-  stage: ObjectiveStage = 'active'
   limit: number
   left: number
   protected readonly sim: Simulation
   protected readonly rng: Rng
-  protected hands = 1
-  protected progress = 0
-  private readonly latchSeconds: number
   private fewest: number
   private pause = DOWNED_PAUSE
   private announced = false
@@ -82,13 +77,11 @@ export abstract class Objective {
     this.limit = limit
     this.left = limit
     this.fewest = sim.standing().length
-    this.latchSeconds = tourOf(sites) / PACE + sites.length * 6 + 8
     this.sites = sites.map((site, index) => ({
       ...site,
       id: id * SITES_PER_OBJECTIVE + index,
       seconds: seconds[index],
       charge: 0,
-      latch: 0,
       denied: 0,
       done: false,
       engaged: false,
@@ -97,10 +90,9 @@ export abstract class Objective {
     }))
   }
 
-  protected abstract advance(dt: number): void
-
-  get latching() {
-    return this.sim.standing().length < this.hands
+  protected advance(dt: number): void
+  protected advance() {
+    if (this.sites.every((site) => site.done)) this.outcome = 'completed'
   }
 
   protected charges(site: Site): boolean
@@ -108,19 +100,13 @@ export abstract class Objective {
     return true
   }
 
-  protected keeps(site: Site): boolean
-  protected keeps() {
-    return false
+  protected keeps(site: Site) {
+    return site.engaged
   }
 
   protected wanted(site: Site): boolean
   protected wanted() {
     return true
-  }
-
-  protected frees(site: Site): boolean
-  protected frees() {
-    return false
   }
 
   protected holdable(site: Site): boolean
@@ -133,18 +119,16 @@ export abstract class Objective {
     return true
   }
 
-  protected engage(site: Site): void
-  protected engage() {}
-
-  protected disengage(site: Site): void
-  protected disengage() {}
+  protected engage(site: Site) {
+    this.settle(site)
+  }
 
   cleanup() {}
 
   enter(player: Player, site: number, digits: string): void
   enter() {}
 
-  relay(player: Player, site: number): void
+  relay(player: Player): void
   relay() {}
 
   get bearer(): string | null {
@@ -170,13 +154,9 @@ export abstract class Objective {
     return null
   }
 
-  protected get closed(): Pick<ObjectiveView, 'sealed' | 'barriers'> {
-    return { sealed: null, barriers: [] }
-  }
-
   protected apart() {
-    const occupied = this.sites.filter((site) => this.sim.standing().some((player) => inRoom(player.body, site)))
-    return occupied.length > 1 && occupied.some((site) => site.holder)
+    const standing = this.sim.standing()
+    return standing.length > 1 && this.sites.some((site) => site.holder && standing.every(({ id, body }) => id === site.holder || !inRoom(body, site)))
   }
 
   begin(player: Player, id: number) {
@@ -226,24 +206,16 @@ export abstract class Objective {
   }
 
   private tend(site: Site, dt: number) {
-    const occupant = this.holderOf(site)
-    const freed = occupant !== null && site.engaged && this.latching && this.frees(site)
-    if (freed) occupant.hold = null
-    const holder = freed ? null : occupant
-    const released = site.holder !== null && !holder
+    const holder = this.holderOf(site)
     site.holder = holder?.id ?? null
     site.denied = Math.max(0, site.denied - dt)
     if (holder && this.charges(site)) site.charge = Math.min(1, site.charge + dt / site.seconds)
-    if (released && site.engaged && this.latching) site.latch = this.latchSeconds
-    if (holder) site.latch = 0
-    else site.latch = Math.max(0, site.latch - dt)
-    if (!holder && site.latch === 0 && !this.keeps(site)) site.charge = 0
+    if (!holder && !this.keeps(site)) site.charge = 0
     const engaged = site.charge >= 1
     if (engaged !== site.engaged) {
       site.engaged = engaged
       this.announce(site, engaged ? 'engaged' : 'released', site.holder)
       if (engaged) this.engage(site)
-      else this.disengage(site)
     }
     if (holder?.hold) {
       holder.hold.progress = site.charge
@@ -253,7 +225,6 @@ export abstract class Objective {
 
   protected settle(site: Site) {
     site.done = true
-    site.latch = 0
     this.announce(site, 'done', site.holder)
   }
 
@@ -274,7 +245,7 @@ export abstract class Objective {
       const player = standing.find((entry) => entry.id === site.assigned)
       if (site.done || !player || !this.permits(player, site) || !this.wanted(site)) site.assigned = null
     }
-    const open = this.sites.filter((site) => !site.done && !site.assigned && site.latch === 0 && this.wanted(site))
+    const open = this.sites.filter((site) => !site.done && !site.assigned && this.wanted(site))
     const free = standing.filter((player) => this.sites.every((site) => site.assigned !== player.id))
     if (open.length === 0 || free.length === 0) return
     const pairs = open
@@ -301,15 +272,12 @@ export abstract class Objective {
     return {
       id: this.id,
       kind: this.kind,
-      stage: this.stage,
       left: Math.max(0, this.left),
       limit: this.limit,
       progress: this.completion,
-      latching: this.latching,
       named: this.named,
       code: this.codeFor(viewer),
       roll: this.roll,
-      ...this.closed,
       sites: this.sites.map((site) => ({
         id: site.id,
         kind: site.kind,
@@ -320,7 +288,6 @@ export abstract class Objective {
         yaw: site.yaw,
         state: this.stateOf(site),
         progress: site.charge,
-        latch: site.latch,
         assigned: site.assigned,
         holder: site.holder,
       })),

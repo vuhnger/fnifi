@@ -30,7 +30,6 @@ export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'mic
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
-export type ObjectiveStage = 'active' | 'gather' | 'split'
 export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
@@ -73,7 +72,6 @@ export type SiteView = Body & {
   yaw: number
   state: SiteState
   progress: number
-  latch: number
   assigned: string | null
   holder: string | null
 }
@@ -83,16 +81,12 @@ export type RollView = { isOpen: boolean; index: number; total: number; names: s
 export type ObjectiveView = {
   id: number
   kind: ObjectiveKind
-  stage: ObjectiveStage
   left: number
   limit: number
   progress: number
-  latching: boolean
   named: string | null
   code: string | null
   roll: RollView | null
-  sealed: { floor: Floor; room: string } | null
-  barriers: Shutter[]
   sites: SiteView[]
 }
 
@@ -235,7 +229,7 @@ export type Action =
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'hold'; kind: 'trap'; trap: number }
   | { type: 'code'; site: number; digits: string }
-  | { type: 'relay'; site: number }
+  | { type: 'relay' }
   | { type: 'lower'; yaw: number }
   | { type: 'release' }
   | { type: 'exit' }

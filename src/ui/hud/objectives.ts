@@ -5,8 +5,8 @@ import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
 import { describeRoll } from './roll.ts'
 
-type Lines = { go: string; hold: string; together?: string; next?: string; waiting?: string; told?: string; alone?: string }
-type Objective = Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code' | 'roll'> & { sites: readonly SiteView[] }
+type Lines = { go: string; hold: string; together?: string; waiting?: string }
+type Objective = Pick<ObjectiveView, 'kind' | 'named' | 'code' | 'roll'> & { sites: readonly SiteView[] }
 type Step = { icon: IconName; text: string; site: SiteView | null }
 
 const { sites, steps, room } = strings
@@ -22,17 +22,15 @@ function findOwnSite({ kind, named, sites }: Objective, self: string, guide: Gui
     ?? sites.find(({ assigned }) => assigned === self)
 }
 
-const tellCode = (code: string, line: string = steps.keypad.told) => fill(line, { code: [...code].join(' ') })
-const chooseCodeLine = ({ told, alone }: Lines, latching: boolean) => (latching && alone) || told
+const tellCode = (code: string) => fill(steps.tell, { code: [...code].join(' ') })
 
-function describeSite({ kind, state, holder }: SiteView, { code, stage, latching, sites, kind: objective }: Objective, self: string, isAlone: boolean) {
+function describeSite({ kind, state, holder }: SiteView, { code, kind: objective }: Objective, self: string, isAlone: boolean) {
   const lines: Lines = steps[kind]
   if (objective === 'cage' && kind === 'phone') return steps.lure
-  if (code !== null && lines.told) return tellCode(code, chooseCodeLine(lines, latching))
-  if (state === 'waiting' && lines.waiting) return stage === 'gather' && !isAlone ? steps.crank.spread : lines.waiting
+  if (code !== null) return tellCode(code)
+  if (state === 'waiting' && lines.waiting) return lines.waiting
   if (holder === self) return lines.hold
-  if (latching && lines.next && sites.some((site) => site.state === 'engaged')) return lines.next
-  return (!isAlone && !latching && lines.together) || lines.go
+  return (!isAlone && lines.together) || lines.go
 }
 
 function describeSupport({ kind, named, code, sites }: Objective, players: readonly { id: string; name: string }[]): Step {

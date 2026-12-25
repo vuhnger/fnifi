@@ -54,7 +54,7 @@ class Device {
   show({ state }: SiteView, code: string | null, time: number) {
     const blink = state === 'idle' ? 0.45 + 0.55 * Math.max(0, Math.sin(time * 3)) : 1
     this.lamp.color.setHex(lights[state]).multiplyScalar(blink)
-    const text = code ?? (state === 'done' ? '' : '????')
+    const text = (state === 'engaged' && code) || '????'
     if (!this.screen || text === this.written) return
     this.written = text
     const canvas = this.screen.image as HTMLCanvasElement

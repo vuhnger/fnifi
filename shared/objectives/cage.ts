@@ -12,7 +12,6 @@ class Cage extends Objective {
 
   constructor(setting: Setting, sites: readonly Placement[]) {
     super(setting, sites, [2, ...sites.slice(1).map(() => 1.5)], limitFor(setting.sim, sites) + LURE_SECONDS)
-    this.hands = sites.length
   }
 
   protected charges(site: Site) {
@@ -20,26 +19,21 @@ class Cage extends Objective {
   }
 
   protected keeps(site: Site) {
-    return site === this.sites[0] ? this.ringing > 0 : this.latching && site.engaged
-  }
-
-  protected frees() {
-    return true
+    return site === this.sites[0] ? this.ringing > 0 : super.keeps(site)
   }
 
   protected wanted(site: Site) {
-    if (site === this.sites[0]) return this.ringing === 0 && (!this.latching || this.isWound())
-    return !this.latching || !site.engaged
+    return site !== this.sites[0] || (this.ringing === 0 && this.isWound())
   }
 
   protected engage(site: Site) {
-    if (site !== this.sites[0]) return
+    if (site !== this.sites[0]) return this.settle(site)
     this.ringing = LURE_SECONDS
     this.sim.monster.lure(standAt(site))
   }
 
   private isWound() {
-    return this.sites.slice(1).every((site) => site.engaged)
+    return this.sites.slice(1).every((site) => site.done)
   }
 
   private hasCaught(doorIds: readonly number[]) {
@@ -67,7 +61,6 @@ class Cage extends Objective {
     if (Math.ceil(this.ringing / RING_SECONDS) !== before) this.announce(phone, 'ring', null)
     if (this.ringing > 0) return
     phone.charge = 0
-    phone.latch = 0
     this.sim.monster.lure(null)
   }
 

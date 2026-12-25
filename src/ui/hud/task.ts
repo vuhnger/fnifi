@@ -6,11 +6,10 @@ import { describeStep } from './objectives.ts'
 import { nameGoal } from './universe.ts'
 
 type Tone = 'calm' | 'goal' | 'danger'
-type Place = { icon: IconName; state: 'open' | 'busy' | 'slipping' | 'done'; share: number; isOwn: boolean }
+type Place = { icon: IconName; state: 'open' | 'busy' | 'done'; share: number; isOwn: boolean }
 export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; places: Place[]; isOrdered: boolean }
 
 const HURRY_SECONDS = 20
-const ordered = new Set<ObjectiveView['kind']>(['code', 'vault', 'delivery'])
 
 const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
   trapped: ['trapped', 'danger'],
@@ -40,10 +39,9 @@ function describeStage(stage: (typeof strings.finale)[Foe][number], players: rea
   return stage.text
 }
 
-function stateOf({ state, holder }: SiteView): Place['state'] {
+function stateOf({ state }: SiteView): Place['state'] {
   if (state === 'done') return 'done'
-  if (state === 'engaged') return holder ? 'busy' : 'slipping'
-  return 'open'
+  return state === 'engaged' ? 'busy' : 'open'
 }
 
 const listNames = ({ index, total }: RollView): Place[] =>
@@ -53,7 +51,7 @@ function describeObjective(objective: ObjectiveView, players: readonly PlayerVie
   const { kind, left, limit, roll, sites } = objective
   const { icon, text, site: own } = describeStep(objective, players, self, guide)
   const places: Place[] = roll?.isOpen ? listNames(roll) : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
-  return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: ordered.has(kind) }
+  return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: kind === 'delivery' }
 }
 
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, places: [], isOrdered: false })

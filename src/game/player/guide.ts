@@ -28,7 +28,7 @@ const MIN_GAIN = 8
 const EARSHOT = 7
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
-  state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
+  state !== 'done' && (state !== 'engaged' || assigned === self) && (named ?? assigned ?? self) === self && (holder ?? self) === self
 
 const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
   invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT

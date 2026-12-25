@@ -43,7 +43,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('hold'), kind: z.literal('objective'), site: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('trap'), trap: identifier }),
   z.strictObject({ type: z.literal('code'), site: identifier, digits: z.string().regex(/^[0-9]{4}$/) }),
-  z.strictObject({ type: z.literal('relay'), site: identifier }),
+  z.strictObject({ type: z.literal('relay') }),
   z.strictObject({ type: z.literal('lower'), yaw: angle }),
   z.strictObject({ type: z.literal('release') }),
   z.strictObject({ type: z.literal('exit') }),

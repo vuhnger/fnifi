@@ -47,7 +47,7 @@ const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'reviv
 export const isHold = (target: Target) => holds.has(target.kind)
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
-  if (site.kind === 'keypad') return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
+  if (kind === 'code' && (site.state === 'waiting' || site.state === 'denied')) return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
   const free = site.holder === null || site.holder === self.id
   return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id) && (site.kind !== 'desk' || self.laden), action: { type: 'hold', kind: 'objective', site: site.id } }
 }

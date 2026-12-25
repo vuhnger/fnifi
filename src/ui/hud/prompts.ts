@@ -60,7 +60,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'nest': return prompts.nest
     case 'touch': return prompts.touch[target.touch]
     case 'site': return describeSite(target)
-    case 'keypad': return siteText.keypad.prompt
+    case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
     case 'station': return target.planet.question ? '' : universe.station.done
   }

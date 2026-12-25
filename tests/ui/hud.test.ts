@@ -115,7 +115,7 @@ describe('messages', () => {
 describe('prompts', () => {
   const door = (locked: boolean, open = false): Target => ({ kind: 'door', open, locked, card: null, action: { type: 'door', id: 0 } })
   const machine = (ready: 'feed' | 'empty' | 'dark'): Target => ({ kind: 'machine', ready, action: { type: 'hold', kind: 'machine' } })
-  const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, latch: 0, assigned: null, holder: null }
+  const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, assigned: null, holder: null }
   const place = (usable: boolean): Target => ({ kind: 'site', site, objective: 'switches', usable, action: { type: 'hold', kind: 'objective', site: 1 } })
 
   it('describes a door by what using it does', () => {
@@ -226,8 +226,8 @@ describe('the task card', () => {
     expect(show({})).toMatchObject({ icon: 'switch', tone: 'goal', share: 0.5 })
     expect(show({}).places.filter(({ isOwn }) => isOwn)).toHaveLength(1)
     expect(show({}, 5).tone).toBe('danger')
-    const states = [{ state: 'done' }, { state: 'engaged', holder: 'a' }, { state: 'engaged', holder: null }, { state: 'held', holder: 'a' }] as const
-    expect(states.map((change) => show(change).places[0].state)).toEqual(['done', 'busy', 'slipping', 'open'])
+    const states = [{ state: 'done' }, { state: 'engaged' }, { state: 'held', holder: 'a' }] as const
+    expect(states.map((change) => show(change).places[0].state)).toEqual(['done', 'busy', 'open'])
   })
 
   it('never says more than a glance can take in', () => {

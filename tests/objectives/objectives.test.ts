@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { Room } from '../../server/rooms.ts'
-import { START, doors, passages, rooms } from '../../shared/map/building.ts'
+import { START, passages, rooms } from '../../shared/map/building.ts'
 import { patch } from '../../shared/common/delta.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, regionFrom } from '../../shared/map/nav.ts'
 import { destinationFor, planFor } from '../../shared/objectives/plays.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { BLEED_SECONDS, PLAYER_RADIUS } from '../../shared/game/rules.ts'
+import { PLAYER_RADIUS } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { chooseLocks } from '../../shared/map/breaches.ts'
 import { chooseCut } from '../../shared/objectives/shutters.ts'
@@ -194,23 +194,38 @@ describe('playing an objective', () => {
     }
   })
 
-  it.each(['switches', 'code', 'vault'] as const)('%s cannot be done by one player, however fast, while the other stays away', (kind) => {
+  const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall'].includes(kind))
+
+  it.each(chores.flatMap((kind) => [false, true].map((isReversed) => ({ kind, isReversed }))))('$kind can be done by one player while the other stays away, reversed: $isReversed', ({ kind, isReversed }) => {
     const { sim } = started(kind, 2)
-    let turn = 0
-    let known = ''
-    const events = run(sim, 240, () => {
-      const objective = sim.snapshot('p0').objective
-      if (!objective) return
-      known = objective.code ?? known
-      const step = turn++ % 60
-      const site = objective.sites[Math.floor(turn / 60) % objective.sites.length]
-      if (step === 59) put(sim, 'p0', standAt(objective.sites[Math.floor((turn + 1) / 60) % objective.sites.length]))
-      else if (site.kind === 'keypad' && known) sim.act('p0', { type: 'code', site: site.id, digits: known })
-      else if (!sim.players.get('p0')!.hold) hold(sim, 'p0', site)
-    })
-    expect(events.some((event) => event.type === 'site' && event.state === 'engaged')).toBe(true)
-    expect(outcomes(events)).not.toContain('completed')
-    expect(outcomes(events)).toContain('failed')
+    const events: GameEvent[] = []
+    const sites = isReversed ? sitesOf(sim).toReversed() : sitesOf(sim)
+    for (const { id } of sites) {
+      const site = sitesOf(sim).find((entry) => entry.id === id)!
+      const { code } = sim.snapshot('p0').objective!
+      put(sim, 'p0', standAt(site))
+      put(sim, 'p1', standAt(site))
+      if (code) sim.act('p0', { type: 'code', site: id, digits: code })
+      else hold(sim, 'p0', site)
+      events.push(...run(sim, 6))
+      put(sim, 'p1', START)
+    }
+    expect(outcomes(events)).toContain('completed')
+  })
+
+  it.each(chores)('%s keeps what a player finished before going down', (kind) => {
+    const { sim } = started(kind, 2)
+    const [first, second] = sitesOf(sim)
+    put(sim, 'p1', standAt(first))
+    put(sim, 'p0', standAt(first))
+    hold(sim, 'p0', first)
+    run(sim, 6)
+    const { state } = sitesOf(sim)[0]
+    expect(['done', 'engaged']).toContain(state)
+    sim.capture(sim.players.get('p0')!)
+    run(sim, 30)
+    expect(sitesOf(sim)[0].state).toBe(state)
+    expect(sitesOf(sim)[1]).toMatchObject({ id: second.id, progress: 0 })
   })
 
   it('call only answers to the named player, and only when alone', () => {
@@ -229,37 +244,19 @@ describe('playing an objective', () => {
     expect(outcomes(run(sim, 7))).toEqual(['split', 'completed'])
   })
 
-  it('needs both switches held at the same moment in a team', () => {
+  it('lets the switches be thrown minutes apart, by different players', () => {
     const { sim } = started('switches', 2)
     const [first, second] = sitesOf(sim)
     put(sim, 'p0', standAt(first))
     hold(sim, 'p0', first)
     run(sim, 2)
-    expect(sitesOf(sim)[0].state).toBe('engaged')
-    sim.act('p0', { type: 'release' })
-    run(sim, 0.2)
-    expect(sitesOf(sim)[0]).toMatchObject({ state: 'idle', latch: 0 })
+    expect(sim.players.get('p0')!.hold).toBeNull()
+    put(sim, 'p0', START)
+    run(sim, 60)
+    expect(sitesOf(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
     put(sim, 'p1', standAt(second))
     hold(sim, 'p1', second)
-    run(sim, 2)
-    expect(sim.objectives.current).not.toBeNull()
-    hold(sim, 'p0', first)
     expect(outcomes(run(sim, 2))).toContain('completed')
-  })
-
-  it('gives a lone player a latch that lets go by itself and runs out', () => {
-    const { sim } = started('switches', 1)
-    const [first] = sitesOf(sim)
-    put(sim, 'p0', standAt(first))
-    hold(sim, 'p0', first)
-    run(sim, 2)
-    const engaged = sitesOf(sim)[0]
-    expect(sim.players.get('p0')!.hold).toBeNull()
-    expect(engaged.state).toBe('engaged')
-    expect(engaged.latch).toBeGreaterThan(10)
-    const events = run(sim, engaged.latch + 0.5)
-    expect(events).toContainEqual(expect.objectContaining({ type: 'site', state: 'released' }))
-    expect(sitesOf(sim)[0].state).toBe('idle')
   })
 })
 
@@ -342,30 +339,7 @@ describe('losing somebody mid-objective', () => {
     expect(findPath(b.body, a.body, barriers())).not.toBeNull()
     team.play(60, () => a.status !== 'downed')
     expect(a.status).toBe('active')
-  })
-
-  it('never locks a player into the vault', () => {
-    const { sim } = started('vault', 2, 2)
-    const [release, safe] = sitesOf(sim)
-    const ids = doors.filter((door) => door.floor === safe.floor && door.rooms.includes(safe.room)).map((door) => door.id)
-    const locked = () => ids.every((id) => sim.world.doorLocked[id])
-    expect(locked()).toBe(true)
-    put(sim, 'p0', standAt(release))
-    hold(sim, 'p0', release)
-    run(sim, 2)
-    expect(locked()).toBe(false)
-    put(sim, 'p1', standAt(safe))
-    sim.act('p0', { type: 'release' })
-    sim.capture(sim.players.get('p1')!)
-    const bleeding = sim.time
-    while (sitesOf(sim)[0].state === 'engaged') run(sim, 0.1)
-    run(sim, 1)
-    expect(sim.time - bleeding).toBeLessThan(BLEED_SECONDS)
-    expect(sim.players.get('p1')!.status).toBe('downed')
-    expect(locked()).toBe(false)
-    put(sim, 'p1', START)
-    run(sim, 0.2)
-    expect(locked()).toBe(true)
+    expect(sim.world.shutters).toEqual([])
   })
 })
 
@@ -389,7 +363,7 @@ describe('the shutters', () => {
     expect(cuts).toBeGreaterThan(6)
   })
 
-  it('never drop on a team that stays together, which fails the objective', () => {
+  it('never drop on a team that stays together', () => {
     const { sim } = started('shutter', 2)
     const [first] = sitesOf(sim)
     for (const id of ['p0', 'p1']) put(sim, id, standAt(first))
@@ -398,18 +372,27 @@ describe('the shutters', () => {
     expect(outcomes(events)).toEqual(['started', 'failed'])
   })
 
-  it('need a crank turned on both sides, and rise again when nobody helps', () => {
-    const { sim } = started('shutter', 2)
-    const [first, second] = sitesOf(sim)
-    put(sim, 'p0', standAt(first))
-    put(sim, 'p1', standAt(second))
-    run(sim, 4)
-    expect(sim.world.shutters.length).toBe(2)
-    const events = run(sim, sim.objectives.current!.limit + 5, () => {
-      if (sim.objectives.current && !sim.players.get('p0')!.hold) hold(sim, 'p0', first)
-    })
-    expect(outcomes(events)).toEqual(['failed'])
+  it('need a crank turned on each side, one after the other, and rise again when nobody helps', () => {
+    const fallen = () => {
+      const { sim } = started('shutter', 2)
+      const [first, second] = sitesOf(sim)
+      put(sim, 'p0', standAt(first))
+      put(sim, 'p1', standAt(second))
+      run(sim, 4)
+      expect(sim.world.shutters.length).toBe(2)
+      hold(sim, 'p0', first)
+      run(sim, 6)
+      expect(sitesOf(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
+      return { sim, second }
+    }
+    const { sim, second } = fallen()
+    run(sim, 20)
+    hold(sim, 'p1', second)
+    expect(outcomes(run(sim, 6))).toEqual(['completed'])
     expect(sim.world.shutters).toEqual([])
+    const { sim: abandoned } = fallen()
+    expect(outcomes(run(abandoned, abandoned.objectives.current!.limit + 5))).toEqual(['failed'])
+    expect(abandoned.world.shutters).toEqual([])
   })
 
   it('stop players and sight, and tell the clients', () => {
@@ -420,7 +403,6 @@ describe('the shutters', () => {
     const east = { ...west, x: x1 + 0.5 }
     expect(sim.world.move(west, 1.2, 0, PLAYER_RADIUS).x).toBeLessThan(x1)
     expect(sim.world.clear(floor, west, east, 1.5)).toBe(false)
-    expect(sim.snapshot().objective).toMatchObject({ stage: 'split', barriers: sim.world.shutters })
     expect(team.events.filter((event) => event.type === 'shutter' && event.down)).toHaveLength(2)
   })
 })
@@ -449,7 +431,7 @@ describe('the secret code', () => {
     return { room, sim, ids, inboxes, terminal, keypad, code: sim.snapshot(ids[0]).objective!.code! }
   }
 
-  it('is sent only to the player at the terminal', () => {
+  it('is sent only to the player who read it', () => {
     const { sim, ids, inboxes, code } = reading()
     expect(code).toMatch(/^[0-9]{4}$/)
     const secret = `"code":"${code}"`
@@ -462,27 +444,38 @@ describe('the secret code', () => {
     expect(sim.snapshot(ids[2]).objective!.code).toBeNull()
   })
 
-  it('changes every time the terminal is read and is worthless afterwards', () => {
+  it('stays the same and stays known, also after the reader has gone down', () => {
     const { room, sim, ids, terminal, keypad, code } = reading()
-    room.act(ids[0], { type: 'release' })
-    room.update(0.05)
-    room.act(ids[1], { type: 'code', site: keypad.id, digits: code })
-    expect(sim.objectives.current!.outcome).toBeNull()
-    expect(sitesOf(sim)[1].state).toBe('denied')
-    room.act(ids[0], { type: 'hold', kind: 'objective', site: terminal.id })
+    sim.capture(sim.players.get(ids[0])!)
     for (let time = 0; time < 5; time += 0.05) room.update(0.05)
-    const fresh = sim.snapshot(ids[0]).objective!.code!
-    expect(fresh).not.toBe(code)
-    room.act(ids[1], { type: 'code', site: keypad.id, digits: fresh })
+    expect(sim.snapshot(ids[0]).objective!.code).toBe(code)
+    put(sim, ids[2], standAt(terminal))
+    room.act(ids[2], { type: 'hold', kind: 'objective', site: terminal.id })
+    room.update(0.05)
+    expect(sim.snapshot(ids[2]).objective!.code).toBe(code)
+    put(sim, ids[2], standAt(keypad))
+    room.act(ids[2], { type: 'code', site: keypad.id, digits: code })
     room.update(0.05)
     expect(sim.objectives.tally.completed).toBe(1)
+  })
+
+  it('sends somebody to read it again when everyone who knew it is gone', () => {
+    const { sim, ids, terminal } = reading()
+    sim.capture(sim.players.get(ids[0])!)
+    run(sim, 0.2)
+    const reader = sitesOf(sim)[0].assigned!
+    expect(ids.slice(1)).toContain(reader)
+    const snapshot = sim.snapshot(reader)
+    const self = snapshot.players.find(({ id }) => id === reader)!
+    const goal = goalsFor(snapshot, self, []).find(({ kind }) => kind === 'objective')
+    expect(goal!.places).toMatchObject([{ id: terminal.id }])
   })
 
   it('locks the keypad for a while after a wrong try, and only takes tries from people at it', () => {
     const { room, sim, ids, keypad, code } = reading()
     const wrong = code === '0000' ? '1111' : '0000'
     room.act(ids[2], { type: 'code', site: keypad.id, digits: code })
-    expect(sitesOf(sim)[1].state).toBe('idle')
+    expect(sitesOf(sim)[1].state).toBe('waiting')
     room.act(ids[1], { type: 'code', site: keypad.id, digits: wrong })
     room.act(ids[1], { type: 'code', site: keypad.id, digits: code })
     room.update(0.05)
@@ -491,9 +484,10 @@ describe('the secret code', () => {
   })
 
   it('reaches everyone when the reader sends it over the radio', () => {
-    const { room, sim, ids, inboxes, terminal, keypad, code } = reading()
-    room.act(ids[0], { type: 'relay', site: terminal.id })
-    room.act(ids[0], { type: 'relay', site: terminal.id })
+    const { room, sim, ids, inboxes, keypad, code } = reading()
+    put(sim, ids[0], START)
+    room.act(ids[0], { type: 'relay' })
+    room.act(ids[0], { type: 'relay' })
     for (let time = 0; time < 0.2; time += 0.05) room.update(0.05)
     const radio = JSON.stringify({ type: 'radio', digits: code, player: ids[0] })
     for (const [index, inbox] of inboxes.entries()) {
@@ -505,33 +499,16 @@ describe('the secret code', () => {
     expect(sim.objectives.tally.completed).toBe(1)
   })
 
-  it('can only be sent by the one reading it, from the terminal', () => {
-    const { room, sim, ids, terminal, keypad } = reading()
+  it('can only be sent by somebody who knows it', () => {
+    const { room, sim, ids } = reading()
     sim.drain()
-    room.act(ids[1], { type: 'relay', site: terminal.id })
-    room.act(ids[0], { type: 'relay', site: keypad.id })
-    room.act(ids[0], { type: 'release' })
-    sim.update(0.05)
-    room.act(ids[0], { type: 'relay', site: terminal.id })
+    room.act(ids[1], { type: 'relay' })
     expect(sim.drain().some((event) => event.type === 'radio')).toBe(false)
     expect(sim.snapshot(ids[1]).objective!.code).toBeNull()
   })
 
-  it('forgets the sent digits when the terminal is let go of', () => {
-    const { room, sim, ids, terminal } = reading()
-    room.act(ids[0], { type: 'relay', site: terminal.id })
-    expect(sim.snapshot(ids[2]).objective!.code).not.toBeNull()
-    room.act(ids[0], { type: 'release' })
-    room.update(0.05)
-    expect(sim.snapshot(ids[2]).objective!.code).toBeNull()
-    room.act(ids[0], { type: 'hold', kind: 'objective', site: terminal.id })
-    for (let time = 0; time < 3; time += 0.05) room.update(0.05)
-    expect(sim.snapshot(ids[0]).objective!.code).not.toBeNull()
-    expect(sim.snapshot(ids[2]).objective!.code).toBeNull()
-  })
-
   it('draws Pantemannen to the sender when it is sent', () => {
-    const { room, sim, ids, terminal } = reading()
+    const { room, sim, ids } = reading()
     const reader = sim.players.get(ids[0])!.body
     const reachable = regionFrom(reader)
     const spot = [6, 7, 8, 9]
@@ -539,7 +516,7 @@ describe('the secret code', () => {
       .find((body) => reachable(body) && !sim.world.clear(body.floor, body, reader, 1.6))!
     sim.monster.place(spot, false)
     expect(sim.monster.state).toBe('patrol')
-    room.act(ids[0], { type: 'relay', site: terminal.id })
+    room.act(ids[0], { type: 'relay' })
     expect(sim.monster.state).toBe('investigate')
   })
 })
@@ -550,7 +527,7 @@ describe('client messages', () => {
   it('accept well formed objective actions', () => {
     expect(act({ type: 'hold', kind: 'objective', site: 12 })).toMatchObject({ action: { site: 12 } })
     expect(act({ type: 'code', site: 11, digits: '0420' })).toMatchObject({ action: { digits: '0420' } })
-    expect(act({ type: 'relay', site: 11 })).toMatchObject({ action: { type: 'relay', site: 11 } })
+    expect(act({ type: 'relay' })).toMatchObject({ action: { type: 'relay' } })
   })
 
   it.each([
@@ -563,10 +540,8 @@ describe('client messages', () => {
     { type: 'code', site: 11, digits: '12345' },
     { type: 'code', site: 11, digits: 'abcd' },
     { type: 'code', site: 11, digits: 1234 },
-    { type: 'relay' },
-    { type: 'relay', site: '11' },
-    { type: 'relay', site: -1 },
-    { type: 'relay', site: 11, digits: '0420' },
+    { type: 'relay', site: 11 },
+    { type: 'relay', digits: '0420' },
   ])('reject %j', (action) => {
     expect(act(action)).toBeNull()
   })
@@ -599,8 +574,13 @@ describe('targeting a site', () => {
     expect(target()).toMatchObject({ kind: 'site', usable: false })
   })
 
-  it('offers the keypad as something to type on', () => {
-    const { site, target } = facing('code', 1)
+  it.each([0, 1])('offers place %i of the code to hold first, and to type on once the other has been read', (index) => {
+    const { sim, site, target } = facing('code', index)
+    expect(target()).toMatchObject({ kind: 'site', usable: true, action: { type: 'hold', site: site.id } })
+    const other = sitesOf(sim)[1 - index]
+    put(sim, 'p1', standAt(other))
+    hold(sim, 'p1', other)
+    run(sim, 2)
     expect(target()).toMatchObject({ kind: 'keypad', usable: true, action: { type: 'code', site: site.id } })
   })
 
@@ -627,56 +607,39 @@ describe('the words', () => {
     expect(describeStep(objective, players, other, null)).toMatchObject({ icon: 'keepAway', text: fill(strings.steps.keepAway, { name: 'Ada$&' }) })
   })
 
-  it('follow a player through the locked room, one step at a time', () => {
+  it('send two players to the two locks of the safe at once', () => {
     const { sim } = started('vault', 2)
     const [release, safe] = sitesOf(sim)
     const read = (id: string) => {
       const { objective, players } = sim.snapshot(id)
       return describeStep(objective!, players, id, null).text
     }
+    put(sim, 'p1', standAt(safe))
     put(sim, 'p0', standAt(release))
     run(sim, 0.2)
-    expect([read('p0'), read('p1')]).toEqual([strings.steps.release.go, strings.steps.safe.waiting])
-    hold(sim, 'p0', release)
-    run(sim, 2)
-    expect([read('p0'), read('p1')]).toEqual([strings.steps.release.hold, strings.steps.safe.go])
-    put(sim, 'p1', standAt(safe))
+    expect([read('p0'), read('p1')]).toEqual([strings.steps.release.go, strings.steps.safe.go])
     hold(sim, 'p1', safe)
     run(sim, 0.5)
     expect(read('p1')).toBe(strings.steps.safe.hold)
   })
 
-  it('hurry a lone player to the next switch once the first one is running out', () => {
-    const { sim } = started('switches', 1)
-    const [first] = sitesOf(sim)
-    const read = () => describeStep(sim.snapshot('p0').objective!, sim.snapshot('p0').players, 'p0', null).text
-    run(sim, 0.2)
-    expect(read()).toBe(strings.steps.switch.go)
-    put(sim, 'p0', standAt(first))
-    hold(sim, 'p0', first)
-    run(sim, 2)
-    expect(read()).toBe(strings.steps.switch.next)
-  })
-
-  it('take a lone player from the screen to the keypad, and never the other way', () => {
+  it.each([0, 1])('take a lone player from place %i of the code to the other one', (index) => {
     const { sim } = started('code', 1)
-    const [terminal, keypad] = sitesOf(sim)
-    const read = () => {
+    const sites = sitesOf(sim)
+    const [first, second] = [sites[index], sites[1 - index]]
+    const step = () => {
       const snapshot = sim.snapshot('p0')
       const [self] = snapshot.players
       const guide = findGuide(self, goalsFor(snapshot, self, []), sim.world)
-      return describeStep(snapshot.objective!, snapshot.players, 'p0', guide).text
+      return describeStep(snapshot.objective!, snapshot.players, 'p0', guide)
     }
-    put(sim, 'p0', standAt(keypad))
+    put(sim, 'p0', standAt(first))
     run(sim, 0.2)
-    expect(read()).toBe(strings.steps.terminal.go)
-    put(sim, 'p0', standAt(terminal))
-    hold(sim, 'p0', terminal)
+    expect(step().site!.id).toBe(first.id)
+    hold(sim, 'p0', first)
     run(sim, 2)
-    expect(read()).toBe(strings.steps.terminal.alone)
-    sim.act('p0', { type: 'release' })
-    run(sim, 0.2)
-    expect(read()).toBe(strings.steps.keypad.go)
+    const { code } = sim.snapshot('p0').objective!
+    expect(step()).toMatchObject({ text: fill(strings.steps.tell, { code: [...code!].join(' ') }), site: { id: second.id } })
   })
 
   it('give a player without a place of their own something to do', () => {

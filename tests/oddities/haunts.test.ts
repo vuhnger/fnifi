@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { OddityView } from '../../shared/oddities/oddity.ts'
 import type { SiteView } from '../../shared/game/state.ts'
 import { Haunts, cueShots, dronesOf } from '../../src/game/fear/haunts.ts'
-import { relaySite } from '../../src/game/session/relay.ts'
+import { canRelay } from '../../src/game/session/relay.ts'
 import { treads } from '../../src/render/player/actors.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep } from '../../src/ui/hud/objectives.ts'
@@ -61,28 +61,24 @@ describe('footfalls', () => {
 })
 
 describe('radio', () => {
-  const terminal: SiteView = { id: 7, kind: 'terminal', room: '1201', floor: 0, x: 0, z: 0, yaw: 0, state: 'held', progress: 0, latch: 0, assigned: null, holder: 'a' }
+  const terminal: SiteView = { id: 7, kind: 'terminal', room: '1201', floor: 0, x: 0, z: 0, yaw: 0, state: 'engaged', progress: 1, assigned: null, holder: null }
   const objective = {
-    id: 1, kind: 'code', stage: 'split', left: 60, limit: 60, progress: 0, latching: false, named: null, code: '1423', roll: null, sealed: null, barriers: [], sites: [terminal],
+    id: 1, kind: 'code', left: 60, limit: 60, progress: 0, named: null, code: '1423', roll: null, sites: [terminal],
   } as const
   const roster = [{ id: 'a', name: 'Ada' }, { id: 'b', name: 'Bo' }]
-  type Crew = Parameters<typeof relaySite>[0]
+  type Crew = Parameters<typeof canRelay>[0]
   const crew = { objective, players: roster } as unknown as Crew
 
-  it('is offered to the reader until these digits have been sent', () => {
-    expect(relaySite(crew, 'a', null)).toBe(7)
-    expect(relaySite(crew, 'a', '9999')).toBe(7)
-    expect(relaySite(crew, 'a', '1423')).toBeNull()
-    expect(relaySite(crew, 'b', null)).toBeNull()
+  it('is offered to whoever knows the code until these digits have been sent', () => {
+    expect([null, '9999', '1423'].map((aired) => canRelay(crew, aired))).toEqual([true, true, false])
   })
 
   it('is never offered alone or without a code', () => {
-    expect(relaySite({ ...crew, players: crew.players.slice(0, 1) }, 'a', null)).toBeNull()
-    expect(relaySite({ ...crew, objective: { ...objective, code: null, barriers: [], sites: [terminal] } }, 'a', null)).toBeNull()
+    expect(canRelay({ ...crew, players: crew.players.slice(0, 1) }, null)).toBe(false)
+    expect(canRelay({ ...crew, objective: { ...objective, code: null, sites: [terminal] } }, null)).toBe(false)
   })
 
-  it('leaves the digits on the task line of everyone but the reader', () => {
-    expect(describeStep(objective, roster, 'b', null).text).toBe(fill(strings.steps.keypad.told, { code: '1 4 2 3' }))
-    expect(describeStep(objective, roster, 'a', null).text).not.toContain('1 4 2 3')
+  it('leaves the digits on the task line', () => {
+    expect(describeStep(objective, roster, 'b', null).text).toBe(fill(strings.steps.tell, { code: '1 4 2 3' }))
   })
 })

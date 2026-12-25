@@ -26,8 +26,8 @@ function firstGoal(change: Partial<Snapshot>, own: Partial<PlayerView> = {}) {
 
 const { quota } = firstNight().snapshot
 const chasing = { ...firstNight().snapshot.monster, state: 'chase' as const, target: 'a' }
-const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, latch: 0, assigned: null, holder: null }
-const objective = { id: 1, kind: 'switches', stage: 'split', left: 60, limit: 60, progress: 0, latching: false, named: null, code: null, sites: [site] } as unknown as Snapshot['objective']
+const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, assigned: null, holder: null }
+const objective = { id: 1, kind: 'switches', left: 60, limit: 60, progress: 0, named: null, code: null, sites: [site] } as unknown as Snapshot['objective']
 
 const gapTo = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.hypot(from.x - to.x, from.z - to.z)
 

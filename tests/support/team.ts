@@ -5,7 +5,7 @@ import { inRoom } from '../../shared/objectives/objective.ts'
 import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, paceOf } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
-import { type GameEvent, type ObjectiveView, type SiteKind, canDrink, finaleStages } from '../../shared/game/state.ts'
+import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { jumpOnto } from './bot.ts'
 
@@ -30,6 +30,7 @@ export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
 type Walk = { key: string; barriers: string; path: Body[]; index: number; stalled: number; last: Body }
 
+const isLocked = (site: SiteView, { kind }: ObjectiveView) => kind === 'code' && (site.state === 'waiting' || site.state === 'denied')
 const gap = (a: Body, b: Body) => Math.abs(a.floor - b.floor) * 40 + Math.hypot(a.x - b.x, a.z - b.z)
 
 
@@ -278,33 +279,32 @@ export class Team {
 
   private duty(player: Player, objective: ObjectiveView): Goal | null {
     if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
-    const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective)
+    const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective) ?? this.lockFor(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {
-      if (site.kind === 'keypad') {
+      if (isLocked(site, objective)) {
         if (this.heard && site.state !== 'denied') this.sim.act(player.id, { type: 'code', site: site.id, digits: this.heard })
       } else if (player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
     }
-    const stand = standAt(site)
     if (site.kind === 'load') return { key: `site${site.id}`, at: site, near: 0.9, arrive }
-    if (site.kind === 'safe' && site.state === 'waiting' && objective.sealed) return this.waitBy(stand)
-    return { key: `site${site.id}`, at: stand, near: 0.5, arrive }
+    return { key: `site${site.id}`, at: standAt(site), near: 0.5, arrive }
+  }
+
+  private ableToHelp() {
+    return this.sim.standing().filter(({ id }) => !this.idle.has(id) && !this.deaf.has(id))
   }
 
   private abandoned(player: Player, { sites }: ObjectiveView) {
     const load = sites.find((site) => site.kind === 'load' && site.state !== 'engaged')
-    const able = this.sim.standing().filter(({ id }) => !this.idle.has(id) && !this.deaf.has(id))
+    const able = this.ableToHelp()
     if (!load || able.length === 0) return undefined
     const porter = able.find(({ id }) => this.walks.get(id)?.key === `site${load.id}`) ?? able.sort((a, b) => gap(a.body, load) - gap(b.body, load))[0]
     return porter === player ? load : undefined
   }
 
-  private waitBy(stand: Body): Goal {
-    const [door] = doors.filter((entry) => entry.floor === stand.floor).sort((a, b) => gap({ floor: a.floor, x: a.x, z: a.z }, stand) - gap({ floor: b.floor, x: b.x, z: b.z }, stand))
-    const along = door.alongX ? { x: 0, z: 1.8 } : { x: 1.8, z: 0 }
-    const outside = [1, -1].map((sign) => ({ floor: door.floor, x: door.x + along.x * sign, z: door.z + along.z * sign }))
-    const at = outside.sort((a, b) => gap(b, stand) - gap(a, stand))[0]
-    return { key: `wait${door.id}`, at, near: 1, arrive: () => {} }
+  private lockFor(player: Player, objective: ObjectiveView) {
+    const site = objective.sites.find((entry) => isLocked(entry, objective))
+    return site && this.ableToHelp().sort((a, b) => gap(a.body, site) - gap(b.body, site))[0] === player ? site : undefined
   }
 
   private nextItem(player: Player, objective: ObjectiveView | null) {

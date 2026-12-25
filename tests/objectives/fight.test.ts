@@ -75,6 +75,28 @@ describe('the fight with Pantemannen', () => {
     expect(sim.finale!.view().stage).not.toBe(before)
   })
 
+  it('keeps a crank wound for good, and lets the phone ring as often as it takes', () => {
+    const { sim } = fightOf(3, 1, stageOf('cage'))
+    while (sim.objectives.current?.kind !== 'cage') sim.finale!.update(0.1)
+    sim.monster.arrive = () => undefined
+    const [phone, crank] = sim.objectives.current.sites
+    const [player, ...others] = sim.standing()
+    for (const other of others) other.body = { ...START }
+    const use = (site: typeof phone) => {
+      player.body = standAt(site)
+      sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
+      for (let time = 0; time < 3; time += 0.1) sim.objectives.current!.update(0.1)
+      player.body = { ...START }
+    }
+    for (let times = 0; times < 2; times++) {
+      use(phone)
+      expect(phone.engaged).toBe(true)
+      if (times === 0) use(crank)
+      for (let time = 0; time < LURE_SECONDS; time += 0.1) sim.objectives.current!.update(0.1)
+      expect([phone.engaged, crank.done]).toEqual([false, true])
+    }
+  })
+
   it.each(['downed', 'away'] as const)('never locks a %s player in the cell with him', (status) => {
     const { sim } = fightOf(3, 1, stageOf('cage'))
     while (sim.objectives.current?.kind !== 'cage') sim.finale!.update(0.1)
@@ -82,7 +104,7 @@ describe('the fight with Pantemannen', () => {
     const [fallen, ...others] = sim.standing()
     const isLocked = () => doorsOf(phone).every((door) => sim.world.doorLocked[door.id])
     const spring = () => {
-      for (const crank of cranks) Object.assign(crank, { charge: 1, engaged: true, latch: LURE_SECONDS })
+      for (const crank of cranks) Object.assign(crank, { charge: 1, engaged: true, done: true })
       sim.monster.place(standAt(phone), false)
       sim.objectives.current!.update(0.05)
     }

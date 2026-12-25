@@ -1,11 +1,11 @@
 import { Delivery } from './delivery.ts'
-import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
+import { Objective, type Setting, type Site, doorwaysClear, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from '../common/rng.ts'
 import { CARRY, RELAY_NOISE, RING_SECONDS, isBottleNight } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { launchRollCall } from './rollCall.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
-import { type Destination, type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
+import { type Destination, type Mount, type Placement, canUse, place, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { PlannedKind, SiteKind } from '../game/state.ts'
 import { clamp } from '../common/math.ts'
 import { gap } from '../monster/walker.ts'
@@ -22,190 +22,93 @@ const isWithin = (value: number, low: number, high: number) => value >= low && v
 const isSolo = (sim: Simulation) => sim.standing().length === 1
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
 
-class Switches extends Objective {
-  readonly kind = 'switches'
+class Errands extends Objective {
+  readonly kind: PlannedKind
 
-  constructor(setting: Setting, sites: readonly Placement[]) {
-    super(setting, sites, repeat(1.5, sites.length), limitFor(setting.sim, sites))
-    this.hands = sites.length
-  }
-
-  protected wanted(site: Site) {
-    return !this.latching || !site.engaged
-  }
-
-  protected frees() {
-    return true
-  }
-
-  protected advance() {
-    if (this.sites.every((site) => site.engaged)) this.outcome = 'completed'
-  }
-}
-
-class Rounds extends Objective {
-  readonly kind = 'rounds'
-
-  constructor(setting: Setting, sites: readonly Placement[]) {
-    super(setting, sites, repeat(0.8, sites.length), limitFor(setting.sim, sites, 0.5))
-  }
-
-  protected engage(site: Site) {
-    this.settle(site)
+  constructor(setting: Setting, kind: PlannedKind, sites: readonly Placement[], seconds: readonly number[], share?: number) {
+    super(setting, sites, seconds, limitFor(setting.sim, sites, share))
+    this.kind = kind
   }
 
   protected keeps(site: Site) {
-    return site.done
-  }
-
-  protected advance() {
-    if (this.sites.every((site) => site.done)) this.outcome = 'completed'
+    return site.engaged || site.kind === 'safe'
   }
 }
 
 class Code extends Objective {
   readonly kind = 'code'
-  private code: string | null = null
-  private shared = false
+  private readonly code: string
+  private readonly knowers = new Set<string>()
 
   constructor(setting: Setting, sites: readonly Placement[]) {
     super(setting, sites, [1, 1], limitFor(setting.sim, sites))
-    this.hands = 2
+    this.code = randomDigits(setting.rng, CODE_DIGITS)
+  }
+
+  private get source() {
+    return this.sites.find((site) => site.engaged)
   }
 
   protected holdable(site: Site) {
-    return site.kind === 'terminal'
+    return !this.source || this.source === site
+  }
+
+  protected charges(site: Site) {
+    return this.holdable(site)
   }
 
   protected wanted(site: Site) {
-    return !this.latching || (site.kind === 'keypad') === (this.code !== null)
+    return !this.source || (this.source === site && this.sim.standing().every(({ id }) => !this.knowers.has(id)))
   }
 
-  protected engage() {
-    this.code = randomDigits(this.rng, CODE_DIGITS)
-    this.shared = false
-  }
-
-  protected disengage() {
-    this.code = null
-    this.shared = false
-  }
+  protected engage() {}
 
   protected codeFor(viewer: string | undefined) {
-    return viewer !== undefined && (this.shared || this.sites[0].holder === viewer) ? this.code : null
+    return viewer !== undefined && this.knowers.has(viewer) ? this.code : null
   }
 
-  relay(player: Player, id: number) {
-    const terminal = this.sites[0]
-    if (this.code === null || this.shared || terminal.id !== id || terminal.holder !== player.id) return
-    this.shared = true
+  relay(player: Player) {
+    const team = [...this.sim.players.keys()]
+    if (!this.knowers.has(player.id) || team.every((id) => this.knowers.has(id))) return
+    for (const id of team) this.knowers.add(id)
     this.sim.emit({ type: 'radio', digits: this.code, player: player.id })
     this.sim.noise(player.body, RELAY_NOISE)
   }
 
   enter(player: Player, id: number, digits: string) {
-    const keypad = this.sites[1]
-    if (keypad.id !== id || keypad.done || keypad.denied > 0 || !canUse(player.body, keypad)) return
-    if (this.code !== null && digits === this.code) return this.settle(keypad)
-    this.deny(keypad, player.id)
+    const site = this.sites.find((entry) => entry.id === id)
+    if (!site || this.holdable(site) || site.done || site.denied > 0 || !canUse(player.body, site)) return
+    if (digits === this.code) return this.settle(site)
+    this.deny(site, player.id)
     this.sim.noise(player.body, 14)
   }
 
   protected advance() {
-    if (this.sites[1].done) this.outcome = 'completed'
-  }
-}
-
-class Vault extends Objective {
-  readonly kind = 'vault'
-  private readonly doorIds: number[]
-  private shut = true
-
-  constructor(setting: Setting, sites: readonly Placement[]) {
-    super(setting, sites, [1.5, 4], limitFor(setting.sim, sites))
-    this.hands = 2
-    this.doorIds = doorsOf(sites[1]).map((door) => door.id)
-    this.sim.lockDoors(this.doorIds, true)
-  }
-
-  protected keeps(site: Site) {
-    return site.kind === 'safe'
-  }
-
-  protected charges(site: Site) {
-    return site.kind === 'release' || this.sites[0].engaged
-  }
-
-  protected wanted(site: Site) {
-    return !this.latching || (site.kind === 'release') === this.shut
-  }
-
-  protected frees(site: Site) {
-    return site.kind === 'release'
-  }
-
-  protected get closed() {
-    const { floor, room } = this.sites[1]
-    return { sealed: this.shut ? { floor, room } : null, barriers: [] }
-  }
-
-  protected advance() {
-    const [release, safe] = this.sites
-    if (safe.engaged) {
-      this.settle(safe)
-      this.outcome = 'completed'
-      return
-    }
-    if (this.shut && release.engaged) this.open(true)
-    else if (!this.shut && !release.engaged && presentBodies(this.sim).every((body) => !inRoom(body, safe)) && doorwaysClear(presentBodies(this.sim), this.doorIds)) this.seal()
-  }
-
-  private open(wide: boolean) {
-    this.shut = false
-    this.sim.lockDoors(this.doorIds, false)
-    if (wide) for (const id of this.doorIds) this.sim.setDoor(id, true, false)
-  }
-
-  private seal() {
-    this.shut = true
-    this.sim.lockDoors(this.doorIds, true)
-  }
-
-  cleanup() {
-    if (this.shut) this.open(false)
+    if (this.sites.some((site) => site.done)) this.outcome = 'completed'
+    const reader = this.source?.holder
+    if (!reader) return
+    this.knowers.add(reader)
+    this.letGo()
   }
 }
 
 class ShutterDrop extends Objective {
   readonly kind = 'shutter'
   private readonly cut: Cut
+  private shutters: 'waiting' | 'down' | 'raised' = 'waiting'
   private spread = 0
 
   constructor(setting: Setting, sites: readonly Placement[], cut: Cut) {
-    super(setting, sites, [0.8, 0.8], limitFor(setting.sim, sites))
-    this.hands = 2
+    super(setting, sites, repeat(CRANK_SECONDS, sites.length), limitFor(setting.sim, sites))
     this.cut = cut
-    this.stage = 'gather'
-  }
-
-  protected charges() {
-    return this.stage === 'split'
   }
 
   protected permits(player: Player, site: Site) {
-    return this.stage === 'gather' || this.cut.sideOf(player.body) === this.sideOf(site)
-  }
-
-  protected get closed() {
-    return { sealed: null, barriers: this.cut.shutters }
-  }
-
-  get completion() {
-    return this.progress
+    return this.shutters !== 'down' || this.cut.sideOf(player.body) === this.sideOf(site)
   }
 
   protected apart() {
-    return this.stage === 'split' && this.occupied().length === 2
+    return this.shutters === 'down' && this.occupied().length === 2
   }
 
   private sideOf(site: Site): Side {
@@ -219,19 +122,16 @@ class ShutterDrop extends Objective {
 
   protected advance(dt: number) {
     const downed = [...this.sim.players.values()].some((player) => player.status === 'downed')
-    if (this.stage === 'gather') {
-      const ready = !downed && this.occupied().length === Math.min(2, this.sim.standing().length)
-      this.spread = ready ? this.spread + dt : 0
-      if (this.spread >= (isSolo(this.sim) ? 4 : 2) && this.clear()) this.drop()
-      return
-    }
-    if (downed) {
-      this.outcome = 'failed'
-      return
-    }
-    const needed = this.occupied()
-    if (needed.length > 0 && needed.every((site) => site.engaged)) this.progress = Math.min(1, this.progress + dt / CRANK_SECONDS)
-    if (this.progress >= 1) this.outcome = 'completed'
+    if (this.shutters === 'waiting') this.wait(dt, !downed)
+    else if (downed) this.raise()
+    const needed = this.shutters === 'down' ? this.occupied() : this.sites
+    if (needed.length > 0 && needed.every((site) => site.done)) this.outcome = 'completed'
+  }
+
+  private wait(dt: number, isUnharmed: boolean) {
+    const isSpread = isUnharmed && this.occupied().length === Math.min(2, this.sim.standing().length)
+    this.spread = isSpread ? this.spread + dt : 0
+    if (this.spread >= (isSolo(this.sim) ? 4 : 2) && this.clear()) this.drop()
   }
 
   private clear() {
@@ -240,12 +140,20 @@ class ShutterDrop extends Objective {
   }
 
   private drop() {
-    this.stage = 'split'
-    this.limit = SPLIT_SECONDS
-    this.left = SPLIT_SECONDS
+    this.shutters = 'down'
+    this.left = Math.max(this.left, SPLIT_SECONDS)
+    this.limit = Math.max(this.limit, this.left)
     this.sim.lockDoors(this.cut.doors, true)
     this.sim.setShutters(this.cut.shutters)
     this.rattle(true)
+  }
+
+  private raise() {
+    if (this.shutters !== 'down') return
+    this.shutters = 'raised'
+    this.sim.setShutters([])
+    this.sim.lockDoors(this.cut.doors, false)
+    this.rattle(false)
   }
 
   private rattle(down: boolean) {
@@ -253,10 +161,7 @@ class ShutterDrop extends Objective {
   }
 
   cleanup() {
-    if (this.stage !== 'split') return
-    this.sim.setShutters([])
-    this.sim.lockDoors(this.cut.doors, false)
-    this.rattle(false)
+    this.raise()
   }
 }
 
@@ -330,10 +235,9 @@ function pair(setting: Setting, kinds: readonly SiteKind[], together: number, al
 
 function launchVault(setting: Setting) {
   const { sim } = setting
-  const bodies = presentBodies(sim)
-  const safe = placeNear(setting, 'safe', (mount) => bodies.every((body) => !inRoom(body, mount)) && doorwaysClear(bodies, doorsOf(mount).map((door) => door.id)))
+  const safe = placeNear(setting, 'safe', () => true)
   const release = safe && placeNear(setting, 'release', (mount) => isWithin(walkBetween(mount, safe), isSolo(sim) ? 20 : 35, SPREAD))
-  return release && new Vault(setting, [release, safe])
+  return release && new Errands(setting, 'vault', [release, safe], [1.5, 4])
 }
 
 function launchShutter(setting: Setting) {
@@ -355,11 +259,11 @@ function launchCall(setting: Setting) {
 export const launchers: Record<PlannedKind, (setting: Setting) => Objective | null> = {
   switches: (setting) => {
     const sites = pair(setting, repeat<SiteKind>('switch', setting.sim.standing().length === 4 ? 3 : 2), 40, 30)
-    return sites && new Switches(setting, sites)
+    return sites && new Errands(setting, 'switches', sites, repeat(1.5, sites.length))
   },
   rounds: (setting) => {
     const sites = pair(setting, repeat<SiteKind>('clock', Math.max(3, setting.sim.standing().length + 1)), 22, 18)
-    return sites && new Rounds(setting, sites)
+    return sites && new Errands(setting, 'rounds', sites, repeat(0.8, sites.length), 0.5)
   },
   code: (setting) => {
     const sites = pair(setting, ['terminal', 'keypad'], 40, 25)

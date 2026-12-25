@@ -302,6 +302,7 @@
       "full": "Your bag is too full for the socks"
     },
     "bike": "Take bottles from his bike",
+    "enterCode": "Enter the code",
     "doorLocked": "The door is locked",
     "card": { "held": "Unlock with the access card", "missing": "Foreningskontoret. You need an access card" },
     "doorClose": "Close the door",
@@ -509,7 +510,7 @@
   "objectives": {
     "switches": {
       "started": "Emergency power",
-      "split": "Do not let go. The others are far away.",
+      "split": "The others are far away.",
       "completed": "The walls are humming. The machine gives you something back.",
       "failed": "The power died. Someone heard it.",
       "lapsed": "The switches no longer matter."
@@ -529,11 +530,11 @@
       "lapsed": "The screen has stopped asking."
     },
     "vault": {
-      "started": "The locked room",
-      "split": "The door stays open as long as someone holds on.",
+      "started": "The safe",
+      "split": "One lock here, one lock far away.",
       "completed": "The safe is empty. It was warm in there.",
-      "failed": "The lock opened by itself. The safe is gone.",
-      "lapsed": "The room no longer needs a lock."
+      "failed": "The locks turned back by themselves.",
+      "lapsed": "The safe no longer needs a lock."
     },
     "shutter": {
       "started": "The fire shutter",
@@ -565,7 +566,7 @@
     },
     "cage": {
       "started": "The cage",
-      "split": "Hold the crank until he is inside.",
+      "split": "The others are far away. He may be closer.",
       "completed": "The shutters are down. He is behind them.",
       "failed": "The phone went dead. He is still out here.",
       "lapsed": "The phone is silent."
@@ -586,18 +587,19 @@
     ]
   },
   "steps": {
-    "switch": { "go": "Hold a switch", "together": "Hold one switch each", "next": "Quick, the next switch", "hold": "Keep holding" },
+    "switch": { "go": "Throw every switch", "hold": "Keep holding" },
     "clock": { "go": "Stamp every clock", "hold": "Keep holding" },
-    "terminal": { "go": "Read the code", "hold": "Keep holding", "told": "Keep holding, say the code", "alone": "Remember the code, then go" },
-    "keypad": { "go": "Type in the code", "together": "Wait at the keypad", "hold": "Type in the code", "told": "Type {code}" },
-    "release": { "go": "Open the locked room", "hold": "Keep the door open" },
-    "safe": { "go": "Empty the safe", "next": "Quick, empty the safe", "hold": "Keep holding", "waiting": "Wait by the locked room" },
-    "crank": { "go": "Turn the crank", "hold": "Keep turning", "waiting": "Wait at the crank", "spread": "Go to one crank each" },
+    "terminal": { "go": "Read the code", "hold": "Keep holding", "waiting": "Ask for the code" },
+    "keypad": { "go": "Reset the code", "hold": "Keep holding", "waiting": "Ask for the code" },
+    "release": { "go": "Open the lock on the wall", "hold": "Keep holding" },
+    "safe": { "go": "Open the lock on the safe", "hold": "Keep holding" },
+    "crank": { "go": "Turn every crank", "hold": "Keep turning" },
     "phone": { "go": "Answer the phone", "together": "Answer the phone alone", "hold": "Keep listening", "waiting": "The others are too close" },
     "load": { "go": "Lift the terminal", "together": "One of you lifts the terminal", "hold": "Keep lifting" },
     "desk": { "go": "Carry it to the desk", "hold": "Keep holding" },
     "escort": "{name} has no light. Lead the way",
     "register": { "go": "Open the register", "together": "Gather at the register", "hold": "Keep holding" },
+    "tell": "Type {code}",
     "lure": "Lure him with the phone",
     "trap": "Get away from the phone",
     "keepAway": "{name} answers. Stay 12 m back",
@@ -615,13 +617,13 @@
     "strangers": ["Ingen Andersen", "Per Ingen", "Ingen Nilsen", "Kari Ingen", "Ingen Berg"]
   },
   "sites": {
-    "switch": { "prompt": "Keep the switch on", "busy": "Someone is already holding it" },
+    "switch": { "prompt": "Throw the switch", "busy": "Someone is at the switch" },
     "clock": { "prompt": "Stamp", "busy": "Someone is stamping" },
     "terminal": { "prompt": "Read the code", "busy": "Someone is reading" },
-    "keypad": { "prompt": "Enter the code", "busy": "Wait" },
-    "release": { "prompt": "Keep the door open", "busy": "Someone is holding the door" },
-    "safe": { "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
-    "crank": { "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
+    "keypad": { "prompt": "Reset the code", "busy": "Someone is at the keypad" },
+    "release": { "prompt": "Open the lock", "busy": "Someone is at the lock" },
+    "safe": { "prompt": "Open the safe", "busy": "Someone is at the safe" },
+    "crank": { "prompt": "Turn the crank", "busy": "Someone is cranking" },
     "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" },
     "load": { "prompt": "Lift the terminal", "busy": "Someone is lifting it" },
     "desk": { "prompt": "Connect the terminal", "busy": "Only the one carrying the terminal can connect it", "waiting": "The terminal has to be carried here first" },

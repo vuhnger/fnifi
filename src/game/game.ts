@@ -29,7 +29,7 @@ import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnToward
 import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Head, watchedPlayer } from './player/head.ts'
-import { relaySite } from './session/relay.ts'
+import { canRelay } from './session/relay.ts'
 import type { Session } from './session/session.ts'
 import type { Settings } from './session/settings.ts'
 import { takeSnapshot } from './player/snapshot.ts'
@@ -526,7 +526,7 @@ export class Game {
       turn: walker.yaw + this.arrow,
       digits: this.controls.digits,
       tool: this.tool,
-      relay: relaySite(snapshot, self.id, this.aired) !== null,
+      relay: canRelay(snapshot, this.aired),
       stamina: walker.stamina,
       attacked: this.attack > 0,
       spectating: watched.id === self.id ? null : watched.name,
@@ -575,10 +575,7 @@ export class Game {
     if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
     const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null
     if (use) session.act(use)
-    if (command === 'relay') {
-      const site = relaySite(snapshot, self.id, this.aired)
-      if (site !== null) session.act({ type: 'relay', site })
-    }
+    if (command === 'relay' && canRelay(snapshot, this.aired)) session.act({ type: 'relay' })
     if (command === 'use') this.use(moment, target)
   }
 
