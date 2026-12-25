@@ -7,7 +7,7 @@ import { seatLook } from '../../shared/player/look.ts'
 import { distance } from '../../shared/common/math.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { BAG_SIZE, SPEED, STAMINA_SECONDS } from '../../shared/game/rules.ts'
+import { BAG_SIZE, SPEED, STAMINA_SECONDS, nightRules } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { PlayerView } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
@@ -204,6 +204,21 @@ describe('walker', () => {
     expect(walker.winded).toBe(false)
     run(walker, 1, sprint)
     expect(walker.winded).toBe(true)
+  })
+
+  it.each([1, 2, 3, 4])('gets a few strides ahead of him on one breath on night %i, and has it back for the next chase', (night) => {
+    const hall = { floor: 0 as const, x: 20, z: 17 }
+    const walker = new Walker(hall)
+    walker.yaw = Math.PI / 2
+    let ahead = 0
+    while (!walker.winded) {
+      walker.body = { ...hall }
+      run(walker, 0.5, { ...still, forward: 1, sprint: true })
+      ahead += walker.body.x - hall.x - nightRules[night - 1].run / 2
+    }
+    expect(ahead).toBeGreaterThan(3)
+    run(walker, 10, still)
+    expect(walker.stamina).toBe(1)
   })
 
   it('is stopped by walls', () => {
