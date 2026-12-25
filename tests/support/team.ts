@@ -80,7 +80,9 @@ export class Team {
     if (this.stage() === 'light') return this.shine(player)
     this.defend(player)
     if (this.handleTrap(player) || this.hush(player)) return
-    const goal = (this.stage() === 'disarm' ? null : this.refuge(player)) ?? this.goalFor(player)
+    const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
+    if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
+    const goal = refuge ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
@@ -92,6 +94,10 @@ export class Team {
     if (!isNear || this.hunted(player, player.body)) return false
     this.sim.applyInput(player.id, { ...player.body, yaw: player.yaw, pitch: 0, crouched: true, height: 0, light: true })
     return true
+  }
+
+  private isLaden({ id }: Player) {
+    return this.sim.objectives.current?.bearer === id
   }
 
   private stage() {
@@ -229,7 +235,7 @@ export class Team {
   }
 
   private duty(player: Player, objective: ObjectiveView): Goal | null {
-    const site = objective.sites.find((entry) => entry.assigned === player.id)
+    const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {
       if (site.kind === 'keypad') {
@@ -237,8 +243,17 @@ export class Team {
       } else if (player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
     }
     const stand = standAt(site)
+    if (site.kind === 'load') return { key: `site${site.id}`, at: site, near: 0.9, arrive }
     if (site.kind === 'safe' && site.state === 'waiting' && objective.sealed) return this.waitBy(stand)
     return { key: `site${site.id}`, at: stand, near: 0.5, arrive }
+  }
+
+  private abandoned(player: Player, { sites }: ObjectiveView) {
+    const load = sites.find((site) => site.kind === 'load' && site.state !== 'engaged')
+    const able = this.sim.standing().filter(({ id }) => !this.idle.has(id) && !this.deaf.has(id))
+    if (!load || able.length === 0) return undefined
+    const porter = able.find(({ id }) => this.walks.get(id)?.key === `site${load.id}`) ?? able.sort((a, b) => gap(a.body, load) - gap(b.body, load))[0]
+    return porter === player ? load : undefined
   }
 
   private waitBy(stand: Body): Goal {
@@ -305,7 +320,8 @@ export class Team {
     const dz = target.z - player.body.z
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-3) return
-    const step = Math.min(distance, (this.hunted(player, player.body) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0 }) * STEP)
+    const isLaden = this.isLaden(player)
+    const step = Math.min(distance, (!isLaden && this.hunted(player, player.body) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
     sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: false })

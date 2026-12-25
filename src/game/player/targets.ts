@@ -7,7 +7,7 @@ import { BREAKER, type Item, hasRoom, REACH, nextReturn } from '../../../shared/
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
-import { canUse } from '../../../shared/objectives/sites.ts'
+import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
@@ -24,7 +24,7 @@ export type Target =
   | { kind: 'item'; item: Item; action: Action }
   | { kind: 'door'; open: boolean; locked: boolean; card: 'held' | 'missing' | null; action: Action }
   | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
-  | { kind: 'locker'; action: Action }
+  | { kind: 'locker'; isLaden: boolean; action: Action }
   | { kind: 'machine'; ready: 'feed' | 'empty' | 'dark'; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'breaker'; action: Action }
@@ -49,7 +49,7 @@ export const isHold = (target: Target) => holds.has(target.kind)
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
   if (site.kind === 'keypad') return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
   const free = site.holder === null || site.holder === self.id
-  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id), action: { type: 'hold', kind: 'objective', site: site.id } }
+  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id) && (site.kind !== 'desk' || self.laden), action: { type: 'hold', kind: 'objective', site: site.id } }
 }
 
 function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: boolean): MicrowaveReady {
@@ -177,14 +177,14 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   }
   for (const locker of lockers.filter((entry) => canHide(world, view, entry))) {
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }
-    consider(front, 0.45, () => ({ kind: 'locker', action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
+    consider(front, 0.45, () => ({ kind: 'locker', isLaden: self.laden, action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
   }
   for (const trap of traps) {
     if (trap.state !== 'armed' && trap.held === null) continue
     consider({ ...trap, y: heightAt(trap.floor, trap.x, trap.z) + 0.1 }, 0.6, () => trapTarget(trap, self, players))
   }
   for (const site of objective?.sites ?? []) {
-    if (site.state === 'done' || !canUse(view, site)) continue
+    if (site.state === 'done' || isCarriedLoad(site) || !canUse(view, site)) continue
     consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
   }
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })

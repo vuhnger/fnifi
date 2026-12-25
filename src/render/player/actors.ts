@@ -27,11 +27,14 @@ const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left
 const HEAD_BEAM = 34
 const TORCH = 46
 const ankle = new THREE.Vector3()
+const palm = new THREE.Vector3()
+const elbow = new THREE.Vector3()
 const knee = new THREE.Vector3()
 const VIEW_DISTANCE = 46
 const JUMP_FOLLOW = 18
 const HELD_ANKLES = { spread: 0.12, height: 0.6, reach: 0.72 }
 const SHOUT_SECONDS = 2.5
+export const GRIP = { height: 0.98, reach: 0.46, spread: 0.2 }
 
 export class Friend {
   readonly root = new THREE.Group()
@@ -107,9 +110,18 @@ export class Friend {
     if (near) character.update(lying ? 0 : dt, pose.speed)
     if (near) this.emoter.perform(character, lying ? null : view.emote, time)
     if (near && view.taken === 'dragged') this.liftLegs(character)
+    if (near && view.laden) this.liftArms(character)
     this.torch.intensity = view.light && view.battery > 0 && !lying ? TORCH : 0
     this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
     if (!lying && !isSkiing && view.height === 0 && this.stride.step(pose.speed * dt, isRunning(pose.speed) ? 1.25 : 0.78)) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })
+  }
+
+  private liftArms(character: Wearer) {
+    this.root.updateWorldMatrix(true, true)
+    for (const [side, outward] of [['L', 1], ['R', -1]] as const) {
+      this.root.localToWorld(palm.set(outward * GRIP.spread, GRIP.height + 0.12, GRIP.reach - 0.02))
+      bendLimb(character.bone(`${side}_UpperArm`), character.bone(`${side}_Forearm`), character.bone(`${side}_Hand`), palm, elbow.set(0, -1, 0))
+    }
   }
 
   private liftLegs(character: Wearer) {
@@ -162,6 +174,10 @@ export class Actors {
     this.monster.root.visible = this.surgeon.body.root.visible = this.invigilator.body.root.visible = this.bike.root.visible = false
     this.lamp.intensity = 0
     if (this.lookalike) this.lookalike.root.visible = false
+  }
+
+  rootOf(id: string) {
+    return this.friends.find((friend) => friend.id === id)?.root
   }
 
   shout(id: string, call: Shout) {

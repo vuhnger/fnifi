@@ -37,12 +37,12 @@ describe('the toolbar', () => {
   })
 
   it('throws a bottle, puts the MacBook down and drinks only when down', () => {
-    expect(useTool('bottle', { status: 'active', recovering: false, bag: ['can'] }, AIM)).toEqual({ type: 'throw', ...AIM })
-    expect(useTool('bottle', { status: 'active', recovering: false, bag: ['drink'] }, AIM)).toBeNull()
-    expect(useTool('laptop', { status: 'active', recovering: false, bag: ['laptop'] }, AIM)).toEqual({ type: 'place', yaw: AIM.yaw })
-    expect(useTool('drink', { status: 'active', recovering: false, bag: ['drink'] }, AIM)).toBeNull()
-    expect(useTool('bottle', { status: 'downed', recovering: false, bag: ['drink'] }, AIM)).toEqual({ type: 'drink' })
-    expect(useTool('bottle', { status: 'downed', recovering: true, bag: ['drink'] }, AIM)).toBeNull()
+    expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['can'] }, AIM)).toEqual({ type: 'throw', ...AIM })
+    expect(useTool('bottle', { status: 'active', recovering: false, laden: false, bag: ['drink'] }, AIM)).toBeNull()
+    expect(useTool('laptop', { status: 'active', recovering: false, laden: false, bag: ['laptop'] }, AIM)).toEqual({ type: 'place', yaw: AIM.yaw })
+    expect(useTool('drink', { status: 'active', recovering: false, laden: false, bag: ['drink'] }, AIM)).toBeNull()
+    expect(useTool('bottle', { status: 'downed', recovering: false, laden: false, bag: ['drink'] }, AIM)).toEqual({ type: 'drink' })
+    expect(useTool('bottle', { status: 'downed', recovering: true, laden: false, bag: ['drink'] }, AIM)).toBeNull()
   })
 })
 

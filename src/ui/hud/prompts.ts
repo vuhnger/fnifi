@@ -15,6 +15,8 @@ function describeDoor({ locked, open, card }: TargetOf<'door'>) {
   return open ? prompts.doorClose : prompts.doorOpen
 }
 
+const describeLocker = ({ isLaden }: TargetOf<'locker'>) => (isLaden ? prompts.lockerLaden : prompts.lockerEnter)
+
 function describeLift({ floor, state }: TargetOf<'lift'>) {
   return fill(prompts.lift[state], { floor: floor + 1 })
 }
@@ -47,7 +49,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
     case 'item': return prompts.items[target.item.kind]
     case 'door': return describeDoor(target)
     case 'lift': return describeLift(target)
-    case 'locker': return prompts.lockerEnter
+    case 'locker': return describeLocker(target)
     case 'machine': return describeMachine(target, bag)
     case 'microwave': return describeMicrowave(target)
     case 'breaker': return hold(prompts.breaker)
@@ -67,6 +69,7 @@ export function describeTarget(target: Target, bag: ItemKind[]): string {
 export function canUse(target: Target) {
   switch (target.kind) {
     case 'door': return !target.locked || target.card === 'held'
+    case 'locker': return !target.isLaden
     case 'lift': return target.state === 'call' || target.state === 'ride'
     case 'machine': return target.ready === 'feed'
     case 'microwave': return isMicrowaveUsable(target.ready)

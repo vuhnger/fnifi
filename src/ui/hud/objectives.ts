@@ -1,4 +1,5 @@
 import type { ObjectiveView, SiteKind, SiteView } from '../../../shared/game/state.ts'
+import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
@@ -13,6 +14,8 @@ export const siteText: Record<SiteKind, { prompt: string; busy: string; waiting?
 
 function findOwnSite({ kind, named, sites }: Objective, self: string, guide: Guide | null) {
   if (kind === 'call') return named === self ? sites[0] : undefined
+  const carried = sites.find(isCarriedLoad)
+  if (carried) return carried.holder === self ? sites.find((site) => site.kind === 'desk') : undefined
   return sites.find(({ holder }) => holder === self)
     ?? sites.find(({ floor, x, z }) => guide?.kind === 'objective' && guide.place.floor === floor && guide.place.x === x && guide.place.z === z)
     ?? sites.find(({ assigned }) => assigned === self)
@@ -32,7 +35,10 @@ function describeSite({ kind, state, holder }: SiteView, { code, stage, latching
 }
 
 function describeSupport({ kind, named, code, sites }: Objective, players: readonly { id: string; name: string }[]): Step {
-  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: players.find(({ id }) => id === named)?.name ?? room.someone }), site: null }
+  const nameOf = (player: string | null) => players.find(({ id }) => id === player)?.name ?? room.someone
+  const carried = sites.find(isCarriedLoad)
+  if (carried) return { icon: 'flashlight', text: fill(steps.escort, { name: nameOf(carried.holder) }), site: null }
+  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: nameOf(named) }), site: null }
   if (code !== null) return { icon: 'keypad', text: tellCode(code), site: null }
   if (kind === 'cage' && sites[0].state === 'engaged') return { icon: 'cage', text: steps.trap, site: null }
   return { icon: (sites.find(({ state }) => state !== 'done') ?? sites[0]).kind, text: steps.covered, site: null }

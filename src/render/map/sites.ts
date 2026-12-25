@@ -2,12 +2,13 @@ import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { ObjectiveView, SiteKind, SiteState, SiteView } from '../../../shared/game/state.ts'
 import type { Shutter } from '../../../shared/map/world.ts'
+import { createTerminalDesk } from '../objects/terminal.ts'
 import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
 
 const lights: Record<SiteState, number> = { idle: 0xffa63d, held: 0xfff0c8, engaged: 0x7ce08a, waiting: 0x8a2a1c, denied: 0xff3420, done: 0x2c5a34 }
 
 type Part = [width: number, height: number, depth: number, x: number, y: number, z: number, tone: 'steel' | 'dark' | 'red' | 'cream']
-const bodies: Record<SiteKind, Part[]> = {
+const bodies: Record<Exclude<SiteKind, 'load' | 'desk'>, Part[]> = {
   switch: [[0.34, 0.46, 0.13, 0, 1.35, 0.065, 'steel'], [0.09, 0.2, 0.12, 0, 1.33, 0.17, 'red']],
   clock: [[0.3, 0.42, 0.16, 0, 1.45, 0.08, 'cream'], [0.18, 0.02, 0.05, 0, 1.31, 0.17, 'dark']],
   terminal: [[0.56, 0.4, 0.08, 0, 1.5, 0.04, 'dark'], [0.46, 0.03, 0.17, 0, 1.2, 0.09, 'steel']],
@@ -24,13 +25,15 @@ class Device {
   private readonly screen: THREE.CanvasTexture | null = null
   private written = ''
 
-  constructor(kind: SiteKind, tones: Record<Part[6], THREE.Material>) {
-    for (const [width, height, depth, x, y, z, tone] of bodies[kind]) {
+  constructor(kind: Exclude<SiteKind, 'load'>, tones: Record<Part[6], THREE.Material>) {
+    if (kind === 'desk') this.root.add(createTerminalDesk())
+    const parts = kind === 'desk' ? [] : bodies[kind]
+    for (const [width, height, depth, x, y, z, tone] of parts) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), tones[tone])
       mesh.position.set(x, y, z)
       this.root.add(mesh)
     }
-    const top = Math.max(...bodies[kind].map((part) => part[4] + part[1] / 2))
+    const top = kind === 'desk' ? 1 : Math.max(...parts.map((part) => part[4] + part[1] / 2))
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), this.lamp)
     bulb.position.set(0, top + 0.035, 0.05)
     this.root.add(bulb)
@@ -90,7 +93,21 @@ export class Sites {
   constructor() {
     const sample = new THREE.Mesh(new THREE.PlaneGeometry(), this.grille)
     sample.visible = false
-    this.root.add(this.grilles, sample)
+    const desk = createTerminalDesk()
+    desk.visible = false
+    this.root.add(this.grilles, sample, desk)
+  }
+
+  private deviceAt({ id, floor, x, z, yaw }: SiteView, kind: Exclude<SiteKind, 'load'>) {
+    const key = `${kind}${id}`
+    const known = this.devices.get(key)
+    if (known) return known
+    const device = new Device(kind, this.tones)
+    device.root.position.set(x, floor * FLOOR_HEIGHT, z)
+    device.root.rotation.y = yaw
+    this.devices.set(key, device)
+    this.root.add(device.root)
+    return device
   }
 
   sync(objective: ObjectiveView | null, shutters: Shutter[], time: number) {
@@ -100,16 +117,7 @@ export class Sites {
       this.devices.clear()
     }
     for (const site of objective?.sites ?? []) {
-      const key = `${site.kind}${site.id}`
-      let device = this.devices.get(key)
-      if (!device) {
-        device = new Device(site.kind, this.tones)
-        device.root.position.set(site.x, site.floor * FLOOR_HEIGHT, site.z)
-        device.root.rotation.y = site.yaw
-        this.devices.set(key, device)
-        this.root.add(device.root)
-      }
-      device.show(site, objective!.code, time)
+      if (site.kind !== 'load') this.deviceAt(site, site.kind).show(site, objective!.code, time)
     }
     const key = JSON.stringify(shutters)
     if (key === this.shutters) return

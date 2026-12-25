@@ -10,7 +10,7 @@ type Place = { icon: IconName; state: 'open' | 'busy' | 'slipping' | 'done'; sha
 export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; places: Place[]; isOrdered: boolean }
 
 const HURRY_SECONDS = 20
-const ordered = new Set<ObjectiveView['kind']>(['code', 'vault'])
+const ordered = new Set<ObjectiveView['kind']>(['code', 'vault', 'delivery'])
 
 const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
   trapped: ['trapped', 'danger'],

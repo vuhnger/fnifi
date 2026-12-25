@@ -2,10 +2,11 @@ import { EXIT, MACHINES, MICROWAVE, NEST, roomAt } from '../../../shared/map/bui
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { entryTo, findPath, walkableLine } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle } from '../../../shared/game/rules.ts'
-import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
+import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
+import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { isHunted } from '../fear/threat.ts'
 import { distance } from '../../../shared/common/math.ts'
 
@@ -31,6 +32,12 @@ const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, s
 const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
   invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
+function sitesFor({ sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+  const carried = self.laden ? undefined : sites.find(isCarriedLoad)
+  if (carried) return [carried]
+  return sites.filter((site) => isUsable(site, named, self.id) && (site.kind !== 'desk' || self.laden))
+}
+
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
 const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
@@ -45,7 +52,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const missing = quota - deposited
   const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
   const captives = players.filter(({ id, held }) => id !== self.id && held)
-  const sites = objective?.sites.filter((site) => isUsable(site, objective.named, self.id)) ?? []
+  const sites = objective ? sitesFor(objective, self) : []
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],

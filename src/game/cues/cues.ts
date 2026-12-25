@@ -45,6 +45,12 @@ const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Lis
   done: (spot) => [['depositBeep', { ...at(spot), gain: 0.4, rate: 1.25 }]],
 }
 
+const loadCues: typeof siteCues = {
+  ...siteCues,
+  engaged: (spot) => [['drag', { ...at(spot, 0.5), gain: 0.5, rate: 1.7 }], ['clatter', { ...at(spot, 0.5), gain: 0.25, rate: 0.7 }, 0.15]],
+  released: (spot) => [['bookDrop', { ...at(spot, 0.1), gain: 1, rate: 0.55 }], ['clatter', { ...at(spot, 0.2), gain: 0.4, rate: 0.6 }, 0.05]],
+}
+
 const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act'], (spot: Listener) => Cue[]>> = {
   scream: (spot) => [['scream', { ...at(spot, 1.6), gain: 1, rate: 0.8 }]],
   charge: (spot) => [['scream', { ...at(spot, 1.6), gain: 1.1, rate: 1.15 }]],
@@ -94,7 +100,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],
-  site: (event) => siteCues[event.state](event),
+  site: (event) => (event.kind === 'load' ? loadCues : siteCues)[event.state](event),
   shutter: (event) => [['doorSlam', { ...at(event), rate: 0.7 }]],
   objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
   gate: ({ state, player }, { self }) => (player === self ? [['liftDing', { gain: 0.5, rate: state === 'entered' ? 0.45 : 0.6 }], ['powerUp', { gain: 0.6, rate: 1.4 }]] : []),

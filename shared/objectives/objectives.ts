@@ -2,10 +2,10 @@ import type { Objective, Setting } from './objective.ts'
 import { destinationFor, launchers, planFor } from './plays.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { FAILURE_NOISE } from '../game/rules.ts'
-import type { Simulation } from '../game/simulation.ts'
+import type { Player, Simulation } from '../game/simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { type Destination, prepareSites } from './sites.ts'
-import type { GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
+import type { Action, GameEvent, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
 
 export const FIRST_CALM: [number, number] = [40, 55]
 const CALM: [number, number] = [50, 75]
@@ -13,7 +13,10 @@ const RETRY_SECONDS = 5
 const LAUNCH_ATTEMPTS = 6
 const CREDIT_SHARE = 0.2
 
+type ObjectiveAction = Extract<Action, { type: 'code' | 'relay' | 'lower' }>
 type Ending = Exclude<Extract<GameEvent, { type: 'objective' }>['state'], 'started' | 'split'>
+
+export const isForObjective = (action: Action): action is ObjectiveAction => action.type === 'code' || action.type === 'relay' || action.type === 'lower'
 
 function* prepare() {
   yield* prepareSites()
@@ -47,6 +50,12 @@ export class Objectives {
     this.tally = { completed: 0, failed: 0, planned: this.plan.length }
     this.calm = between(this.rng, ...FIRST_CALM)
     this.attempts = 0
+  }
+
+  act(player: Player, action: ObjectiveAction) {
+    if (action.type === 'code') this.current?.enter(player, action.site, action.digits)
+    else if (action.type === 'relay') this.current?.relay(player, action.site)
+    else this.current?.lower(player, action.yaw)
   }
 
   update(dt: number) {

@@ -21,7 +21,7 @@ export type Site = Placement & {
 export type Setting = { sim: Simulation; rng: Rng; id: number; destination: Destination | null }
 export type SiteEvent = Extract<GameEvent, { type: 'site' }>['state']
 
-const PACE = 2.4
+export const PACE = 2.4
 const DOWNED_PAUSE = 60
 const REGROUP_SECONDS = 20
 const DENIED_SECONDS = 4
@@ -146,6 +146,13 @@ export abstract class Objective {
 
   relay(player: Player, site: number): void
   relay() {}
+
+  get bearer(): string | null {
+    return null
+  }
+
+  lower(player: Player, yaw?: number): void
+  lower() {}
 
   protected codeFor(viewer: string | undefined): string | null
   protected codeFor(): string | null {

@@ -161,7 +161,8 @@
       "laptop": "Put it down and he comes to it",
       "camera": "Take a picture",
       "uvLamp": "Light up his footprints",
-      "cava": "Throw it at him, it hurts him"
+      "cava": "Throw it at him, it hurts him",
+      "load": "Set the terminal down"
     },
     "quota": "{count} of {quota} bottles returned",
     "exitOpen": "The main entrance is open",
@@ -306,6 +307,7 @@
       "dark": "The lift has no power"
     },
     "lockerEnter": "Hide in the locker",
+    "lockerLaden": "Set the terminal down before you hide",
     "lockerLeave": "Get out of the locker",
     "machineFeed": "Return {count} bottles",
     "machineDark": "The machine has no power",
@@ -532,6 +534,13 @@
       "failed": "It stopped ringing. Someone else answered.",
       "lapsed": "It is no longer ringing."
     },
+    "delivery": {
+      "started": "The old terminal",
+      "split": "Whoever carries it cannot run, hide or use a light.",
+      "completed": "The terminal is connected. Someone was already logged in.",
+      "failed": "Nobody logged in. He heard you try.",
+      "lapsed": "The terminal is no longer missed."
+    },
     "cage": {
       "started": "The cage",
       "split": "Hold the crank until he is inside.",
@@ -563,6 +572,9 @@
     "safe": { "go": "Empty the safe", "next": "Quick, empty the safe", "hold": "Keep holding", "waiting": "Wait by the locked room" },
     "crank": { "go": "Turn the crank", "hold": "Keep turning", "waiting": "Wait at the crank", "spread": "Go to one crank each" },
     "phone": { "go": "Answer the phone", "together": "Answer the phone alone", "hold": "Keep listening", "waiting": "The others are too close" },
+    "load": { "go": "Lift the terminal", "together": "One of you lifts the terminal", "hold": "Keep lifting" },
+    "desk": { "go": "Carry it to the desk", "hold": "Keep holding" },
+    "escort": "{name} has no light. Lead the way",
     "lure": "Lure him with the phone",
     "trap": "Get away from the phone",
     "keepAway": "{name} answers. Stay 12 m back",
@@ -576,7 +588,9 @@
     "release": { "prompt": "Keep the door open", "busy": "Someone is holding the door" },
     "safe": { "prompt": "Empty the safe", "busy": "Someone is at the safe", "waiting": "The safe is locked until someone holds the door release" },
     "crank": { "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
-    "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" }
+    "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" },
+    "load": { "prompt": "Lift the terminal", "busy": "Someone is lifting it" },
+    "desk": { "prompt": "Connect the terminal", "busy": "Only the one carrying the terminal can connect it", "waiting": "The terminal has to be carried here first" }
   },
   "lecture": {
     "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],

@@ -399,7 +399,8 @@ export class Game {
     walker.look(turn, tilt)
     if (!isActive) return
     walker.isSkiing = self.emote?.emote === 'ski'
-    if (walker.step(dt, controls.intent(), this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
+    const intent = controls.intent()
+    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
     if (walker.hasLanded) sounds.ownLanding()
   }
 
@@ -457,7 +458,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, watched } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, space } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space } = this.view
     const eye = stage.camera.position
     this.develop(snapshot.night)
     stage.dread = this.tension
@@ -481,6 +482,7 @@ export class Game {
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
+    load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.rootOf(id), this.time)
     this.hallucination.draw(dt, snapshot.night, eye)
     traps.update(dt, snapshot.traps, eye)
     laptops.sync(snapshot.laptops, this.time, eye)
@@ -570,7 +572,7 @@ export class Game {
     if (command === 'jump' && self.status === 'active' && !self.held) this.walker.jump()
     if (isShout(command)) session.act({ type: 'shout', call: command })
     if (isEmote(command)) session.act({ type: 'emote', emote: command })
-    if (command === 'light') this.light = !this.light
+    if (command === 'light' && !self.laden) this.light = !this.light
     if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
     const use = command === 'throw' ? useTool(this.tool, self, { yaw, pitch }) : null
     if (use) session.act(use)
@@ -587,7 +589,7 @@ export class Game {
       return
     }
     if (self.status === 'hidden') return session.act({ type: 'unhide' })
-    if (!target || target.kind === 'keypad' || target.kind === 'station' || (target.kind === 'site' && !target.usable)) return
+    if (!target || target.kind === 'keypad' || target.kind === 'station' || (target.kind === 'site' && !target.usable) || (target.kind === 'locker' && target.isLaden)) return
     session.act(target.action)
     this.holding = isHold(target)
   }

@@ -27,11 +27,11 @@ export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === '
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
-export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call'] as const
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
 export type ObjectiveStage = 'active' | 'gather' | 'split'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -54,6 +54,7 @@ export type PlayerView = Body & {
   held: boolean
   wounded: boolean
   drugged: boolean
+  laden: boolean
   taken: 'dragged' | 'out' | null
   concussed: number
   stench: number
@@ -227,6 +228,7 @@ export type Action =
   | { type: 'hold'; kind: 'trap'; trap: number }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay'; site: number }
+  | { type: 'lower'; yaw: number }
   | { type: 'release' }
   | { type: 'exit' }
   | { type: 'gate' }

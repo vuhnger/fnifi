@@ -20,7 +20,7 @@ import { Mishaps } from '../oddities/mishaps.ts'
 import { Monster } from '../monster/monster.ts'
 import { Mourners } from '../oddities/mourners.ts'
 import { isOpenOn } from '../map/nav.ts'
-import { Objectives } from '../objectives/objectives.ts'
+import { Objectives, isForObjective } from '../objectives/objectives.ts'
 import { Oddities } from '../oddities/oddities.ts'
 import type { OddityPlayer } from '../oddities/oddity.ts'
 import { Penguins } from '../oddities/penguins.ts'
@@ -36,6 +36,7 @@ import {
   BLEED_SECONDS,
   BREAKER,
   BREAKER_SECONDS,
+  CARRY,
   CAVA,
   CUT_BLEED_SECONDS,
   DEPOSIT_SECONDS,
@@ -62,6 +63,7 @@ import {
   SURGEON_NIGHT,
   THEFT,
   bottleKinds,
+  burstOf,
   canWakeAgain,
   gadgetShelves,
   hasRoom,
@@ -70,7 +72,6 @@ import {
   itemSpots,
   liftBetween,
   nextReturn,
-  paceOf,
   pantValue,
   quotaFor,
   rulesFor,
@@ -92,7 +93,7 @@ import { Universe } from '../objectives/voyage.ts'
 import { gap } from '../monster/walker.ts'
 import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
 
-export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote'> & {
+export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote' | 'laden'> & {
   body: Body
   hold: Hold | null
   resume: PlayerStatus | null
@@ -110,6 +111,7 @@ type Flight = { x: number; z: number; floor: Floor; dirX: number; dirZ: number; 
 const THROW_SPEED = 11
 const STEP_SECONDS = 0.45
 const ODDITY_RANGE = 60
+const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'place', 'snap', 'shine', 'emote'])
 
 const homes = {
   last: { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 },
@@ -522,6 +524,10 @@ export class Simulation {
     return isNear(player.body, input, 0.35) ? null : correct()
   }
 
+  private canDo(player: Player, { type }: Action) {
+    return player.status === 'active' && !(this.isLaden(player) && handsNeeded.has(type))
+  }
+
   act(id: string, action: Action) {
     const player = this.players.get(id)
     if (!player || this.phase !== 'playing') return
@@ -533,7 +539,8 @@ export class Simulation {
     if (action.type === 'shout') return this.shouting.shout(player, action.call)
     if (player.taken) return
     if (action.type === 'drink') return this.drink(player)
-    if (player.status !== 'active') return
+    if (!this.canDo(player, action)) return
+    if (isForObjective(action)) return this.objectives.act(player, action)
     switch (action.type) {
       case 'item':
         return this.pickUp(player, action.id)
@@ -545,10 +552,6 @@ export class Simulation {
         return this.enterLocker(player, action.id)
       case 'hold':
         return this.beginHold(player, action)
-      case 'code':
-        return this.objectives.current?.enter(player, action.site, action.digits)
-      case 'relay':
-        return this.objectives.current?.relay(player, action.site)
       case 'gate':
         return this.universe.cross(player)
       case 'answer':
@@ -595,6 +598,7 @@ export class Simulation {
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
+    else if (player.hold && this.isLaden(player)) this.objectives.current?.lower(player)
   }
 
   private pickUp(player: Player, id: number) {
@@ -904,8 +908,12 @@ export class Simulation {
     this.emit({ type: 'power', on })
   }
 
-  private isLit({ light, battery, torchBackAt }: Pick<Player, 'light' | 'battery' | 'torchBackAt'>) {
-    return light && battery > 0 && this.time >= torchBackAt
+  private isLaden({ id }: Pick<Player, 'id'>) {
+    return this.objectives.current?.bearer === id
+  }
+
+  private isLit({ id, light, battery, torchBackAt }: Pick<Player, 'id' | 'light' | 'battery' | 'torchBackAt'>) {
+    return light && battery > 0 && this.time >= torchBackAt && !this.isLaden({ id })
   }
 
   private updateMourners(dt: number, players: OddityPlayer[]) {
@@ -920,7 +928,7 @@ export class Simulation {
   }
 
   private updatePlayer(player: Player, dt: number) {
-    player.allowance = Math.min(MOVE_BURST, player.allowance + MOVE_BURST * paceOf(this.ailments(player)) * dt)
+    player.allowance = Math.min(MOVE_BURST, player.allowance + burstOf(this.ailments(player)) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
     player.concussed = Math.max(0, player.concussed - dt)
@@ -945,8 +953,8 @@ export class Simulation {
     this.settle()
   }
 
-  private ailments({ held, wounded, drugged }: Player) {
-    return { held, wounded: wounded > 0, drugged: drugged > 0 }
+  private ailments({ id, held, wounded, drugged }: Player) {
+    return { held, wounded: wounded > 0, drugged: drugged > 0, laden: this.isLaden({ id }) }
   }
 
   private respawn(player: Player) {
@@ -970,7 +978,8 @@ export class Simulation {
     player.stride = 0
     if (player.status !== 'active' || this.time % STEP_SECONDS > dt) return
     const clink = player.bag.length * 0.7
-    if (player.speed > SPEED.walk + 0.7) this.noise(player.body, 11 + clink)
+    if (this.isLaden(player) && player.speed > SPEED.crouch) this.noise(player.body, CARRY.noise.step + clink * 0.4)
+    else if (player.speed > SPEED.walk + 0.7) this.noise(player.body, 11 + clink)
     else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, 3.5 + clink * 0.4)
   }
 
@@ -1019,7 +1028,7 @@ export class Simulation {
         speed,
         crouched,
         height,
-        light: this.isLit({ light, battery, torchBackAt }),
+        light: this.isLit({ id, light, battery, torchBackAt }),
         battery,
         bag: [...bag],
         status,
@@ -1031,7 +1040,7 @@ export class Simulation {
         concussed: Math.ceil(concussed),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) },
-        emote: this.emoting.viewOf(player),
+        emote: this.isLaden(player) ? null : this.emoting.viewOf(player),
         host,
       }
     })

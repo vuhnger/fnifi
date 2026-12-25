@@ -21,7 +21,7 @@ import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf } from '../support/team.ts'
 
 const nights = [1, 2, 3, 4, 5]
-const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3 }
+const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3 }
 const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => kind !== 'rounds')
 
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
@@ -141,7 +141,7 @@ describe('sites', () => {
   })
 
   it('are far apart when they have to split people', () => {
-    for (const kind of ['switches', 'code', 'vault', 'shutter'] as const) {
+    for (const kind of ['switches', 'code', 'vault', 'shutter', 'delivery'] as const) {
       for (let seed = 1; seed <= 8; seed++) {
         const { sim } = teamOf(2, seed, nightOf[kind])
         if (!sim.objectives.launch(kind)) continue

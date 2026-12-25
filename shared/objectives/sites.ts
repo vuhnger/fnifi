@@ -5,7 +5,7 @@ import { distancesFrom, isOpenOn, isWalkable, regionFrom } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, NIGHTS, REACH } from '../game/rules.ts'
-import type { SiteKind } from '../game/state.ts'
+import type { SiteKind, SiteView } from '../game/state.ts'
 import { BLISS } from '../monster/stench.ts'
 import { isInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
@@ -35,9 +35,11 @@ export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   safe: ['group', 'seminar', 'kitchen', 'pub', 'storage'],
   crank: ['seminar', 'lounge', 'wardrobe', 'print', 'library', 'terminal', 'canteen', 'technical', 'archive', 'server', 'exam'],
   phone: ['group', 'lounge', 'office', 'wardrobe', 'pub', 'archive', 'dining', 'exam', 'master'],
+  load: ['storage', 'archive', 'technical', 'office', 'print', 'wardrobe', 'master'],
+  desk: ['terminal', 'server', 'lab', 'seminar', 'office', 'exam'],
 }
 
-const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({
+export const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({
   floor: mount.floor,
   x: mount.x + Math.sin(mount.yaw) * metres,
   z: mount.z + Math.cos(mount.yaw) * metres,
@@ -47,6 +49,8 @@ export const standAt = (mount: Body & { yaw: number }) => ahead(mount, STAND)
 
 export const canUse = (body: Body, site: Body & { room: string }) =>
   body.floor === site.floor && distance(body, site) <= REACH && roomAt(body.floor, body.x, body.z)?.id === site.room
+
+export const isCarriedLoad = ({ kind, state }: Pick<SiteView, 'kind' | 'state'>) => kind === 'load' && state === 'engaged'
 
 function crowded(mount: Mount) {
   const within = (other: { floor: Floor; x: number; z: number }, limit: number) => other.floor === mount.floor && distance(other, mount) < limit

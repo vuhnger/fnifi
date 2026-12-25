@@ -91,7 +91,10 @@ export const WOUND_SECONDS = 22
 export const DRUG_SECONDS = 6
 export const CONCUSSED_SECONDS = 60
 export const DRAG = { chance: 0.35, seconds: 7, pace: 2.6, reach: 1.15, blackSeconds: 2.6, wakeDistance: 30 }
-export const paceOf = ({ held, wounded, drugged }: { held: boolean; wounded: boolean; drugged: boolean }) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1))
+export const CARRY = { pace: 0.62, liftSeconds: 1.2, connectSeconds: 1.8, armLength: 0.6, fromWall: [0.34, 0.45, 0.6], haste: 35, fromDoor: 0.5, apart: { together: 40, alone: 22 }, farthest: { together: 90, alone: 50 }, noise: { step: 7, lower: 8, drop: 16 } } as const
+type Ailments = { held: boolean; wounded: boolean; drugged: boolean; laden: boolean }
+export const paceOf = ({ held, wounded, drugged, laden }: Ailments) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1) * (laden ? CARRY.pace : 1))
+export const burstOf = (ailments: Ailments) => MOVE_BURST * paceOf(ailments) * (ailments.laden ? SPEED.walk / SPEED.sprint : 1)
 
 export const weaponRules = {
   knife: { reach: 1.7, windUp: 0.6, recover: 0.9, arc: 0.8 },

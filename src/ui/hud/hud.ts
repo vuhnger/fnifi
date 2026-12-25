@@ -164,7 +164,7 @@ export class Hud {
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state, dt)
-    this.toolbar.update(self.bag, state.tool, nameKey(bindings.throw))
+    this.toolbar.update(self, state.tool, nameKey(bindings.throw))
     this.toolbar.root.hidden = state.spectating !== null
     this.updatePrompt(state)
     this.task.update(describeTask(snapshot, self.id, state.guide), state, nameKey(bindings.use))

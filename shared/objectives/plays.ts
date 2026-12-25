@@ -1,6 +1,7 @@
+import { Delivery } from './delivery.ts'
 import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, presentBodies, randomDigits } from './objective.ts'
 import { pick, shuffled } from '../common/rng.ts'
-import { NIGHTS, RELAY_NOISE, RING_SECONDS } from '../game/rules.ts'
+import { CARRY, NIGHTS, RELAY_NOISE, RING_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Destination, type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
@@ -313,12 +314,12 @@ class Call extends Objective {
 const placeNear = ({ sim, rng, destination }: Setting, kind: SiteKind, fits: (mount: Mount) => boolean, within: Destination | null = null) =>
   place(rng, kind, sim.night, (mount) => (destination !== null || sim.standing().some((player) => walkFrom(mount, player.body) <= APPROACH)) && fits(mount), within)
 
-function pair(setting: Setting, kinds: readonly SiteKind[], together: number, alone: number) {
+function pair(setting: Setting, kinds: readonly SiteKind[], together: number, alone: number, spread = SPREAD) {
   const apart = isSolo(setting.sim) ? alone : together
   for (let attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
     const chosen: Placement[] = []
     for (const kind of kinds) {
-      const next = placeNear(setting, kind, (mount) => chosen.every((other) => isWithin(walkBetween(other, mount), apart, SPREAD)), chosen.length === 0 ? setting.destination : null)
+      const next = placeNear(setting, kind, (mount) => chosen.every((other) => isWithin(walkBetween(other, mount), apart, spread)), chosen.length === 0 ? setting.destination : null)
       if (next) chosen.push(next)
     }
     if (chosen.length === kinds.length) return chosen
@@ -366,16 +367,20 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
   vault: launchVault,
   shutter: launchShutter,
   call: launchCall,
+  delivery: (setting) => {
+    const sites = pair(setting, ['load', 'desk'], CARRY.apart.together, CARRY.apart.alone, isSolo(setting.sim) ? CARRY.farthest.alone : CARRY.farthest.together)
+    return sites && new Delivery(setting, sites)
+  },
 }
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   const one = (...kinds: PlannedKind[]) => pick(rng, kinds)
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
-  if (night === 3) return [one('call', 'switches'), 'vault']
-  if (night === 4) return [one('code', 'rounds', 'switches'), 'shutter', one('vault', 'call')]
+  if (night === 3) return [one('call', 'switches', 'delivery'), 'vault']
+  if (night === 4) return [one('code', 'rounds', 'switches', 'delivery'), 'shutter', one('vault', 'call')]
   if (night > NIGHTS) return []
-  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds'), one('vault', 'code', 'call'), 'shutter'])
+  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call'), 'shutter'])
   const opener = plan.find((kind) => kind !== 'vault' && kind !== 'shutter')!
   return [opener, ...plan.filter((kind) => kind !== opener)]
 }

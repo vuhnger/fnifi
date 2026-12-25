@@ -1,4 +1,5 @@
-import { BAG_SIZE, type ItemKind, isBottle } from '../../../shared/game/rules.ts'
+import { BAG_SIZE, isBottle } from '../../../shared/game/rules.ts'
+import type { PlayerView } from '../../../shared/game/state.ts'
 import { type Tool, isCarried, tools } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
@@ -19,12 +20,12 @@ export class Toolbar {
   private readonly keepsakes = keepsakes.map((kind) => createSlot(kind))
   readonly root = h('div', { class: 'toolbar' }, this.hint, h('ol', {}, ...this.slots, ...this.keepsakes))
 
-  update(bag: readonly ItemKind[], held: Tool, useKey: string) {
-    const isUsable = isCarried(held, bag)
+  update({ bag, laden }: Pick<PlayerView, 'bag' | 'laden'>, held: Tool, useKey: string) {
+    const isUsable = laden || isCarried(held, bag)
     this.hint.classList.toggle('on', isUsable)
-    this.key.hidden = held === 'drink'
+    this.key.hidden = held === 'drink' && !laden
     text(this.key, useKey)
-    if (isUsable) text(this.use, hud.tools[held])
+    if (isUsable) text(this.use, hud.tools[laden ? 'load' : held])
     tools.forEach((tool, index) => {
       this.slots[index].classList.toggle('held', tool === held)
       this.slots[index].classList.toggle('empty', !isCarried(tool, bag))
