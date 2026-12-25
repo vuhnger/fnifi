@@ -1,13 +1,10 @@
-import { distance } from '../../../shared/common/math.ts'
 import type { SurgeonState, SurgeonView, SurgeonWeapon, TrapKind, TrapView } from '../../../shared/game/state.ts'
 import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
 import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
-import { type Listener, occlusionBetween, spotAbove } from '../engine/places.ts'
-import type { OneShotName } from '../engine/synth.ts'
+import { type Listener, occlusionBetween, playAt, type Sound, spotAbove } from '../engine/places.ts'
+import { Stride } from './stride.ts'
 
-type Sound = readonly [name: OneShotName, gain: number, rate: number]
-
-const STRIDE = 1.15
+const STRIDE_LENGTH = 1.15
 const HEAVY_STEP_SPEED = 3
 const MOUTH_HEIGHT = 1.65
 const HAND_HEIGHT = 1.1
@@ -37,7 +34,7 @@ export class SurgeonSounds {
   private readonly traps = new Map<number, TrapView['state']>()
   private hasTraps = false
   private previous: SurgeonView | null = null
-  private walked = 0
+  private readonly stride = new Stride(STRIDE_LENGTH)
   private untilTouch = 8
   private breath: LoopHandle | null = null
   private saw: LoopHandle | null = null
@@ -76,12 +73,7 @@ export class SurgeonSounds {
   }
 
   private walk(surgeon: SurgeonView, occluded: number) {
-    const { previous } = this
-    if (!previous || previous.floor !== surgeon.floor) return
-    this.walked += Math.min(STRIDE, distance(surgeon, previous))
-    if (this.walked < STRIDE) return
-    this.walked -= STRIDE
-    this.engine.play('hardStep', { ...spotAbove(surgeon, 0), gain: surgeon.speed > HEAVY_STEP_SPEED ? 1.2 : 0.5, occluded })
+    if (this.stride.complete(this.previous, surgeon)) playAt(this.engine, ['hardStep', surgeon.speed > HEAVY_STEP_SPEED ? 1.2 : 0.5, 1], surgeon, 0, occluded)
   }
 
   private handleInstruments(dt: number, surgeon: SurgeonView, occluded: number) {
@@ -101,7 +93,7 @@ export class SurgeonSounds {
   }
 
   private playAll(sounds: readonly Sound[], place: Listener, occluded: number, height = HAND_HEIGHT) {
-    for (const [name, gain, rate] of sounds) this.engine.play(name, { ...spotAbove(place, height), gain, rate, occluded })
+    for (const sound of sounds) playAt(this.engine, sound, place, height, occluded)
   }
 
   private follow(loop: LoopHandle | null, name: 'maskBreath' | 'saw', surgeon: SurgeonView | null, gain: number, occluded: number) {

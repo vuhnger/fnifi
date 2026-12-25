@@ -1,3 +1,4 @@
+import { TAU } from '../../../shared/common/math.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import { echo, filter, finish, hum, level, mix, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander, whiteNoise } from '../engine/dsp.ts'
 import { friction, room } from '../engine/materials.ts'
@@ -42,7 +43,7 @@ export const boneSaw: Recipe = (rate, seed) => {
   mix(out, shape(push, rate, (t) => swell(t, 0, 0.1, seconds / 2)), 1)
   mix(out, shape(pull, rate, (t) => swell(t, 0, 0.12, seconds / 2)), 0.7, Math.round((seconds / 2) * rate))
   const wet = filter(whiteNoise(rate, seconds, rng), rate, 'band', (t) => 700 + 900 * t, { q: 1.8 })
-  mix(out, shape(wet, rate, (t) => 0.4 + 0.6 * Math.abs(Math.sin((t * Math.PI * 2) / seconds))), 0.35)
+  mix(out, shape(wet, rate, (t) => 0.4 + 0.6 * Math.abs(Math.sin((t * TAU) / seconds))), 0.35)
   return finish(saturate(echo(out, rate, room), 1.8), rate, 0.9)
 }
 

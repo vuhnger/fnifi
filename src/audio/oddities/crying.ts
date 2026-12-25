@@ -1,6 +1,6 @@
 import { type Room, roomAt, rooms } from '../../../shared/map/building.ts'
 import { distance } from '../../../shared/common/math.ts'
-import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
+import { between, createRng, pick, type Rng } from '../../../shared/common/rng.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
 import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
 import type { SoundscapeState } from '../map/mood.ts'
@@ -24,7 +24,7 @@ const restBetween = (rng: Rng, night: number) => between(rng, 70, 150) / (0.7 + 
 
 function pickPlace(rng: Rng, listener: Listener) {
   const reachable = hidingPlaces.filter((place) => place.floor === listener.floor && distance(place, listener) > NEAREST && distance(place, listener) < FARTHEST)
-  return reachable[Math.floor(rng() * reachable.length)] ?? null
+  return pick(rng, reachable) ?? null
 }
 
 const isFoundBy = (listener: Listener, place: Listener) =>

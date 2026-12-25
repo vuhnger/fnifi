@@ -1,5 +1,5 @@
 import { clamp, TAU } from '../../../shared/common/math.ts'
-import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
+import { between, createRng, pick, type Rng } from '../../../shared/common/rng.ts'
 import { echo, filter, finish, mix, puff, ramp, type Recipe, saturate, shape, strike, swell, tape, wander } from '../engine/dsp.ts'
 import { hall } from '../engine/materials.ts'
 import { babble, pause, type Phone, speak, vibrato, vowel } from './voice.ts'
@@ -66,7 +66,7 @@ export const wrongHum: Recipe = (rate, seed) => {
   const base = between(rng, 118, 150)
   let step = 5
   const notes = Array.from({ length: 6 }, (_, index) => {
-    step = clamp(step + [-5, -2, 2, 3][Math.floor(rng() * 4)], -2, 10)
+    step = clamp(step + pick(rng, [-5, -2, 2, 3]), -2, 10)
     return { pitch: base * 2 ** (step / 12), seconds: between(rng, 0.34, 0.5) * (index % 3 === 2 ? 1.8 : 1) }
   })
   const total = notes.reduce((sum, { seconds }) => sum + seconds, 0)

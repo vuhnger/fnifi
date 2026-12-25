@@ -1,15 +1,12 @@
-import { distance } from '../../../shared/common/math.ts'
 import type { InvigilatorState, InvigilatorView } from '../../../shared/game/state.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import { echo, filter, finish, mix, puff, type Recipe, shape, strike, swell, tape, whiteNoise } from '../engine/dsp.ts'
 import type { AudioEngine } from '../engine/engine.ts'
 import { corridor, room } from '../engine/materials.ts'
-import { type Listener, occlusionBetween, spotAbove } from '../engine/places.ts'
-import type { OneShotName } from '../engine/synth.ts'
+import { type Listener, occlusionBetween, playAt, type Sound } from '../engine/places.ts'
+import { Stride } from './stride.ts'
 
-type Sound = readonly [name: OneShotName, gain: number, rate: number]
-
-const TAP_EVERY = 0.62
+const METRES_PER_TAP = 0.62
 const GAIT = [1, 0.96, 1.03, 0.98]
 export const HUSH_RATE = 0.65
 const HURRIED_SPEED = 3
@@ -45,7 +42,7 @@ export const hush: Recipe = (rate, seed) => {
 export class InvigilatorSounds {
   private readonly engine: Pick<AudioEngine, 'play'>
   private previous: InvigilatorView | null = null
-  private walked = 0
+  private readonly stride = new Stride(METRES_PER_TAP)
   private taps = 0
 
   constructor(engine: Pick<AudioEngine, 'play'>) {
@@ -58,18 +55,15 @@ export class InvigilatorSounds {
     if (!invigilator) return
     const occluded = occlusionBetween(listener, invigilator)
     if (previous && previous.state !== invigilator.state) {
-      for (const [name, gain, rate] of stateSounds[invigilator.state] ?? []) this.engine.play(name, { ...spotAbove(invigilator, name === 'caneTap' ? 0 : MOUTH_HEIGHT), gain, rate, occluded })
+      for (const sound of stateSounds[invigilator.state] ?? []) playAt(this.engine, sound, invigilator, sound[0] === 'caneTap' ? 0 : MOUTH_HEIGHT, occluded)
     }
-    if (previous?.floor === invigilator.floor) this.walk(invigilator, distance(invigilator, previous), occluded)
+    if (this.stride.complete(previous, invigilator)) this.step(invigilator, occluded)
   }
 
-  private walk(invigilator: InvigilatorView, metres: number, occluded: number) {
-    this.walked += Math.min(TAP_EVERY, metres)
-    if (this.walked < TAP_EVERY) return
-    this.walked -= TAP_EVERY
+  private step(invigilator: InvigilatorView, occluded: number) {
     const isHurried = invigilator.speed > HURRIED_SPEED
     const pitch = GAIT[this.taps++ % GAIT.length]
-    this.engine.play('caneTap', { ...spotAbove(invigilator, 0), gain: isHurried ? 1.2 : 0.9, rate: isHurried ? 1.12 * pitch : pitch, occluded })
-    this.engine.play('hardStep', { ...spotAbove(invigilator, 0), gain: isHurried ? 0.7 : 0.25, rate: 1.2, occluded })
+    playAt(this.engine, ['caneTap', isHurried ? 1.2 : 0.9, isHurried ? 1.12 * pitch : pitch], invigilator, 0, occluded)
+    playAt(this.engine, ['hardStep', isHurried ? 0.7 : 0.25, 1.2], invigilator, 0, occluded)
   }
 }

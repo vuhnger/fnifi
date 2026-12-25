@@ -3,8 +3,11 @@ import { lockers, type PropModel, props } from '../../../shared/map/furniture/fu
 import { clamp, distance } from '../../../shared/common/math.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
 import { type Body, crosses, type Point } from '../../../shared/map/world.ts'
+import type { AudioEngine } from './engine.ts'
+import type { OneShotName } from './synth.ts'
 
 export type Listener = Point & { floor: number }
+export type Sound = readonly [name: OneShotName, gain: number, rate: number]
 
 const propsOf = (...models: PropModel[]) => props.filter(({ model }) => models.includes(model))
 
@@ -29,6 +32,9 @@ export function occlusionBetween(from: Listener, to: Body) {
 }
 
 export const spotAbove = ({ floor, x, z }: Listener, height = 1.2) => ({ x, y: floor * FLOOR_HEIGHT + height, z })
+
+export const playAt = (engine: Pick<AudioEngine, 'play'>, [name, gain, rate]: Sound, place: Listener, height: number, occluded: number) =>
+  engine.play(name, { ...spotAbove(place, height), gain, rate, occluded })
 
 const MONSTER_ROOM = 14
 
