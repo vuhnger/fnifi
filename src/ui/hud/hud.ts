@@ -4,12 +4,14 @@ import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canD
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { Guide } from '../../game/player/guide.ts'
+import type { EmoteWheel } from '../../game/player/emoteWheel.ts'
 import { nameKey } from '../../game/player/bindings.ts'
 import type { Settings } from '../../game/session/settings.ts'
 import type { Target } from '../../game/player/targets.ts'
 import type { Tool } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
+import { EmotePicker } from './emotePicker.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
 import { listFirstKeys } from '../keys.ts'
@@ -23,7 +25,7 @@ import { Print } from './print.ts'
 import { Toolbar } from './toolbar.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
-export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; emotes: EmoteWheel; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
 type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed' | 'recovering' | 'bag'> }
 
 const { hud, prompts } = strings
@@ -65,6 +67,7 @@ export class Hud {
   readonly root: HTMLElement
   private readonly settings: Settings
   private readonly toolbar = new Toolbar()
+  private readonly emotes = new EmotePicker()
   readonly print = new Print()
   private readonly lids = h('div', { class: 'lids' })
   private readonly bottles = new BottleCount()
@@ -104,7 +107,7 @@ export class Hud {
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
-      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root,
+      this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
       this.question.root, this.card, this.paper)
@@ -170,6 +173,7 @@ export class Hud {
     this.toolbar.update(self, state.tool, nameKey(bindings.throw))
     this.toolbar.root.hidden = state.spectating !== null
     this.updatePrompt(state)
+    this.emotes.update(state.emotes)
     this.task.update(describeTask(snapshot, self.id, state.guide), state, nameKey(bindings.use))
     this.updateCrew(snapshot, self.id)
     for (const [element, left] of this.timers) {

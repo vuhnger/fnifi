@@ -6,7 +6,7 @@ import { openBrowser } from './support/browser.ts'
 import { playWithFriend } from './support/friends.ts'
 
 type Probe = { fnifi: { time: number; phase: string | null; walker: { body: { x: number; z: number }; yaw: number; height: number }; guide: { kind: string; distance: number } | null; view: { stage: { render(): void } } } }
-type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number }
+type Expect = { keys: string[]; forward: number; right: number; least: number; most?: number; isEmote?: boolean }
 
 const walks: Expect[] = [
   { keys: ['KeyW'], forward: 1, right: 0, least: 0.4, most: 2.9 },
@@ -16,7 +16,7 @@ const walks: Expect[] = [
   { keys: ['ArrowLeft'], forward: 0, right: -1, least: 0.4 },
   { keys: ['ShiftLeft', 'KeyW'], forward: 1, right: 0, least: 3 },
   { keys: ['KeyS'], forward: -1, right: 0, least: 0.4 },
-  { keys: ['KeyH'], forward: 1, right: 0, least: 1.5 },
+  { keys: ['KeyG'], forward: 1, right: 0, least: 1.5, isEmote: true },
 ]
 
 const DOOR_SECONDS = 10
@@ -44,6 +44,15 @@ async function followArrow(page: Page) {
   const ok = start.shown !== '' && distance <= 2
   console.log(ok ? 'ok  ' : 'FAIL', 'arrow', `"${start.shown}"`, `${start.distance.toFixed(1)} m to ${distance.toFixed(1)} m`)
   return ok ? [] : [`the arrow left the player ${distance.toFixed(1)} m from the goal`]
+}
+
+async function pressKeys(page: Page, { keys, isEmote }: Expect) {
+  for (const key of keys) await page.keyboard.down(key)
+  if (!isEmote) return
+  await page.evaluate(() => Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: document.getElementById('world') }))
+  await page.mouse.move(100, 100)
+  await page.mouse.move(300, 100)
+  for (const key of keys) await page.keyboard.up(key)
 }
 
 async function endNight(page: Page) {
@@ -97,8 +106,9 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     })
   }, seconds)
   await page.waitForFunction(() => (window as unknown as Probe).fnifi.phase === 'playing', undefined, { timeout: 30000 })
-  for (const { keys, forward, right, least, most } of walks) {
-    for (const key of keys) await page.keyboard.down(key)
+  for (const expected of walks) {
+    const { keys, forward, right, least, most } = expected
+    await pressKeys(page, expected)
     const { from, to } = await watchFor(0.9)
     for (const key of [...keys].reverse()) await page.keyboard.up(key)
     await watchFor(0.2)

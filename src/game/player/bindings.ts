@@ -1,6 +1,6 @@
 export const defaultBindings = {
   forward: 'KeyW', left: 'KeyA', back: 'KeyS', right: 'KeyD', sprint: 'Shift', crouch: 'KeyC', jump: 'Space', use: 'KeyE', throw: 'KeyQ',
-  light: 'KeyF', relay: 'KeyR', come: 'KeyZ', danger: 'KeyX', help: 'KeyV', quiet: 'KeyB', sixSeven: 'KeyG', ski: 'KeyH',
+  light: 'KeyF', relay: 'KeyR', come: 'KeyZ', danger: 'KeyX', help: 'KeyV', quiet: 'KeyB', emote: 'KeyG',
 }
 
 export type KeyAction = keyof typeof defaultBindings

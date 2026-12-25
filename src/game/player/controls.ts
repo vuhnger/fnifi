@@ -1,8 +1,10 @@
+import type { Emote } from '../../../shared/player/emotes.ts'
 import { type KeyAction, findAction, readKey } from './bindings.ts'
+import { EmoteWheel } from './emoteWheel.ts'
 import type { Settings } from '../session/settings.ts'
 import type { Intent } from './walker.ts'
 
-export type Command = KeyAction | 'pause' | 'next' | 'previous'
+export type Command = Exclude<KeyAction, 'emote'> | Emote | 'pause' | 'next' | 'previous'
 
 export const RADIANS_PER_PIXEL = 0.0021
 const WHEEL_STEP = 80
@@ -10,6 +12,7 @@ const WHEEL_STEP = 80
 export class Controls {
   digits = ''
   using = false
+  readonly emotes = new EmoteWheel()
   private readonly held = new Set<string>()
   private readonly surface: HTMLElement
   private readonly settings: Settings
@@ -33,6 +36,7 @@ export class Controls {
       const key = readKey(event)
       this.held.delete(key)
       if (key === settings.bindings.use) this.using = false
+      if (key === settings.bindings.emote) this.pickEmote()
     }, { signal })
     addEventListener('blur', () => this.reset(), { signal })
     surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
@@ -40,12 +44,14 @@ export class Controls {
       if (!this.enabled) return
       this.listen(event)
       if (!this.locked) return this.lock()
+      if (this.emotes.pointer) return this.pickEmote()
       if (event.button === 0) this.use()
       if (event.button === 2) this.queue.push('throw')
     }, { signal })
     addEventListener('mouseup', (event) => event.button === 0 && (this.using = false), { signal })
     addEventListener('mousemove', (event) => {
       if (!this.locked || Math.abs(event.movementX) > 400) return
+      if (this.emotes.pointer) return this.emotes.move(event.movementX, event.movementY)
       this.turn.x += event.movementX * RADIANS_PER_PIXEL
       this.turn.y += event.movementY * RADIANS_PER_PIXEL
     }, { signal })
@@ -85,6 +91,11 @@ export class Controls {
   use() {
     this.using = true
     this.queue.push('use')
+  }
+
+  private pickEmote() {
+    const emote = this.emotes.close()
+    if (emote) this.queue.push(emote)
   }
 
   private scroll({ deltaY, deltaMode }: WheelEvent) {
@@ -132,6 +143,7 @@ export class Controls {
     this.queue = []
     this.using = false
     this.digits = ''
+    this.emotes.close()
   }
 
   private readonly press = (event: KeyboardEvent) => {
@@ -146,6 +158,7 @@ export class Controls {
     if (event.key === 'Backspace') this.digits = this.digits.slice(0, -1)
     const action = findAction(this.settings.bindings, key)
     if (action === 'use') this.use()
+    else if (action === 'emote') this.emotes.open()
     else if (action) this.queue.push(action)
   }
 }

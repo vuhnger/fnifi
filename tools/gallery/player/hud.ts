@@ -4,6 +4,7 @@ import type { PlannedKind } from '../../../shared/game/state.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { World } from '../../../shared/map/world.ts'
 import { standAt } from '../../../shared/objectives/sites.ts'
+import { EmoteWheel } from '../../../src/game/player/emoteWheel.ts'
 import { findGuide, goalsFor, turnTowards } from '../../../src/game/player/guide.ts'
 import { loadSettings } from '../../../src/game/session/settings.ts'
 import { Hud } from '../../../src/ui/hud/hud.ts'
@@ -46,7 +47,7 @@ document.body.append(hud.root)
 hud.show(true)
 hud.update(0.1, {
   world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: guide ? turnTowards(self, self.yaw, guide.ahead) : 0,
-  digits: '', tool: 'bottle', relay: false, stamina: 1, attacked: false, spectating: null, isReconnecting: false,
+  digits: '', tool: 'bottle', emotes: new EmoteWheel(), relay: false, stamina: 1, attacked: false, spectating: null, isReconnecting: false,
 })
 await Promise.allSettled([...document.fonts].map((font) => font.load()))
 for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
