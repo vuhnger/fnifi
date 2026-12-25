@@ -548,6 +548,7 @@ export class Game {
       turn: walker.yaw + this.arrow,
       digits: this.controls.digits,
       tool: this.tool,
+      emotes: this.controls.emotes,
       relay: canRelay(snapshot, this.aired),
       stamina: walker.stamina,
       attacked: this.attack > 0,
@@ -559,6 +560,7 @@ export class Game {
   private obey(moment: Moment, target: Target | null) {
     const { controls } = this
     this.enterCode(moment, target)
+    if (!moment.isActive || moment.self.laden || this.attack > 0) controls.emotes.close()
     this.tool = heldTool(this.tool, moment.self.bag)
     for (const command of controls.commands()) {
       if (command === 'pause') return this.pause(true)

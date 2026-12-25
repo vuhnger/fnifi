@@ -101,6 +101,7 @@
     "toMenu": "Main menu"
   },
   "shouts": { "come": "Come here!", "danger": "He is here!", "help": "Help me!", "quiet": "Shh!" },
+  "emotes": { "sixSeven": "Six seven", "ski": "Ski" },
   "controls": {
     "actions": {
       "forward": "Walk forward",
@@ -118,13 +119,11 @@
       "danger": "Call: he is here",
       "help": "Call: help",
       "quiet": "Call: quiet",
-      "sixSeven": "Emote: 67",
-      "ski": "Emote: ski"
+      "emote": "Emote: hold, point, let go"
     },
     "mouse": { "use": "left click", "throw": "right click" },
     "walk": "Walk",
     "shouts": "Call out: come here, he is here, help, quiet",
-    "emotes": "Emote: 67, ski",
     "listening": "Press a key",
     "reset": "Use the standard keys",
     "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."
