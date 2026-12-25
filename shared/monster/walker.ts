@@ -6,6 +6,7 @@ import { type Rng, between, pick } from '../common/rng.ts'
 import { EYE_STANDING } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
+import { GATE_FRONT, isInSpace } from '../map/universe.ts'
 import { type Body, canRide } from '../map/world.ts'
 
 export const FOOT = { radius: 0.27, turn: 9 }
@@ -93,7 +94,7 @@ export abstract class Walker {
   }
 
   protected travel(goal: Body) {
-    this.goal = isInBliss(goal) ? DOORSTEP : { ...goal }
+    this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : { ...goal }
     this.path = findPath(this.body, this.goal, this.passage(3)) ?? []
     this.step = 0
     this.considerRiding()

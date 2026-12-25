@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT } from '../../shared/map/building.ts'
+import { ARRIVAL, GATE_FRONT } from '../../shared/map/universe.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { BAG_SIZE, NIGHT_SECONDS, SPEED, THEFT, isBottle, nightRules } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
@@ -60,6 +61,15 @@ describe('stealing from his bike', () => {
     run(sim, THEFT.holdSeconds / 2 + 0.1)
     expect(bottlesOf(ada)).toBe(THEFT.bottles)
     expect(sim.snapshot().bike.isLooted).toBe(true)
+  })
+
+  it('has him waiting by the gate when the thief flees into space', () => {
+    const { sim, players: [ada] } = playing(['ada'])
+    rob(sim, ada)
+    move(ada, ARRIVAL)
+    const waits = () => Math.hypot(sim.monster.body.x - GATE_FRONT.x, sim.monster.body.z - GATE_FRONT.z) < 1.5
+    expect(run(sim, 40, waits)).toBeLessThan(40)
+    expect(ada.status).toBe('active')
   })
 
   it('never gives more than the bag has room for', () => {
