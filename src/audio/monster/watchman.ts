@@ -11,6 +11,8 @@ const STEPS_PER_JANGLE = 3
 const BELT_HEIGHT = 1
 const MOUTH_HEIGHT = 1.6
 const COUNT_EVERY = [7, 15] as const
+const NUMBERS_PER_COUNT = 4
+const NUMBER_EVERY = 0.45
 
 export class WatchmanSounds {
   private readonly engine: Pick<AudioEngine, 'play'>
@@ -18,7 +20,8 @@ export class WatchmanSounds {
   private previous: WatchmanView | null = null
   private walked = 0
   private steps = 0
-  private untilCount = 3
+  private untilNumber = 3
+  private numbers = 0
 
   constructor(engine: Pick<AudioEngine, 'play'>, seed: number) {
     this.engine = engine
@@ -46,9 +49,9 @@ export class WatchmanSounds {
     if (isBrisk || ++this.steps % STEPS_PER_JANGLE === 0) say('keys', BELT_HEIGHT, isBrisk ? 0.7 : 0.4, between(this.rng, 0.92, 1.08))
   }
 
-  private count(dt: number, watchman: WatchmanView, say: (name: OneShotName, height: number, gain: number) => void) {
-    if (watchman.state !== 'round' || (this.untilCount -= dt) > 0) return
-    this.untilCount = between(this.rng, ...COUNT_EVERY)
-    say('counting', MOUTH_HEIGHT, 0.8)
+  private count(dt: number, watchman: WatchmanView, say: (name: OneShotName, height: number, gain: number, rate?: number) => void) {
+    if (watchman.state !== 'round' || (this.untilNumber -= dt) > 0) return
+    this.untilNumber = ++this.numbers % NUMBERS_PER_COUNT === 0 ? between(this.rng, ...COUNT_EVERY) : NUMBER_EVERY
+    say('counting', MOUTH_HEIGHT, 0.8, between(this.rng, 0.93, 1.05))
   }
 }
