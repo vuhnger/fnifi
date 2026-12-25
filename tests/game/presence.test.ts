@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { BLISS } from '../../shared/monster/stench.ts'
+import { BLISS } from '../../shared/map/bliss.ts'
 
 function together() {
   const sim = new Simulation(7)

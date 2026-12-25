@@ -2,7 +2,7 @@ import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, by
 import { LURE_SECONDS, RING_SECONDS } from '../game/rules.ts'
 import { type Placement, doorsOf, place, standAt, walkBetween } from './sites.ts'
 import { clamp } from '../common/math.ts'
-import { gap } from '../monster/walker.ts'
+import { gap } from '../map/world.ts'
 
 const CRANK_WALK = { min: 12, max: 45 }
 

@@ -1,7 +1,6 @@
 import { SHOUT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import type { Body } from '../map/world.ts'
-import { gap } from '../monster/walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 export const shouts = ['come', 'danger', 'help', 'quiet'] as const
 export type Shout = (typeof shouts)[number]

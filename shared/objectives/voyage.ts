@@ -6,8 +6,7 @@ import { ACTION_REACH } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { UniverseView } from '../game/state.ts'
 import { ARRIVAL, GATE, GATE_FRONT, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from '../map/universe.ts'
-import { gap } from '../monster/walker.ts'
-import type { Body } from '../map/world.ts'
+import { type Body, gap } from '../map/world.ts'
 
 export const QUESTIONS_PER_PLANET = 2
 export const WRONG_ANSWER_CHARGE = 0.1

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { INTRUSION, FIGHT_NIGHT, STENCH } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/monster/stench.ts'
+import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/map/bliss.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { LOBBY } from '../support/places.ts'
 import { runAndDrain } from '../support/run.ts'

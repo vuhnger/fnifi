@@ -4,10 +4,10 @@ import { cellCenter, isWalkable, nearestCell } from '../map/nav.ts'
 import { type Rng, between, pick, shuffled } from '../common/rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, REACH, TRAP, WOUND_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import { isInBliss } from '../monster/stench.ts'
+import { isInBliss } from '../map/bliss.ts'
 import { type TrapKind, type TrapView, trapKinds } from '../game/state.ts'
-import { WATCH_RANGE, gap } from '../monster/walker.ts'
-import type { Body } from '../map/world.ts'
+import { WATCH_RANGE } from '../monster/walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 type Trap = TrapView & { since: number }
 type Footfall = { body: Body; yaw: number; visits: number }

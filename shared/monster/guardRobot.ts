@@ -6,8 +6,8 @@ import { GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { EventOf, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
-import type { Body } from '../map/world.ts'
-import { FOOT, Walker, gap, travelCost } from './walker.ts'
+import { type Body, gap } from '../map/world.ts'
+import { FOOT, Walker, travelCost } from './walker.ts'
 
 type Act = EventOf<'guardRobot'>['act']
 

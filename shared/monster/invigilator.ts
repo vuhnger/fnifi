@@ -5,8 +5,8 @@ import { INVIGILATOR, hasInvigilator } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { EventOf, InvigilatorState, InvigilatorView } from '../game/state.ts'
 import { isCatchable } from './stench.ts'
-import { Walker, gap } from './walker.ts'
-import type { Body } from '../map/world.ts'
+import { Walker } from './walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 type Act = EventOf<'invigilator'>['act']
 

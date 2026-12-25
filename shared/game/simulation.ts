@@ -107,8 +107,7 @@ import { Traps } from '../objects/traps.ts'
 import { Turns } from '../monster/turns.ts'
 import { Universe } from '../objectives/voyage.ts'
 import { GuardRobot } from '../monster/guardRobot.ts'
-import { gap } from '../monster/walker.ts'
-import { type Body, type Shutter, World, isBeside } from '../map/world.ts'
+import { type Body, type Shutter, World, isBeside, gap } from '../map/world.ts'
 
 export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote' | 'laden' | 'seat'> & {
   body: Body

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CEILING_HEIGHT, rooms } from '../../shared/map/building.ts'
-import { clingable } from '../../shared/monster/monster.ts'
+import { clingable } from '../../shared/monster/climbing.ts'
 import { doorAt, isWalkable, regionFrom } from '../../shared/map/nav.ts'
 import { EYE_STANDING } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'

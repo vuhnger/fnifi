@@ -1,4 +1,4 @@
-import { distance } from '../common/math.ts'
+import { TAU, closest, distance } from '../common/math.ts'
 import { breachPlans } from './breachPlans.ts'
 import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
 import { pubHeightAt } from './pub.ts'
@@ -184,11 +184,12 @@ for (const { walledRoom, ...place } of breachPlans) {
 
 export const CARD_DOOR = doors.find(({ needsCard }) => needsCard)!
 export const descents = doors.filter(({ floor, rooms: sides }) => floor === UNDERGROUND + 1 && sides.some((id) => isUndergroundRoom(roomById(floor, id)))).map(({ id }) => id)
+export const sidesOf = ({ floor, x, z, alongX }: Opening, away: number) => [-away, away].map((step) => ({ floor, x: x + (alongX ? 0 : step), z: z + (alongX ? step : 0) }))
 const thresholds = descents
   .map((id) => doors[id])
-  .flatMap(({ floor, x, z, alongX }) => [-1.1, 1.1].map((step) => ({ floor, x: x + (alongX ? 0 : step), z: z + (alongX ? step : 0) })))
+  .flatMap((door) => sidesOf(door, 1.1))
   .filter((spot) => !isUnderground(spot))
-export const thresholdAbove = (body: { x: number; z: number }) => thresholds.reduce((best, spot) => (distance(spot, body) < distance(best, body) ? spot : best))
+export const thresholdAbove = (body: { x: number; z: number }) => closest(thresholds, (spot) => distance(spot, body))!
 
 export const passages: readonly (Door | Breach)[] = [...doors, ...breaches]
 
@@ -251,7 +252,7 @@ export function spiralPoint(stair: Stair, progress: number, radius: number) {
 
 function spiralProgress(stair: Stair, floor: Floor, x: number, z: number) {
   const center = spiralCenter(stair)
-  const turned = (Math.atan2(center.x - x, z - center.z) + Math.PI * 2) % (Math.PI * 2)
+  const turned = (Math.atan2(center.x - x, z - center.z) + TAU) % TAU
   return turned > SPIRAL_SWEEP ? floor - stair.floor : turned / SPIRAL_SWEEP
 }
 

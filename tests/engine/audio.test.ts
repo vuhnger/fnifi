@@ -8,7 +8,7 @@ import { admission, attenuation, muffle, nextVariant, outranks, SILENCE, traits,
 import type { LoopHandle, SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Bubbling } from '../../src/audio/map/bubbling.ts'
 import { Flies } from '../../src/audio/map/flies.ts'
-import { DOORSTEP } from '../../shared/monster/stench.ts'
+import { DOORSTEP } from '../../shared/map/bliss.ts'
 import { chooseDistant } from '../../src/audio/map/distant.ts'
 import { remember } from '../../src/audio/engine/recent.ts'
 import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../../src/audio/map/mood.ts'

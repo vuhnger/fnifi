@@ -2,7 +2,7 @@ import { distance } from '../common/math.ts'
 import { INTRUSION } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { INWARD_YAW } from '../map/building.ts'
-import { BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
+import { BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
 
 export class Intrusion {
   private stage: 'waiting' | 'listening' | 'looking' | 'done' = 'waiting'

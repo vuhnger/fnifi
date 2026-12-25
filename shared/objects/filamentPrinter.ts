@@ -2,7 +2,7 @@ import { ACTION_REACH, PRINT_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { PrinterView } from '../game/state.ts'
 import { PRINT_BED } from '../map/building.ts'
-import { gap } from '../monster/walker.ts'
+import { gap } from '../map/world.ts'
 
 export class FilamentPrinter {
   private left = 0

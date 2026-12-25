@@ -8,7 +8,7 @@ import { BAIT, BEACON_SECONDS, LAST_ARRIVAL, RELEASE_SECONDS } from '../game/rul
 import type { Simulation } from '../game/simulation.ts'
 import type { MonsterState, PlannedKind } from '../game/state.ts'
 import { roomAt } from '../map/building.ts'
-import { gap } from '../monster/walker.ts'
+import { gap } from '../map/world.ts'
 
 const ERRANDS: readonly PlannedKind[] = ['code', 'rounds', 'call', 'delivery', 'rollcall']
 const UNTOUCHABLE: readonly MonsterState[] = ['absent', 'stunned', 'attack', 'drag']

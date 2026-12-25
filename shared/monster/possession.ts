@@ -6,12 +6,12 @@ import { CAVA, POSSESSION, SHELTER_SECONDS } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { PossessionState, PossessionView } from '../game/state.ts'
 import { isWalkable } from '../map/nav.ts'
-import type { Body } from '../map/world.ts'
+import { type Body, gap } from '../map/world.ts'
 import { inFrontOf } from '../player/hiding.ts'
 import { DRAINED_LOOK, type Look } from '../player/look.ts'
 import { misspell } from '../player/misspelling.ts'
 import { isCatchable } from './stench.ts'
-import { Walker, gap, travelCost } from './walker.ts'
+import { Walker, travelCost } from './walker.ts'
 
 const REPATH_SECONDS = 0.3
 const LOCKER_REACH = 1.2

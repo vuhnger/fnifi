@@ -8,8 +8,8 @@ import { type EventOf, type SurgeonState, type SurgeonView, type SurgeonWeapon, 
 import { isAlone } from '../game/pacing.ts'
 import { inFrontOf } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
-import { FOOT, Walker, gap } from './walker.ts'
-import type { Body } from '../map/world.ts'
+import { FOOT, Walker } from './walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 type Act = EventOf<'surgeon'>['act']
 

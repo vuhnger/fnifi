@@ -1,10 +1,10 @@
-import { doors } from '../map/building.ts'
+import { doors, sidesOf } from '../map/building.ts'
 import { findPath, pathLength } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { GUARD_ROBOT } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { doorwaysClear, presentBodies } from '../objectives/objective.ts'
-import { BLISS_DOOR } from '../monster/stench.ts'
+import { BLISS_DOOR } from '../map/bliss.ts'
 
 const SIDE = 1
 
@@ -58,8 +58,7 @@ export class Bolt {
 
   private detour(id: number) {
     const { doorLocked, shutters } = this.sim.world
-    const { floor, x, z, alongX } = doors[id]
-    const [from, to] = [-SIDE, SIDE].map((side) => ({ floor, x: x + (alongX ? 0 : side), z: z + (alongX ? side : 0) }))
+    const [from, to] = sidesOf(doors[id], SIDE)
     const path = findPath(from, to, { doorPenalty: (door) => (door === id || door === BLISS_DOOR.id || doorLocked[door] ? Infinity : 0), shutters })
     return path ? pathLength(path) : Infinity
   }

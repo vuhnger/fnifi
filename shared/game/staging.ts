@@ -1,7 +1,7 @@
 import { type Floor, type Wall, floors, roomAt, walls } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
 import { bearing, clamp, distance, pointAhead } from '../common/math.ts'
-import { CRAWL_NIGHT, clingable } from '../monster/monster.ts'
+import { CRAWL_NIGHT, clingable } from '../monster/climbing.ts'
 import { isAlone } from './pacing.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { SCARE } from './rules.ts'

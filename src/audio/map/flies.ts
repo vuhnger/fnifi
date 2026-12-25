@@ -1,4 +1,4 @@
-import { BLISS_DOOR } from '../../../shared/monster/stench.ts'
+import { BLISS_DOOR } from '../../../shared/map/bliss.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import { cyclic, drift, filter, finishLoop, hum, mix, type Recipe, shape, swell, tape, whiteNoise } from '../engine/dsp.ts'

@@ -2,7 +2,7 @@ import { type Rng, pick } from '../common/rng.ts'
 import { REACH, THEFT, bottleKinds, hasRoom } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../game/state.ts'
-import { gap } from '../monster/walker.ts'
+import { gap } from '../map/world.ts'
 import { stow } from './deliveries.ts'
 
 type Scene = { bike: Pick<Snapshot['bike'], 'isLooted'>; monster: Pick<MonsterView, 'state' | 'riding'>; finale?: unknown }

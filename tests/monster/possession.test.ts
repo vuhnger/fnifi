@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath } from '../../shared/map/nav.ts'
-import { BLISS, DOORSTEP } from '../../shared/monster/stench.ts'
+import { BLISS, DOORSTEP } from '../../shared/map/bliss.ts'
 import { POSSESSION } from '../../shared/game/rules.ts'
 import { LIFT } from '../../shared/objects/lift.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'

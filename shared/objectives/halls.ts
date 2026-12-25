@@ -1,4 +1,4 @@
-import { type Door, type Floor, WALL_THICKNESS, roomAt } from '../map/building.ts'
+import { type Door, type Floor, WALL_THICKNESS, roomAt, sidesOf } from '../map/building.ts'
 import { angleOff, distance } from '../common/math.ts'
 import { cellCenter, findPath, isOpenOn, nearestCell } from '../map/nav.ts'
 import { doorInto, seatsOf, sites } from '../oddities/odditySites.ts'
@@ -16,10 +16,7 @@ const OUTSIDE = 2.4
 export const throughDoor = (id: number) => ({ doorPenalty: (door: number) => (door === id ? 0 : Infinity), stairs: false })
 
 function outsideOf(door: Door, room: string): Body | null {
-  const away = WALL_THICKNESS / 2 + OUTSIDE
-  const [x, z] = door.alongX ? [0, away] : [away, 0]
-  const sides = [1, -1].map((sign) => ({ floor: door.floor, x: door.x + x * sign, z: door.z + z * sign }))
-  const spot = sides.find((side) => roomAt(side.floor, side.x, side.z)?.id !== room)
+  const spot = sidesOf(door, WALL_THICKNESS / 2 + OUTSIDE).findLast((side) => roomAt(side.floor, side.x, side.z)?.id !== room)
   const cell = spot ? nearestCell(spot.floor, spot.x, spot.z) : -1
   return cell < 0 ? null : cellCenter(cell)
 }

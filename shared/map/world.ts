@@ -96,6 +96,7 @@ function pushFromRect(point: Point, area: Rect, radius: number) {
 }
 
 export type Body = { floor: Floor; x: number; z: number }
+export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
 
 const isClimbable = ({ height }: Prop) => height > 0 && height <= JUMP_HEIGHT
 const topOf = ({ floor, x, z, height }: Prop) => heightAt(floor, x, z) + height

@@ -1,12 +1,12 @@
 import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, descents, doors, isUndergroundRoom, passages, roomAt, rooms, walls, lengthOf } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
-import { distance, memoize } from '../common/math.ts'
+import { distance, memoize, pointAhead } from '../common/math.ts'
 import { distancesFrom, isOpenOn, isWalkable, regionFrom } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, LAST_NIGHT, REACH } from '../game/rules.ts'
 import type { SiteKind, SiteView } from '../game/state.ts'
-import { BLISS } from '../monster/stench.ts'
+import { BLISS } from '../map/bliss.ts'
 import { isHighInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
 
@@ -41,11 +41,7 @@ export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   seat: ['seminar', 'auditorium'],
 }
 
-export const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({
-  floor: mount.floor,
-  x: mount.x + Math.sin(mount.yaw) * metres,
-  z: mount.z + Math.cos(mount.yaw) * metres,
-})
+export const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({ floor: mount.floor, ...pointAhead(mount, mount.yaw, metres) })
 
 export const standAt = (mount: Body & { yaw: number }) => ahead(mount, STAND)
 

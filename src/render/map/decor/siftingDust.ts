@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor } from '../../../../shared/map/building.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { clingable } from '../../../../shared/monster/monster.ts'
+import { clingable } from '../../../../shared/monster/climbing.ts'
 import { between, createRng } from '../../../../shared/common/rng.ts'
 import { Cloud } from '../../engine/cloud.ts'
 

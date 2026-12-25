@@ -6,8 +6,8 @@ import type { Player } from '../game/simulation.ts'
 import type { DroneState, DroneView, EventOf } from '../game/state.ts'
 import { EXIT } from '../map/building.ts'
 import { isCatchable, isSafe } from './stench.ts'
-import { FOOT, Walker, gap } from './walker.ts'
-import type { Body } from '../map/world.ts'
+import { FOOT, Walker } from './walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 type Act = EventOf<'drone'>['act']
 

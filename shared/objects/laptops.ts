@@ -1,7 +1,6 @@
 import type { Simulation } from '../game/simulation.ts'
 import type { EventOf, LaptopView } from '../game/state.ts'
-import { gap } from '../monster/walker.ts'
-import type { Body } from '../map/world.ts'
+import { type Body, gap } from '../map/world.ts'
 
 const PLAYING_SECONDS = 22
 const CALL_SECONDS = 1.5

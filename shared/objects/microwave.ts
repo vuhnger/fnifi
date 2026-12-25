@@ -3,8 +3,7 @@ import { MICROWAVE } from '../map/building.ts'
 import { MICROWAVE_SECONDS, REACH, hasRoom } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MicrowaveStage, MicrowaveView } from '../game/state.ts'
-import { gap } from '../monster/walker.ts'
-import type { Body } from '../map/world.ts'
+import { type Body, gap } from '../map/world.ts'
 
 const RECLAIM_REACH = 1.6
 const FRONT: Body = { floor: MICROWAVE.floor, ...pointAhead(MICROWAVE, MICROWAVE.yaw, 0.8) }

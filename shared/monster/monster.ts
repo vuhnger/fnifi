@@ -1,4 +1,5 @@
-import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt, stairAt } from '../map/building.ts'
+import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, insideExit, passages, roomAt } from '../map/building.ts'
+import { CRAWL_NIGHT, clingable } from './climbing.ts'
 import { Shifter, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, distance, pointAhead, wrapAngle } from '../common/math.ts'
@@ -7,10 +8,10 @@ import { type Rng, between, createRng } from '../common/rng.ts'
 import { type NightRules, ANGER, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
-import { type Body, canRide } from '../map/world.ts'
+import { type Body, canRide, gap } from '../map/world.ts'
 import { DOOR_HEIGHT } from '../map/shapes.ts'
 import { isSafe } from './stench.ts'
-import { LOOK_AHEAD, MOUNT_SECONDS, WATCH_RANGE, Walker, destinations, gap } from './walker.ts'
+import { LOOK_AHEAD, MOUNT_SECONDS, WATCH_RANGE, Walker, destinations } from './walker.ts'
 
 const STUN_SECONDS = 3
 const CATCH = { foot: 0.95, bike: 1.15 }
@@ -18,7 +19,6 @@ const HEARING_THROUGH_FLOOR = 0.45
 const OFFSCREEN_BIKE_SECONDS = 0.3
 const RIDE_STEPS = { calm: 16, chase: 34 }
 const RIDE_STATES = ['search', 'patrol', 'investigate', 'retreat', 'chase']
-export const CRAWL_NIGHT = 4
 const DOOR_EASE = 0.6
 const RISE_SECONDS = 0.6
 const DROP_SECONDS = 0.35
@@ -34,7 +34,6 @@ const REPATH_SECONDS = 0.3
 const MUTTER_SECONDS = [45, 90] as const
 const DECOY_REACH = 24
 const AWAY_SECONDS = 12
-const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
 type Grip = 'none' | 'rise' | 'ceiling' | 'drop' | 'floor'
 
@@ -45,12 +44,6 @@ function fromOpening({ x, z, alongX, width }: Opening, spot: Point) {
 }
 
 const inFrontOf = (locker: (typeof lockers)[number]): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, 0.8) })
-
-export function clingable(body: Body) {
-  if (stairAt(body.floor, body.x, body.z)) return false
-  const room = roomAt(body.floor, body.x, body.z)
-  return room ? !UNCLINGABLE.includes(room.kind) : doorAt(body) >= 0
-}
 
 export class Monster extends Walker {
   state: MonsterState = 'absent'

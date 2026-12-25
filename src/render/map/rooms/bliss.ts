@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
-import { BLISS, BLISS_DOOR } from '../../../../shared/monster/stench.ts'
+import { BLISS, BLISS_DOOR } from '../../../../shared/map/bliss.ts'
 import { strings } from '../../../locales/strings.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 import { createParticles } from '../../engine/geometry.ts'

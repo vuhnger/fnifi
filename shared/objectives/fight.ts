@@ -4,8 +4,7 @@ import { angleOff } from '../common/math.ts'
 import { launchers } from './plays.ts'
 import { BEAM, BURN, CAVA, EYE_STANDING } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import type { Body } from '../map/world.ts'
-import { gap } from '../monster/walker.ts'
+import { type Body, gap } from '../map/world.ts'
 
 const DRAG = { full: 0.35, partial: 0.75 }
 

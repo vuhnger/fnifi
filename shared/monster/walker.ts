@@ -5,9 +5,9 @@ import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionF
 import { type Rng, between, pick } from '../common/rng.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
+import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
 import { GATE_FRONT, isInSpace } from '../map/universe.ts'
-import { type Body, canRide } from '../map/world.ts'
+import { type Body, canRide, gap } from '../map/world.ts'
 
 export const FOOT = { radius: 0.27, turn: 9 }
 const BIKE = { radius: 0.3, turn: 2.8 }
@@ -18,7 +18,6 @@ const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 const FLOOR_COST = 25
 
-export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
 export const travelCost = (a: Body, b: Body) => distance(a, b) + (a.floor === b.floor ? 0 : FLOOR_COST)
 export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift' && room !== BLISS && !isUndergroundRoom(room))
 
