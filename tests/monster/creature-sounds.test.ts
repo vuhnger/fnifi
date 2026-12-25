@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import type { InvigilatorView, MonsterView, SurgeonView, TrapView } from '../../shared/game/state.ts'
+import type { InvigilatorView, MonsterView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
 import { animalShare, Calls, chooseCall, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
@@ -9,6 +9,7 @@ import type { SoundscapeState } from '../../src/audio/map/mood.ts'
 import { ShotQueue } from '../../src/audio/engine/queue.ts'
 import { InvigilatorSounds } from '../../src/audio/monster/invigilator.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
+import { WatchmanSounds } from '../../src/audio/monster/watchman.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 
 const listener: SoundscapeState = { night: 3, powered: true, tension: 0, chased: false, floor: 0, x: 98, z: 8, room: 'corridor', stamina: 1, hidden: false }
@@ -258,5 +259,36 @@ describe('the Invigilator', () => {
     const sounds = new InvigilatorSounds(engine)
     for (const state of ['roam', 'rush', 'strike', 'strike', 'roam'] as const) sounds.update({ ...invigilator, state }, listener)
     expect(names().filter((name) => name === 'hush')).toHaveLength(1)
+  })
+})
+
+describe('the night watchman', () => {
+  const watchman: WatchmanView = { floor: 0, x: 80, z: 8, yaw: 0, speed: 1.3, state: 'round', target: null }
+
+  function listen(change: Partial<WatchmanView>, speed = 1.3) {
+    const { engine, names } = createStudio()
+    const sounds = new WatchmanSounds(engine, 3)
+    run(20, (time, dt) => sounds.update(dt, { ...watchman, speed, x: 80 + time * speed, ...change }, listener))
+    return (sound: OneShotName) => names().filter((name) => name === sound).length
+  }
+
+  it('is heard by his steps, his keys and his counting on the round', () => {
+    const heard = listen({})
+    expect(heard('hardStep')).toBeGreaterThan(20)
+    expect(heard('keys')).toBeGreaterThan(5)
+    expect(heard('counting')).toBeGreaterThan(0)
+  })
+
+  it('stops counting and rattles faster once he has seen a light', () => {
+    const heard = listen({ state: 'approach' }, 3.7)
+    expect(heard('counting')).toBe(0)
+    expect(heard('keys')).toBeGreaterThan(listen({})('keys') * 3)
+  })
+
+  it('makes no steps while he stands still, and no sound while he is away', () => {
+    expect(listen({ x: 80, state: 'search' }, 0)('hardStep')).toBe(0)
+    const { engine, names } = createStudio()
+    new WatchmanSounds(engine, 3).update(30, null, listener)
+    expect(names()).toEqual([])
   })
 })

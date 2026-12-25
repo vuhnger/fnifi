@@ -7,7 +7,7 @@ const RUBBER = 0x0c0c0c
 const LENS = 0xffe2ae
 
 export const LENS_AT = at(0, -0.13, 0.115)
-export const LENS_GLOW = 5
+const LENS_GLOW = 5
 
 function createCase() {
   return merged([

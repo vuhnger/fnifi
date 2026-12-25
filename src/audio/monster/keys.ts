@@ -24,7 +24,7 @@ export const counting: Recipe = (rate, seed) => {
   const out = tape(rate, COUNT_SECONDS)
   const beat = COUNT_SECONDS / 4
   for (let word = 0; word < 4; word++) {
-    const spoken = speak(rate, rng, babble(rng, beat * 0.5, 0.16, 6), { pitch: (t) => COUNT_PITCH - 9 * t, voicing: 1, air: 0.45, rough: 0.4, size: 0.88, slur: 0.04 })
+    const spoken = speak(rate, rng, babble(rng, beat * 0.55, 0.14, 6), { pitch: (t) => COUNT_PITCH - 9 * t, voicing: 1, air: 0.45, rough: 0.4, size: 0.88, slur: 0.04 })
     mix(out, spoken.subarray(0, Math.round(beat * rate)), 1, Math.round(word * beat * rate))
   }
   return finish(saturate(filter(out, rate, 'low', 900), 0.6), rate, 0.8)
