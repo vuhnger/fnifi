@@ -13,7 +13,7 @@ export const suns = [
 
 export const time = { value: 0 }
 
-export const noise = `
+export const spaceNoise = `
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
     p *= 17.0;

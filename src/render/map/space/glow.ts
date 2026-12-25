@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { HUB } from '../../../../shared/map/universe.ts'
-import { noise, output, time } from './glsl.ts'
+import { output, spaceNoise, time } from './glsl.ts'
 
 const shapes = ['strip', 'hub', 'beam'] as const
 type Shape = (typeof shapes)[number]
@@ -23,7 +23,7 @@ export const createGlow = (shape: Shape, tint = new THREE.Color()) => new THREE.
     uniform vec3 tint;
     varying vec2 spot;
     varying float away;
-    ${noise}
+    ${spaceNoise}
     vec4 stripColor() {
       float side = abs(spot.x);
       float rim = smoothstep(0.9, 0.97, side);

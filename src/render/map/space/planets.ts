@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { CAP_BASE, PLANET_RADIUS, planetNames, planets } from '../../../../shared/map/universe.ts'
-import { HUB_CENTER, noise, output, sunlight, time } from './glsl.ts'
+import { HUB_CENTER, output, spaceNoise, sunlight, time } from './glsl.ts'
 
 const AXES = [new THREE.Vector3(0.9, 0.2, 0.4), new THREE.Vector3(0.3, 0.8, 0.5), new THREE.Vector3(0.18, 1, 0.12), new THREE.Vector3(0.75, 0.25, -0.6)]
 const RING = { inner: 21.5, outer: 27.5 }
@@ -11,7 +11,7 @@ const fragmentShader = `
   uniform float time;
   varying vec3 place;
   varying vec3 world;
-  ${noise}
+  ${spaceNoise}
   ${sunlight}
 
   const float RELIEF = ${PLANET_RADIUS.toFixed(1)};
@@ -133,7 +133,7 @@ function createRing() {
     transparent: true, side: THREE.DoubleSide, depthWrite: false, vertexShader,
     fragmentShader: `
       varying vec3 place;
-      ${noise}
+      ${spaceNoise}
       void main() {
         float along = (length(place.xy) - ${RING.inner.toFixed(1)}) / ${(RING.outer - RING.inner).toFixed(1)};
         float lanes = 0.45 + 0.35 * grain(vec3(along * 26.0, 1.0, 1.0)) + 0.25 * grain(vec3(along * 90.0, 5.0, 1.0));

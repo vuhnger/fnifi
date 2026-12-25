@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../../shared/map/building.ts'
 import { GATE, SPACE_GATE } from '../../../../shared/map/universe.ts'
-import { noise, output, starlight, time } from './glsl.ts'
+import { output, spaceNoise, starlight, time } from './glsl.ts'
 import { displaceShader } from '../../engine/displacement.ts'
 
 const RADIUS = 1.12
@@ -28,7 +28,7 @@ const createDisc = (isExit: boolean) => displaceShader(new THREE.ShaderMaterial(
     uniform bool isExit;
     varying vec2 spot;
     varying vec3 world;
-    ${noise}
+    ${spaceNoise}
     ${starlight}
     void main() {
       float away = length(spot);

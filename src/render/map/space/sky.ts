@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { HUB_CENTER, noise, output, starlight, suns, time } from './glsl.ts'
+import { HUB_CENTER, output, spaceNoise, starlight, suns, time } from './glsl.ts'
 
 const SKY_RADIUS = 200
 const CORONA = 5
@@ -15,7 +15,7 @@ export function createSky() {
       }`,
     fragmentShader: `
       varying vec3 ray;
-      ${noise}
+      ${spaceNoise}
       ${starlight}
       void main() {
         gl_FragColor = vec4(skyColor(normalize(ray)), 1.0);
@@ -45,7 +45,7 @@ export function createSuns() {
         uniform vec3 tint;
         uniform float time;
         varying vec2 place;
-        ${noise}
+        ${spaceNoise}
         void main() {
           float away = length(place);
           float depth = sqrt(max(0.0, 1.0 - away * away));

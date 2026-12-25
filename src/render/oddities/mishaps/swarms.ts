@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BLOOD } from './prints.ts'
+import { DRIED_BLOOD } from './prints.ts'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng } from '../../../../shared/common/rng.ts'
@@ -91,12 +91,12 @@ export class Roaches extends Swarm {
 }
 
 export class RisingBlood extends Swarm {
-  private readonly below = new THREE.Mesh(puddle(BLOOD, 0, 0, 0.55, 0.45, 0.005), chitin)
-  private readonly above = new THREE.Mesh(puddle(BLOOD, 0, 0, 0.5, 0.42).rotateX(Math.PI).translate(0, CEILING_HEIGHT - 0.008, 0), chitin)
+  private readonly below = new THREE.Mesh(puddle(DRIED_BLOOD, 0, 0, 0.55, 0.45, 0.005), chitin)
+  private readonly above = new THREE.Mesh(puddle(DRIED_BLOOD, 0, 0, 0.5, 0.42).rotateX(Math.PI).translate(0, CEILING_HEIGHT - 0.008, 0), chitin)
 
   constructor(seed: number) {
     const rng = createRng(seed)
-    super(ball(BLOOD, 0, 0, 0, 0.011, 1.5), Array.from({ length: DROPS }, () => rise(rng)), RISING_SECONDS)
+    super(ball(DRIED_BLOOD, 0, 0, 0, 0.011, 1.5), Array.from({ length: DROPS }, () => rise(rng)), RISING_SECONDS)
     this.root.add(this.below, this.above)
   }
 
