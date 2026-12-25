@@ -244,7 +244,7 @@ describe('Pantemannen', () => {
     const made = solo(night)
     made.sim.players.get('a')!.light = true
     made.ada.body = { floor: 1, x: 70, z: 15 }
-    made.sim.monster.place({ floor: 1, x: 60, z: 14.6 }, false)
+    made.sim.monster.place({ floor: 1, x: 58, z: 14.6 }, false)
     made.sim.monster.yaw = Math.PI / 2
     return made
   }
@@ -268,7 +268,7 @@ describe('Pantemannen', () => {
   it('can be stunned by a thrown bottle', () => {
     const { sim, ada } = corridor()
     carry(ada, ['bottle'])
-    sim.act('a', { type: 'throw', yaw: Math.atan2(60 - 70, 14.6 - 15), pitch: 0 })
+    sim.act('a', { type: 'throw', yaw: Math.atan2(58 - 70, 14.6 - 15), pitch: 0 })
     tick(sim, 1.4)
     expect(sim.drain().some((event) => event.type === 'smash' && event.hit)).toBe(true)
     expect(sim.monster.state).toBe('stunned')
