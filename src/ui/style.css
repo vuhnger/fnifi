@@ -150,7 +150,7 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .note.on { translate: -50% -50%; }
 .note h1 { font-size: 1rem; margin-bottom: 1rem; }
 .note.hand p { font: 400 2.1rem/1.02 'Reenie Beanie', cursive; }
-.hiding::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#030303 0 5.2vh, #030303d9 5.2vh 5.6vh, #0000 6vh 7.8vh, #030303d9 8.1vh 8.4vh); }
+.hiding::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#030303 0 var(--slat, 5.2vh), #030303d9 var(--slat, 5.2vh) calc(var(--slat, 5.2vh) + 0.4vh), #0000 calc(var(--slat, 5.2vh) + 0.8vh) 7.8vh, #030303d9 8.1vh 8.4vh); }
 .down::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 20%, #2a0503d9); }
 .wounded::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 62%, #4a0703b0); }
 .drugged::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 8%, #0c1408f2 78%); }
@@ -159,6 +159,14 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 @keyframes wake { 40% { opacity: 0.55; } 55% { opacity: 0.9; } 100% { opacity: 0; } }
 .reeking::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#6b6a1c55, #3d4310e6); opacity: var(--stench); }
 .attacked > * { visibility: hidden; }
+.film { --slat: 2.6vh; position: fixed; inset: 0; pointer-events: none; text-shadow: 0 0 0.6rem #000, 0 1px 3px #000; }
+.film:not([hidden]) ~ .menu { visibility: hidden; }
+.film::after { content: ''; position: absolute; inset: 0; border-block: 11vh solid #000; }
+.film.black { background: #000; }
+.film p { position: absolute; z-index: 1; left: 50%; bottom: 2.3vh; translate: -50% 0; width: min(90vw, 60rem); text-align: center; text-wrap: balance; font: 400 clamp(2rem, 6.4vh, 4.5rem)/1 'Reenie Beanie', cursive; opacity: 0; }
+.film p.on { opacity: 1; transition: opacity 0.4s; }
+.film.last p { bottom: 50%; translate: -50% 50%; font: 900 clamp(2.4rem, 11vh, 7rem)/0.95 'Doto Variable', monospace; }
+.film .skip { position: absolute; z-index: 1; right: var(--edge); bottom: 3.6vh; display: flex; gap: 0.6rem; font-size: 0.875rem; opacity: 0.6; }
 .question { position: absolute; left: 50%; bottom: 7.5rem; translate: -50% 0; width: min(34rem, 92vw); padding: 1rem 1.25rem; background: #03090df2; border: 1px solid #8fd8ff66; display: none; gap: 0.6rem; }
 .question.on { display: grid; }
 .question h2 { font-size: 0.95rem; color: #8fd8ff; }

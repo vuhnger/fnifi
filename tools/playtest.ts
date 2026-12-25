@@ -66,7 +66,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   const faults: string[] = []
   page.on('pageerror', (error) => faults.push(`${name}: ${error.message}`))
   await page.addInitScript((steal) => {
-    localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato' }))
+    localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato', hasSeenIntro: true }))
     if (!steal) return
     addEventListener('keydown', (event) => {
       if (document.activeElement instanceof HTMLTextAreaElement) return
@@ -80,6 +80,8 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
     stage.render = () => undefined
   })
   await page.locator('button:visible').first().click()
+  await page.locator('.film').waitFor()
+  await page.keyboard.press('Space')
   const watchFor = (seconds: number) => page.evaluate((span) => {
     const { fnifi } = window as unknown as Probe
     const read = () => ({ x: fnifi.walker.body.x, z: fnifi.walker.body.z, yaw: fnifi.walker.yaw })
@@ -92,7 +94,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
       check()
     })
   }, seconds)
-  await page.waitForFunction(() => (window as unknown as Probe).fnifi.phase === 'playing', undefined, { timeout: 60000 })
+  await page.waitForFunction(() => (window as unknown as Probe).fnifi.phase === 'playing', undefined, { timeout: 30000 })
   for (const { keys, forward, right, least, most } of walks) {
     for (const key of keys) await page.keyboard.down(key)
     const { from, to } = await watchFor(0.9)

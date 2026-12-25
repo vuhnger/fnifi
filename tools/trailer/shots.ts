@@ -1,3 +1,4 @@
+import { secondsBefore } from '../../src/game/intro/shots.ts'
 import en from '../../src/locales/en.json' with { type: 'json' }
 
 export type Shot = { name: string; seconds: number; caption?: string; title?: string }
@@ -36,7 +37,4 @@ export type ShotName = (typeof shots)[number]['name']
 
 export const framesOf = ({ seconds }: Shot) => Math.round(seconds * FRAMES_PER_SECOND)
 
-export function startOf(name: ShotName) {
-  const index = shots.findIndex((shot) => shot.name === name)
-  return shots.slice(0, index).reduce((sum, { seconds }) => sum + seconds, 0)
-}
+export const startOf = (name: ShotName) => secondsBefore(name, shots)

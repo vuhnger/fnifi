@@ -7,7 +7,8 @@ import type { TrapView } from '../../shared/game/state.ts'
 import { HUB, SPACE_FLOOR } from '../../shared/map/universe.ts'
 import { Actors } from '../../src/render/player/actors.ts'
 import { throbAt } from '../../src/audio/map/ambience.ts'
-import { exposureReach } from '../../src/render/player/beam.ts'
+import { exposureReach, flutter } from '../../src/render/player/beam.ts'
+import { holdCamera, type Move as CameraMove } from '../../src/render/engine/handheld.ts'
 import { createBike } from '../../src/render/characters/bike.ts'
 import type { Creature } from '../../src/render/monster/creature.ts'
 import { Dragger } from '../../src/render/monster/forms/dragger.ts'
@@ -25,7 +26,7 @@ import { type ShotName, startOf } from './shots.ts'
 import { WEST, EAST } from '../../shared/common/math.ts'
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>
-type Move = Partial<Record<'ahead' | 'side' | 'rise' | 'turn' | 'tilt' | 'beam' | 'dread' | 'shake', number>> & { isBlack?: boolean }
+type Move = CameraMove & { beam?: number; dread?: number; isBlack?: boolean }
 type Play = (time: number, dt: number) => Move
 type Take = { view: string; fov?: number; prepare: (viewer: Viewer) => Play | Promise<Play> }
 
@@ -40,7 +41,6 @@ const isOn = (time: number, ...spans: [number, number][]) => spans.some(([from, 
 const glance = (time: number, from: number, to: number) => smoothstep(time, from, from + 0.3) - smoothstep(time, to - 0.3, to)
 const heartbeats = cues.filter(({ sound }) => sound === 'heartbeat')
 const beatAt = (time: number) => Math.max(0, ...heartbeats.map(({ start, gain }) => Math.min(1, gain) * throbAt(time - start)))
-const flutter = (time: number) => (Math.sin(time * 61) + Math.sin(time * 37) > -0.9 ? 1 : 0.15)
 
 function summon(viewer: Viewer, x: number, z: number, yaw: number, floor?: Floor): Pantemannen
 function summon<Body extends Creature>(viewer: Viewer, x: number, z: number, yaw: number, floor: Floor, Body: new (assets: Viewer['assets']) => Body): Body
@@ -349,25 +349,15 @@ export async function stageTake(name: ShotName) {
   camera.fov = take.fov ?? 52
   camera.updateProjectionMatrix()
   const play = await take.prepare(viewer)
-  const home = camera.position.clone()
-  const { x: pitch, y: heading } = camera.rotation
+  const { x, y, z } = camera.position
+  const mount = { x, y, z, pitch: camera.rotation.x, heading: camera.rotation.y }
   const [beam, reach, floor] = [stage.beam, stage.throw, readView().floor as Floor]
   building.update(SETTLING_SECONDS, floor, camera.position)
 
   return (time: number, dt: number, isShown: boolean) => {
     stage.throw = reach
     const move = play(time, dt)
-    const { ahead = 0, side = 0, rise = 0, turn = 0, tilt = 0, shake = 0 } = move
-    const sway = 1 + shake * 2
-    const wave = (speed: number, offset: number) => (Math.sin(time * speed + offset) + Math.sin(time * speed * 2.3 + offset * 2)) * 0.5
-    const quick = 1 + Math.min(shake, 3)
-    camera.position.set(
-      home.x - Math.sin(heading) * ahead + Math.cos(heading) * side,
-      home.y + rise + wave(1.9 * quick, 1) * 0.006 * sway,
-      home.z - Math.cos(heading) * ahead - Math.sin(heading) * side,
-    )
-    camera.rotation.set(pitch + tilt + wave(1.6 * quick, 2) * 0.004 * sway, heading + turn + wave(1.3 * quick, 4) * 0.005 * sway, wave(1.1 * quick, 0) * 0.004 * sway, 'YXZ')
-    camera.updateMatrixWorld()
+    holdCamera(camera, mount, time, move)
     stage.beam = move.beam ?? beam
     stage.dread = move.dread ?? 0
     stage.beat = beatAt(startOf(name) + time)

@@ -202,6 +202,7 @@ try {
   if (trace) await browser.startTracing(page, { path: trace, categories: ['devtools.timeline', 'v8', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.cpu_profiler', 'gpu', 'blink.user_timing'] })
   await page.evaluate(() => ((window as unknown as Lab).leg = 'start'))
   await page.getByRole('button', { name: 'Play alone' }).click()
+  await page.keyboard.press('Space')
   await page.waitForFunction(() => (window as unknown as { fnifi: { phase: string } }).fnifi.phase === 'playing')
   await page.evaluate(timeParts)
   await page.waitForTimeout(2000)

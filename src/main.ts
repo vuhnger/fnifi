@@ -15,6 +15,7 @@ import { loadAssets } from './render/engine/assets.ts'
 import { Portraits } from './render/player/portrait.ts'
 import { measureFrameCap } from './render/engine/quality.ts'
 import { Hud } from './ui/hud/hud.ts'
+import { Letterbox } from './ui/hud/letterbox.ts'
 import { readInvite, showRoom } from './ui/menu/invite.ts'
 import { Menu } from './ui/menu/menu.ts'
 
@@ -23,6 +24,7 @@ const world = document.querySelector<HTMLElement>('#world')!
 const settings = loadSettings()
 const sounds = new Sounds(settings.volume)
 const hud = new Hud(settings)
+const letterbox = new Letterbox()
 const track = createTracker(import.meta.env.VITE_POSTHOG_KEY)
 let game: Game | null = null
 let portraits: Portraits | null = null
@@ -45,7 +47,10 @@ function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
     saveSettings(settings)
   }
   if (curtain === 'disconnected') return invite(strings.menu.disconnected)
-  if (curtain === 'playing') portraits?.close()
+  if (curtain === 'playing') {
+    portraits?.close()
+    letterbox.close()
+  }
   menu.curtain(curtain, snapshot, session && seat(session))
 }
 
@@ -65,16 +70,36 @@ async function enter(open: () => Session | Promise<Session>): Promise<string | n
   }
 }
 
+async function showIntro() {
+  if (!game) return
+  void sounds.engine.resume()
+  settings.hasSeenIntro = true
+  saveSettings(settings)
+  letterbox.open(() => game?.endIntro())
+  await game.showIntro(letterbox)
+}
+
+async function playAlone(night: number) {
+  if (night === 1) await showIntro()
+  await enter(() => new LocalSession(seed(), settings.name || strings.room.player, night))
+}
+
+async function enterRoom(code: string | null) {
+  const failure = await enter(() => NetSession.open(socket(), settings, code))
+  if (!settings.hasSeenIntro && game?.session?.snapshot.phase === 'lobby') void showIntro().then(() => letterbox.close())
+  return failure
+}
+
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const socket = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
 
 const menu = new Menu(settings, {
   solo: (night) => {
     game?.controls.lock()
-    void enter(() => new LocalSession(seed(), settings.name || strings.room.player, night))
+    void playAlone(night)
   },
-  create: () => enter(() => NetSession.open(socket(), settings, null)),
-  join: (code) => enter(() => NetSession.open(socket(), settings, code)),
+  create: () => enterRoom(null),
+  join: enterRoom,
   proceed: () => {
     game?.controls.lock()
     game?.session?.proceed()
@@ -95,7 +120,7 @@ const menu = new Menu(settings, {
   countFrames: () => Math.round(game?.view.framesPerSecond ?? 0),
 })
 
-app.append(hud.root, menu.root)
+app.append(hud.root, letterbox.root, menu.root)
 
 function invite(message = '') {
   forgetSeat()

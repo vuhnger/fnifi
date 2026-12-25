@@ -25,6 +25,7 @@ import { type Command, Controls } from './player/controls.ts'
 import { DeathDeck } from './cues/deaths.ts'
 import { type EventHandlers, handleEvent } from './cues/events.ts'
 import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './player/guide.ts'
+import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Head, watchedPlayer } from './player/head.ts'
 import { relaySite } from './session/relay.ts'
@@ -88,6 +89,8 @@ export class Game {
   private time = 0
   private last = 0
   private curtain = 0
+  private intro: Intro | null = null
+  private finishIntro = () => {}
   private readonly deaths = new DeathDeck(Math.random)
   private night = 0
   private readonly head = new Head()
@@ -150,7 +153,7 @@ export class Game {
   }
 
   private get cadence(): Cadence {
-    const isWatched = this.phase === 'playing' ? !this.paused : this.curtain > 0
+    const isWatched = this.intro !== null || (this.phase === 'playing' ? !this.paused : this.curtain > 0)
     if (isWatched) return this.settings.frames
     if (this.view.isRetuning) return 60
     return this.isFrozen ? 'frozen' : 'menu'
@@ -167,7 +170,30 @@ export class Game {
     this.sounds.begin(Math.floor(Math.random() * 1e9))
   }
 
+  showIntro(screen: Screen) {
+    this.intro = new Intro(this.view, this.sounds.engine, this.world, screen, this.settings.calm)
+    return new Promise<void>((resolve) => (this.finishIntro = resolve))
+  }
+
+  endIntro() {
+    if (!this.intro) return
+    this.intro.end()
+    this.intro = null
+    this.revision = -1
+    this.finishIntro()
+  }
+
+  private playIntro(dt: number) {
+    const { intro, session } = this
+    if (!intro) return false
+    session?.update(dt)
+    const isInterrupted = session !== null && (session.closed || session.snapshot.phase !== 'lobby')
+    if (isInterrupted || !intro.update(dt)) this.endIntro()
+    return !isInterrupted
+  }
+
   quit() {
+    this.endIntro()
     this.session?.leave()
     this.session = null
     this.phase = null
@@ -194,6 +220,7 @@ export class Game {
   frame(dt: number) {
     const { session, view } = this
     this.time += dt
+    if (this.playIntro(dt)) return
     if (!session) return updateBackdrop(view, dt, this.time)
     if (session.closed) {
       this.quit()

@@ -15,3 +15,5 @@ export function beamLength(world: World, floor: Floor, eye: { x: number; y: numb
 export function exposureReach(beam: number, figure: number) {
   return Math.min(beam, figure + Math.max(0, figure - GLARE_DISTANCE) / 2)
 }
+
+export const flutter = (time: number) => (Math.sin(time * 61) + Math.sin(time * 37) > -0.9 ? 1 : 0.15)

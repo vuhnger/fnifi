@@ -79,6 +79,11 @@ export class AudioEngine {
     return this.preparation
   }
 
+  hasten(names: readonly SoundName[]) {
+    void this.prepare()
+    for (const name of [...new Set(names)].reverse()) this.foundry.hurry(name)
+  }
+
   setVolume(volume: number) {
     this.master.gain.setTargetAtTime(clamp(volume, 0, 1), this.context.currentTime, 0.05)
   }

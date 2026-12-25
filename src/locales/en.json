@@ -21,6 +21,20 @@
     "broken": "Your browser could not load the building. Turn on hardware acceleration, or try Chrome or Firefox.",
     "software": "Your browser is not using the graphics card, so the game will be slow. Turn on hardware acceleration in the browser settings and restart the browser."
   },
+  "intro": {
+    "skip": "Skip",
+    "captions": {
+      "outside": "Ole-Johan Dahls hus locks itself at eleven.",
+      "door": "You are still inside.",
+      "bottles": "Find the bottles.",
+      "machine": "Feed them to the machine.",
+      "exit": "Then the main entrance opens.",
+      "phone": "When a phone rings, answer it.",
+      "corridor": "Do not let him find you.",
+      "locker": "When you hear his bicycle, hide.",
+      "end": "Get out before six."
+    }
+  },
   "look": {
     "title": "Your look",
     "parts": { "figure": "Outfit", "skin": "Skin", "hair": "Hair", "headwear": "Headwear", "jacket": "Top", "trousers": "Trousers", "bag": "Bag" },

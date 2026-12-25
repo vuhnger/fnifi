@@ -10,7 +10,7 @@ export const waitUntilReady = (page: Page) => page.waitForSelector('body[data-re
 export async function openGame(browser: Browser, address: string, prepare?: (page: Page) => Promise<void>) {
   const context = await browser.newContext({ viewport: { width: 480, height: 270 } })
   const page = await context.newPage()
-  await page.addInitScript(() => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato' })))
+  await page.addInitScript(() => localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato', hasSeenIntro: true })))
   await prepare?.(page)
   await page.goto(address, { waitUntil: 'commit' })
   await waitUntilReady(page)

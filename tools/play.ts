@@ -89,6 +89,7 @@ try {
     await page.getByRole('button', { name: 'Back' }).click()
   }
   await page.getByRole('button', { name: 'Play alone' }).click()
+  await page.keyboard.press('Space')
   await page.waitForFunction(() => (window as unknown as Lab).fnifi.session, null, { timeout: 10_000 })
   log('playing', await step(0.2), 'ms', await programs())
   await shoot('night')
