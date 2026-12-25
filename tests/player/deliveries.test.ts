@@ -13,6 +13,7 @@ function start(night: number, seed = 1, players = 1) {
   const sim = new Simulation(seed)
   for (let i = 0; i < players; i++) sim.addPlayer(`p${i}`, `P${i}`)
   sim.startNight(night)
+  sim.layBottles()
   sim.monster.arrive = () => undefined
   const player = sim.players.get('p0')!
   const bottles = () => sim.items.filter(({ kind }) => isBottle(kind))
@@ -51,6 +52,7 @@ describe('the machine a bottle belongs to', () => {
     const night = start(3, 5)
     const before = night.bottles().map(({ machine }) => machine)
     night.sim.startNight(3)
+    night.sim.layBottles()
     expect(night.bottles()).toHaveLength(before.length)
     expect(start(3, 5).bottles().map(({ machine }) => machine)).toEqual(before)
   })

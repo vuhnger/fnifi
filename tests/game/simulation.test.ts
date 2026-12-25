@@ -309,7 +309,7 @@ describe('Pantemannen', () => {
   it('keeps moving through the whole night without leaving the building or freezing', () => {
     const visited = new Set<number>()
     const hideouts = [lockers.findIndex(({ floor }) => floor === -1), lockers.length - 1]
-    for (const { locker, seed } of [21, 22].flatMap((seed) => hideouts.map((locker) => ({ locker, seed })))) {
+    for (const { locker, seed } of [21, 22, 23, 24].flatMap((seed) => hideouts.map((locker) => ({ locker, seed })))) {
       const { sim, ada } = solo(4, seed)
       ada.status = 'hidden'
       ada.locker = locker
