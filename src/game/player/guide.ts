@@ -9,7 +9,7 @@ import type { Body, World } from '../../../shared/map/world.ts'
 import { isHunted } from '../fear/threat.ts'
 import { distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'hide' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'socks' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body }
 type Route = Progress & { place: Body; path: readonly Body[] }
@@ -23,9 +23,13 @@ const CANDIDATES = 3
 const SAME_PLACE = 1
 const OFF_PATH = 1.5
 const MIN_GAIN = 8
+const EARSHOT = 7
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && state !== 'engaged' && (named ?? assigned ?? self) === self && (holder ?? self) === self
+
+const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
+  invigilator !== null && invigilator.state !== 'absent' && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
@@ -47,6 +51,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
     [isFleeing, 'hide', lockers.filter(isWithinReach)],
     [isFleeing, 'hide', lockers],
+    [isOverheard(snapshot, self), 'hush', [self]],
     [downed.length > 0, 'revive', downed],
     [captives.length > 0, 'free', captives],
     [self.bag.includes('last'), 'last', [NEST]],

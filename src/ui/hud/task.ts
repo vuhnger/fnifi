@@ -15,6 +15,7 @@ const ordered = new Set<ObjectiveView['kind']>(['code', 'vault'])
 const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
   trapped: ['trapped', 'danger'],
   hide: ['hide', 'danger'],
+  hush: ['ear', 'danger'],
   revive: ['revive', 'danger'],
   free: ['trapped', 'danger'],
   socks: ['socks', 'danger'],

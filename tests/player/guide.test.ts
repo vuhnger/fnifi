@@ -72,6 +72,15 @@ describe('the next goal', () => {
     expect(places).not.toContain(nearest)
   })
   it('leaves the others alone when he hunts somebody else', () => expect(firstGoal({ monster: { ...chasing, target: 'b' } })?.kind).toBe('collect'))
+  it('tells a player to stand still only while she is near and listening', () => {
+    const { self } = firstNight()
+    const near = { floor: self.floor, x: self.x + 3, z: self.z, yaw: 0, speed: 0, state: 'listen' as const, target: null }
+    const kindFor = (change: Partial<NonNullable<Snapshot['invigilator']>>) => firstGoal({ powered: false, invigilator: { ...near, ...change } })?.kind
+    expect(kindFor({})).toBe('hush')
+    expect(kindFor({ state: 'leave' })).toBe('power')
+    expect(kindFor({ x: self.x + 12 })).toBe('power')
+    expect(kindFor({ floor: self.floor === 1 ? 2 : 1 })).toBe('power')
+  })
   it('carries the last bottle west', () => expect(firstGoal({ deposited: quota }, { bag: ['last'] })).toEqual({ kind: 'last', places: [NEST] }))
   it('points at the sites that still need somebody', () => expect(firstGoal({ objective })).toEqual({ kind: 'objective', places: [site] }))
   it('points at the place a player was given before a nearer one that is free', () => {
