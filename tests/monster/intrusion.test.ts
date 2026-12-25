@@ -9,11 +9,16 @@ const FAR = { floor: 0, x: 92, z: 8 } as const
 const STEP = 0.05
 const isDoorEvent = (open: boolean) => (event: GameEvent) => event.type === 'door' && event.door === BLISS_DOOR.id && event.open === open
 
+function placeOnFoot(sim: Simulation) {
+  sim.monster.place(FAR, false)
+  Object.assign(sim.monster, { climbRest: 60 })
+}
+
 function shelter(night: number, isOpen = false) {
   const sim = new Simulation(4)
   sim.addPlayer('ada', 'Ada')
   sim.startNight(night)
-  sim.monster.place(FAR, false)
+  placeOnFoot(sim)
   sim.world.doorOpen[BLISS_DOOR.id] = isOpen
   const ada = sim.players.get('ada')!
   ada.body = { ...DEEP }
@@ -60,7 +65,7 @@ describe('the one time he opens Bliss', () => {
     const { sim, ada } = shelter(FIGHT_NIGHT)
     run(sim, visit)
     sim.startNight(FIGHT_NIGHT)
-    sim.monster.place(FAR, false)
+    placeOnFoot(sim)
     sim.world.doorOpen[BLISS_DOOR.id] = false
     ada.body = { ...DEEP }
     sim.drain()
@@ -71,7 +76,7 @@ describe('the one time he opens Bliss', () => {
     const { sim, ada } = shelter(FIGHT_NIGHT)
     run(sim, visit)
     sim.startNight(7)
-    sim.monster.place(FAR, false)
+    placeOnFoot(sim)
     sim.world.doorOpen[BLISS_DOOR.id] = false
     ada.body = { ...DEEP }
     sim.drain()
