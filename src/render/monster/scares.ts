@@ -9,12 +9,13 @@ import type { Building } from '../map/building.ts'
 import { type DeathName, deathOf } from './deaths/deaths.ts'
 import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
 import { hushingLight, playHushing } from './deaths/hushing.ts'
+import { OperatingRoom } from './deaths/operatingRoom.ts'
+import { createOperations, type OperationName } from './deaths/operations.ts'
 import { Invigilator } from './invigilator.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { PRINT_COLOR } from '../objects/printedBottle.ts'
 import { Surgeon } from './surgeon.ts'
-import { Surgery, surgeryLight } from './deaths/surgery.ts'
 import { type Variant, variants } from './variants.ts'
 
 type Scare = Extract<GameEvent, { type: 'scare' }>
@@ -22,7 +23,6 @@ type Effect = { left: number; run: (dt: number, left: number) => boolean | void;
 
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
-const OPERATING_ROOM = 1.9
 const SHUSHING_ROOM = 1
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
@@ -37,7 +37,7 @@ export class Scares {
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
   private readonly invigilator: Invigilator
-  private readonly surgery: Surgery
+  private readonly operations: ReturnType<typeof createOperations>
   private readonly glow = new THREE.PointLight(0xa9d4e8, 0, 7, 1.6)
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
   private readonly darkness = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0, -0.1), new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }))
@@ -55,7 +55,8 @@ export class Scares {
     this.ghost = new Pantemannen(assets, 'gape')
     this.others = [1, 2].map(() => new Pantemannen(assets, 'grin'))
     this.surgeon = new Surgeon(assets)
-    this.surgery = new Surgery(assets)
+    const operatingRoom = new OperatingRoom()
+    this.operations = createOperations(assets, operatingRoom)
     this.invigilator = new Invigilator(assets)
     this.darkness.visible = false
     this.banish()
@@ -66,7 +67,7 @@ export class Scares {
     this.shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.022), new THREE.MeshStandardMaterial({ color: GLASS_COLOR, roughness: 0.1, transparent: true, opacity: 0.8 }), 26)
     this.shards.visible = false
     this.shards.frustumCulled = false
-    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.invigilator.root, this.surgery.root, this.glow, this.faceLight, this.shards, ...this.screens)
+    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.invigilator.root, operatingRoom.root, ...Object.values(this.operations).map(({ root }) => root), this.glow, this.faceLight, this.shards, ...this.screens)
   }
 
   get busy() {
@@ -86,7 +87,7 @@ export class Scares {
   }
 
   private readonly banish = () => {
-    this.surgery.hide()
+    for (const operation of Object.values(this.operations)) operation.hide()
     for (const { root } of [this.ghost, this.surgeon, this.invigilator, ...this.others]) root.visible = false
   }
 
@@ -304,16 +305,18 @@ export class Scares {
     }, this.finish)
   }
 
-  operate(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
+  operate(camera: THREE.PerspectiveCamera, name: OperationName, reachFrom: ReachFrom, isCalm: boolean) {
     this.begin(OPERATION_SECONDS)
     this.surgeon.glint(0.7)
-    const stage = new DeathStage(camera, [], this.faceLight, OPERATING_ROOM, reachFrom, isCalm)
+    this.surgeon.unmask(0)
+    const operation = this.operations[name]
+    const stage = new DeathStage(camera, [], this.faceLight, operation.room, reachFrom, isCalm)
     this.add(OPERATION_SECONDS, (dt, left) => {
       stage.time = OPERATION_SECONDS - left
       stage.dt = dt
       this.facing = left
-      this.surgery.play(stage, this.surgeon, camera)
-      this.dim(camera, surgeryLight(stage.time) === 0)
+      operation.play(stage, this.surgeon, camera)
+      this.dim(camera, operation.light(stage.time) === 0)
     }, this.finish)
   }
 

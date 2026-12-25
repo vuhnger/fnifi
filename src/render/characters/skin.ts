@@ -93,6 +93,7 @@ hide = mix(hide, vec3(0.035, 0.012, 0.01), smoothstep(0.011, 0.0, torn + (blotch
 vec3 flesh = mix(vec3(0.012, 0.002, 0.002), vec3(0.02, 0.0062, 0.005), smoothstep(0.15, 1.1, abs(bite) / 0.0075) * (0.3 + blotch + ragged));
 vec3 enamel = mix(vec3(0.2, 0.172, 0.12), vec3(0.045, 0.028, 0.016), smoothstep(0.3, 1.0, root + (blotch - 0.5) * 0.9)) * (1.1 - decay * 0.7);
 hide = mix(hide, mix(flesh, enamel, isTooth), isRaw);
+hide = mix(hide, vec3(0.13, 0.008, 0.006) * (0.5 + blotch), smear * faced * smoothstep(0.052, 0.03, length((vBind.xy - vec2(0.004, 1.598)) * vec2(0.8, 1.0)) + (blotch - 0.47) * 0.05) * 0.92);
 vec2 off = mirrored.xy - pupilAt.xy;
 float out2 = length(off);
 float around = atan(off.y, off.x);

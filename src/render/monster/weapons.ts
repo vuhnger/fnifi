@@ -4,6 +4,7 @@ import { at, merged, painted, rod } from '../oddities/pieces/shapes.ts'
 import { patchMaterial } from '../characters/skin.ts'
 
 export const KNIFE_TIP = 0.41
+export const SAW_TEETH = 0.0575
 const STEEL = 0xa9adb0
 const DULL = 0x6a6e70
 const EBONY = 0x1c1512
@@ -43,7 +44,7 @@ const knife = () => [
 ]
 
 function saw() {
-  const teeth = Array.from({ length: 36 }, (_, i): [number, number][] => [[0.052, 0.1 + i * 0.0095], [0.0575, 0.106 + i * 0.0095]]).flat()
+  const teeth = Array.from({ length: 36 }, (_, i): [number, number][] => [[0.052, 0.1 + i * 0.0095], [SAW_TEETH, 0.106 + i * 0.0095]]).flat()
   const corners = [at(0, 0.065, 0.004), at(0, 0.085, -0.05), at(0, 0.43, -0.058), at(0, 0.452, -0.045), at(0, 0.45, 0.05)]
   return [
     turned(EBONY, [[0, -0.085], [0.02, -0.08], [0.021, -0.06], [0.015, -0.03], [0.0145, 0.01], [0.018, 0.045], [0.014, 0.062], [0, 0.064]]),

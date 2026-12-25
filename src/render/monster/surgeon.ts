@@ -10,11 +10,11 @@ import { type Curl, curlFingers, measureCurls, measurePalm } from './fingers.ts'
 import { hiddenByGown, sewGown } from './gown.ts'
 import { bendLimb } from '../characters/limb.ts'
 import type { Shape } from './variants.ts'
-import { createWeapons, KNIFE_TIP } from './weapons.ts'
+import { createWeapons, KNIFE_TIP, SAW_TEETH } from './weapons.ts'
 
 type Point = readonly [number, number, number]
 type Reach = { right: Point; left: Point }
-type Guide = { tip: THREE.Vector3; left: THREE.Vector3; blade: THREE.Vector3; isReversed: boolean; head: THREE.Vector3; lunge: number }
+export type Guide = { tip: THREE.Vector3; left: THREE.Vector3; blade: THREE.Vector3; edge: THREE.Vector3 | null; reach: number; isReversed: boolean; head: THREE.Vector3; lunge: number; hunch: number }
 
 const shape: Shape = {
   face: { eyes: 1.16, jaw: 0, parts: { EyeBlinkTop: [0, 0.0085, 0], EyeBlinkBottom: [0, -0.0065, 0], InnerEyebrow: [0, -0.003, 0] } },
@@ -73,6 +73,7 @@ const FIST = [1.15, 1.45, 0.8]
 const CLAW = [0.15, 0.6, 0.5]
 
 const HUNCH = 0.8
+export const KNIFE_GRIP = { edge: null, reach: KNIFE_TIP, isReversed: false, lunge: 0, hunch: HUNCH }
 const COCK = 0.2
 const WIND_UP = -0.2
 const FOLLOW_THROUGH = 0.35
@@ -89,6 +90,7 @@ const bend = new THREE.Quaternion()
 export class Surgeon extends Creature {
   private readonly breath = { value: 0 }
   readonly lamp = { value: 1 }
+  private readonly bared = { value: 0 }
   private readonly weapons = createWeapons()
   private readonly curls: Curl[]
   private readonly hands = { left: new THREE.Vector3(...hanging.left), right: new THREE.Vector3(...hanging.right) }
@@ -102,7 +104,7 @@ export class Surgeon extends Creature {
 
   constructor(assets: Cast) {
     super(assets, 'pantemannen', cloth, shape)
-    this.root.add(sewGown(this, this.breath, this.lamp))
+    this.root.add(sewGown(this, { breath: this.breath, lamp: this.lamp, bared: this.bared }))
     this.wrists = ['L_Hand', 'R_Hand'].map((name) => ({ bone: this.bone(name), bind: this.bone(name).quaternion.clone() }))
     this.curls = [...measureCurls(this, 'L', () => CLAW), ...measureCurls(this, 'R', () => FIST)]
     this.arm()
@@ -124,11 +126,16 @@ export class Surgeon extends Creature {
     this.gripped.copy(this.weapons.knife.quaternion)
   }
 
-  act(state: SurgeonState, weapon: SurgeonWeapon) {
+  act(state: SurgeonState, weapon: SurgeonWeapon | null) {
     if (state !== this.state) this.since = 0
     this.state = state
-    this.weapon = weapon
+    this.weapon = weapon ?? this.weapon
     for (const [name, mesh] of Object.entries(this.weapons)) mesh.visible = name === weapon
+  }
+
+  unmask(share: number, smear = 0) {
+    this.bared.value = share
+    this.dials.smear.value = smear
   }
 
   guide(guided: Guide | null) {
@@ -181,7 +188,7 @@ export class Surgeon extends Creature {
 
   protected pose() {
     if (this.guided) {
-      this.tilt(this.bone('Spine'), HUNCH)
+      this.tilt(this.bone('Spine'), this.guided.hunch)
       this.tilt(this.bone('Spine1'), THREE.MathUtils.lerp(WIND_UP, FOLLOW_THROUGH, this.guided.lunge), AHEAD)
       this.holdHead(this.guided.head)
     }
@@ -217,29 +224,27 @@ export class Surgeon extends Creature {
     curlFingers(this.curls)
   }
 
-  private stab({ tip, left, blade, isReversed }: Guide) {
-    const knife = this.weapons.knife
-    knife.quaternion.copy(this.gripped)
-    if (isReversed) knife.quaternion.multiply(REVERSED)
+  private stab({ tip, left, blade, edge, reach, isReversed }: Guide) {
+    const held = this.weapons[this.weapon]
+    held.quaternion.copy(this.gripped)
+    if (isReversed) held.quaternion.multiply(REVERSED)
     target.copy(left)
     this.stretchArm('L', 1)
-    wrist.copy(tip).addScaledVector(blade, -KNIFE_TIP)
+    wrist.copy(tip).addScaledVector(blade, -reach)
     for (let pass = 0; pass < AIM_PASSES; pass++) {
       target.copy(wrist)
       this.stretchArm('R', -1)
       this.close()
-      this.aimBlade(blade)
-      wrist.add(tip).sub(knife.localToWorld(target.set(0, KNIFE_TIP, 0)))
+      this.turnHand(bend.setFromUnitVectors(target.copy(UP).applyQuaternion(held.getWorldQuaternion(world)), blade))
+      if (edge) this.turnHand(bend.setFromUnitVectors(target.copy(AHEAD).applyQuaternion(held.getWorldQuaternion(world)), pole.copy(edge).addScaledVector(blade, -edge.dot(blade)).normalize()))
+      wrist.add(tip).sub(held.localToWorld(target.set(0, reach, edge ? SAW_TEETH : 0)))
     }
   }
 
-  private aimBlade(toward: THREE.Vector3) {
+  private turnHand(turn: THREE.Quaternion) {
     const hand = this.bone('R_Hand')
-    hand.updateWorldMatrix(true, true)
-    target.copy(UP).applyQuaternion(this.weapons.knife.getWorldQuaternion(world))
-    bend.setFromUnitVectors(target, toward)
     hand.parent!.getWorldQuaternion(world)
-    hand.quaternion.premultiply(world).premultiply(bend).premultiply(world.invert())
+    hand.quaternion.premultiply(world).premultiply(turn).premultiply(world.invert())
     hand.updateWorldMatrix(false, true)
   }
 }

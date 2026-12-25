@@ -16,7 +16,7 @@ import { announcement, hello, murmur } from '../oddities/strangers.ts'
 import { musicBox } from '../objects/musicBox.ts'
 import { bookDrop, flush, knock, rummage, tapRun } from '../map/fittings.ts'
 import { gurgle, haul, nailScrape, rattle, whimper } from '../monster/dragger.ts'
-import { stab, tearing } from '../monster/flesh.ts'
+import { boneSaw, feast, grinding, stab, tearing } from '../monster/flesh.ts'
 import { caneTap, hush } from '../monster/invigilator.ts'
 import { chuckle, sniff, teethGrind } from '../monster/mouth.ts'
 import { counting, keys } from '../monster/keys.ts'
@@ -24,7 +24,7 @@ import { hollowMoan, knuckles, longBreath, longStep, spineCreak } from '../monst
 import { chitter, jointCrack, nailTaps, skitter, stridulation } from '../monster/skitter.ts'
 import { bell, blood, chase, dread, heartbeat, stingerCluster, stingerDrop, stingerScrape, wind } from '../player/score.ts'
 import { flies } from '../map/flies.ts'
-import { shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven } from '../player/shouts.ts'
+import { agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven } from '../player/shouts.ts'
 import { weeping } from '../oddities/sobs.ts'
 import { rollAnswer, rollName } from '../objectives/roll.ts'
 import { applause, breathing, cough, lecture, mumble, whisper } from '../monster/throats.ts'
@@ -34,7 +34,7 @@ const screams = { scream, shriek, bellow, inhaledScream, chokedScream, manyScrea
 
 const oneShots = {
   ...screams,
-  shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven,
+  agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven,
   rollName, rollAnswer,
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
@@ -47,7 +47,7 @@ const oneShots = {
   haul, rattle, nailScrape, gurgle, whimper,
   metalMoan, scratching, giggle, patter, hello, murmur, announcement, musicBox,
   tapRun, flush, rummage, knock, bookDrop,
-  sniff, chuckle, teethGrind, stab, tearing, caneTap, hush,
+  sniff, chuckle, teethGrind, stab, tearing, boneSaw, grinding, feast, caneTap, hush,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   keys, counting,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,
@@ -71,6 +71,7 @@ const variants: Partial<Record<SoundName, number>> = {
   surfacing: 2, squawk: 4, wetClicks: 3, inhaledSpeech: 3, bleat: 3, wrongHum: 3, skitter: 3, jointCrack: 2, haul: 2, instruments: 4, hardStep: 5, ratchet: 2, wireTwang: 2, bookDrop: 2, stab: 4,
   nailTaps: 2, stridulation: 2, chitter: 2, spineCreak: 2, hollowMoan: 2, nailScrape: 2, gurgle: 2, whimper: 2, teethGrind: 2,
   metalMoan: 2, scratching: 2, giggle: 3, patter: 2, hello: 2, announcement: 2, musicBox: 2,
+  agony: 4, feast: 3,
 }
 
 export const variantCount = (name: SoundName) => variants[name] ?? 1

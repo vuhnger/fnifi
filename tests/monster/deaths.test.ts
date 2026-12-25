@@ -3,9 +3,15 @@ import { OPERATION_MERCY_SECONDS, OPERATION_SECONDS, SURGEON_NIGHT } from '../..
 import { teamOf } from '../support/team.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { oneShotNames } from '../../src/audio/engine/synth.ts'
-import { DeathDeck, deathSounds, surgerySounds } from '../../src/game/cues/deaths.ts'
+import { DeathDeck, deathSounds, operationSounds } from '../../src/game/cues/deaths.ts'
 import { deathNames, deathOf } from '../../src/render/monster/deaths/deaths.ts'
-import { chooseYaw } from '../../src/render/monster/deaths/deathStage.ts'
+import { chooseYaw, glanceAt } from '../../src/render/monster/deaths/deathStage.ts'
+import * as amputation from '../../src/render/monster/deaths/amputationTimes.ts'
+import { amputationLight, sawnAt } from '../../src/render/monster/deaths/amputation.ts'
+import { eatenAt, grindingLight } from '../../src/render/monster/deaths/grinding.ts'
+import * as grinding from '../../src/render/monster/deaths/grindingTimes.ts'
+import { HAUL, TUGS, WAKE_AT } from '../../src/render/monster/deaths/haulTimes.ts'
+import { operationNames } from '../../src/render/monster/deaths/operations.ts'
 import { joltAt, plungeAt, struggleAt, surgeryLight } from '../../src/render/monster/deaths/surgery.ts'
 import { CUT, DARK_AT, FALL_SECONDS, LOWER, PULL, STRIKES, STROKES, WASH } from '../../src/render/monster/deaths/surgeryTimes.ts'
 import { FACE_SECONDS } from '../../src/render/monster/scares.ts'
@@ -90,9 +96,7 @@ describe('the operation', () => {
     expect(joltAt(WASH.to)).toBeLessThan(0.01)
   })
 
-  it('flashes at most three times a second', () => {
-    for (let from = 0; from < OPERATION_SECONDS; from += 0.1) expect(countFlashes(surgeryLight, from)).toBeLessThanOrEqual(3)
-  })
+  const surgerySounds = operationSounds.surgery
 
   it('gives the Surgeon no voice', () => {
     const heard = new Set(surgerySounds.map(([name]) => name))
@@ -103,10 +107,87 @@ describe('the operation', () => {
     const stabs = surgerySounds.filter(([name]) => name === 'stab').map(([, wait]) => wait)
     expect(stabs).toHaveLength(STRIKES.length)
     stabs.forEach((wait, index) => expect(Math.abs(wait - STRIKES[index])).toBeLessThan(0.05))
-    for (const [name, wait] of surgerySounds) {
-      expect(oneShotNames).toContain(name)
+  })
+})
+
+const listEnds = (...spans: { from: number; to: number }[]) => spans.flatMap(({ from, to }) => [from, to])
+
+describe.each(operationNames)('%s', (name) => {
+  const light = { surgery: surgeryLight, amputation: amputationLight, grinding: grindingLight }[name]
+
+  it('flashes at most three times a second and ends in the dark', () => {
+    for (let from = 0; from < OPERATION_SECONDS; from += 0.1) expect(countFlashes(light, from)).toBeLessThanOrEqual(3)
+    expect(light(OPERATION_SECONDS - FRAME)).toBe(0)
+  })
+
+  it('plays existing sounds before it ends', () => {
+    for (const [sound, wait] of operationSounds[name]) {
+      expect(oneShotNames).toContain(sound)
       expect(wait).toBeLessThan(OPERATION_SECONDS)
     }
+  })
+})
+
+describe.each([['amputation', amputation.AMPUTATED_AT], ['grinding', grinding.SWALLOW.to]] as const)('the %s patient', (name, until) => {
+  const cries = operationSounds[name].filter(([sound]) => /agony|scream/i.test(sound)).map(([, wait]) => wait).toSorted((a, b) => a - b)
+
+  it('shouts from the drag until the end and never pauses for more than three seconds', () => {
+    expect(cries.length).toBeGreaterThanOrEqual(8)
+    expect(cries[0]).toBeLessThan(1)
+    cries.forEach((wait, index) => expect((cries[index + 1] ?? until) - wait).toBeLessThan(3))
+  })
+})
+
+describe('glanceAt', () => {
+  const glances = [[1, 0, 0.4], [2, 0.6, -0.2], [3, 0.6, -0.2]] as const
+
+  it.each([[0, 0, 0.4], [1, 0, 0.4], [1.5, 0.3, 0.1], [2, 0.6, -0.2], [2.5, 0.6, -0.2], [9, 0.6, -0.2]])('at %s looks %s to the side and %s up', (time, yaw, pitch) => {
+    const glance = glanceAt(time, glances)
+    expect(glance.yaw).toBeCloseTo(yaw)
+    expect(glance.pitch).toBeCloseTo(pitch)
+  })
+})
+
+describe('the amputation', () => {
+  const { SHOW, SAWING, SEVERED_AT, LIFT, TOSS, FIT, SCREWS, PARTING, AMPUTATED_AT } = amputation
+
+  it('hauls, saws, shows the leg and fits the new one in that order', () => {
+    const moments = [...TUGS, HAUL.to, WAKE_AT, ...listEnds(SHOW), ...SAWING, SEVERED_AT, ...listEnds(LIFT, TOSS, FIT), ...SCREWS, ...listEnds(PARTING), AMPUTATED_AT, OPERATION_SECONDS]
+    expect(moments).toEqual(moments.toSorted((a, b) => a - b))
+  })
+
+  it('cuts deeper with every stroke until the leg is off', () => {
+    const depths = [...SAWING, SEVERED_AT].map(sawnAt)
+    expect(depths[0]).toBe(0)
+    expect(depths.at(-1)).toBe(1)
+    depths.slice(1).forEach((depth, index) => expect(depth).toBeGreaterThan(depths[index]))
+  })
+
+  it('is heard at every stroke', () => {
+    expect(operationSounds.amputation.filter(([name]) => name === 'boneSaw').map(([, wait]) => wait)).toEqual(SAWING)
+  })
+})
+
+describe('the grinding', () => {
+  const { START_AT, BITE_AT, SWALLOW, NIGHT, UNMASK, BITES, GROUND_AT } = grinding
+
+  it('starts the machine, swallows the player and serves the meal in that order', () => {
+    const moments = [HAUL.to, WAKE_AT, START_AT, BITE_AT, SWALLOW.to, ...listEnds(NIGHT, UNMASK), ...BITES, GROUND_AT, OPERATION_SECONDS]
+    expect(moments).toEqual(moments.toSorted((a, b) => a - b))
+  })
+
+  it('takes the feet first and never gives anything back', () => {
+    const levels = Array.from({ length: 200 }, (_, step) => eatenAt(BITE_AT + ((SWALLOW.to - BITE_AT) * step) / 199))
+    expect(levels[0]).toBe(0)
+    expect(levels.at(-1)).toBeGreaterThan(1)
+    levels.slice(1).forEach((level, index) => expect(level).toBeGreaterThanOrEqual(levels[index]))
+  })
+
+  it('grinds without a pause for as long as it swallows', () => {
+    const starts = operationSounds.grinding.filter(([name]) => name === 'grinding').map(([, wait]) => wait)
+    expect(starts[0]).toBe(BITE_AT)
+    starts.slice(1).forEach((wait, index) => expect(wait - starts[index]).toBeLessThan(1))
+    expect(SWALLOW.to - starts.at(-1)!).toBeLessThan(1.2)
   })
 })
 

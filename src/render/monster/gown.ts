@@ -174,7 +174,10 @@ totalEmissiveRadiance += vec3(1.0, 0.95, 0.82) * smoothstep(0.021, 0.018, distan
 
 const suck = `
 float drawn = step(1.55, vBind.y) * step(vBind.y, 1.68) * smoothstep(0.075, 0.11, vBind.z) * smoothstep(0.05, 0.0, distance(vBind.xy, vec2(0.0, 1.608)));
-transformed.z -= drawn * breath * 0.011;
+transformed.z -= drawn * breath * 0.011 * (1.0 - bared);
+float isMask = step(0.3, color.g) * step(vBind.y, 1.69) * step(1.545, vBind.y) * step(0.0, vBind.z);
+transformed.y -= isMask * bared * (0.045 + 0.62 * (vBind.y - 1.55));
+transformed.z -= isMask * bared * 0.012;
 `
 
 export const hiddenByGown = `if (vBind.y > 0.46 && abs(vBind.x) < 0.553 && (vBind.y < 1.54 || vBind.y < 1.573 && length(vBind.xz - vec2(0.0, ${THROAT})) > ${(COLLAR - 0.004).toFixed(3)})) discard;`
@@ -191,10 +194,10 @@ function cutGown(creature: Creature) {
 
 let pattern: THREE.BufferGeometry | undefined
 
-export function sewGown(creature: Creature, breath: THREE.IUniform<number>, lamp: THREE.IUniform<number>) {
+export function sewGown(creature: Creature, dials: Record<'breath' | 'lamp' | 'bared', THREE.IUniform<number>>) {
   pattern ??= cutGown(creature)
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, side: THREE.DoubleSide, shadowSide: THREE.BackSide })
-  patchMaterial(material, { toBind: { value: new THREE.Matrix4() }, breath, lamp }, {
+  patchMaterial(material, { toBind: { value: new THREE.Matrix4() }, ...dials }, {
     vertex: suck,
     color: soak,
     gloss: 'roughnessFactor = mix(roughnessFactor, 0.48, clamp(fresh, 0.0, 1.0));',

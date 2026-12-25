@@ -16,6 +16,7 @@ import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import type { Assets } from '../render/engine/assets.ts'
 import { beamLength, exposureReach } from '../render/player/beam.ts'
+import { operationNames } from '../render/monster/deaths/operations.ts'
 import { FACE_SECONDS } from '../render/monster/scares.ts'
 import { type GraphicsChoice, View } from '../render/view.ts'
 import type { Hud } from '../ui/hud/hud.ts'
@@ -319,8 +320,9 @@ export class Game {
       scares.attack(camera, death, reachFrom, this.settings.calm)
       this.sounds.attack(death)
     } else {
-      scares.operate(camera, reachFrom, this.settings.calm)
-      this.sounds.operate()
+      const operation = operationNames[Math.floor(Math.random() * operationNames.length)]
+      scares.operate(camera, operation, reachFrom, this.settings.calm)
+      this.sounds.operate(operation)
     }
   }
 

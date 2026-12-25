@@ -24,7 +24,7 @@ const FRENZIED_STOOP = 0.45
 const BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.2), 1.5)
 
 export abstract class Creature extends Character {
-  private readonly dials = { shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 }, crook: { value: 0 }, rot: { value: 0 } }
+  protected readonly dials = { smear: { value: 0 }, shine: { value: 0 }, iris: { value: 0 }, pupil: { value: 0 }, crook: { value: 0 }, rot: { value: 0 } }
   private readonly rest = new Map<THREE.Object3D, THREE.Vector3>()
   private readonly face: Face
   private readonly ahead: THREE.Vector3

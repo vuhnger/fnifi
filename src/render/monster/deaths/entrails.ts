@@ -24,6 +24,8 @@ const color = new THREE.Color()
 
 const ripple = (at: number) => Math.sin(at * 7.3) * 0.5 + Math.sin(at * 17.9 + 1.3) * 0.3 + Math.sin(at * 41.1 + 4) * 0.2
 
+export const createFleshMaterial = (roughness = 0.16) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness })
+
 export class Entrails {
   readonly mesh: THREE.Mesh
   private readonly positions: THREE.BufferAttribute
@@ -49,7 +51,7 @@ export class Entrails {
     geometry.setAttribute('position', this.positions)
     geometry.setAttribute('normal', this.normals)
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-    this.mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 }))
+    this.mesh = new THREE.Mesh(geometry, createFleshMaterial())
     this.mesh.castShadow = true
     this.mesh.frustumCulled = false
   }

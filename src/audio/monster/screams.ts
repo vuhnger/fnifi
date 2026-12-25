@@ -3,7 +3,7 @@ import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
 import { type Curve, filter, finish, level, mix, ramp, type Recipe, saturate, shape, tape, wander } from '../engine/dsp.ts'
 import type { RecordingName } from '../engine/recordings.ts'
 import { type Space, worldize } from '../engine/spaces.ts'
-import { replay } from '../engine/takes.ts'
+import { pickTake, replay } from '../engine/takes.ts'
 
 type Layer = { take: RecordingName; speed: number; endSpeed?: number; gain: number; late?: number }
 type Cry = { voices: Layer[]; beneath: Layer[]; buzz: number; space: Space; throat?: Curve }
@@ -22,8 +22,6 @@ const OPEN_HZ = 9000
 
 const nearRoom: Space = { size: 0.8, decay: 0.62, tail: 0.3, gain: 0.3 }
 const cave: Space = { size: 1.9, decay: 0.8, tail: 0.5, gain: 0.6 }
-
-const pickTake = <const T>(seed: number, takes: readonly T[]) => takes[(seed >>> 0) % takes.length]
 
 function layTakes(rate: number, rng: Rng, layers: readonly Layer[]) {
   const clips = layers.map(({ take, speed, endSpeed, gain, late = 0 }) => ({ samples: replay(take, speed, { endSpeed, flutter: FLUTTER })(rate, rng), gain, start: Math.round(late * rate) }))
