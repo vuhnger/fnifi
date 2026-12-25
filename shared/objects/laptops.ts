@@ -49,7 +49,7 @@ export class Laptops {
   }
 
   private isReached(laptop: LaptopView) {
-    return [this.sim.monster, this.sim.surgeon].some(({ state, body }) => state !== 'absent' && gap(body, laptop) < SMASH_REACH)
+    return [this.sim.monster, this.sim.surgeon, this.sim.invigilator].some(({ state, body }) => state !== 'absent' && gap(body, laptop) < SMASH_REACH)
   }
 
   private call(laptop: LaptopView) {

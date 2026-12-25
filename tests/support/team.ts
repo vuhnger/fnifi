@@ -17,6 +17,7 @@ const DANGER = 20
 const REACTION_SECONDS = 0.45
 const AIM_ERROR = 0.2
 const THROW_RANGE = 6
+const HUSH_RANGE = 7
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
@@ -78,11 +79,19 @@ export class Team {
     }
     if (this.stage() === 'light') return this.shine(player)
     this.defend(player)
-    if (this.handleTrap(player)) return
+    if (this.handleTrap(player) || this.hush(player)) return
     const goal = (this.stage() === 'disarm' ? null : this.refuge(player)) ?? this.goalFor(player)
     if (!goal) return
     if (gap(player.body, goal.at) <= goal.near) return goal.arrive()
     this.walk(player, goal)
+  }
+
+  private hush(player: Player) {
+    const { invigilator } = this.sim
+    const isNear = invigilator.state !== 'absent' && invigilator.state !== 'leave' && gap(invigilator.body, player.body) < HUSH_RANGE
+    if (!isNear || this.hunted(player, player.body)) return false
+    this.sim.applyInput(player.id, { ...player.body, yaw: player.yaw, pitch: 0, crouched: true, height: 0, light: true })
+    return true
   }
 
   private stage() {

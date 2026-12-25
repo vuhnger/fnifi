@@ -7,6 +7,7 @@ import { startFight } from '../objectives/fight.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { type Spot, lockers } from '../map/furniture/furniture.ts'
 import { Intrusion } from '../monster/intrusion.ts'
+import { Invigilator } from '../monster/invigilator.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
 import { canHide, inFrontOf } from '../player/hiding.ts'
@@ -78,7 +79,7 @@ import { type StashArea, chooseBottleSpots, stashOn } from './stash.ts'
 import { Shouting } from '../player/shouts.ts'
 import { Emoting } from '../player/emotes.ts'
 import { startSixthNight } from '../objectives/sixthNight.ts'
-import { type Action, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
+import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
 import { StudentOffice } from '../objects/studentOffice.ts'
@@ -123,6 +124,7 @@ export class Simulation {
   readonly players = new Map<string, Player>()
   readonly monster: Monster
   readonly surgeon: Surgeon
+  readonly invigilator: Invigilator
   readonly traps: Traps
   readonly director: Director
   readonly objectives: Objectives
@@ -183,6 +185,7 @@ export class Simulation {
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
+    this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
@@ -349,7 +352,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.laptops, this.stench, this.surgeon, this.invigilator, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -471,13 +474,18 @@ export class Simulation {
       this.world.doorLocked[id] = locked || this.locks[id]
     }
     this.revision++
-    this.monster.reroute()
+    this.reroute()
   }
 
   setShutters(shutters: readonly Shutter[]) {
     this.world.shutters = shutters
     this.revision++
+    this.reroute()
+  }
+
+  private reroute() {
     this.monster.reroute()
+    this.invigilator.reroute()
   }
 
   nearestOpenDoor(body: Body, min: number, max: number): Door | null {
@@ -719,6 +727,7 @@ export class Simulation {
   noise(source: Body, radius: number) {
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
+    this.invigilator.hear(source, radius)
   }
 
   release(player: Player) {
@@ -726,7 +735,7 @@ export class Simulation {
     player.hold = null
   }
 
-  capture(player: Player, cause: LossReason = 'caught') {
+  capture(player: Player, cause: LossReason = 'caught', by?: Catcher) {
     this.release(player)
     const alone = this.taking === 1
     const spared = alone && !this.mercy
@@ -737,12 +746,13 @@ export class Simulation {
     const [mercy, bleed] = this.night === SURGEON_NIGHT ? [OPERATION_MERCY_SECONDS, CUT_BLEED_SECONDS] : [MERCY_SECONDS, BLEED_SECONDS]
     player.bleed = spared ? mercy : bleed
     player.recovering = spared
-    this.emit({ type: cause, player: player.id, fatal })
+    this.emit({ type: cause, player: player.id, fatal, ...(by && { by }) })
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
       this.scatterBag(player)
       this.monster.sate()
+      this.invigilator.leave()
     } else for (const kind of player.bag) this.drop(kind, player.body)
     player.bag = saved
     this.settle(cause)
@@ -833,6 +843,7 @@ export class Simulation {
     this.monster.update(dt)
     this.abduction.update(dt)
     this.surgeon.update(dt)
+    this.invigilator.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
@@ -1050,6 +1061,7 @@ export class Simulation {
       penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
+      invigilator: this.invigilator.view(),
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),

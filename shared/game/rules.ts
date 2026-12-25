@@ -144,6 +144,33 @@ export const SURGEON = {
   glimpseSeconds: 7,
 }
 
+export const INVIGILATOR = {
+  fromNight: 4,
+  arrivalSeconds: [210, 140, 125, 110, 100],
+  hearing: [0.75, 0.95, 1.05, 1.1, 1.15],
+  throughFloor: 0.35,
+  roam: 1.15,
+  rush: 5.5,
+  leave: 2.2,
+  prowlDistance: 14,
+  spawnDistance: 18,
+  strollSeconds: [6, 11] as [number, number],
+  listenSeconds: [3, 5] as [number, number],
+  startleSeconds: 0.7,
+  searchSeconds: 4.5,
+  forgetPerSecond: 4,
+  blur: 0.06,
+  raiseReach: 2.4,
+  strikeReach: 1.5,
+  windUp: 1.4,
+  noiseMemory: 0.65,
+  nearSilent: 4,
+  patienceSeconds: 12,
+  leaveSeconds: 20,
+  leaveDistance: 40,
+}
+export const hasInvigilator = (night: number) => night >= INVIGILATOR.fromNight && night !== SURGEON_NIGHT
+
 export const TRAP = {
   limit: 10,
   distance: 9,
