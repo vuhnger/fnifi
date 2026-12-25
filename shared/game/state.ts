@@ -91,7 +91,7 @@ export type ObjectiveView = {
   sites: SiteView[]
 }
 
-export type Catcher = 'invigilator' | 'surgeon'
+export type Catcher = 'invigilator' | 'surgeon' | 'drone'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -100,6 +100,8 @@ export type InvigilatorState = 'absent' | 'roam' | 'listen' | 'rush' | 'strike' 
 export type InvigilatorView = Body & { yaw: number; speed: number; state: InvigilatorState; target: string | null }
 export type WatchmanState = 'absent' | 'round' | 'approach' | 'search' | 'receipt' | 'lock'
 export type WatchmanView = Body & { yaw: number; speed: number; state: WatchmanState; target: string | null }
+export type DroneState = 'absent' | 'hunt' | 'aim' | 'dive'
+export type DroneView = Body & { yaw: number; speed: number; state: DroneState; target: string | null }
 export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
@@ -151,6 +153,7 @@ export type Snapshot = {
   surgeon: SurgeonView | null
   invigilator: InvigilatorView | null
   watchman: WatchmanView | null
+  drone: DroneView | null
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
@@ -178,6 +181,7 @@ export type GameEvent =
   | { type: 'surgeon'; act: 'scream' | 'charge' | 'crash' | 'wind-up' | 'hit' | 'miss' | 'disarmed' | 'vanish'; weapon: SurgeonWeapon; floor: Floor; x: number; z: number }
   | { type: 'invigilator'; act: 'arrival' | 'heard' | 'raise' | 'hit' | 'miss'; floor: Floor; x: number; z: number }
   | { type: 'watchman'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
+  | { type: 'drone'; act: 'locked' | 'aim' | 'blast'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }

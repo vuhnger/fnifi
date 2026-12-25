@@ -8,6 +8,7 @@ import type { Assets } from '../engine/assets.ts'
 import type { Building } from '../map/building.ts'
 import { type DeathName, deathOf } from './deaths/deaths.ts'
 import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
+import { blastLight, playBlast } from './deaths/blast.ts'
 import { hushingLight, playHushing } from './deaths/hushing.ts'
 import { OperatingRoom } from './deaths/operatingRoom.ts'
 import { createOperations, type OperationName } from './deaths/operations.ts'
@@ -24,6 +25,7 @@ type Effect = { left: number; run: (dt: number, left: number) => boolean | void;
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
 const SHUSHING_ROOM = 1
+const BLAST_ROOM = 1.5
 const ESCAPE = 1.2
 const FLIGHT_SPEED = 3.6
 const GLASS_COLOR = 0x3d6b45
@@ -237,7 +239,7 @@ export class Scares {
     }, () => this.root.remove(pivot))
   }
 
-  smash({ kind, floor, x, z }: Extract<GameEvent, { type: 'smash' }>) {
+  smash({ kind, floor, x, z }: Pick<Extract<GameEvent, { type: 'smash' }>, 'kind' | 'floor' | 'x' | 'z'>) {
     this.shards.material.color.set(kind === 'printed' ? PRINT_COLOR : GLASS_COLOR)
     const matrix = new THREE.Matrix4()
     const pieces = Array.from({ length: this.shards.count }, () => {
@@ -321,14 +323,21 @@ export class Scares {
   }
 
   shush(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
+    this.perform(camera, new DeathStage(camera, [], this.faceLight, SHUSHING_ROOM, reachFrom, isCalm), (stage) => playHushing(stage, this.invigilator), hushingLight)
+  }
+
+  blast(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
+    this.perform(camera, new DeathStage(camera, [], this.faceLight, BLAST_ROOM, reachFrom, isCalm), playBlast, blastLight)
+  }
+
+  private perform(camera: THREE.PerspectiveCamera, stage: DeathStage, play: (stage: DeathStage) => void, lightAt: (time: number) => number) {
     this.begin(FACE_SECONDS)
-    const stage = new DeathStage(camera, [], this.faceLight, SHUSHING_ROOM, reachFrom, isCalm)
     this.add(FACE_SECONDS, (dt, left) => {
       stage.time = FACE_SECONDS - left
       stage.dt = dt
       this.facing = left
-      playHushing(stage, this.invigilator)
-      this.dim(camera, hushingLight(stage.time) === 0)
+      play(stage)
+      this.dim(camera, lightAt(stage.time) === 0)
     }, this.finish)
   }
 

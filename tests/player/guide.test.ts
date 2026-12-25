@@ -76,6 +76,11 @@ describe('the next goal', () => {
     expect(places.length).toBeGreaterThan(0)
     expect(places).not.toContain(nearest)
   })
+  it('sends the one the drone is after away from it, and nobody else', () => {
+    const drone = { ...START, yaw: 0, speed: 6, state: 'hunt' as const, target: 'a' }
+    expect(firstGoal({ drone })?.kind).toBe('evade')
+    expect(firstGoal({ drone: { ...drone, target: 'b' } })?.kind).toBe('collect')
+  })
   it('leaves the others alone when he hunts somebody else', () => expect(firstGoal({ monster: { ...chasing, target: 'b' } })?.kind).toBe('collect'))
   it('tells a player to stand still only while she is near and listening', () => {
     const { self } = firstNight()

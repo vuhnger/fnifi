@@ -42,6 +42,10 @@ export abstract class Walker {
 
   protected abstract get rushing(): boolean
 
+  protected get doorSeconds(): number {
+    return this.rushing ? 0.8 : 1.3
+  }
+
   protected considerRiding() {}
 
   cripple() {
@@ -204,7 +208,7 @@ export abstract class Walker {
       return true
     }
     this.doorTimer += dt
-    if (this.doorTimer > (this.rushing ? 0.8 : 1.3)) {
+    if (this.doorTimer > this.doorSeconds) {
       this.doorTimer = 0
       this.sim.setDoor(door.id, true, this.rushing)
     }

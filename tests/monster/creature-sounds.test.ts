@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import type { InvigilatorView, MonsterView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
+import type { DroneView, InvigilatorView, MonsterView, SurgeonView, TrapView, WatchmanView } from '../../shared/game/state.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
 import { ShotQueue } from '../../src/audio/engine/queue.ts'
+import { DroneSounds } from '../../src/audio/monster/drone.ts'
 import { InvigilatorSounds } from '../../src/audio/monster/invigilator.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
 import { WatchmanSounds } from '../../src/audio/monster/watchman.ts'
@@ -289,6 +290,26 @@ describe('the Invigilator', () => {
     const sounds = new InvigilatorSounds(engine)
     for (const state of ['roam', 'rush', 'strike', 'strike', 'roam'] as const) sounds.update({ ...invigilator, state }, listener)
     expect(names().filter((name) => name === 'hush')).toHaveLength(1)
+  })
+})
+
+describe('the drone', () => {
+  const drone: DroneView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 6, state: 'hunt', target: 'a' }
+
+  it('whines in one loop while it flies near and falls silent when it is gone', () => {
+    const studio = createStudio()
+    const sounds = new DroneSounds(studio.engine)
+    for (const seen of [drone, { ...drone, state: 'dive' as const }]) sounds.update(seen, listener)
+    expect(studio.started).toEqual(['propellers'])
+    expect(studio.stopped).toEqual([])
+    sounds.update(null, listener)
+    expect(studio.stopped).toEqual(['propellers'])
+  })
+
+  it('is not heard from the other end of the campus', () => {
+    const studio = createStudio()
+    new DroneSounds(studio.engine).update({ ...drone, x: listener.x - 80 }, listener)
+    expect(studio.started).toEqual([])
   })
 })
 

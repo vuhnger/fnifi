@@ -281,8 +281,21 @@ export class Monster extends Walker {
     return !players.some((player) => this.watching(player, spot))
   }
 
+  private get isAtLeisure() {
+    return !this.isEntranced && !this.wanted && this.grip === 'none' && ['patrol', 'idle', 'investigate', 'search'].includes(this.state)
+  }
+
   canPeer() {
-    return !this.isEntranced && !this.wanted && this.form === 'man' && this.grip === 'none' && ['patrol', 'idle', 'investigate', 'search'].includes(this.state)
+    return this.isAtLeisure && this.form === 'man'
+  }
+
+  withdraw() {
+    if (!this.isAtLeisure || !this.isUnseenAt(this.body, this.sim.standing())) return false
+    this.dismount()
+    this.enter('absent')
+    this.target = null
+    this.awareness.clear()
+    return true
   }
 
   peer(spot: Body, yaw: number) {

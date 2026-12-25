@@ -128,10 +128,16 @@ export class Team {
   }
 
   private foe(player: Player): Foe {
+    const drone = this.sim.drone.view()
+    if (drone) return { isSurgeon: false, body: drone, target: drone.target, isPresent: true, isChasing: true, sees: (seen) => this.isInView(drone, seen) }
     const { night } = this.sim
     const foes = [...(night === SURGEON_NIGHT ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
     const urgency = ({ isPresent, isChasing, target, body }: Foe) => (isPresent ? 0 : 2000) + (isChasing ? 0 : 1000) + (target === player.id ? 0 : 500) + gap(body, player.body)
     return foes.sort((a, b) => urgency(a) - urgency(b))[0]
+  }
+
+  private isInView(from: Body, { body }: Player) {
+    return gap(from, body) < 20 && this.sim.world.clear(from.floor, from, body, EYE_STANDING)
   }
 
   private collector(): Foe {
@@ -140,7 +146,7 @@ export class Team {
   }
 
   private butcher(): Foe {
-    const { surgeon, world } = this.sim
+    const { surgeon } = this.sim
     const { body } = surgeon
     return {
       isSurgeon: true,
@@ -148,7 +154,7 @@ export class Team {
       target: surgeon.view()?.target ?? null,
       isPresent: surgeon.state !== 'absent',
       isChasing: ['hunt', 'charge', 'attack'].includes(surgeon.state),
-      sees: (player) => gap(body, player.body) < 20 && world.clear(body.floor, body, player.body, EYE_STANDING),
+      sees: (player) => this.isInView(body, player),
     }
   }
 
@@ -189,7 +195,7 @@ export class Team {
     const isTimely = !isSurgeon || (this.exposedFor > REACTION_SECONDS && !isFlustered(this.openings, player.id) && gap(player.body, body) < THROW_RANGE)
     if (!isChasing || !isTimely || !player.bag.some(isBottle) || gap(player.body, body) > FEAR) return
     if (!world.clear(player.body.floor, player.body, body, 1.4)) return
-    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (!isSurgeon ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
+    this.sim.act(player.id, { type: 'throw', yaw: Math.atan2(body.x - player.body.x, body.z - player.body.z) + (!isSurgeon && !this.sim.drone.isFlying ? 0 : AIM_ERROR * Math.sin(this.sim.time * 37)), pitch: 0 })
   }
 
   private hunted(player: Player, body: Body) {

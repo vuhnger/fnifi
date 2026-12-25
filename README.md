@@ -16,6 +16,8 @@ Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off
 
 Every bottle you return makes him angrier: faster, sharper and never far away. At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
+Once during the second night he leaves the hunt to a drone. It picks one of you, flies faster than you run and dives when it is close. Corners, closed doors and a locker it did not see you enter all help, and so does a bottle thrown at it in time. It blows up in the end and takes one player at most.
+
 Friends on the same team can split up for tasks that pay in bottles, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
 | Key | |

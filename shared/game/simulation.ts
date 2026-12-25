@@ -5,6 +5,7 @@ import { Cameras } from '../player/camera.ts'
 import { type Load, Dispatcher, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Director } from './director.ts'
 import { startFight } from '../objectives/fight.ts'
+import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { type Spot, lockers } from '../map/furniture/furniture.ts'
 import { Intrusion } from '../monster/intrusion.ts'
@@ -142,6 +143,7 @@ export class Simulation {
   readonly invigilator: Invigilator
   readonly watchman: Watchman
   readonly turns = new Turns(this)
+  readonly drone: Drone
   readonly traps: Traps
   readonly director: Director
   readonly objectives: Objectives
@@ -207,6 +209,7 @@ export class Simulation {
     this.traps = new Traps(this, surgeonRng)
     this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
     this.watchman = new Watchman(this, createRng((seed ^ 0x3a7c41d) >>> 0))
+    this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
@@ -375,7 +378,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.watchman, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction]) threat.reset()
   }
 
   proceed(id: string) {
@@ -762,7 +765,7 @@ export class Simulation {
       flight.z += flight.dirZ * travelled
       flight.left -= travelled
       const hit = this.strike(flight)
-      if (hit) {
+      if (hit || this.drone.intercept(flight)) {
         flight.left = 0
       } else if (flight.left <= 0) {
         this.monster.distract(flight)
@@ -912,12 +915,13 @@ export class Simulation {
     this.invigilator.update(dt)
     this.watchman.update(dt)
     this.turns.update(dt)
+    this.drone.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
     this.director.update(dt)
     if (this.finale) this.finale.update(dt)
-    else this.objectives.update(dt)
+    else if (!this.drone.isFlying) this.objectives.update(dt)
     this.watchman.bolt.update(dt)
     this.universe.update(dt)
     this.haunt(dt)
@@ -1155,6 +1159,7 @@ export class Simulation {
       surgeon: this.surgeon.view(),
       invigilator: this.invigilator.view(),
       watchman: this.watchman.view(),
+      drone: this.drone.view(),
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Simulation } from '../../shared/game/simulation.ts'
-import type { MonsterView, SurgeonView } from '../../shared/game/state.ts'
+import type { DroneView, MonsterView, SurgeonView } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
 import { easeTension, huntersOf, occlusionOf, senseInvigilator, senseSurgeon, senseThreat, worstOf } from '../../src/game/fear/threat.ts'
 
@@ -11,7 +11,7 @@ const west = { x: -1, y: 0, z: 0 }
 
 function sense(change: Partial<MonsterView>, facing = east) {
   const monster = { ...idle, state: 'patrol' as const, floor: 0 as const, x: 80, z: 15.4, ...change }
-  return senseThreat({ monster, surgeon: null }, 'a', 0, eye, facing, new World())
+  return senseThreat({ monster, surgeon: null, drone: null }, 'a', 0, eye, facing, new World())
 }
 
 function settle(tension: number, threat: ReturnType<typeof sense>) {
@@ -40,7 +40,7 @@ describe('the threat', () => {
 
   it('is the Surgeon once Pantemannen is gone', () => {
     const surgeon: SurgeonView = { floor: 0, x: 80, z: 15.4, yaw: 0, speed: 0, state: 'hunt', weapon: 'saw', target: 'a' }
-    const senseSurgeon = (change: Partial<SurgeonView>) => senseThreat({ monster: idle, surgeon: { ...surgeon, ...change } }, 'a', 0, eye, east, new World())
+    const senseSurgeon = (change: Partial<SurgeonView>) => senseThreat({ monster: idle, surgeon: { ...surgeon, ...change }, drone: null }, 'a', 0, eye, east, new World())
     expect(senseSurgeon({})).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
     expect(senseSurgeon({ target: 'b' }).isChasing).toBe(false)
     expect(senseSurgeon({ state: 'stalk' }).isChasing).toBe(false)
@@ -51,11 +51,18 @@ describe('the threat', () => {
     const finale = { foe: 'both' as const, stage: 0, stages: 5, progress: 0, vulnerable: false }
     const sensed = senseSurgeon({ surgeon, finale }, 'a', 0, eye, east, new World())
     expect(sensed).toMatchObject({ isChasing: true, distance: 5 })
-    expect(senseThreat({ monster, surgeon }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })
+    expect(senseThreat({ monster, surgeon, drone: null }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })
     expect(senseSurgeon({ surgeon, finale: null }, 'a', 0, eye, east, new World())).toBeNull()
-    expect(huntersOf({ monster, surgeon }, 'a')).toEqual([surgeon])
-    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon }, 'a')).toHaveLength(2)
-    expect(huntersOf({ monster, surgeon }, 'b')).toEqual([])
+    expect(huntersOf({ monster, surgeon, drone: null }, 'a')).toEqual([surgeon])
+    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon, drone: null }, 'a')).toHaveLength(2)
+    expect(huntersOf({ monster, surgeon, drone: null }, 'b')).toEqual([])
+  })
+
+  it('is the drone while it flies, and only its target is hunted', () => {
+    const drone: DroneView = { floor: 0, x: 80, z: 15.4, yaw: 0, speed: 6, state: 'hunt', target: 'a' }
+    const senseDrone = (target: string) => senseThreat({ monster: idle, surgeon: null, drone: { ...drone, target } }, 'a', 0, eye, east, new World())
+    expect(senseDrone('a')).toMatchObject({ isPresent: true, isSeen: true, isChasing: true, distance: 5 })
+    expect(senseDrone('b')).toMatchObject({ isPresent: true, isChasing: false })
   })
 
   it('is the Invigilator too, who never chases by sight', () => {

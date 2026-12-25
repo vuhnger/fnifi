@@ -193,6 +193,7 @@
   },
   "guide": {
     "hide": "Lose him, then hide",
+    "evade": "Lose the drone, then hide",
     "hush": "Stand still, she hunts by sound",
     "revive": "Help your friend up",
     "trapped": "Hold {key} to get loose",
@@ -428,6 +429,13 @@
       "takenOther": "The watchman took the bottles {name} was carrying.",
       "empty": "Nothing in your bag to sign for. He leaves you alone for a while.",
       "locked": "A key turned nearby. He never leaves a door locked for long."
+    },
+    "drone": {
+      "locked": "He let something else in. The drone is coming for you, and it flies faster than you run. Take corners, close doors, hide where it cannot see you.",
+      "lockedOther": "He let something else in. The drone is after {name}.",
+      "aim": "Dive aside!",
+      "missed": "It blew up without you. He is back in the building.",
+      "hitOther": "The drone got {name}. He is back in the building."
     },
     "sprung": {
       "snare": "Your ankle is caught.",
