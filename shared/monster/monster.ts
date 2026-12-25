@@ -768,6 +768,7 @@ export class Monster extends Walker {
       if (!this.goal || gap(this.goal, goal) > 0.4) this.travel(goal)
     }
     const arrived = this.follow(dt, this.chaseSpeed)
+    if (arrived && this.unseen === 0) this.closeIn(dt, this.chaseSpeed, goal)
     const patience = this.wanted ? RAGE.patience : 1
     if ((arrived && this.unseen > 1.4 * patience) || this.unseen > 9 * patience) {
       this.sim.emit({ type: 'escaped' })

@@ -1,4 +1,4 @@
-import { type Floor, type Opening, type Rect, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Opening, type Rect, type Room, type Stair, START, bounds, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
 import { clamp, distance, memoize } from '../common/math.ts'
@@ -7,6 +7,8 @@ import type { Body, Shutter } from './world.ts'
 const SIZE = 0.4
 const GREED = 1.15
 const CLEARANCE = 0.32
+const ELSEWHERE = 100
+const SEARCH_CELLS = 12
 const STAIR_COST = 14
 const LIFT_COST = 14
 const LIFT_FLOOR_COST = 7
@@ -51,6 +53,7 @@ const extraCost = new Float32Array(cells)
 const doorOfCell = new Int16Array(cells).fill(-1)
 const links = new Map<number, { to: number; cost: number }[]>()
 const isLinked = new Uint8Array(cells)
+const roomOfCell: (Room | null)[] = []
 
 const cellFloor = (index: number): Floor => floors[gridOf[index]]
 
@@ -102,6 +105,7 @@ function build() {
   for (let index = 0; index < cells; index++) {
     const { floor, x, z } = cellCenter(index)
     const room = roomAt(floor, x, z)
+    roomOfCell[index] = room
     walkable[index] = room && (!isSolid(room) || isTread(floor, x, z)) ? 1 : 0
   }
   const stamp = (floor: Floor, x0: number, z0: number, x1: number, z1: number, distance: (x: number, z: number) => number) => {
@@ -149,21 +153,29 @@ function dropIslands() {
 build()
 dropIslands()
 
+function walkableAround(floor: Floor, x: number, z: number, radius: number) {
+  const found: number[] = []
+  for (let j = -radius; j <= radius; j++) {
+    for (let i = -radius; i <= radius; i++) {
+      const index = cellAt(floor, x + i * SIZE, z + j * SIZE)
+      if (walkable[index]) found.push(index)
+    }
+  }
+  return found
+}
+
 export function nearestCell(floor: Floor, x: number, z: number): number {
   const start = cellAt(floor, x, z)
   if (walkable[start]) return start
+  const room = roomAt(floor, x, z)
   let best = -1
   let bestDistance = Infinity
-  for (let radius = 1; radius < 8 && best < 0; radius++) {
-    for (let j = -radius; j <= radius; j++) {
-      for (let i = -radius; i <= radius; i++) {
-        const index = cellAt(floor, x + i * SIZE, z + j * SIZE)
-        const distance = Math.hypot(xs[index] - x, zs[index] - z)
-        if (walkable[index] && distance < bestDistance) {
-          best = index
-          bestDistance = distance
-        }
-      }
+  for (let radius = 1; radius < SEARCH_CELLS && bestDistance >= ELSEWHERE; radius++) {
+    for (const index of walkableAround(floor, x, z, radius)) {
+      const distance = Math.hypot(xs[index] - x, zs[index] - z) + (roomOfCell[index] === room ? 0 : ELSEWHERE)
+      if (distance >= bestDistance) continue
+      best = index
+      bestDistance = distance
     }
   }
   return best

@@ -3,7 +3,7 @@ import { bearing, clamp, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { EYE_STANDING } from '../game/rules.ts'
+import { EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from './stench.ts'
 import { GATE_FRONT, isInSpace } from '../map/universe.ts'
@@ -153,6 +153,15 @@ export abstract class Walker {
     this.speed = progress / dt
     this.unstick(dt, progress < stride * 0.25, next)
     return false
+  }
+
+  protected closeIn(dt: number, speed: number, goal: Body) {
+    if (goal.floor !== this.body.floor || isWalkable(goal) || this.riding || isInSpace(goal)) return
+    this.yaw = bearing(this.body, goal)
+    const body = this.sim.world.move(this.body, Math.sin(this.yaw) * speed * dt, Math.cos(this.yaw) * speed * dt, FOOT.radius, JUMP_HEIGHT)
+    if (isInBliss(body) || this.sim.world.barred(this.body, body)) return
+    this.speed = distance(body, this.body) / dt
+    this.body = body
   }
 
   protected moved(angle: number, stride: number, radius: number): Body {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { isWalledUp } from '../../shared/map/breaches.ts'
-import { EXIT, MACHINES, NEST, doors, isSolid, rooms } from '../../shared/map/building.ts'
+import { EXIT, MACHINES, NEST, doors, isSolid, roomAt, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { findPath, isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { cellCenter, findPath, isOpenOn, nearestCell, regionFrom } from '../../shared/map/nav.ts'
 import { BREAKER, itemSpots } from '../../shared/game/rules.ts'
 import { mountsIn, roomsFor, standAt } from '../../shared/objectives/sites.ts'
 import type { Body } from '../../shared/map/world.ts'
@@ -48,5 +48,31 @@ describe.each(nights)('night %i', (night) => {
     const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
     expect(cabs.length).toBe([0, 4, 4, 7, 10, 10][night - 1])
     expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
+  })
+})
+
+describe('someone standing where there is no room to walk', () => {
+  const BEHIND_BENCH = { floor: 0, x: 90.6, z: 7.1 }
+  const BETWEEN_SEATS = { floor: 0, x: 83.27, z: -2.07 }
+
+  it.each([BEHIND_BENCH, BETWEEN_SEATS])('is found in the room they are in at $x, $z', ({ floor, x, z }) => {
+    const cell = cellCenter(nearestCell(floor, x, z))
+    expect(roomAt(floor, cell.x, cell.z)).toBe(roomAt(floor, x, z))
+  })
+
+  it.each([
+    { foe: 'Pantemannen', night: 4, place: BEHIND_BENCH },
+    { foe: 'Pantemannen', night: 4, place: BETWEEN_SEATS },
+    { foe: 'the Surgeon', night: 6, place: BEHIND_BENCH },
+  ])('is not safe from $foe at $place.x, $place.z', ({ night, place }) => {
+    const { sim } = teamOf(1, 1, night)
+    const [player] = sim.standing()
+    player.body = { ...place }
+    const from = cellCenter(nearestCell(place.floor, place.x, place.z))
+    sim.monster.place(from, false)
+    if (night < 6) sim.monster.alert(player)
+    else sim.surgeon.comeIn(0)
+    for (let time = 0; time < 60 && player.status === 'active'; time += 0.05) sim.update(0.05)
+    expect(player.status).not.toBe('active')
   })
 })

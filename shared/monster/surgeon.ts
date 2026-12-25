@@ -232,7 +232,7 @@ export class Surgeon extends Walker {
       this.repathIn = REPATH_SECONDS
       this.travel(this.doorstepOf(quarry))
     }
-    this.follow(dt, this.huntSpeed)
+    if (this.follow(dt, this.huntSpeed) && quarry.status === 'active') this.closeIn(dt, this.huntSpeed, quarry.body)
   }
 
   private lose(quarry: Player) {
