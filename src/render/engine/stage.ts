@@ -16,6 +16,7 @@ export type { QualityName }
 
 const DUST_MOTES = 420
 const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
+const DARKNESS = 0.042
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)
@@ -72,7 +73,7 @@ export class Stage {
   private composer: EffectComposer | null = null
   private occlusion: N8AOPostPass | null = null
   private effects: boolean
-  private readonly fog = new THREE.FogExp2(0x060707, 0)
+  private readonly fog = new THREE.FogExp2(0x060707, DARKNESS)
   private readonly vignette = new VignetteEffect({ darkness: 0.78, offset: 0.2 })
   private readonly noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false })
   private readonly fringe = new ChromaticAberrationEffect({ offset: new THREE.Vector2(), radialModulation: true, modulationOffset: 0.3 })
@@ -129,7 +130,6 @@ export class Stage {
 
   tune(name: QualityName) {
     this.quality = qualities[name]
-    this.fog.density = this.quality.fog
     const { shadow } = this.torch
     if (this.quality.torch && shadow.mapSize.x !== this.quality.torch) {
       shadow.mapSize.setScalar(this.quality.torch)

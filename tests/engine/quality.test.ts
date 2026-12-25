@@ -162,7 +162,7 @@ describe('switching tier', () => {
 
   it('recompiles only when lights or materials differ', () => {
     const high = buildOf(qualities.high)
-    expect(sameBuild(high, buildOf({ ...qualities.high, view: 10, ratio: 0.5, fog: 1, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
+    expect(sameBuild(high, buildOf({ ...qualities.high, view: 10, ratio: 0.5, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
     for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { torch: 0 }]) expect(sameBuild(high, buildOf({ ...qualities.high, ...change }))).toBe(false)
   })
 })

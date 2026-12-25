@@ -12,15 +12,14 @@ export type Quality = {
   occlusion: boolean
   torch: number
   effects: boolean
-  fog: number
   fill: number
 }
 
 export const qualities: Record<QualityName, Quality> = {
-  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, megapixels: 0.6, occlusion: false, torch: 0, effects: false, fog: 0.04, fill: 0.3 },
-  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, megapixels: 1.2, occlusion: false, torch: 512, effects: true, fog: 0.034, fill: 0 },
-  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 0.85, megapixels: 2.1, occlusion: true, torch: 1024, effects: true, fog: 0.022, fill: 0 },
-  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, megapixels: 3.7, occlusion: true, torch: 2048, effects: true, fog: 0.022, fill: 0 },
+  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, megapixels: 0.6, occlusion: false, torch: 0, effects: false, fill: 0.3 },
+  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, megapixels: 1.2, occlusion: false, torch: 512, effects: true, fill: 0 },
+  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 0.85, megapixels: 2.1, occlusion: true, torch: 1024, effects: true, fill: 0 },
+  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, megapixels: 3.7, occlusion: true, torch: 2048, effects: true, fill: 0 },
 }
 
 export const qualityNames = Object.keys(qualities) as QualityName[]
