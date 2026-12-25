@@ -22,7 +22,7 @@ import { Mourners } from '../oddities/mourners.ts'
 import { isOpenOn } from '../map/nav.ts'
 import { Objectives, isForObjective } from '../objectives/objectives.ts'
 import { Oddities } from '../oddities/oddities.ts'
-import type { OddityPlayer } from '../oddities/oddity.ts'
+import type { OddityPlayer, Site } from '../oddities/oddity.ts'
 import { Penguins } from '../oddities/penguins.ts'
 import { Pond } from '../oddities/pond.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
@@ -680,6 +680,7 @@ export class Simulation {
   private throwBottle(player: Player, index: number, yaw: number) {
     if (index < 0) return
     const isCava = player.bag.splice(index, 1)[0] === 'cava'
+    this.objectives.current?.disturb(player)
     const { floor, x, z } = player.body
     const end = this.world.reach(floor, { x, z }, yaw, 13)
     const distance = Math.hypot(end.x - x, end.z - z)
@@ -892,6 +893,10 @@ export class Simulation {
     if (!this.director.isQuiet) this.mishaps.update(dt, players)
   }
 
+  seatSleeper(site: Site) {
+    this.oddities?.seatSleeper(site)
+  }
+
   private odditiesNear(viewer?: string) {
     if (this.phase !== 'playing' || !this.oddities) return []
     const body = viewer === undefined ? undefined : this.players.get(viewer)?.body
@@ -981,7 +986,10 @@ export class Simulation {
     if (player.status !== 'active' || this.time % STEP_SECONDS > dt) return
     const clink = player.bag.length * 0.7
     if (this.isLaden(player) && player.speed > SPEED.crouch) this.noise(player.body, CARRY.noise.step + clink * 0.4)
-    else if (player.speed > SPEED.walk + 0.7) this.noise(player.body, 11 + clink)
+    else if (player.speed > SPEED.walk + 0.7) {
+      this.objectives.current?.disturb(player)
+      this.noise(player.body, 11 + clink)
+    }
     else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, 3.5 + clink * 0.4)
   }
 

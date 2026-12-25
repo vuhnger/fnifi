@@ -545,6 +545,13 @@
       "failed": "Nobody logged in. He heard you try.",
       "lapsed": "The terminal is no longer missed."
     },
+    "rollcall": {
+      "started": "The roll call",
+      "split": "Nobody is called while somebody is missing.",
+      "completed": "Everyone is here. One more answered than came in.",
+      "failed": "The names were never finished. Someone will come and count you.",
+      "lapsed": "The register has closed by itself."
+    },
     "cage": {
       "started": "The cage",
       "split": "Hold the crank until he is inside.",
@@ -579,10 +586,22 @@
     "load": { "go": "Lift the terminal", "together": "One of you lifts the terminal", "hold": "Keep lifting" },
     "desk": { "go": "Carry it to the desk", "hold": "Keep holding" },
     "escort": "{name} has no light. Lead the way",
+    "register": { "go": "Open the register", "together": "Gather at the register", "hold": "Keep holding" },
     "lure": "Lure him with the phone",
     "trap": "Get away from the phone",
     "keepAway": "{name} answers. Stay 12 m back",
     "covered": "Guard the others"
+  },
+  "roll": {
+    "calling": "Calling {name}. Stay here, stay quiet",
+    "waiting": "Wait for {names}",
+    "outside": "Go back to the roll call",
+    "and": " and ",
+    "lost": "Too loud. The voice goes back one name.",
+    "answer": "“Here.”",
+    "heading": "Register of attendance",
+    "classmates": ["Ingrid Moen", "Jonas Berg", "Kari Lund", "Henrik Dale", "Silje Haugen", "Magnus Vik", "Thea Solberg", "Erik Strand", "Nora Bakke", "Lars Hagen", "Marte Lien", "Sindre Holm"],
+    "strangers": ["Ingen Andersen", "Per Ingen", "Ingen Nilsen", "Kari Ingen", "Ingen Berg"]
   },
   "sites": {
     "switch": { "prompt": "Keep the switch on", "busy": "Someone is already holding it" },
@@ -594,7 +613,8 @@
     "crank": { "prompt": "Turn the crank", "busy": "Someone is cranking", "waiting": "The crank is stuck until the shutter falls" },
     "phone": { "prompt": "Answer", "busy": "It is not ringing for you", "waiting": "Someone is standing too close" },
     "load": { "prompt": "Lift the terminal", "busy": "Someone is lifting it" },
-    "desk": { "prompt": "Connect the terminal", "busy": "Only the one carrying the terminal can connect it", "waiting": "The terminal has to be carried here first" }
+    "desk": { "prompt": "Connect the terminal", "busy": "Only the one carrying the terminal can connect it", "waiting": "The terminal has to be carried here first" },
+    "register": { "prompt": "Open the register", "busy": "Someone is opening the register" }
   },
   "lecture": {
     "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],

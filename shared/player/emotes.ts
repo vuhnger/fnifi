@@ -27,7 +27,10 @@ export class Emoting {
     if (this.viewOf(player) || sim.time < (ready[emote] ?? 0)) return
     this.playing.set(player.id, { emote, since: sim.time })
     this.readyAt.set(player.id, { ...ready, [emote]: sim.time + EMOTE.seconds[emote] + EMOTE.restSeconds[emote] })
-    if (EMOTE.noise[emote] > 0) sim.noise(player.body, EMOTE.noise[emote])
+    if (EMOTE.noise[emote] > 0) {
+      sim.noise(player.body, EMOTE.noise[emote])
+      sim.objectives.current?.disturb(player)
+    }
     sim.emit({ type: 'emote', player: player.id, emote, ...player.body })
   }
 

@@ -234,7 +234,15 @@ export class Team {
     return { key: `revive${downed.id}`, at: downed.body, near: 1.4, arrive }
   }
 
+  private answerRoll(player: Player, { sites: [register], roll }: ObjectiveView): Goal {
+    const arrive = () => {
+      if (!roll?.isOpen && register.holder === null) this.sim.act(player.id, { type: 'hold', kind: 'objective', site: register.id })
+    }
+    return { key: `site${register.id}`, at: standAt(register), near: 0.5, arrive }
+  }
+
   private duty(player: Player, objective: ObjectiveView): Goal | null {
+    if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
     const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {

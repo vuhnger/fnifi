@@ -27,11 +27,11 @@ export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === '
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
-export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery'] as const
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
 export type ObjectiveStage = 'active' | 'gather' | 'split'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -78,6 +78,8 @@ export type SiteView = Body & {
   holder: string | null
 }
 
+export type RollView = { isOpen: boolean; index: number; total: number; names: string[]; line: number; missing: string[] }
+
 export type ObjectiveView = {
   id: number
   kind: ObjectiveKind
@@ -88,6 +90,7 @@ export type ObjectiveView = {
   latching: boolean
   named: string | null
   code: string | null
+  roll: RollView | null
   sealed: { floor: Floor; room: string } | null
   barriers: Shutter[]
   sites: SiteView[]
@@ -196,6 +199,7 @@ export type GameEvent =
   | { type: 'left'; player: string }
   | { type: 'objective'; id: number; kind: ObjectiveKind; state: 'started' | 'split' | 'completed' | 'failed' | 'lapsed'; credit: number }
   | { type: 'site'; id: number; kind: SiteKind; state: 'engaged' | 'released' | 'done' | 'denied' | 'ring'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'roll'; act: 'called' | 'lost' | 'answered'; floor: Floor; x: number; z: number; yaw: number }
   | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
   | { type: 'over'; phase: Phase }
   | { type: 'warp'; floor: Floor; x: number; z: number }

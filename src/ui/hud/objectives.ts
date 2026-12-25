@@ -3,9 +3,10 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
+import { describeRoll } from './roll.ts'
 
 type Lines = { go: string; hold: string; together?: string; next?: string; waiting?: string; told?: string; alone?: string }
-type Objective = Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code'> & { sites: readonly SiteView[] }
+type Objective = Pick<ObjectiveView, 'kind' | 'stage' | 'named' | 'latching' | 'code' | 'roll'> & { sites: readonly SiteView[] }
 type Step = { icon: IconName; text: string; site: SiteView | null }
 
 const { sites, steps, room } = strings
@@ -45,6 +46,7 @@ function describeSupport({ kind, named, code, sites }: Objective, players: reado
 }
 
 export function describeStep(objective: Objective, players: readonly { id: string; name: string }[], self: string, guide: Guide | null): Step {
+  if (objective.roll?.isOpen) return { icon: 'register', text: describeRoll(objective.roll, players, self), site: null }
   const site = findOwnSite(objective, self, guide)
   if (!site) return describeSupport(objective, players)
   return { icon: site.kind, text: describeSite(site, objective, self, players.length === 1), site }

@@ -69,6 +69,12 @@ export class Oddities {
       }))
   }
 
+  seatSleeper(site: Site) {
+    const present = this.active.findIndex(({ oddity }) => oddity.kind === 'sleeper')
+    if (present >= 0) this.active.splice(present, 1)
+    this.place('sleeper', site, [])
+  }
+
   drain(): OddityEvent[] {
     const events = this.events
     this.events = []
@@ -131,12 +137,16 @@ export class Oddities {
     if (POWERED.has(kind) && !context.powered) return false
     const site = this.findSite(kind, context)
     if (!site) return false
-    const oddity: Oddity = { ...site, id: ++this.count, kind, phase: 'still', age: 0, span: 1, done: false, seen: 0, unseen: 0 }
     this.used.add(`${kind}${site.floor}${site.room}`)
     this.sinceStart = 0
     this.misses = 0
-    this.active.push({ oddity, update: behaviours[kind](oddity, this.stage, context.players) })
+    this.place(kind, site, context.players)
     return true
+  }
+
+  private place(kind: OddityKind, site: Site, players: readonly OddityPlayer[]) {
+    const oddity: Oddity = { ...site, id: ++this.count, kind, phase: 'still', age: 0, span: 1, done: false, seen: 0, unseen: 0 }
+    this.active.push({ oddity, update: behaviours[kind](oddity, this.stage, players) })
   }
 
   private emit(oddity: Oddity, cue: OddityCue, { floor, x, z }: Body) {

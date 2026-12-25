@@ -4,11 +4,17 @@ import type { ObjectiveView, SiteKind, SiteState, SiteView } from '../../../shar
 import type { Shutter } from '../../../shared/map/world.ts'
 import { createTerminalDesk } from '../objects/terminal.ts'
 import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
+import { Register } from './register.ts'
+
+type StandingKind = Exclude<SiteKind, 'load' | 'register'>
+type StandingSite = SiteView & { kind: StandingKind }
+
+const isStanding = (site: SiteView): site is StandingSite => site.kind !== 'load' && site.kind !== 'register'
 
 const lights: Record<SiteState, number> = { idle: 0xffa63d, held: 0xfff0c8, engaged: 0x7ce08a, waiting: 0x8a2a1c, denied: 0xff3420, done: 0x2c5a34 }
 
 type Part = [width: number, height: number, depth: number, x: number, y: number, z: number, tone: 'steel' | 'dark' | 'red' | 'cream']
-const bodies: Record<Exclude<SiteKind, 'load' | 'desk'>, Part[]> = {
+const bodies: Record<Exclude<StandingKind, 'desk'>, Part[]> = {
   switch: [[0.34, 0.46, 0.13, 0, 1.35, 0.065, 'steel'], [0.09, 0.2, 0.12, 0, 1.33, 0.17, 'red']],
   clock: [[0.3, 0.42, 0.16, 0, 1.45, 0.08, 'cream'], [0.18, 0.02, 0.05, 0, 1.31, 0.17, 'dark']],
   terminal: [[0.56, 0.4, 0.08, 0, 1.5, 0.04, 'dark'], [0.46, 0.03, 0.17, 0, 1.2, 0.09, 'steel']],
@@ -25,7 +31,7 @@ class Device {
   private readonly screen: THREE.CanvasTexture | null = null
   private written = ''
 
-  constructor(kind: Exclude<SiteKind, 'load'>, tones: Record<Part[6], THREE.Material>) {
+  constructor(kind: StandingKind, tones: Record<Part[6], THREE.Material>) {
     if (kind === 'desk') this.root.add(createTerminalDesk())
     const parts = kind === 'desk' ? [] : bodies[kind]
     for (const [width, height, depth, x, y, z, tone] of parts) {
@@ -80,6 +86,7 @@ export class Sites {
   readonly root = new THREE.Group()
   private readonly devices = new Map<string, Device>()
   private readonly grilles = new THREE.Group()
+  private readonly register = new Register()
   private readonly tones = {
     steel: new THREE.MeshStandardMaterial({ color: 0x74787c, roughness: 0.45, metalness: 0.7 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 }),
@@ -95,10 +102,10 @@ export class Sites {
     sample.visible = false
     const desk = createTerminalDesk()
     desk.visible = false
-    this.root.add(this.grilles, sample, desk)
+    this.root.add(this.grilles, sample, desk, this.register.root)
   }
 
-  private deviceAt({ id, floor, x, z, yaw }: SiteView, kind: Exclude<SiteKind, 'load'>) {
+  private deviceAt({ id, kind, floor, x, z, yaw }: StandingSite) {
     const key = `${kind}${id}`
     const known = this.devices.get(key)
     if (known) return known
@@ -116,8 +123,9 @@ export class Sites {
       for (const { root } of this.devices.values()) this.root.remove(root)
       this.devices.clear()
     }
-    for (const site of objective?.sites ?? []) {
-      if (site.kind !== 'load') this.deviceAt(site, site.kind).show(site, objective!.code, time)
+    this.register.show(objective)
+    for (const site of objective?.sites.filter(isStanding) ?? []) {
+      this.deviceAt(site).show(site, objective!.code, time)
     }
     const key = JSON.stringify(shutters)
     if (key === this.shutters) return

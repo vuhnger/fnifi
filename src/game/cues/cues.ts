@@ -1,5 +1,5 @@
 import { CARD_DOOR, MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
-import { pick } from '../../../shared/common/rng.ts'
+import { between, pick } from '../../../shared/common/rng.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import type { GameEvent, ScareKind } from '../../../shared/game/state.ts'
@@ -60,6 +60,12 @@ const surgeonCues: Partial<Record<Extract<GameEvent, { type: 'surgeon' }>['act']
 
 const shoutSounds: Record<Shout, OneShotName> = { come: 'shoutCome', danger: 'shoutDanger', help: 'shoutHelp', quiet: 'shoutQuiet' }
 
+const rollCues: Record<Extract<GameEvent, { type: 'roll' }>['act'], (spot: Listener) => Cue[]> = {
+  called: (spot) => Array.from({ length: pick(Math.random, [2, 3]) }, (_, word) => ['rollName', { ...at(spot, 1.5), gain: 0.9, rate: between(Math.random, 0.84, 1.06) }, word * 0.46]),
+  lost: (spot) => [['crinkle', { ...at(spot, 1.1), gain: 0.9, rate: 0.7 }]],
+  answered: (spot) => [['chairScrape', { ...at(spot, 0.4), gain: 0.35, rate: 0.7 }], ['rollAnswer', { ...at(spot, 1.2), rate: 0.85 }, 0.5], ['stingerDrop', { gain: 0.5 }, 0.9]],
+}
+
 const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
 
 const eventCues: EventHandlers<Ears, Cue[]> = {
@@ -101,6 +107,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],
   site: (event) => (event.kind === 'load' ? loadCues : siteCues)[event.state](event),
+  roll: (event) => rollCues[event.act](event),
   shutter: (event) => [['doorSlam', { ...at(event), rate: 0.7 }]],
   objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
   gate: ({ state, player }, { self }) => (player === self ? [['liftDing', { gain: 0.5, rate: state === 'entered' ? 0.45 : 0.6 }], ['powerUp', { gain: 0.6, rate: 1.4 }]] : []),

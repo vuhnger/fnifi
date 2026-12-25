@@ -33,7 +33,8 @@ const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, s
 const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
   invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
-function sitesFor({ sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+function sitesFor({ roll, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+  if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
   const carried = self.laden ? undefined : sites.find(isCarriedLoad)
   if (carried) return [carried]
   return sites.filter((site) => isUsable(site, named, self.id) && (site.kind !== 'desk' || self.laden))

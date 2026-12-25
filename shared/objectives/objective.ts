@@ -2,7 +2,7 @@ import { doors, roomAt } from '../map/building.ts'
 import { type Rng, between } from '../common/rng.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Destination, type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
-import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, SiteState } from '../game/state.ts'
+import type { GameEvent, ObjectiveKind, ObjectiveStage, ObjectiveView, RollView, SiteState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 import { clamp, distance } from '../common/math.ts'
 
@@ -154,12 +154,19 @@ export abstract class Objective {
   lower(player: Player, yaw?: number): void
   lower() {}
 
+  disturb(player: Player): void
+  disturb() {}
+
   protected codeFor(viewer: string | undefined): string | null
   protected codeFor(): string | null {
     return null
   }
 
   protected get named(): string | null {
+    return null
+  }
+
+  protected get roll(): RollView | null {
     return null
   }
 
@@ -301,6 +308,7 @@ export abstract class Objective {
       latching: this.latching,
       named: this.named,
       code: this.codeFor(viewer),
+      roll: this.roll,
       ...this.closed,
       sites: this.sites.map((site) => ({
         id: site.id,

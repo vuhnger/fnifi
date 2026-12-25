@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { strings } from '../../../locales/strings.ts'
 import { TAU, bearing, clamp, distance } from '../../../../shared/common/math.ts'
-import { FLOOR_HEIGHT, WALL_THICKNESS, roomAt, rooms } from '../../../../shared/map/building.ts'
+import { FLOOR_HEIGHT, WALL_THICKNESS, heightAt, roomAt, rooms } from '../../../../shared/map/building.ts'
 import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
 import type { OddityView } from '../../../../shared/oddities/oddity.ts'
 import type { Assets } from '../../engine/assets.ts'
@@ -489,7 +489,7 @@ export class Sleeper implements Act {
     this.view = view
     this.root.visible = view !== null
     if (!view) return
-    this.root.position.set(view.x, levelOf(view.floor), view.z)
+    this.root.position.set(view.x, heightAt(view.floor, view.x, view.z), view.z)
     this.root.rotation.y = view.yaw
     this.lying.root.position.y = cushionAt(view)
     this.lying.root.visible = view.variant === 0

@@ -13,7 +13,7 @@ import { describeAnswer } from './universe.ts'
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale' | 'monster'> }
 type Message = { text: string; seconds: number; isCaption?: true }
 
-const { trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe } = strings
+const { trail, touches, toasts, captions, robot, objectives, finale, room, shouts, universe, roll } = strings
 
 const nameOf = (id: string, { snapshot }: Audience) => snapshot.players.find((player) => player.id === id)?.name ?? room.someone
 
@@ -92,6 +92,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   answer: (event, { self }) => describeAnswer(event, self),
   shine: ({ player, marks }, { self }) => (player === self ? { text: describeTrail(marks), seconds: 5, isCaption: true } : null),
   touch: describeTouch,
+  roll: ({ act }) => (act === 'called' ? null : { text: act === 'lost' ? roll.lost : roll.answer, seconds: 3, isCaption: true }),
   objective: ({ kind, state }, { snapshot }) => (state === 'started' && snapshot.finale ? null : { text: objectives[kind][state], seconds: 6 }),
 }
 

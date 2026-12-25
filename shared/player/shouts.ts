@@ -22,11 +22,13 @@ export class Shouting {
     this.restedAt.clear()
   }
 
-  shout({ id, status, body }: Player, call: Shout) {
+  shout(player: Player, call: Shout) {
     const { sim, restedAt } = this
+    const { id, status, body } = player
     if (status !== 'active' && status !== 'hidden' && status !== 'downed') return
     if (sim.time < (restedAt.get(id) ?? 0)) return
     restedAt.set(id, sim.time + SHOUT.restSeconds)
+    if (player.status !== 'downed') sim.objectives.current?.disturb(player)
     sim.noise(body, SHOUT.noise[call])
     sim.emit({ type: 'shout', player: id, call, ...body })
   }

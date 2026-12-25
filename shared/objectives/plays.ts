@@ -3,6 +3,7 @@ import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, pr
 import { pick, shuffled } from '../common/rng.ts'
 import { CARRY, RELAY_NOISE, RING_SECONDS, isBottleNight } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
+import { launchRollCall } from './rollCall.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
 import { type Destination, type Mount, type Placement, canUse, doorsOf, place, standAt, walkBetween, walkFrom } from './sites.ts'
 import type { PlannedKind, SiteKind } from '../game/state.ts'
@@ -371,17 +372,20 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
     const sites = pair(setting, ['load', 'desk'], CARRY.apart.together, CARRY.apart.alone, isSolo(setting.sim) ? CARRY.farthest.alone : CARRY.farthest.together)
     return sites && new Delivery(setting, sites)
   },
+  rollcall: launchRollCall,
 }
+
+const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall'])
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   const one = (...kinds: PlannedKind[]) => pick(rng, kinds)
   if (night === 1) return ['switches']
   if (night === 2) return ['rounds', one('code', 'call')]
   if (night === 3) return [one('call', 'switches', 'delivery'), 'vault']
-  if (night === 4) return [one('code', 'rounds', 'switches', 'delivery'), 'shutter', one('vault', 'call')]
+  if (night === 4) return [one('code', 'rounds', 'switches', 'delivery'), 'shutter', one('vault', 'call', 'rollcall')]
   if (!isBottleNight(night)) return []
-  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call'), 'shutter'])
-  const opener = plan.find((kind) => kind !== 'vault' && kind !== 'shutter')!
+  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call', 'rollcall'), 'shutter'])
+  const opener = plan.find((kind) => !staysPut.has(kind))!
   return [opener, ...plan.filter((kind) => kind !== opener)]
 }
 

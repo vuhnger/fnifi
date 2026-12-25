@@ -1,4 +1,4 @@
-import { type FinaleView, type Foe, type ObjectiveView, type PlayerView, type SiteView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
+import { type FinaleView, type Foe, type ObjectiveView, type PlayerView, type SiteView, type RollView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { GoalKind, Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
@@ -46,10 +46,13 @@ function stateOf({ state, holder }: SiteView): Place['state'] {
   return 'open'
 }
 
+const listNames = ({ index, total }: RollView): Place[] =>
+  Array.from({ length: Math.max(total - 1, index + 1) }, (_, name) => ({ icon: 'person', state: name < index ? 'done' : 'open', share: 0, isOwn: name === index }))
+
 function describeObjective(objective: ObjectiveView, players: readonly PlayerView[], self: string, guide: Guide | null): Task {
-  const { kind, left, limit, sites } = objective
+  const { kind, left, limit, roll, sites } = objective
   const { icon, text, site: own } = describeStep(objective, players, self, guide)
-  const places = sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
+  const places: Place[] = roll?.isOpen ? listNames(roll) : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
   return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: ordered.has(kind) }
 }
 
