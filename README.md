@@ -84,7 +84,7 @@ It is past six and the doors are still locked. The Surgeon charges, sets traps, 
 </tr>
 <tr>
 <td width="50%"><img src="pictures/hot-tub.jpg" alt=""><br>The hot tub in the tower.</td>
-<td width="50%"><img src="pictures/memes.jpg" alt=""><br>The student societies' office on the third floor.</td>
+<td width="50%"><img src="pictures/memes.jpg" alt=""><br>The wall in the student societies' office on the third floor.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/microwave.jpg" alt=""><br>Microwave his socks and he comes to get them.</td>
