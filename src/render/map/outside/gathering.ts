@@ -13,6 +13,7 @@ const CROWDS: { people: number; gap: [near: number, far: number]; tall: number }
   { people: 18, gap: [2.4, 7], tall: 0 },
   { people: 28, gap: [0.9, 3.6], tall: 0.12 },
   { people: 36, gap: [0.45, 1.9], tall: 0.2 },
+  { people: 42, gap: [0.45, 1.5], tall: 0.3 },
 ]
 export const MOST_ONLOOKERS = Math.max(...CROWDS.map(({ people }) => people))
 const SPOTS_PER_PERSON = 3

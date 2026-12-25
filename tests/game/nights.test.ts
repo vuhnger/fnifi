@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { teamOf, teamSizes } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
-import { FIGHT_NIGHT } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, LAST_NIGHT } from '../../shared/game/rules.ts'
 
+const phaseAfter = (night: number) => (night === FIGHT_NIGHT || night === LAST_NIGHT ? 'ending' : 'won')
 const matrix = bottleNights.flatMap((night) => teamSizes.map((size) => ({ night, size })))
 
 describe('every night with its objectives', () => {
@@ -15,7 +16,7 @@ describe('every night with its objectives', () => {
       sim.monster.arrive = () => undefined
       team.play(900)
       const hasFailed = team.events.some((event) => event.type === 'objective' && event.state === 'failed')
-      if (sim.phase !== (night === FIGHT_NIGHT ? 'ending' : 'won') || hasFailed) lost++
+      if (sim.phase !== phaseAfter(night) || hasFailed) lost++
       else if (sim.objectives.tally.completed > 0) cleanWins++
     }
     expect(cleanWins).toBe(wins)

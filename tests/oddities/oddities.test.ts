@@ -6,10 +6,10 @@ import { type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, 
 import { lectureSeats } from '../../shared/oddities/odditySites.ts'
 import { between, createRng, pick } from '../../shared/common/rng.ts'
 import { type Body, World } from '../../shared/map/world.ts'
+import { bottleNights } from '../support/nights.ts'
 
 const STEP = 1 / 30
 const NIGHT = 480
-const nights = [1, 2, 3, 4, 5]
 const seeds = [3, 11, 42]
 const big = (kind: OddityKind) => kind === 'lecture' || kind === 'robot'
 
@@ -106,7 +106,7 @@ const night = (number: number, seed: number) => {
   if (!lived.has(key)) lived.set(key, live(number, seed))
   return lived.get(key)!
 }
-const everyNight = () => nights.flatMap((number) => seeds.map((seed) => ({ number, seed, ...night(number, seed) })))
+const everyNight = () => bottleNights.flatMap((number) => seeds.map((seed) => ({ number, seed, ...night(number, seed) })))
 
 function meet(kind: OddityKind, number = 5) {
   for (const seed of [...seeds, 5, 6, 7, 8, 9]) {

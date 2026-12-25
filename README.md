@@ -59,6 +59,8 @@ On the fifth night he does not let you leave, and you have to beat him: close th
 
 It is past six and the doors are still locked. The Surgeon charges, sets traps, and nobody who dies tonight wakes up again. Turn on the power, answer the telephone, knock the tools out of his hands with bottles, and run for the main entrance.
 
+Then the bottles are back, and so is somebody in the collector's coat. The seventh night is a bottle night like the first five, only worse: he is faster, the power goes three times, and there are three objectives to do before morning.
+
 ![The Surgeon reaching for the player](pictures/surgeon.jpg)
 
 </details>

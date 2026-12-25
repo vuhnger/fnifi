@@ -1,7 +1,7 @@
 import { clamp } from '../common/math.ts'
 import { NIGHT_SECONDS } from '../game/rules.ts'
 
-const WRONGNESS = [0, 0.3, 0.56, 0.85, 1.15, 1.4]
+const WRONGNESS = [0, 0.3, 0.56, 0.85, 1.15, 1.4, 1.55]
 export const NIGHT_PARTS = 4
 
 export function wrongnessOf(night: number) {

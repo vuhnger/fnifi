@@ -446,7 +446,8 @@
     { "intro": "The power is failing. That is not his doing.", "won": "You recognised the cough on the bus." },
     { "intro": "If something drips, do not look up.", "won": "Now it drips at home too." },
     { "intro": "The last bottle is in here somewhere.", "won": "" },
-    { "intro": "It is past six. The doors are still locked.", "won": "" }
+    { "intro": "It is past six. The doors are still locked.", "won": "It was light when you got out. By four it was dark, and somebody was cycling." },
+    { "intro": "The position has been filled. The new one is wearing the old one's coat.", "won": "" }
   ],
   "caught": [
     "He took the bottles. Then he took the rest.",
@@ -492,7 +493,9 @@
     { "from": "The same pencil, very neat", "hand": true, "text": "The last bottle is mine. I put it down in 1989 and was only going to fetch one sheet of paper. Will you carry it home? I live at the far end of the west wing, one floor up." },
     { "from": "Deposit receipt", "hand": false, "text": "The machine accepts everything. It accepted the night watchman. Feed it the last one, and it is your turn to count." },
     { "from": "Appointment card", "hand": false, "text": "You are expected at three. Do not eat beforehand. Bring nobody. The theatre is wherever you are when the lights come on." },
-    { "from": "Pencil, almost rubbed out", "hand": true, "text": "I got out. He is not a doctor. He only mends what the machine wants back. Do not let him measure you." }
+    { "from": "Pencil, almost rubbed out", "hand": true, "text": "I got out. He is not a doctor. He only mends what the machine wants back. Do not let him measure you." },
+    { "from": "Student administration, this morning", "hand": false, "text": "The position of collector has been filled from among those present. We cannot see that anybody applied. The shift begins where the last one ended." },
+    { "from": "Pencil, a different hand", "hand": true, "text": "I only stayed behind to carry some bottles. They gave me his bicycle, his coat and a list of your names. Yesterday the sleeves were too long." }
   ],
   "microwaveNotice": ["No socks!", "He smells them", "from anywhere."],
   "captions": {
@@ -693,7 +696,8 @@
         ["Too big for the opening: 3.", "Sent down to be altered.", "Came back. Fits now."],
         ["Refund printed tonight:", "one name, no amount.", "Nobody has claimed it."],
         ["Short by one.", "The doors open when", "the count is right."],
-        ["Nothing missing tonight.", "Collector: none.", "The position is vacant."]
+        ["Nothing missing tonight.", "Collector: none.", "The position is vacant."],
+        ["Position filled at 03:00.", "Collector: new.", "Hands: as before."]
       ]
     },
     "kitchen": {
@@ -705,7 +709,8 @@
         ["Cold room was humming.", "I went to the door.", "It stopped to listen."],
         ["Somebody set the cold", "room to 2 degrees.", "Food is kept at 4."],
         ["Steel counter scrubbed", "before I came. Drain wet.", "We served nothing today."],
-        ["Knives: all here, all clean.", "One is not ours.", "It is the sharpest."]
+        ["Knives: all here, all clean.", "One is not ours.", "It is the sharpest."],
+        ["Seven ladles again.", "One is bent to fit", "a much longer hand."]
       ]
     },
     "computers": {
@@ -717,7 +722,8 @@
         ["The program counts what", "it is given. He never wrote", "the line that says stop."],
         ["Print job 4: a drawing.", "An arm, with measurements.", "Not sent by any user."],
         ["One page short.", "He went to print it and", "left his bottle by the machine."],
-        ["He has logged out.", "Somebody else is typing.", "He wears gloves."]
+        ["He has logged out.", "Somebody else is typing.", "He wears gloves."],
+        ["New user, made tonight.", "It knew the old password.", "Thesis opened. Page one."]
       ]
     },
     "seminars": {
@@ -729,7 +735,8 @@
         ["23:00 Anatomy, practical.", "We do not teach anatomy.", "It cannot be deleted."],
         ["Please return the table", "from seminar room 4.", "It has been washed."],
         ["Group 3: nobody signed out.", "Their coats are still here.", "The lecturer stopped asking."],
-        ["All rooms: waiting room.", "Sit down until you", "are called."]
+        ["All rooms: waiting room.", "Sit down until you", "are called."],
+        ["Group 3 is one short.", "Do not wait for him.", "He has found work here."]
       ]
     },
     "bridge": {
@@ -741,7 +748,8 @@
         ["The doors listen to the", "machine, not to my key.", "I was told not to ask."],
         ["A trolley on the bridge.", "Steel, on rubber wheels.", "We do not own one."],
         ["Went to hand in my keys.", "Got a receipt for them", "and one for me."],
-        ["When the door opens, run.", "Mind the wires.", "Do not stop for me."]
+        ["When the door opens, run.", "Mind the wires.", "Do not stop for me."],
+        ["My keys are back on the", "hook. They are warm.", "They fit nothing I own."]
       ]
     },
     "library": {
@@ -753,7 +761,8 @@
         ["Surgical Knots, 3rd ed.", "Never bought by us.", "Borrowed nine times."],
         ["Same borrower every time.", "The card is signed", "in black thread."],
         ["His thesis: one copy.", "Lent to nobody. Read by", "nobody. We are sorry."],
-        ["Fines are cancelled.", "The borrower has come", "to collect in person."]
+        ["Fines are cancelled.", "The borrower has come", "to collect in person."],
+        ["New borrower, old card.", "The name is crossed out", "and written in again."]
       ]
     },
     "thirdFloor": {
@@ -765,7 +774,8 @@
         ["Ceiling sensor tripped.", "Not the floor sensor.", "Fitters refuse to go up."],
         ["Two walking tonight.", "One pushes something", "on wheels."],
         ["The second one stands", "still outside your door", "until you move."],
-        ["One walking.", "Not the one we know.", "Does not hurry."]
+        ["One walking.", "Not the one we know.", "Does not hurry."],
+        ["02:14 One person cycling.", "Not steady yet.", "02:50 Steady."]
       ]
     },
     "basement": {
@@ -777,7 +787,8 @@
         ["Returned: one coat.", "Arms now too long for it.", "Please send a longer one."],
         ["Do not carry parcels in.", "Leave them at the stairs.", "He washes his hands at three."],
         ["When the collector is", "finished, a new one is", "made from what is here."],
-        ["No more deliveries.", "He has what he needs", "and knows your size."]
+        ["No more deliveries.", "He has what he needs", "and knows your size."],
+        ["One coat, collected.", "Let out at both sleeves.", "It fits the new one."]
       ]
     }
   },

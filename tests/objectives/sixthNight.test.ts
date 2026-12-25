@@ -44,7 +44,7 @@ describe('the false ending', () => {
 
 describe('the sixth night', () => {
   const seeds = Array.from({ length: 32 }, (_, index) => index + 1)
-  const cases = teamSizes.flatMap((size) => ['ending', 'lost'].map((outcome) => ({ size, outcome })))
+  const cases = teamSizes.flatMap((size) => ['won', 'lost'].map((outcome) => ({ size, outcome })))
 
   it.each(cases)('can reach $outcome with $size', { timeout: 120_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {
@@ -70,16 +70,16 @@ describe('the sixth night', () => {
       sim.finale!.next()
     }
     expect(leave()).toBe('left')
-    expect(sim.snapshot()).toMatchObject({ phase: 'ending', ending: 'morning' })
+    expect(sim.snapshot()).toMatchObject({ phase: 'won', ending: null })
     tick(sim, FALSE_ENDING_SECONDS + 2)
-    expect(sim.phase).toBe('ending')
+    expect(sim.phase).toBe('won')
     sim.addPlayer('late', 'Late')
     sim.removePlayer(player.id)
     sim.proceed('late')
-    expect(sim.phase).toBe('lobby')
+    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: SURGEON_NIGHT + 1, players: [{ id: 'late', host: true, status: 'active' }] })
   })
 
-  it('brings everyone who got out back to the room, ready to play again', () => {
+  it('takes everyone who got out along to the next night', () => {
     const { sim } = teamOf(3, 1, SURGEON_NIGHT)
     for (let stage = 0; stage < 3; stage++) sim.finale!.next()
     for (const player of [...sim.standing()]) {
@@ -88,7 +88,7 @@ describe('the sixth night', () => {
     }
     expect(sim.snapshot().players.map(({ status }) => status)).toEqual(['left', 'left', 'left'])
     sim.proceed('p0')
-    expect(sim.snapshot()).toMatchObject({ phase: 'lobby', players: [{ status: 'active', host: true }, { status: 'active' }, { status: 'active' }] })
+    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: SURGEON_NIGHT + 1, players: [{ status: 'active', host: true }, { status: 'active' }, { status: 'active' }] })
   })
 
   it('starts again from the sixth night after a loss', () => {

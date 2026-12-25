@@ -25,7 +25,7 @@ const PANEL_GAIN = 2.75
 const PANEL_STEP = 0.05
 const OUTAGE_REACH = 17
 const FADES_PER_SECOND = 4
-const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2]
+const LIT_SHARE = [0.62, 0.5, 0.42, 0.34, 0.26, 0.2, 0.15]
 const COLD_SHARE = 0.5
 const MOST_DRIFT = 0.5
 const MAX_LAMPS = Math.max(...Object.values(qualities).map(({ lamps }) => lamps))

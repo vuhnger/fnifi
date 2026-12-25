@@ -80,7 +80,7 @@ export const ROLL_CALL = { openSeconds: 2, nameSeconds: 3.8, names: { alone: 4, 
 export const BEAM = { range: 11, angle: 0.32 }
 export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSeconds: 4, batteries: 3, cans: 6, minimumBattery: 0.5 }
 export const LURE_SECONDS = 45
-export const MOURNERS = { perNight: [2, 2, 3, 4, 5], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
+export const MOURNERS = { perNight: [2, 2, 3, 4, 5, 6, 7], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
 export const SURGEON_ARRIVAL = 38
 export const DISARM_BOTTLES = 8
@@ -235,30 +235,31 @@ export type NightRules = {
   lockerChance: number
   searchSeconds: number
   scareGap: [number, number]
-  blackoutAt: number | null
+  blackouts: readonly number[]
   rush: boolean
   thief: boolean
 }
 
-const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackoutAt: 100, rush: true, thief: true }
+const fightNightRules: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackouts: [100], rush: true, thief: true }
 
 export const nightRules: NightRules[] = [
-  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackoutAt: null, rush: false, thief: false },
-  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackoutAt: null, rush: false, thief: true },
-  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackoutAt: 170, rush: true, thief: true },
-  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackoutAt: 130, rush: true, thief: true },
+  { arrival: 70, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [64, 110], blackouts: [], rush: false, thief: false },
+  { arrival: 60, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [56, 96], blackouts: [], rush: false, thief: true },
+  { arrival: 50, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [48, 84], blackouts: [170], rush: true, thief: true },
+  { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [40, 76], blackouts: [130], rush: true, thief: true },
   fightNightRules,
-  { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackoutAt: null, rush: false, thief: false },
+  { ...fightNightRules, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false },
+  { arrival: 40, walk: 2, run: 4.8, patrolRide: 4, ride: 7.2, sight: 18, noticeSeconds: 0.62, hearing: 1.3, lockerChance: 0.38, searchSeconds: 27, scareGap: [32, 56], blackouts: [55, 190, 330], rush: true, thief: true },
 ]
 export const LAST_NIGHT = nightRules.length
 export const lastKnownNight = (night: number) => (night <= FIGHT_NIGHT ? FIGHT_NIGHT : LAST_NIGHT)
 
 const EASE = [
-  [1, 1, 1.2, 1.2, 1.1, 0],
-  [0.5, 0.5, 0.9, 0.9, 1, 0],
-  [0, 0, 0.3, 0.4, 0.4, 0],
-  [0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0],
+  [1, 1, 1.2, 1.2, 1.1, 0, 1.1],
+  [0.5, 0.5, 0.9, 0.9, 1, 0, 1],
+  [0, 0, 0.3, 0.4, 0.4, 0, 0.4],
+  [0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0],
 ]
 
 const easeRules = (rules: NightRules, ease: number): NightRules => ({

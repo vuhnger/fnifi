@@ -21,12 +21,15 @@ type NightPlan = { big: Big[]; small: Small[]; smallGap: [number, number]; spaci
 const calm: Small[] = ['printer', 'coffee', 'lift', 'projector']
 const strange: Small[] = [...calm, 'steps', 'chairs']
 const uncanny: Small[] = [...strange, 'sleeper', 'steps', 'sleeper']
+const busiest: NightPlan = { big: ['lecture', 'robot', 'lecture', 'robot', 'lecture'], small: uncanny, smallGap: [24, 40], spacing: 9, lure: 0.3, robotVariants: [ROBOT_SCARF, ROBOT_TRAIL | ROBOT_SCARF] }
 export const oddityNights: NightPlan[] = [
   { big: ['robot', 'lecture'], small: calm, smallGap: [55, 80], spacing: 15, lure: 0.1, robotVariants: [0] },
   { big: ['lecture', 'robot', 'lecture'], small: strange, smallGap: [44, 66], spacing: 13, lure: 0.15, robotVariants: [0] },
   { big: ['robot', 'lecture', 'robot', 'lecture'], small: uncanny, smallGap: [36, 56], spacing: 11, lure: 0.2, robotVariants: [0, ROBOT_TRAIL] },
   { big: ['lecture', 'robot', 'lecture', 'robot'], small: uncanny, smallGap: [30, 46], spacing: 10, lure: 0.25, robotVariants: [ROBOT_TRAIL, ROBOT_SCARF] },
-  { big: ['lecture', 'robot', 'lecture', 'robot', 'lecture'], small: uncanny, smallGap: [24, 40], spacing: 9, lure: 0.3, robotVariants: [ROBOT_SCARF, ROBOT_TRAIL | ROBOT_SCARF] },
+  busiest,
+  busiest,
+  { ...busiest, smallGap: [20, 34], spacing: 8, lure: 0.35 },
 ]
 
 const isBig = (kind: OddityKind): kind is Big => kind === 'lecture' || kind === 'robot'

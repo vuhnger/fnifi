@@ -8,10 +8,11 @@ import { chooseFront, isOutdoors } from './gathering.ts'
 import { distanceTo, scatter, standing } from './placing.ts'
 import { createBareTree, createSpruce } from './shapes.ts'
 import { type Spot, site } from './site.ts'
+import { LAST_NIGHT } from '../../../../shared/game/rules.ts'
 
 const SEED = 23
 const PATH_SEED = 41
-const CLOSING = 0.7
+const CLOSING = 1 / wrongnessOf(LAST_NIGHT)
 const STEPS = 40
 const OPEN_GROUND = 6
 const FRONTS_TO_CHOOSE = 6

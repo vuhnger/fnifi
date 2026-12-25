@@ -180,7 +180,7 @@ export class Simulation {
   private flights: Flight[] = []
   private revision = 0
   private nextItem = 1
-  private blackedOut = false
+  private blackoutsPassed = 0
   private banked = 0
   private curtainIn = 0
 
@@ -311,7 +311,7 @@ export class Simulation {
     this.quota = quotaFor(this.night, this.players.size)
     this.stash = stashOn(this.seed, this.night, this.players.size)
     this.powered = true
-    this.blackedOut = false
+    this.blackoutsPassed = 0
     this.lastBottle = 'none'
     this.loss = null
     this.ending = null
@@ -881,7 +881,7 @@ export class Simulation {
     const passed = (moment: number) => before < moment && this.elapsed >= moment
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
     if (isBottleNight(this.night) && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
-    if (this.rules.blackoutAt !== null && !this.blackedOut && this.elapsed >= this.rules.blackoutAt) this.blackout()
+    if (this.elapsed >= (this.rules.blackouts[this.blackoutsPassed] ?? Infinity)) this.blackout()
     if (this.night >= GLIMPSE.fromNight && passed(GLIMPSE.at)) this.surgeon.glimpse()
   }
 
@@ -921,7 +921,7 @@ export class Simulation {
   }
 
   private blackout() {
-    this.blackedOut = true
+    this.blackoutsPassed++
     this.setPower(false)
   }
 

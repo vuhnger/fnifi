@@ -28,7 +28,7 @@ describe('breaches', () => {
     for (const seed of SEEDS) {
       const open = nights.map((night) => breaches.filter(({ id }) => !chooseLocks(seed, night)[id]))
       open.slice(1).forEach((later, index) => {
-        expect(later.length).toBeGreaterThan(open[index]!.length)
+        expect(later.length).toBeGreaterThan(Math.min(open[index]!.length, breaches.length - 1))
         expect(later).toEqual(expect.arrayContaining(open[index]!))
       })
     }

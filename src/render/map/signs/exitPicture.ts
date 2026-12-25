@@ -60,6 +60,7 @@ const PICTURES: ((pen: Pen) => void)[] = [
   (pen) => (run(pen, 88, -1), stand(pen, 172, 100, [122, 52])),
   (pen) => (lie(pen), stand(pen, 128, 108, [72, 92])),
   (pen) => stand(pen, 120, 112, [60, 100]),
+  (pen) => (stand(pen, 66, 96, [96, 70]), stand(pen, 128, 108, [98, 70])),
 ]
 
 export function createExitPicture() {

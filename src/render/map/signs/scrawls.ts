@@ -4,7 +4,7 @@ import { HAND, typefaces } from '../../oddities/pieces/fonts.ts'
 import type { Plates } from './signs.ts'
 
 const SEED = 4409
-const SHARES = [0, 0.2, 0.4, 0.6, 0.85, 1]
+const SHARES = [0, 0.2, 0.4, 0.6, 0.85, 1, 1]
 const INKS = ['#5a1710', '#2a2622', '#41100c']
 const STRUCK_FROM = 0.5
 

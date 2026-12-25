@@ -3,6 +3,7 @@ import { lookSchema } from '../../shared/game/protocol.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
 import { loadSettings, parseSettings, saveSettings } from '../../src/game/session/settings.ts'
 import { createStorage } from '../support/storage.ts'
+import { LAST_NIGHT } from '../../shared/game/rules.ts'
 
 const defaults = { calm: true }
 const read = (value: unknown) => parseSettings(JSON.stringify(value), defaults)
@@ -35,6 +36,7 @@ describe('saved settings', () => {
     expect(rest)
       .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, quality: 'auto', frames: 60, calm: true, captions: true, hasSeenIntro: false, night: 1, bindings: defaultBindings })
     expect(read({ night: 2.6 }).night).toBe(3)
+    expect([LAST_NIGHT, LAST_NIGHT + 1].map((night) => read({ night }).night)).toEqual([LAST_NIGHT, 1])
   })
 
   it('come back the next time, or start afresh when the browser refuses to store them', () => {
