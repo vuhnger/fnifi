@@ -101,6 +101,7 @@ export const UV_LAMP = { uses: 3, seconds: 12, range: 24, stride: 0.74, memorySe
 export const RELAY_NOISE = 14
 export const FAILURE_NOISE = 30
 export const RING_SECONDS = 6
+export const AMBUSH = { fromNight: 2, firstSeconds: [60, 140], restSeconds: [220, 360], retrySeconds: 0.5, range: { nearest: 9, farthest: 16 }, cone: 0.4, pace: 1.5, behindDoor: 1.2, burstDistance: 6.5, startleSeconds: 0.7, patienceSeconds: 8, mostMenace: 0.7 } as const
 export const ROLL_CALL = { openSeconds: 2, nameSeconds: 3.8, names: { alone: 4, together: 8 }, noise: 20, restSeconds: 3, answerShare: 0.5, seatDistance: 2.2 } as const
 
 export const BEAM = { range: 11, angle: 0.32 }

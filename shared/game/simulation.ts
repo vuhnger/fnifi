@@ -9,6 +9,7 @@ import { startFight } from '../objectives/fight.ts'
 import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { lockers } from '../map/furniture/furniture.ts'
+import { Ambush } from '../monster/ambush.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Invigilator } from '../monster/invigilator.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
@@ -149,6 +150,7 @@ export class Simulation {
   private readonly trail = new Trail(this)
   private readonly mishaps = new Mishaps(this)
   private readonly intrusion = new Intrusion(this)
+  private readonly ambush: Ambush
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -202,6 +204,7 @@ export class Simulation {
     this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
     this.guardRobot = new GuardRobot(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
+    this.ambush = new Ambush(this, createRng((seed ^ 0x2c1b3c6d) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
@@ -339,6 +342,7 @@ export class Simulation {
     this.clearThreats()
     this.director.reset()
     this.intrusion.reset()
+    this.ambush.reset()
     this.world.shutters = []
     this.locks = chooseLocks(this.seed, this.night)
     this.locks.forEach((isLocked, id) => {
@@ -808,6 +812,7 @@ export class Simulation {
     this.office.update(dt)
     this.stench.update(dt)
     this.intrusion.update(dt)
+    this.ambush.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
     this.abduction.update(dt)

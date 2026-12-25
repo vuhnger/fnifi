@@ -8,7 +8,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/nav.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
+import { type NightRules, AMBUSH, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide, gap } from '../map/world.ts'
@@ -357,6 +357,12 @@ export class Monster extends Walker {
     this.stuck = 0
     this.grace = 0
     this.isPeering = true
+  }
+
+  burst(player: Player) {
+    this.isPeering = false
+    this.alert(player)
+    this.doorTimer = -AMBUSH.startleSeconds
   }
 
   isBikeWatched() {
