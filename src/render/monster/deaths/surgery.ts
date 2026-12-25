@@ -1,21 +1,21 @@
 import * as THREE from 'three'
-import { clamp, TAU } from '../../../../shared/common/math.ts'
-import { between, createRng } from '../../../../shared/common/rng.ts'
+import { clamp } from '../../../../shared/common/math.ts'
 import type { Cast } from '../../characters/character.ts'
-import type { DeathStage, Spot } from './deathStage.ts'
+import { blend, type DeathStage, during, type Spot } from './deathStage.ts'
 import { Entrails } from './entrails.ts'
-import { createLens, LENS_METRES, STROKE_REACH } from './lens.ts'
-import { Patient } from './patient.ts'
+import { createLens, holdLens, LENS_METRES } from './lens.ts'
+import type { Operation } from './operations.ts'
+import { BACK, FEET, Patient } from './patient.ts'
 import { createPool } from './pool.ts'
-import type { Surgeon } from '../surgeon.ts'
+import { Spray } from './spray.ts'
+import { KNIFE_GRIP, type Surgeon } from '../surgeon.ts'
 import { CUT, DARK_AT, FALL_SECONDS, LOWER, PULL, STRIKES, STROKES, WASH } from './surgeryTimes.ts'
 
 const PLUNGE_SECONDS = 0.07
 const STUCK_SECONDS = 0.08
 const JOLT_FADE = 8
 const CUT_REACH_SECONDS = 0.3
-const BEADS = 12
-const GRAVITY = 9.8
+const COLLAR = 1.52
 const EYE: Spot = [-0.12, 0, 0.4]
 const UPWARD = 0.8
 const LYING_PITCH = -0.02
@@ -30,10 +30,45 @@ const RESTING: Spot = [0.6, -0.45, 0.25]
 const PINNING: Spot = [0.3, 0.13, 0.3]
 const OFFERED: Spot = [0.36, 0.3, 0.56]
 const HAND_METRES = 0.17
+const STROKE_REACH = 0.2
 
 const { smoothstep, lerp } = THREE.MathUtils
-const during = (time: number, { from, to }: { from: number; to: number }) => smoothstep(time, from, to)
-const blend = (from: Spot, to: Spot, share: number): Spot => [lerp(from[0], to[0], share), lerp(from[1], to[1], share), lerp(from[2], to[2], share)]
+const float = (value: number) => value.toFixed(4)
+
+const strokes = STROKES.map(({ from, to, y, way }, index) => `{
+  float front = mix(${float(-STROKE_REACH)}, ${float(STROKE_REACH)}, smoothstep(${float(from)}, ${float(to)}, clock));
+  float passed = smoothstep(front + 0.004, front - 0.012, at.x * ${float(way)});
+  float band = 1.0 - smoothstep(0.028, 0.036, abs(at.y - ${float(y)} - 0.008 * sin(at.x * 18.0) + (ragged - 0.47) * 0.02));
+  clean = max(clean, passed * band * (1.0 - 0.5 * smoothstep(0.52, 0.66, fbm(vec3(at.x * 9.0, at.y * 190.0, ${float(index)})))));
+}`).join('\n')
+
+const rinse = `
+float clean = 0.0;
+float rinsed = smoothstep(${float(WASH.from)}, ${float(WASH.from + 1.2)}, clock);
+wet *= 1.0 - rinsed * 0.55 * smoothstep(0.42, 0.6, fbm(vec3(at.x * 95.0, at.y * 6.0 + clock * 1.7, 8.0)));
+${strokes}
+wet *= 1.0 - clean;
+wet *= 1.0 - 0.95 * smoothstep(${float(WASH.to)}, ${float(WASH.to + 0.8)}, clock) * smoothstep(1.25, 0.75, rim + (ragged - 0.47) * 0.6);
+`
+
+const wounds = `
+float ragged = fbm(vBind * 34.0);
+float isFront = smoothstep(0.0, 0.04, vBind.z);
+float soaked = 0.0;
+float bled = 0.4 * (1.0 - exp(-max(0.0, clock - ${float(STRIKES[0])}) * 0.22));
+soaked = smoothstep(bled, bled - 0.04, length((vBind.xy - vec2(0.0, ${float(COLLAR)})) * vec2(1.0, 0.75)) + (ragged - 0.45) * 0.12);
+float cutting = smoothstep(${float(CUT.from)}, ${float(CUT.to)}, clock);
+float opening = 0.014 + 0.055 * smoothstep(${float(CUT.to - 0.3)}, ${float(PULL.to - 0.5)}, clock);
+float along = (${float(CUT.top)} - vBind.y) / ${float(CUT.top - CUT.bottom)};
+float lips = opening * sqrt(max(0.0, 4.0 * along * (1.0 - along))) * smoothstep(cutting, cutting - 0.12, along) + (ragged - 0.45) * 0.008;
+float gash = abs(vBind.x);
+float isOpen = step(0.0, along) * step(along, 1.0) * smoothstep(lips, lips - 0.004, gash) * step(0.001, cutting) * isFront;
+soaked = max(soaked, step(0.001, cutting) * smoothstep(0.13, 0.06, gash + (ragged - 0.45) * 0.12) * smoothstep(cutting + 0.1, cutting - 0.05, along) * step(-0.15, along) * step(along, 1.2));
+soaked *= isFront;
+vec3 blood = vec3(0.2, 0.008, 0.006) * (0.45 + ragged);
+diffuseColor.rgb = mix(diffuseColor.rgb, blood, soaked * 0.94);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.2, 0.02, 0.014), vec3(0.02, 0.001, 0.001), smoothstep(lips, lips * 0.4, gash)), isOpen);
+`
 
 export function plungeAt(time: number) {
   let depth = 0
@@ -61,29 +96,21 @@ const head = new THREE.Vector3()
 const left = new THREE.Vector3()
 const blade = new THREE.Vector3()
 const spot = new THREE.Vector3()
-const matrix = new THREE.Matrix4()
-const turn = new THREE.Quaternion()
-const size = new THREE.Vector3()
-const flight = new THREE.Vector3()
 
-export class Surgery {
+export class Surgery implements Operation {
+  readonly room = 1.9
+  readonly light = surgeryLight
   readonly root = new THREE.Group()
   private readonly clock = { value: 0 }
   private readonly patient: Patient
   private readonly entrails = new Entrails()
   private readonly pool = createPool(this.clock)
-  private readonly lens = createLens(this.clock)
-  private readonly beads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x8a0c07, roughness: 0.18 }), STRIKES.length * BEADS)
-  private readonly flights: { at: number; velocity: THREE.Vector3; size: number }[]
+  private readonly lens = createLens(this.clock, { hits: STRIKES, cover: 1.05, edge: -0.12, rinse, late: [CUT.from + 0.3] })
+  private readonly spray = new Spray(STRIKES, 89)
 
   constructor(cast: Cast) {
-    this.patient = new Patient(cast, this.clock)
-    const rng = createRng(89)
-    this.flights = STRIKES.flatMap((at) => Array.from({ length: BEADS }, () => ({
-      at, velocity: new THREE.Vector3(between(rng, -1.2, 1.2), between(rng, 1.2, 3.3), between(rng, -0.4, 1.6)), size: between(rng, 0.0012, 0.004),
-    })))
-    this.beads.frustumCulled = false
-    this.root.add(this.patient.root, this.entrails.mesh, this.pool, this.lens, this.beads)
+    this.patient = new Patient(cast, { clock: this.clock }, { color: wounds, gloss: 'roughnessFactor = mix(roughnessFactor, 0.16, max(soaked * 0.85, isOpen));' })
+    this.root.add(this.patient.root, this.entrails.mesh, this.pool, this.lens, this.spray.mesh)
     this.hide()
   }
 
@@ -99,12 +126,13 @@ export class Surgery {
     const plunge = plungeAt(time)
     const limp = smoothstep(time, STRIKES[12], WASH.from) * 0.75 + during(time, CUT) * 0.25
     this.film(stage, fall)
-    this.patient.lie(stage, plunge, limp)
+    this.struggle(stage, plunge, limp)
     this.operate(stage, surgeon, camera, fall, plunge)
-    this.splash(stage)
+    this.pool.position.copy(stage.place(spot, [0.3, 0, 0.004]))
+    this.pool.rotation.y = stage.yaw
+    this.spray.draw(stage, FACE, 0.004)
     this.lens.visible = surgeryLight(time) > 0
-    this.lens.position.copy(camera.position)
-    this.lens.quaternion.copy(camera.quaternion)
+    holdLens(this.lens, camera)
     stage.shine(lerp(1, 1.7, during(time, LOWER)) * surgeryLight(time), blend([-0.05, -0.4, 0.62], [0.08, -0.32, 0.8], during(time, LOWER)), 3.4)
   }
 
@@ -119,6 +147,17 @@ export class Surgery {
       pitch: pitch - jolt * 0.07,
       roll: isCalm ? 0 : 0.12 * Math.sin(fall * Math.PI) + knocked * jolt * 0.09,
       shake: jolt * 1.7,
+    })
+  }
+
+  private struggle(stage: DeathStage, plunge: number, limp: number) {
+    const alive = 1 - limp
+    this.patient.lie(stage, [FEET, 0, BACK - plunge * 0.012], (outward) => {
+      const phase = stage.time * 9 + outward
+      return {
+        hand: [0.42 + limp * 0.05, outward * (0.26 + limp * 0.2 + 0.05 * Math.sin(phase) * alive), 0.06 + alive * (0.34 - plunge * 0.1 + 0.05 * Math.sin(phase * 1.3))],
+        foot: [1.42 - alive * (0.12 + 0.1 * Math.sin(phase * 0.8)), outward * 0.2, 0.1],
+      }
     })
   }
 
@@ -140,7 +179,7 @@ export class Surgery {
     surgeon.act('set-trap', 'knife')
     surgeon.root.rotation.set(0, stage.yaw + Math.PI, 0)
     stage.place(head, blend([0.6, 0, 1.7], blend(STARING, LOOMING, during(time, LOWER)), fall))
-    surgeon.guide({ tip, left, blade, isReversed: !isLow, head, lunge: isLow ? 0 : plunge })
+    surgeon.guide({ ...KNIFE_GRIP, tip, left, blade, isReversed: !isLow, head, lunge: isLow ? 0 : plunge })
     surgeon.watch(camera.position)
     surgeon.update(stage.dt)
     this.entrails.mesh.visible = time > CUT.from + 0.3
@@ -176,27 +215,5 @@ export class Surgery {
     const nearness = 1.7
     spot.set(across * nearness, stroke.y * nearness + HAND_METRES * 0.5, -LENS_METRES * nearness - HAND_METRES * 0.5)
     left.lerp(spot.applyQuaternion(camera.quaternion).add(camera.position), reach)
-  }
-
-  private splash(stage: DeathStage) {
-    const ground = stage.place(spot, [0.3, 0, 0.004])
-    this.pool.position.copy(ground)
-    this.pool.rotation.y = stage.yaw
-    this.flights.forEach(({ at, velocity, size: radius }, index) => {
-      const since = stage.time - at
-      if (since <= 0) size.setScalar(0)
-      else {
-        stage.place(wound, FACE)
-        flight.copy(velocity).applyAxisAngle(THREE.Object3D.DEFAULT_UP, stage.yaw)
-        const landing = (flight.y + Math.sqrt(flight.y ** 2 + 2 * GRAVITY * (wound.y - ground.y))) / GRAVITY
-        const flown = Math.min(since, landing)
-        wound.addScaledVector(flight, flown)
-        wound.y -= (GRAVITY / 2) * flown * flown
-        const isDown = since >= landing
-        size.set(radius * (isDown ? 1.7 : 0.7), radius * (isDown ? 0.15 : 1.5), radius * (isDown ? 1.7 : 0.7))
-      }
-      this.beads.setMatrixAt(index, matrix.compose(wound, turn.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (index * TAU) / 7), size))
-    })
-    this.beads.instanceMatrix.needsUpdate = true
   }
 }

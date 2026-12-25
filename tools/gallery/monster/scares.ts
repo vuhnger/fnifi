@@ -2,12 +2,14 @@ import type { ScareKind } from '../../../shared/game/state.ts'
 import { exposureReach } from '../../../src/render/player/beam.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
 import { deathNames, deathOf } from '../../../src/render/monster/deaths/deaths.ts'
+import { operationNames } from '../../../src/render/monster/deaths/operations.ts'
 import { Scares } from '../../../src/render/monster/scares.ts'
 import { createViewer } from '../viewer.ts'
 
 const { assets, stage, building, readView, placeCamera } = await createViewer()
 const scares = new Scares(assets, new Prototypes(), building)
 stage.scene.add(scares.root)
+Object.assign(window, { scares })
 
 const STEP = 0.05
 
@@ -21,8 +23,9 @@ function show() {
   scares.clear()
   const death = deathNames.find((name) => name === query.get('caught'))
   const isCalm = query.has('calm')
+  const operation = operationNames.find((name) => name === query.get('caught'))
   if (death) scares.attack(camera, death, () => number('room', 4), isCalm)
-  else if (query.get('caught') === 'surgeon') scares.operate(camera, () => number('room', 4), isCalm)
+  else if (operation) scares.operate(camera, operation, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'invigilator') scares.shush(camera, () => number('room', 4), isCalm)
   else scares.play({
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,

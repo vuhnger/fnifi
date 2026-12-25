@@ -7,6 +7,7 @@ import type { Pantemannen } from '../pantemannen.ts'
 import { tilt } from '../../characters/tilt.ts'
 
 export type Spot = readonly [ahead: number, side: number, up: number]
+type Span = { from: number; to: number }
 export type ReachFrom = (yaw: number) => number
 
 type Look = { at?: Spot; yaw?: number; pitch?: number; roll?: number; shake?: number }
@@ -22,9 +23,23 @@ const scripted = new THREE.Quaternion()
 const drop = new THREE.Vector3()
 const down = new THREE.Vector3()
 
+export type Glance = readonly [at: number, yaw: number, pitch: number]
+
+const { lerp, smoothstep } = THREE.MathUtils
+export const during = (time: number, { from, to }: Span) => smoothstep(time, from, to)
+export const blend = (from: Spot, to: Spot, share: number): Spot => [lerp(from[0], to[0], share), lerp(from[1], to[1], share), lerp(from[2], to[2], share)]
+
 export function chooseYaw(yaw: number, room: number, reachFrom: ReachFrom) {
   const options = Array.from({ length: DIRECTIONS }, (_, index) => yaw + (index % 2 ? 1 : -1) * Math.ceil(index / 2) * (TAU / DIRECTIONS))
   return options.find((option) => reachFrom(option) >= room) ?? options.reduce((best, option) => (reachFrom(option) > reachFrom(best) ? option : best))
+}
+
+export function glanceAt(time: number, glances: readonly Glance[]) {
+  const next = glances.findIndex(([at]) => at > time)
+  const [until, yaw, pitch] = glances.at(next)!
+  const [from, lastYaw, lastPitch] = next > 0 ? glances[next - 1] : [until - 1, yaw, pitch]
+  const share = smoothstep(time, from, until)
+  return { yaw: lerp(lastYaw, yaw, share), pitch: lerp(lastPitch, pitch, share) }
 }
 
 export class DeathStage {
@@ -38,7 +53,7 @@ export class DeathStage {
   private readonly light: THREE.PointLight
   private readonly start = new THREE.Vector3()
   private readonly facing = new THREE.Quaternion()
-  private readonly ground: number
+  private ground: number
   readonly yaw: number
 
   constructor(camera: THREE.PerspectiveCamera, figures: readonly Pantemannen[], light: THREE.PointLight, room: number, reachFrom: ReachFrom, isCalm: boolean) {
@@ -55,10 +70,19 @@ export class DeathStage {
     this.room = clamp(reachFrom(this.yaw), 0.8, room)
   }
 
+  moveTo(ground: number) {
+    this.ground = ground
+    this.start.y = ground + this.eye
+  }
+
   place(out: THREE.Vector3, [ahead, side, up]: Spot) {
     const sin = Math.sin(this.yaw)
     const cos = Math.cos(this.yaw)
     return out.set(this.start.x + sin * ahead - cos * side, this.ground + up, this.start.z + cos * ahead + sin * side)
+  }
+
+  toward(out: THREE.Vector3, direction: Spot) {
+    return this.place(out, direction).sub(this.place(drop, [0, 0, 0])).normalize()
   }
 
   look({ at = [0, 0, this.eye], yaw = 0, pitch = 0, roll = 0, shake = 0 }: Look) {

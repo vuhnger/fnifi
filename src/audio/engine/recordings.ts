@@ -23,6 +23,10 @@ const cuts = {
   pig: [27.32, 1.15],
   sobbing: [28.47, 1.65],
   fading: [30.12, 2.35],
+  chewed: [32.47, 1.3],
+  gnawed: [33.77, 1.15],
+  gulped: [34.92, 1.8],
+  gristle: [36.72, 1.9],
 } as const satisfies Record<string, readonly [start: number, seconds: number]>
 
 export type RecordingName = keyof typeof cuts

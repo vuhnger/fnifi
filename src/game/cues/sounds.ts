@@ -21,9 +21,10 @@ import { WatchmanSounds } from '../../audio/monster/watchman.ts'
 import { Crying } from '../../audio/oddities/crying.ts'
 import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
+import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor } from './cues.ts'
-import { deathSounds, hushingSounds, surgerySounds } from './deaths.ts'
+import { deathSounds, hushingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 export class Sounds {
@@ -160,15 +161,15 @@ export class Sounds {
     this.ringing -= dt
   }
 
-  operate() {
-    this.perform(surgerySounds)
+  operate(operation: OperationName) {
+    this.perform(operationSounds[operation])
   }
 
   shush() {
     this.perform(hushingSounds)
   }
 
-  private perform(sounds: typeof surgerySounds) {
+  private perform(sounds: typeof hushingSounds) {
     this.engine.hush(0)
     for (const [name, wait, gain, rate] of sounds) this.shots.add(name, { gain, rate }, wait)
   }
