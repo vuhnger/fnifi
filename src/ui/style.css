@@ -104,7 +104,7 @@ fieldset label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.
 .badge .arrow.on { visibility: visible; }
 .badge.new { animation: arrive 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes arrive { from { scale: 1.7; } }
-.task time { font: 900 2.2rem/1 'Doto Variable', monospace; color: var(--tone); }
+.task time { font-size: 2rem; font-weight: 700; line-height: 1; color: var(--tone); }
 .task[data-tone='danger'] time { animation: beat 1s infinite; }
 @keyframes beat { 30% { scale: 1.25; } 60% { scale: 1; } }
 .way { display: flex; gap: 0.5rem; align-items: center; justify-content: center; }
