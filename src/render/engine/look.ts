@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Look } from './quality.ts'
+import type { Shading } from './quality.ts'
 
 export const ambience = { value: 0 }
 
@@ -45,17 +45,21 @@ export class Finish {
   private readonly root: THREE.Object3D
   private readonly simple = { soft: new Map<THREE.Material, THREE.Material>(), flat: new Map<THREE.Material, THREE.Material>() }
   private readonly rich = new Map<THREE.Material, THREE.Material>()
-  private look: Look = 'rich'
+  private look: Shading = 'rich'
   private stained = 0
 
   constructor(root: THREE.Object3D) {
     this.root = root
   }
 
-  set(look: Look) {
+  set(look: Shading) {
     if (look === this.look) return
     this.look = look
-    const swap = (worn: THREE.Material) => this.dress(this.rich.get(worn) ?? worn)
+    this.dress()
+  }
+
+  dress() {
+    const swap = (worn: THREE.Material) => this.simplified(this.rich.get(worn) ?? worn)
     this.root.traverse((object) => {
       if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
     })
@@ -69,7 +73,7 @@ export class Finish {
     }
   }
 
-  private dress(rich: THREE.Material) {
+  private simplified(rich: THREE.Material) {
     if (this.look === 'rich' || !(rich instanceof THREE.MeshStandardMaterial)) return rich
     const known = this.simple[this.look]
     let simple = known.get(rich)

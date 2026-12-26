@@ -127,6 +127,11 @@ export class Building {
     scrawlOnPlates(this.signs.plates, night)
   }
 
+  arrange(night: number, players: number, variant: number) {
+    this.areas.setNight(night, players, variant)
+    this.finish.dress()
+  }
+
   worsen(progress: number) {
     this.wrongnessGoal = wrongnessOf(progress)
     this.scenery.setNight(progress)

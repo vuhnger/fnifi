@@ -311,7 +311,7 @@ export class Game {
     building.setNight(snapshot.night)
     building.worsen(progress)
     this.worsening.reset(progress)
-    building.areas.setNight(snapshot.night, snapshot.players.length, snapshot.variant)
+    building.arrange(snapshot.night, snapshot.players.length, snapshot.variant)
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)

@@ -2,9 +2,9 @@ import { clamp } from '../../../shared/common/math.ts'
 
 export type QualityName = 'potato' | 'low' | 'medium' | 'high'
 export type QualityChoice = QualityName | 'auto'
-export type Look = 'rich' | 'soft' | 'flat'
+export type Shading = 'rich' | 'soft' | 'flat'
 export type Quality = {
-  look: Look
+  look: Shading
   lamps: number
   shadows: boolean
   clutter: number

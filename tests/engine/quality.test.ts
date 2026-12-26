@@ -163,6 +163,18 @@ describe('switching tier', () => {
     expect(mesh.material).toBe(wall)
   })
 
+  it('dresses what the night puts in later like the rest', () => {
+    const wood = new THREE.MeshStandardMaterial()
+    const [table, chair] = [new THREE.Mesh(undefined, wood), new THREE.Mesh(undefined, wood)]
+    const room = new THREE.Group().add(table)
+    const finish = new Finish(room)
+    finish.set('soft')
+    room.add(chair)
+    finish.dress()
+    expect(chair.material).toBeInstanceOf(THREE.MeshPhongMaterial)
+    expect(chair.material).toBe(table.material)
+  })
+
   it('does not turn a painted model with a metal map into bare metal', () => {
     const chair = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, metalnessMap: new THREE.Texture() })
     const mesh: THREE.Mesh = new THREE.Mesh(undefined, chair)
