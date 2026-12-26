@@ -1,6 +1,6 @@
 # Five Nights at Ifi
 
-A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed the bottle machine and get out before the man on the bicycle finds you. Play alone or with up to four others.
+A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed the bottle machine and get out before the man on the bicycle finds you. Play alone or with up to six others.
 
 **[Play it now](https://psychology-nurses-bolt-pacific.trycloudflare.com)** on a computer with a keyboard and mouse. If it runs slowly, turn on hardware acceleration in the browser. The options also have lighter graphics and a setting for less flashing and shaking.
 
