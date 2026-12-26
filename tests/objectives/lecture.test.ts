@@ -241,7 +241,7 @@ describe('the end', () => {
       return sim.objectives.current === null
     })
     expect(outcomeOf(events)).toEqual(['completed'])
-    expect(sim.deposited).toBeGreaterThan(before)
+    expect(sim.deposited).toBe(before)
     expect(possessedIn(sim)).toEqual([])
   })
 

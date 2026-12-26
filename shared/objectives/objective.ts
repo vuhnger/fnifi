@@ -204,7 +204,7 @@ export abstract class Objective {
     this.advance(dt)
     if (!this.announced && this.apart()) {
       this.announced = true
-      this.sim.emit({ type: 'objective', id: this.id, kind: this.kind, state: 'split', credit: 0 })
+      this.sim.emit({ type: 'objective', id: this.id, kind: this.kind, state: 'split' })
     }
     if (this.outcome === null && this.left <= 0) this.outcome = 'failed'
     if (this.outcome === null) this.assign()

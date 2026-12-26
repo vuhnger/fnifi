@@ -1,7 +1,7 @@
 import type { Objective, Setting } from './objective.ts'
 import { destinationFor, launchers, planFor } from './plays.ts'
 import { type Rng, between } from '../common/rng.ts'
-import { FAILURE_NOISE } from '../game/rules.ts'
+import { FAILURE_NOISE, OBJECTIVE_TRUCE_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { type Destination, prepareSites } from './sites.ts'
@@ -11,7 +11,6 @@ export const FIRST_CALM: [number, number] = [40, 55]
 const CALM: [number, number] = [50, 75]
 const RETRY_SECONDS = 5
 const LAUNCH_ATTEMPTS = 6
-const CREDIT_SHARE = 0.2
 
 type ObjectiveAction = Extract<Action, { type: 'code' | 'relay' | 'lower' }>
 type Ending = Exclude<EventOf<'objective'>['state'], 'started' | 'split'>
@@ -35,6 +34,7 @@ export class Objectives {
   private readonly sim: Simulation
   private readonly rng: Rng
   private calm = 0
+  private truce = 0
   private attempts = 0
   private nextId = 1
 
@@ -49,7 +49,12 @@ export class Objectives {
     this.destination = destinationFor(this.rng, this.sim.night)
     this.tally = { completed: 0, failed: 0, planned: this.plan.length }
     this.calm = between(this.rng, ...FIRST_CALM)
+    this.truce = 0
     this.attempts = 0
+  }
+
+  get hasTruce() {
+    return (this.truce > 0 && !this.sim.finale) || (this.current?.needsPeace ?? false)
   }
 
   act(player: Player, action: ObjectiveAction) {
@@ -60,6 +65,7 @@ export class Objectives {
 
   update(dt: number) {
     prepareObjectives()
+    this.truce = Math.max(0, this.truce - dt)
     if (!this.current) {
       this.calm -= dt
       if (this.calm <= 0 && this.plan.length > 0 && this.sim.deposited < this.sim.quota) this.launch(this.plan[0], this.destination)
@@ -85,7 +91,7 @@ export class Objectives {
 
   start(objective: Objective) {
     this.current = objective
-    this.report(objective, 'started', 0)
+    this.report(objective, 'started')
   }
 
   advance(dt: number) {
@@ -117,16 +123,20 @@ export class Objectives {
     this.calm = between(this.rng, ...CALM)
     objective.letGo()
     objective.cleanup()
-    const credit = state === 'completed' ? Math.min(Math.ceil(this.sim.quota * CREDIT_SHARE), this.sim.quota - this.sim.deposited) : 0
     if (state === 'completed') this.tally.completed++
     if (state === 'failed') this.tally.failed++
-    this.report(objective, state, credit)
-    if (credit > 0) this.sim.credit(credit)
+    this.report(objective, state)
+    if (state === 'completed' && !this.sim.finale) this.reward()
     if (state === 'failed') this.sim.noise(objective.sites[0], FAILURE_NOISE)
   }
 
-  private report(objective: Objective, state: Ending | 'started', credit: number) {
-    this.sim.emit({ type: 'objective', id: objective.id, kind: objective.kind, state, credit })
+  private reward() {
+    this.truce = OBJECTIVE_TRUCE_SECONDS
+    this.sim.rechargeLights()
+  }
+
+  private report(objective: Objective, state: Ending | 'started') {
+    this.sim.emit({ type: 'objective', id: objective.id, kind: objective.kind, state })
   }
 
   view(viewer?: string): ObjectiveView | null {

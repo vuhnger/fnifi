@@ -72,9 +72,16 @@ describe('messages', () => {
   })
 
   it('names an objective when it starts, but leaves the word to the fight during one', () => {
-    const start = { type: 'objective', id: 1, kind: 'code', state: 'started', credit: 0 } as const
+    const start = { type: 'objective', id: 1, kind: 'code', state: 'started' } as const
     expect(hear(start)?.text).toBe(strings.objectives.code.started)
     expect(hear(start, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })).toBeNull()
+  })
+
+  it('promises a truce for a completed objective, but not during a fight', () => {
+    const done = { type: 'objective', id: 1, kind: 'code', state: 'completed' } as const
+    const line = strings.objectives.code.completed
+    expect(hear(done)?.text).toBe(fill(toasts.truce, { line }))
+    expect(hear(done, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })?.text).toBe(line)
   })
 
   it('teaches everybody that the guard robot only sees light, and tells who lost bottles to it', () => {

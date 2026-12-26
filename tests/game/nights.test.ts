@@ -14,7 +14,7 @@ describe('every night with its objectives', () => {
     for (let seed = 1; seed <= 8 && lost <= losses && cleanWins < wins; seed++) {
       const { sim, team } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
-      team.play(900)
+      team.play(night === FIGHT_NIGHT ? 1200 : 900)
       const hasFailed = team.events.some((event) => event.type === 'objective' && event.state === 'failed')
       if (sim.phase !== phaseAfter(night) || hasFailed) lost++
       else if (sim.objectives.tally.completed > 0) cleanWins++

@@ -231,7 +231,7 @@ export class Simulation {
   }
 
   get hasTruce() {
-    return this.possession.isActive || this.kidnapping.isActive || (this.objectives.current?.needsPeace ?? false)
+    return this.possession.isActive || this.kidnapping.isActive || this.objectives.hasTruce
   }
 
   emit(event: GameEvent) {
@@ -772,8 +772,12 @@ export class Simulation {
 
   credit(amount: number) {
     this.money += amount * pantValue.bottle
-    for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
+    this.rechargeLights()
     if (this.bank(amount)) this.quotaReached()
+  }
+
+  rechargeLights() {
+    for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
   }
 
   private quotaReached() {

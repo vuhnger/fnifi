@@ -221,7 +221,7 @@ export type GameEvent =
   | { type: 'power'; on: boolean }
   | { type: 'scare'; kind: ScareKind; player: string; floor: Floor; x: number; z: number; yaw: number; ref: number }
   | { type: 'left'; player: string }
-  | { type: 'objective'; id: number; kind: ObjectiveKind; state: 'started' | 'split' | 'completed' | 'failed' | 'lapsed'; credit: number }
+  | { type: 'objective'; id: number; kind: ObjectiveKind; state: 'started' | 'split' | 'completed' | 'failed' | 'lapsed' }
   | { type: 'site'; id: number; kind: SiteKind; state: 'engaged' | 'released' | 'done' | 'denied' | 'ring'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'roll'; act: 'called' | 'lost' | 'answered'; floor: Floor; x: number; z: number; yaw: number }
   | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
