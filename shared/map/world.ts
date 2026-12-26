@@ -11,6 +11,7 @@ export type { Point }
 const CELL = 4
 const REACH = 1
 const TOE = 0.05
+const SLACK = 0.005
 const OPAQUE = new Set(['plaster', 'window'])
 
 type Bucket = { walls: Wall[]; props: Prop[]; openings: Opening[] }
@@ -119,6 +120,12 @@ function pushFromFixed(floor: Floor, point: Point, radius: number, feet: number)
   if (!near) return
   for (const prop of near.props) if (!isClimbable(prop) || topOf(prop) > feet) pushFromRect(point, prop.collider!, radius)
   for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)
+}
+
+export function canStand({ floor, x, z }: Body) {
+  const point = { x, z }
+  pushFromFixed(floor, point, LENIENT_RADIUS, -Infinity)
+  return distance(point, { x, z }) < SLACK
 }
 
 function stopAtLedge(floor: Floor, point: Point, from: Point, limit: number) {

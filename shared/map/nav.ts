@@ -170,7 +170,7 @@ build()
 dropIslands()
 walkable.forEach((isOpen, index) => isOpen && linkLedge(index))
 
-function walkableAround(floor: Floor, x: number, z: number, radius: number) {
+function walkableAround({ floor, x, z }: Body, radius: number) {
   const found: number[] = []
   for (let j = -radius; j <= radius; j++) {
     for (let i = -radius; i <= radius; i++) {
@@ -185,10 +185,11 @@ export function nearestCell(floor: Floor, x: number, z: number): number {
   const start = cellAt(floor, x, z)
   if (walkable[start]) return start
   const room = roomAt(floor, x, z)
+  const middle = cellCenter(start)
   let best = -1
   let bestDistance = Infinity
   for (let radius = 1; radius < SEARCH_CELLS && bestDistance >= ELSEWHERE; radius++) {
-    for (const index of walkableAround(floor, x, z, radius)) {
+    for (const index of walkableAround(middle, radius)) {
       const distance = Math.hypot(xs[index] - x, zs[index] - z) + (roomOfCell[index] === room ? 0 : ELSEWHERE)
       if (distance >= bestDistance) continue
       best = index

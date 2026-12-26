@@ -1,7 +1,8 @@
 import { type Door, type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
 import { type Point, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
-import { type PathCost, doorAt, entryTo, findPath, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
+import { type PathCost, doorAt, entryTo, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
+import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -17,6 +18,7 @@ export const LOOK_AHEAD = 9
 const WARP_DISTANCE = 9.5
 const WARP_SAMPLES = 40
 const FLOOR_COST = 25
+const CLOSE_ENOUGH = { open: 0.5, narrow: 0.15 }
 
 export const travelCost = (a: Body, b: Body) => distance(a, b) + (a.floor === b.floor ? 0 : FLOOR_COST)
 export const destinations = rooms.filter((room) => !isSolid(room) && room.kind !== 'lift' && room !== BLISS && !isUndergroundRoom(room))
@@ -130,7 +132,7 @@ export abstract class Walker {
 
   protected travel(goal: Body) {
     this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : isUnderground(goal) ? thresholdAbove(goal) : { ...goal }
-    const path = findPath(this.body, this.goal, this.passage(3)) ?? []
+    const path = findWay(this.body, this.goal, this.passage(3)) ?? []
     const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && entryTo(this.body) !== this.body
     this.path = isAlreadyClimbing ? path.slice(1) : path
     this.step = 0
@@ -169,12 +171,16 @@ export abstract class Walker {
     return error
   }
 
+  private isPast(spot: Body) {
+    return gap(spot, this.body) < (isWalkable(spot) ? CLOSE_ENOUGH.open : CLOSE_ENOUGH.narrow)
+  }
+
   protected follow(dt: number, speed: number): boolean {
     if (this.doorTimer < 0) {
       this.doorTimer = Math.min(0, this.doorTimer + dt)
       return false
     }
-    while (this.step < this.path.length && gap(this.path[this.step], this.body) < 0.5) this.step++
+    while (this.step < this.path.length && this.isPast(this.path[this.step])) this.step++
     if (this.step >= this.path.length) return true
     let aim = this.step
     for (let ahead = this.step; ahead < Math.min(this.path.length, this.step + LOOK_AHEAD); ahead++) {
@@ -185,7 +191,7 @@ export abstract class Walker {
     for (let ahead = this.step; ahead <= aim; ahead++) if (gap(this.path[ahead], this.body) < gap(this.path[nearest], this.body)) nearest = ahead
     this.step = nearest
     const next = this.path[aim]
-    if (this.riding && (next.floor !== this.body.floor || !canRide(next))) {
+    if (this.riding && (next.floor !== this.body.floor || !canRide(next) || !isWalkable(next))) {
       this.dismount()
       this.doorTimer = -MOUNT_SECONDS * 0.6
       return false

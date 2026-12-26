@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { isWalledUp } from '../../shared/map/breaches.ts'
 import { EXIT, MACHINES, NEST, doors, isSolid, isUnderground, roomAt, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { cellCenter, entryTo, findPath, isOpenOn, nearestCell, regionFrom } from '../../shared/map/nav.ts'
+import { cellCenter, entryTo, findPath, isOpenOn, isWalkable, nearestCell, regionFrom } from '../../shared/map/nav.ts'
 import { BREAKER, itemSpots } from '../../shared/game/rules.ts'
 import { mountsIn, roomsFor, standAt } from '../../shared/objectives/sites.ts'
-import type { Body } from '../../shared/map/world.ts'
+import { type Body, canStand } from '../../shared/map/world.ts'
+import { findWay } from '../../shared/map/aisles.ts'
 import { siteKinds, teamOf } from '../support/team.ts'
 import { nights } from '../support/nights.ts'
 
@@ -56,8 +57,17 @@ describe('someone standing where there is no room to walk', () => {
   const BEHIND_BENCH = { floor: 0, x: 90.6, z: 7.1 }
   const BETWEEN_SEATS = { floor: 0, x: 83.27, z: -2.07 }
   const HALFWAY_UP = { floor: 1, x: 121.16, z: 18.7 }
+  const AISLES = [
+    { floor: 0, x: 126.4, z: 11.9 },
+    { floor: 0, x: 126.4, z: 13.1 },
+    { floor: 0, x: 84.5, z: -3.7 },
+    { floor: 0, x: 83.7, z: -2.1 },
+    { floor: 0, x: 74.1, z: 2.9 },
+    { floor: 0, x: 113.7, z: -6.7 },
+    { floor: 1, x: 122.93, z: 11.33 },
+  ]
 
-  it.each([BEHIND_BENCH, BETWEEN_SEATS])('is found in the room they are in at $x, $z', ({ floor, x, z }) => {
+  it.each([BEHIND_BENCH, BETWEEN_SEATS, { floor: 1, x: 96.7, z: 28.5 }, { floor: 3, x: -20.7, z: -15.5 }])('is found in the room they are in at $x, $z', ({ floor, x, z }) => {
     const cell = cellCenter(nearestCell(floor, x, z))
     expect(roomAt(floor, cell.x, cell.z)).toBe(roomAt(floor, x, z))
   })
@@ -66,7 +76,9 @@ describe('someone standing where there is no room to walk', () => {
     { foe: 'Pantemannen', night: 4, place: BEHIND_BENCH },
     { foe: 'Pantemannen', night: 4, place: BETWEEN_SEATS },
     { foe: 'Pantemannen', night: 4, place: HALFWAY_UP },
+    ...AISLES.map((place) => ({ foe: 'Pantemannen', night: 4, place })),
     { foe: 'the Surgeon', night: 6, place: BEHIND_BENCH },
+    { foe: 'the Surgeon', night: 6, place: AISLES[3] },
     { foe: 'the Surgeon', night: 6, place: HALFWAY_UP },
   ])('is not safe from $foe at $place.x, $place.z', ({ night, place }) => {
     const { sim } = teamOf(1, 1, night)
@@ -80,6 +92,19 @@ describe('someone standing where there is no room to walk', () => {
     for (let time = 0; time < 60 && player.status === 'active'; time += 0.05) sim.update(0.05)
     expect(player.status).not.toBe('active')
   })
+
+  it.each(AISLES)('is reached from the open end of the aisle at $x, $z', (place) => {
+    const way = findWay(EXIT, place, {}) ?? []
+    expect(way.at(-1)).toEqual(place)
+    expect(way.every((spot) => isWalkable(spot) || canStand(spot))).toBe(true)
+  })
+
+  it.each(AISLES)('is left the same way at $x, $z', (place) => {
+    const [first] = findWay(place, EXIT, {}) ?? []
+    const between = [0.25, 0.5, 0.75, 1].map((t) => ({ floor: place.floor, x: place.x + (first.x - place.x) * t, z: place.z + (first.z - place.z) * t }))
+    expect(between.every(canStand)).toBe(true)
+  })
+
   it('is not safe up the tower from someone who keeps changing his route', () => {
     const { sim } = teamOf(1, 1, 4)
     const [player] = sim.standing()
