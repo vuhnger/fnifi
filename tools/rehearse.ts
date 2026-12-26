@@ -18,7 +18,7 @@ if (code && !new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`).test(code)) thro
 
 const GATHER_MS = 3 * 60_000
 const START_MS = 90_000
-const SETTLE_MS = 10_000
+const SETTLE_MS = 30_000
 const BEAT_MS = 150
 const LOOK_SECONDS = 10
 const WALK_SECONDS = 97
