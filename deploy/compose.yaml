@@ -16,7 +16,7 @@ services:
     pull_policy: never
     init: true
     environment:
-      TRUSTED_PROXY: 10.87.0.2
+      TRUSTED_PROXY: 10.87.0.4
     networks:
       inside:
         ipv4_address: 10.87.0.3
@@ -31,18 +31,20 @@ services:
       start_period: 5s
       start_interval: 1s
 
-  tunnel:
+  gate:
     <<: *locked-down
-    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
-    command: [tunnel, --no-autoupdate, --metrics, '127.0.0.1:20241', --url, 'http://10.87.0.3:8787']
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
+    init: true
+    command: ['TCP-LISTEN:8787,fork,reuseaddr,nodelay', 'TCP:10.87.0.3:8787,nodelay,connect-timeout=5']
+    ports: ['127.0.0.1:8788:8787']
     networks:
       inside:
-        ipv4_address: 10.87.0.2
+        ipv4_address: 10.87.0.4
       outside:
-    mem_limit: 128m
-    memswap_limit: 128m
+    mem_limit: 256m
+    memswap_limit: 256m
     cpus: 1
-    pids_limit: 64
+    pids_limit: 512
 
 networks:
   inside:

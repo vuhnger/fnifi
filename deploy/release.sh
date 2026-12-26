@@ -9,7 +9,7 @@ is_free="fetch('http://127.0.0.1:8787/rooms').then(async (response) => process.e
 probe="import('/app/server/main.ts').then(() => fetch('http://127.0.0.1:8787/')).then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"
 
 start() {
-  "${compose[@]}" up -d --no-deps --wait --wait-timeout 60 game && "${compose[@]}" up -d --no-recreate tunnel
+  "${compose[@]}" up -d --no-deps --wait --wait-timeout 60 game && "${compose[@]}" up -d --no-recreate gate
 }
 
 wait_until_free() {
@@ -53,4 +53,4 @@ fi
 
 docker image prune -f --filter label=fnifi-public >/dev/null
 docker image inspect -f 'Running {{ index .Config.Labels "fnifi-public" }}' "$image:current"
-"${compose[@]}" logs --no-log-prefix tunnel | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
+echo https://fnifi.vuhnger.dev
