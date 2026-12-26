@@ -27,7 +27,7 @@ function playNight(change: (room: Room, tick: number, ids: string[]) => void = (
 }
 
 describe('the log of a rehearsal', () => {
-  it('finds no fault when five friends walk, light up and call through the whole time', () => {
+  it('finds no fault when a full room of friends walk, light up and call through the whole time', () => {
     for (const log of playNight()) {
       expect(log.findFaults(MAX_PLAYERS)).toEqual([])
       expect(log.report()).toMatchObject({ present: MAX_PLAYERS, calls: 1, status: 'active' })
@@ -37,7 +37,7 @@ describe('the log of a rehearsal', () => {
 
   it('notices a friend who was away for a moment', () => {
     const [log] = playNight((room, tick, ids) => tick === 100 && room.drop(ids[4]))
-    expect(log.findFaults(MAX_PLAYERS)).toContain(`only 4 of ${MAX_PLAYERS} were there the whole time`)
+    expect(log.findFaults(MAX_PLAYERS)).toContain(`only ${MAX_PLAYERS - 1} of ${MAX_PLAYERS} were there the whole time`)
   })
 
   it('fails when the night never starts', () => {

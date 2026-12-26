@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [Ada, Bo, Cleo, Dan, Eli]
+        name: [Ada, Bo, Cleo, Dan, Eli, Fay, Gus]
     env:
       NAME: ${{ matrix.name }}
       ADDRESS: ${{ inputs.address }}

@@ -5,6 +5,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import { type StashArea, stashOn } from '../../shared/game/stash.ts'
 import { isOpenOn } from '../../shared/map/nav.ts'
 import { bottleNights } from '../support/nights.ts'
+import { gap } from '../../shared/map/world.ts'
 import { teamSizes } from '../support/team.ts'
 
 const seeds = Array.from({ length: 12 }, (_, index) => index + 1)
@@ -41,6 +42,7 @@ describe('a stash of bottles', () => {
         expect(sim.snapshot().stash).toBe(area)
         expect(bottles).toHaveLength(sim.quota + SPARE_BOTTLES)
         expect(bottles.every((item) => isOpenOn(sim.night, item))).toBe(true)
+        for (const item of bottles) for (const other of bottles) if (item.id !== other.id) expect(gap(item, other)).toBeGreaterThan(0.2)
         expect(bottles.filter((item) => !isInside(item)).length).toBeLessThanOrEqual(sim.quota / 2)
       }
     }

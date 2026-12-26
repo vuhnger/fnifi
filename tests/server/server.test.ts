@@ -72,7 +72,7 @@ describe('server', () => {
   it('slows down people guessing codes', async () => {
     const { port } = await launch()
     const guesser = await connect(port)
-    for (let i = 0; i < 21; i++) guesser.send({ t: 'join', name: 'Guess', code: 'ZZZZZZ' })
+    for (let i = 0; i <= MAX_PLAYERS * 4; i++) guesser.send({ t: 'join', name: 'Guess', code: 'ZZZZZZ' })
     expect((await guesser.next('refused', ({ reason }) => reason === 'slow')).reason).toBe('slow')
   })
 
@@ -99,7 +99,7 @@ describe('server', () => {
   it('counts connections per visitor behind the proxy', async () => {
     const { port } = await launch(5, '127.0.0.1')
     const greedy = { 'x-forwarded-for': '203.0.113.9, 198.51.100.1' }
-    await Promise.all(Array.from({ length: 12 }, () => connect(port, greedy)))
+    await Promise.all(Array.from({ length: MAX_PLAYERS * 2 + 2 }, () => connect(port, greedy)))
     await expect(connect(port, { 'x-forwarded-for': '203.0.113.10, 198.51.100.1' })).rejects.toThrow('503')
     await connect(port, { 'x-forwarded-for': '198.51.100.1, 198.51.100.2' })
   })

@@ -7,7 +7,7 @@ import type { Body } from '../map/world.ts'
 
 export const BAG_SIZE = 6
 export const SPARE_BOTTLES = 3
-export const MAX_PLAYERS = 5
+export const MAX_PLAYERS = 7
 export const RETURN_SECONDS = 90
 export const FIGHT_NIGHT = 5
 export const EXIT_KEY = { fromNight: 3, inTubFrom: FIGHT_NIGHT } as const
@@ -46,7 +46,7 @@ export const CUT_BLEED_SECONDS = 15
 export const REVIVE_SECONDS = 3
 export const BREAKER_SECONDS = 2.5
 export const BLEED_SECONDS = 60
-export const LAST_BLEED_SECONDS = [25, 28, 11, 8, 6] as const
+export const LAST_BLEED_SECONDS = [25, 28, 11, 8, 6, 5, 5] as const
 export const RESPAWN_SECONDS = 60
 export const canWakeAgain = (night: number) => isBottleNight(night)
 export const SHELTER_SECONDS = 6
@@ -115,9 +115,9 @@ export const DISARM_BOTTLES = 8
 
 export const LAST_ARRIVAL = { monster: { alone: 50, together: 20 }, surgeon: { alone: 120, together: 70 } } as const
 export const BEACON_SECONDS = { alone: 12, together: 5 } as const
-export const BAIT = { rounds: [1, 2, 3, 4, 5], reach: 28, seconds: 14, provokeSeconds: 6, bottles: 14 } as const
+export const BAIT = { rounds: [1, 2, 3, 4, 5, 6, 7], reach: 28, seconds: 14, provokeSeconds: 6, bottles: 14 } as const
 export const RELEASE_SECONDS = { alone: 45, together: 20 } as const
-export const TURNS = { restSeconds: { alone: 20, together: 4 }, truceSeconds: [25, 14, 5, 3, 2], companyCost: 18, chaseSeconds: 60 } as const
+export const TURNS = { restSeconds: { alone: 20, together: 4 }, truceSeconds: [25, 14, 5, 3, 2, 2, 2], companyCost: 18, chaseSeconds: 60 } as const
 
 export const GLIMPSE = { fromNight: 4, at: 210 }
 export const POND = { wait: [40, 100] as [number, number], near: 26, sight: 45, cone: 1.1, seen: 1, unseen: 4, patience: 40 }
@@ -385,7 +385,7 @@ export function enrage(rules: NightRules, anger: number): NightRules {
   return angry
 }
 
-const TEAM_QUOTAS = [6, 8, 11, 14, 16]
+const TEAM_QUOTAS = [6, 8, 11, 14, 16, 19, 22]
 export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
 
 export const bottleKinds = ['bottle', 'can', 'large'] as const

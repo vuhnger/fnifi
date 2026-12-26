@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, MACHINES, NEST, START, doors, floors } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { type ItemKind, BAG_SIZE, BREAKER, FIGHT_NIGHT, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
+import { type ItemKind, BAG_SIZE, BREAKER, FIGHT_NIGHT, MAX_PLAYERS, PLAYER_RADIUS, SURGEON_NIGHT, isBottle, nightRules, quotaFor, rulesFor } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { depositAll, tick, unlockEntrance, walkTo, carry } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
+import { teamOf, teamSizes } from '../support/team.ts'
+import { isWalkable } from '../../shared/map/nav.ts'
+import { World, gap } from '../../shared/map/world.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
 
 function solo(night = 1, seed = 7) {
@@ -95,7 +98,7 @@ describe('a lone player', () => {
 describe('the quota', () => {
   it('depends on the team alone and is the same every night until the last bottle is returned', () => {
     for (const night of bottleNights) {
-      expect([1, 2, 3, 4, 5].map((players) => quotaFor(night, players))).toEqual([6, 8, 11, 14, 16])
+      expect(teamSizes.map((players) => quotaFor(night, players))).toEqual([6, 8, 11, 14, 16, 19, 22])
     }
     expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
   })
@@ -200,10 +203,18 @@ describe('players', () => {
     expect(bo.host).toBe(true)
   })
 
-  it('takes five players and refuses a sixth', () => {
+  it('takes seven players and refuses an eighth', () => {
     const sim = new Simulation(1)
-    for (const id of ['a', 'b', 'c', 'd', 'e']) expect(sim.addPlayer(id, id)).not.toBeNull()
-    expect(sim.addPlayer('f', 'f')).toBeNull()
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) expect(sim.addPlayer(id, id)).not.toBeNull()
+    expect(sim.addPlayer('h', 'h')).toBeNull()
+  })
+
+  it('starts everybody on free floor of their own, in a jacket of their own', () => {
+    const players = [...teamOf(MAX_PLAYERS, 1, 1).sim.players.values()]
+    for (const { body } of players) expect(new World().move(body, 0, 0, PLAYER_RADIUS)).toMatchObject(body)
+    for (const { body } of players) expect(isWalkable(body)).toBe(true)
+    for (const { id, body } of players) for (const other of players) if (other.id !== id) expect(gap(body, other.body)).toBeGreaterThan(PLAYER_RADIUS * 2)
+    expect(new Set(players.map(({ look }) => look.jacket)).size).toBe(MAX_PLAYERS)
   })
 })
 

@@ -28,7 +28,7 @@ export const shots = [
   { name: 'bike', seconds: 1 },
   { name: 'grin', seconds: 0.5 },
   { name: 'silence', seconds: 1.75 },
-  { name: 'title', seconds: 4, title: en.title, caption: 'One to five players. In your browser.' },
+  { name: 'title', seconds: 4, title: en.title, caption: 'One to seven players. In your browser.' },
   { name: 'spider', seconds: 4.5 },
   { name: 'end', seconds: 2.5 },
 ] as const satisfies Shot[]

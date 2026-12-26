@@ -44,7 +44,7 @@ function attend(sim: Simulation, { hall }: Lecture, seconds: number, until = () 
 function show() {
   const { query, number } = viewer.readView()
   const sim = new Simulation(number('seed', 1))
-  for (let index = 0; index < MAX_PLAYERS; index++) sim.addPlayer(String(index), ['Omid', 'Ada', 'Bo', 'Cleo', 'Dina'][index])
+  for (let index = 0; index < MAX_PLAYERS; index++) sim.addPlayer(String(index), ['Omid', 'Ada', 'Bo', 'Cleo', 'Dina', 'Fay', 'Gus'][index])
   sim.startNight(4)
   sim.objectives.launch('lecture')
   const lecture = sim.objectives.current as Lecture

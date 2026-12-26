@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT } from '../../shared/map/building.ts'
-import { DISARM_BOTTLES, GLIMPSE, SURGEON, SURGEON_NIGHT, weaponCount, weaponRules } from '../../shared/game/rules.ts'
+import { DISARM_BOTTLES, GLIMPSE, MAX_PLAYERS, SURGEON, SURGEON_NIGHT, weaponCount, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { teamOf, teamSizes } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 
@@ -58,8 +58,8 @@ describe('the Surgeon', () => {
   })
 
   it('carries more weapons against a bigger team, and never more than there are bottles', () => {
-    expect([1, 2, 3, 4].map(weaponCount)).toEqual([3, 4, 4, 5])
-    expect(weaponCount(4)).toBeLessThan(DISARM_BOTTLES)
+    expect(teamSizes.map(weaponCount)).toEqual([3, 4, 4, 5, 5, 6, 6])
+    expect(weaponCount(MAX_PLAYERS)).toBeLessThan(DISARM_BOTTLES)
   })
 
   it('goes after everyone, changes weapon, sets traps, vanishes and comes back', { timeout: 30_000 }, () => {

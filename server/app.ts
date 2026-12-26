@@ -1,6 +1,7 @@
 import { type IncomingMessage, type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
+import { MAX_PLAYERS } from '../shared/game/rules.ts'
 import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/game/protocol.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
 import { type Room, Rooms, contain, tickSeconds } from './rooms.ts'
@@ -10,8 +11,8 @@ export type Options = { host: string; port: number; root: string; trustedProxy: 
 
 const MAX_PAYLOAD = 2048
 const MAX_CONNECTIONS = 400
-const MAX_PER_ADDRESS = 12
-const JOIN_BURST = 20
+const MAX_PER_ADDRESS = MAX_PLAYERS * 2 + 2
+const JOIN_BURST = MAX_PLAYERS * 4
 const JOINS_PER_SECOND = 0.2
 const MAX_BUFFERED = 512 * 1024
 const REJECT_GRACE_MS = 2_000

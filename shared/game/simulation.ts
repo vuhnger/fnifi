@@ -119,10 +119,11 @@ export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged
 type Seated = { yaw: number; stand: Body }
 
 const STEP_SECONDS = 0.45
+const START_ROW = { length: 4, gap: 0.9 }
 const ODDITY_RANGE = 60
 const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'printed', 'place', 'snap', 'shine', 'emote'])
 
-const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + (color - (MAX_PLAYERS - 1) / 2) * 0.9, z: START.z })
+const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + ((color % START_ROW.length) - START_ROW.length / 2) * START_ROW.gap, z: START.z - Math.floor(color / START_ROW.length) * START_ROW.gap })
 const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
 
 export class Simulation {

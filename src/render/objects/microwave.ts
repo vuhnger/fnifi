@@ -82,7 +82,8 @@ function casing(lining: THREE.Material) {
   for (const x of [-0.026, 0.026]) for (const y of [0.05, 0.074]) add(new THREE.CapsuleGeometry(0.006, 0.02, 4, 8).rotateZ(Math.PI / 2), metal, panel + x, y, FRONT + 0.001)
   return mergeByMaterial(parts).map(({ geometry, material }) => {
     const mesh = new THREE.Mesh(geometry, material)
-    mesh.castShadow = mesh.receiveShadow = true
+    mesh.castShadow = material === enamel
+    mesh.receiveShadow = true
     return mesh
   })
 }

@@ -1,9 +1,12 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { createGeometry, type Part, type SurfaceData } from '../engine/geometry.ts'
+import { createGeometry, type SurfaceData } from '../engine/geometry.ts'
+import { merged, painted } from '../engine/shapes.ts'
 
 export type Torso = { shoulder: number; front: number; back: number; width: number }
 
+const CLOTH = 0x24262a
+const TRIM = 0x4a4d52
 const CORNERS = [[-1, 1], [1, 1], [1, -1], [-1, -1]]
 
 export function createStrap(points: THREE.Vector3[], middle: THREE.Vector3, width: number, thickness: number) {
@@ -27,24 +30,22 @@ export function createStrap(points: THREE.Vector3[], middle: THREE.Vector3, widt
   return geometry
 }
 
-export function createBackpack({ shoulder, front, back, width }: Torso): Part[] {
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.92, side: THREE.DoubleSide })
-  const trim = new THREE.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.7 })
-  const parts: Part[] = []
-  const add = (material: THREE.Material, geometry: THREE.BufferGeometry, x = 0, y = 0, z = 0) => parts.push({ material, geometry, matrix: new THREE.Matrix4().makeTranslation(x, y, z) })
+export function createBackpack({ shoulder, front, back, width }: Torso) {
+  const parts: THREE.BufferGeometry[] = []
+  const add = (color: number, geometry: THREE.BufferGeometry, x = 0, y = 0, z = 0) => parts.push(painted(geometry.translate(x, y, z), color))
   const y = shoulder - 0.23
-  add(cloth, new RoundedBoxGeometry(0.29, 0.45, 0.14, 4, 0.06), 0, y, back - 0.075)
-  add(cloth, new RoundedBoxGeometry(0.235, 0.2, 0.06, 3, 0.026), 0, y - 0.09, back - 0.155)
-  add(trim, new RoundedBoxGeometry(0.2, 0.007, 0.006, 1, 0.002), 0, y - 0.012, back - 0.183)
-  add(trim, new RoundedBoxGeometry(0.24, 0.007, 0.006, 1, 0.002), 0, y + 0.09, back - 0.146)
-  add(cloth, new THREE.TorusGeometry(0.032, 0.007, 6, 16, Math.PI), 0, y + 0.215, back - 0.05)
+  add(CLOTH, new RoundedBoxGeometry(0.29, 0.45, 0.14, 4, 0.06), 0, y, back - 0.075)
+  add(CLOTH, new RoundedBoxGeometry(0.235, 0.2, 0.06, 3, 0.026), 0, y - 0.09, back - 0.155)
+  add(TRIM, new RoundedBoxGeometry(0.2, 0.007, 0.006, 1, 0.002), 0, y - 0.012, back - 0.183)
+  add(TRIM, new RoundedBoxGeometry(0.24, 0.007, 0.006, 1, 0.002), 0, y + 0.09, back - 0.146)
+  add(CLOTH, new THREE.TorusGeometry(0.032, 0.007, 6, 16, Math.PI), 0, y + 0.215, back - 0.05)
   const middle = new THREE.Vector3(0, shoulder - 0.18, (front + back) / 2)
   for (const side of [-1, 1]) {
     const path = [
       [0.07, shoulder - 0.06, back - 0.02], [0.095, shoulder + 0.012, back * 0.45], [0.105, shoulder - 0.02, front * 0.55],
       [0.115, shoulder - 0.13, front + 0.008], [width - 0.015, shoulder - 0.27, front * 0.75], [width + 0.008, shoulder - 0.36, 0], [0.12, shoulder - 0.41, back - 0.01],
     ].map(([x, height, z]) => new THREE.Vector3(side * x, height, z))
-    add(cloth, createStrap(path, middle, 0.05, 0.011))
+    add(CLOTH, createStrap(path, middle, 0.05, 0.011))
   }
-  return parts
+  return merged(parts)
 }

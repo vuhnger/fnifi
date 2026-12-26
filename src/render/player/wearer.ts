@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
 import { type Torso, createBackpack } from './backpack.ts'
 import { Character, type Cast } from '../characters/character.ts'
-import { mergeByMaterial, mergeInPlace } from '../engine/geometry.ts'
+import { mergeInPlace } from '../engine/geometry.ts'
 import { type Skull, createBeanie, createCap, createHeadband, createHood, createPompom } from './headwear.ts'
 import { createGlasses, createGoggles } from './eyewear.ts'
 import { createBeard } from './beards.ts'
@@ -27,6 +27,7 @@ const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6)
 
 export class Wearer extends Character {
   private readonly owned: { dispose(): void }[]
+  private readonly casters: THREE.Object3D[] = []
   private isCasting = true
 
   constructor(assets: Cast, chosen: Look) {
@@ -39,11 +40,12 @@ export class Wearer extends Character {
     if (boxes) this.hide(boxes)
     const { torso, skull } = builds[look.figure]
     this.wearHeadwear(look, skull)
-    for (const { geometry, material } of createGlasses(look.glasses, skull)) this.fasten('Head', geometry, material, true)
+    for (const { geometry, material } of createGlasses(look.glasses, skull)) this.fasten('Head', geometry, material, true, false)
     const beard = createBeard(look.beard, skull)
-    if (beard) this.fasten('Head', beard, new THREE.MeshStandardMaterial({ color: clothColor('hair', look), roughness: 1 }), true)
+    if (beard) this.fasten('Head', beard, new THREE.MeshStandardMaterial({ color: clothColor('hair', look), roughness: 1 }), true, false)
     if (costumeOf(look).hasSweater) this.fasten('Spine2', createSweater(torso), new THREE.MeshStandardMaterial({ color: SWEATER, roughness: 1 }), false)
-    if (look.bag) for (const { geometry, material } of mergeByMaterial(createBackpack(torso))) this.fasten('Spine2', geometry, material, false)
+    if (look.bag) this.fasten('Spine2', createBackpack(torso), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), false)
+    this.root.traverse((part) => part.castShadow && this.casters.push(part))
   }
 
   private wearHeadwear(look: Look, skull: Skull) {
@@ -53,14 +55,14 @@ export class Wearer extends Character {
     if (headwear === 4) this.fasten('Head', createPompom(skull), cloth('jacket'), true)
     if (headwear === 2) this.fasten('Head', mergeInPlace(createCap(skull)), cloth('trousers'), true)
     if (headwear === 3) this.fasten('Head', createHood(skull), cloth('jacket'), true)
-    if (headwear === 5) this.fasten('Head', createHeadband(skull), cloth('jacket'), true)
-    if (headwear === 6) for (const { geometry, material } of createGoggles(skull)) this.fasten('Head', geometry, material, true)
+    if (headwear === 5) this.fasten('Head', createHeadband(skull), cloth('jacket'), true, false)
+    if (headwear === 6) for (const { geometry, material } of createGoggles(skull)) this.fasten('Head', geometry, material, true, false)
   }
 
   castShadows(isCasting: boolean) {
     if (this.isCasting === isCasting) return
     this.isCasting = isCasting
-    this.root.traverse((part) => (part.castShadow = isCasting))
+    for (const part of this.casters) part.castShadow = isCasting
   }
 
   private bound() {
@@ -81,11 +83,11 @@ export class Wearer extends Character {
     })
   }
 
-  private fasten(boneName: string, geometry: THREE.BufferGeometry, material: THREE.Material, isFromBone: boolean) {
+  private fasten(boneName: string, geometry: THREE.BufferGeometry, material: THREE.Material, isFromBone: boolean, castShadow = true) {
     const bone = this.bone(boneName)
     const mesh = new THREE.Mesh(geometry, material)
     if (isFromBone) mesh.position.copy(this.root.worldToLocal(bone.getWorldPosition(new THREE.Vector3())))
-    mesh.castShadow = mesh.receiveShadow = true
+    Object.assign(mesh, { castShadow, receiveShadow: true })
     this.root.add(mesh)
     mesh.updateMatrixWorld()
     bone.attach(mesh)

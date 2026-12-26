@@ -416,7 +416,7 @@ export class Team {
   }
 
   private closedBetween(from: Body, to: Body) {
-    const isGoingUnder = isUnderground(from) || isUnderground(to)
+    const isGoingUnder = isUnderground(from) || isUnderground(to) || descents.some((door) => gap(doors[door], from) < 1)
     return (door: number) => (this.sim.world.doorLocked[door] || (descents.includes(door) && !isGoingUnder) ? Infinity : 0)
   }
 

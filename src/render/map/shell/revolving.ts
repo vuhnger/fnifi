@@ -62,7 +62,8 @@ function assemble(geometries: Partial<Record<'frame' | 'glass' | 'steel' | 'conc
   const group = new THREE.Group()
   for (const [key, geometry] of Object.entries(geometries)) {
     const mesh = new THREE.Mesh(geometry, materials[key as keyof typeof geometries])
-    mesh.castShadow = mesh.receiveShadow = key !== 'glass'
+    mesh.receiveShadow = key !== 'glass'
+    mesh.castShadow = key === 'frame' || key === 'concrete'
     group.add(mesh)
   }
   return group

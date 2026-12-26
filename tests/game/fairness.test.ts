@@ -3,12 +3,11 @@ import { START } from '../../shared/map/building.ts'
 import { BLEED_SECONDS, FIGHT_NIGHT, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { carry, tick } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { teamOf, teamSizes } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
 import { LOBBY } from '../support/places.ts'
 
 const beside = { ...LOBBY, x: LOBBY.x + 0.6 }
-const sizes = [1, 2, 3, 4, 5]
 
 function meeting(size: number, night: number) {
   const { sim } = teamOf(size, 1, night)
@@ -29,7 +28,7 @@ function secondsUntil(sim: ReturnType<typeof meeting>['sim'], type: GameEvent['t
 
 describe('a fair night', () => {
   it('leaves everyone alone for the first 40 seconds', () => {
-    for (const size of sizes) for (const night of bottleNights) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
+    for (const size of teamSizes) for (const night of bottleNights) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
     expect(SURGEON_ARRIVAL + SURGEON.noticeSeconds + weaponRules.syringe.windUp).toBeGreaterThan(39)
   })
 

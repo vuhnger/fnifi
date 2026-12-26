@@ -10,7 +10,7 @@ import { loadSettings } from '../../../src/game/session/settings.ts'
 import { Hud } from '../../../src/ui/hud/hud.ts'
 
 const SELF = 'a'
-const NAMES = ['Ada', 'Bo', 'Cleo', 'Dina', 'Eli']
+const NAMES = ['Ada', 'Bo', 'Cleo', 'Dina', 'Eli', 'Fay', 'Gus']
 const query = new URLSearchParams(location.hash.slice(1))
 const number = (name: string, fallback: number) => Number(query.get(name) ?? fallback)
 const kind = query.get('objective') as PlannedKind | null
