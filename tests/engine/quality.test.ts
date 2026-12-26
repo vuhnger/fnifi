@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { Lamps } from '../../src/render/map/light/lamps.ts'
-import { Finish, Pacer, buildOf, gradeMachine, lowerQuality, nameCard, pixelRatioFor, qualities, sameBuild } from '../../src/render/engine/quality.ts'
+import { Finish } from '../../src/render/engine/look.ts'
+import { Pacer, buildOf, gradeMachine, lowerQuality, nameCard, pixelRatioFor, qualities, sameBuild } from '../../src/render/engine/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -130,22 +131,49 @@ describe('nameCard', () => {
 })
 
 describe('switching tier', () => {
-  it('gives every surface its own material back after a trip through potato', () => {
+  it.each([
+    ['flat', THREE.MeshLambertMaterial],
+    ['soft', THREE.MeshPhongMaterial],
+  ] as const)('gives every surface its own material back after a while in the %s look', (look, kind) => {
     const wall = new THREE.MeshStandardMaterial({ color: 0x884422 })
     const steel = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1 })
     const sign = new THREE.MeshBasicMaterial()
     const [left, right, mixed] = [new THREE.Mesh(undefined, wall), new THREE.Mesh(undefined, wall), new THREE.Mesh(undefined, [steel, sign])]
     const finish = new Finish(new THREE.Group().add(left, right, mixed))
-    finish.set(true)
-    const flat = left.material as THREE.Material
-    expect(flat).toBeInstanceOf(THREE.MeshLambertMaterial)
-    expect(right.material).toBe(flat)
+    finish.set(look)
+    const simple = left.material as THREE.Material
+    expect(simple).toBeInstanceOf(kind)
+    expect(right.material).toBe(simple)
     expect(mixed.material[1]).toBe(sign)
-    finish.set(false)
+    finish.set('rich')
     expect([left.material, right.material, mixed.material]).toEqual([wall, wall, [steel, sign]])
     expect(left.material).toBe(wall)
-    finish.set(true)
-    expect(left.material).toBe(flat)
+    finish.set(look)
+    expect(left.material).toBe(simple)
+  })
+
+  it('goes from one simple look to the other by way of the real material', () => {
+    const wall = new THREE.MeshStandardMaterial({ color: 0x884422 })
+    const mesh = new THREE.Mesh(undefined, wall)
+    const finish = new Finish(new THREE.Group().add(mesh))
+    finish.set('soft')
+    finish.set('flat')
+    expect(mesh.material).toBeInstanceOf(THREE.MeshLambertMaterial)
+    finish.set('rich')
+    expect(mesh.material).toBe(wall)
+  })
+
+  it('keeps the decay and the relief of a wall in the soft look', () => {
+    const wall = new THREE.MeshStandardMaterial({ normalMap: new THREE.Texture() })
+    let isDecayed = false
+    wall.onBeforeCompile = () => { isDecayed = true }
+    wall.customProgramCacheKey = () => 'weather'
+    const mesh: THREE.Mesh = new THREE.Mesh(undefined, wall)
+    new Finish(new THREE.Group().add(mesh)).set('soft')
+    const soft = mesh.material as THREE.MeshPhongMaterial
+    soft.onBeforeCompile({ uniforms: {}, vertexShader: '', fragmentShader: '' } as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer)
+    expect(isDecayed).toBe(true)
+    expect(soft.normalMap).toBe(wall.normalMap)
   })
 
   it('lights only as many lamps as the tier allows', () => {
@@ -163,6 +191,6 @@ describe('switching tier', () => {
   it('recompiles only when lights or materials differ', () => {
     const high = buildOf(qualities.high)
     expect(sameBuild(high, buildOf({ ...qualities.high, view: 10, ratio: 0.5, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
-    for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { torch: 0 }]) expect(sameBuild(high, buildOf({ ...qualities.high, ...change }))).toBe(false)
+    for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { look: 'flat' as const }, { torch: 0 }]) expect(sameBuild(high, buildOf({ ...qualities.high, ...change }))).toBe(false)
   })
 })

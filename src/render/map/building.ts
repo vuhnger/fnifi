@@ -30,7 +30,8 @@ import { buildBliss } from './rooms/bliss.ts'
 import { buildNotices } from './decor/notices.ts'
 import { buildOutside } from './outside/outside.ts'
 import { addProps } from './props/props.ts'
-import { type Build, Finish, type Quality, buildOf } from '../engine/quality.ts'
+import { type Build, type Quality, buildOf } from '../engine/quality.ts'
+import { Finish } from '../engine/look.ts'
 import { addReliefs } from './decor/reliefs.ts'
 import { RevolvingDoors } from './shell/revolving.ts'
 import { Scenery } from './scenery.ts'
@@ -143,9 +144,9 @@ export class Building {
     this.outside.tune(view)
   }
 
-  wear({ lamps, shadows, effects }: Build) {
+  wear({ lamps, shadows, look }: Build) {
     this.lamps.arrange(lamps, shadows)
-    this.finish.set(!effects)
+    this.finish.set(look)
   }
 
   showMicrowave(view: MicrowaveView, powered: boolean, dt: number) {

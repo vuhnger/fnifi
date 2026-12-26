@@ -1,9 +1,10 @@
-import * as THREE from 'three'
 import { clamp } from '../../../shared/common/math.ts'
 
 export type QualityName = 'potato' | 'low' | 'medium' | 'high'
 export type QualityChoice = QualityName | 'auto'
+export type Look = 'rich' | 'soft' | 'flat'
 export type Quality = {
+  look: Look
   lamps: number
   shadows: boolean
   clutter: number
@@ -17,10 +18,10 @@ export type Quality = {
 }
 
 export const qualities: Record<QualityName, Quality> = {
-  potato: { lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, megapixels: 0.6, occlusion: false, torch: 0, effects: false, fill: 0.3 },
-  low: { lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, megapixels: 1.2, occlusion: false, torch: 512, effects: true, fill: 0 },
-  medium: { lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 0.85, megapixels: 2.1, occlusion: true, torch: 1024, effects: true, fill: 0 },
-  high: { lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, megapixels: 3.7, occlusion: true, torch: 2048, effects: true, fill: 0 },
+  potato: { look: 'flat', lamps: 2, shadows: false, clutter: 12, view: 34, ratio: 0.6, megapixels: 0.6, occlusion: false, torch: 0, effects: false, fill: 0.3 },
+  low: { look: 'soft', lamps: 3, shadows: false, clutter: 18, view: 46, ratio: 0.8, megapixels: 1.2, occlusion: false, torch: 512, effects: true, fill: 0 },
+  medium: { look: 'rich', lamps: 4, shadows: true, clutter: 28, view: 60, ratio: 0.85, megapixels: 2.1, occlusion: true, torch: 1024, effects: true, fill: 0 },
+  high: { look: 'rich', lamps: 5, shadows: true, clutter: 44, view: 60, ratio: 1.5, megapixels: 3.7, occlusion: true, torch: 2048, effects: true, fill: 0 },
 }
 
 export const qualityNames = Object.keys(qualities) as QualityName[]
@@ -128,57 +129,7 @@ export class Pacer {
 export const pixelRatioFor = ({ ratio, megapixels }: Quality, width: number, height: number, screenRatio: number) =>
   Math.min(screenRatio, ratio, Math.sqrt((megapixels * 1e6) / (width * height)))
 
-export type Build = Pick<Quality, 'lamps' | 'shadows' | 'effects'> & { torch: boolean }
+export type Build = Pick<Quality, 'look' | 'lamps' | 'shadows' | 'effects'> & { torch: boolean }
 
-export const buildOf = ({ lamps, shadows, effects, torch }: Quality): Build => ({ lamps, shadows, effects, torch: torch > 0 })
-export const sameBuild = (a: Build, b: Build) => a.lamps === b.lamps && a.shadows === b.shadows && a.effects === b.effects && a.torch === b.torch
-
-const simplify = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side, alphaTest, alphaMap, depthWrite, vertexColors, metalness }: THREE.MeshStandardMaterial) => {
-  const plain = new THREE.MeshLambertMaterial({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, side: transparent ? THREE.DoubleSide : side, forceSinglePass: true, alphaTest, alphaMap, depthWrite, vertexColors })
-  plain.emissive = emissive
-  if (metalness > 0.6) plain.color.multiplyScalar(0.7)
-  return plain
-}
-
-const CLEAN = new THREE.Color(1, 1, 1)
-const DECAYED = new THREE.Color(0.62, 0.42, 0.36)
-
-export class Finish {
-  private readonly root: THREE.Object3D
-  private readonly plain = new Map<THREE.Material, THREE.Material>()
-  private readonly rich = new Map<THREE.Material, THREE.Material>()
-  private flat = false
-  private stained = 0
-
-  constructor(root: THREE.Object3D) {
-    this.root = root
-  }
-
-  set(flat: boolean) {
-    if (flat === this.flat) return
-    this.flat = flat
-    const swap = (material: THREE.Material) => (flat ? this.flatten(material) : (this.rich.get(material) ?? material))
-    this.root.traverse((object) => {
-      if (object instanceof THREE.Mesh) object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
-    })
-    this.stain(this.stained)
-  }
-
-  stain(share: number) {
-    this.stained = share
-    for (const [rich, plain] of this.plain) {
-      if (rich.customProgramCacheKey().startsWith('weather')) (plain as THREE.MeshLambertMaterial).color.copy((rich as THREE.MeshStandardMaterial).color).multiply(DECAYED.clone().lerp(CLEAN, 1 - Math.min(1, share)))
-    }
-  }
-
-  private flatten(material: THREE.Material) {
-    if (!(material instanceof THREE.MeshStandardMaterial)) return material
-    let plain = this.plain.get(material)
-    if (!plain) {
-      plain = simplify(material)
-      this.plain.set(material, plain)
-      this.rich.set(plain, material)
-    }
-    return plain
-  }
-}
+export const buildOf = ({ look, lamps, shadows, effects, torch }: Quality): Build => ({ look, lamps, shadows, effects, torch: torch > 0 })
+export const sameBuild = (a: Build, b: Build) => (Object.keys(a) as (keyof Build)[]).every((key) => a[key] === b[key])

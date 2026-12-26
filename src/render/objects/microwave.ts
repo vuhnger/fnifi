@@ -7,6 +7,8 @@ import { type Part, mergeByMaterial } from '../engine/geometry.ts'
 import { Readout } from './readout.ts'
 import { createSocks } from './socks.ts'
 
+const GLOW = new THREE.Color(0xffb45a).multiplyScalar(1.3)
+const DARK = new THREE.Color(0)
 const WIDTH = 0.5
 const HEIGHT = 0.29
 const DEPTH = 0.36
@@ -94,7 +96,7 @@ export class MicrowaveOven {
   readonly root = new THREE.Group()
   private readonly plate = new THREE.Group()
   private readonly socks = createSocks()
-  private readonly cavity = new THREE.MeshStandardMaterial({ color: 0x8b8a84, roughness: 0.6, emissive: 0xffb45a })
+  private readonly cavity = new THREE.MeshStandardMaterial({ color: 0x8b8a84, roughness: 0.6 })
   private readonly readout = new Readout('#6dffb0')
 
   constructor() {
@@ -118,7 +120,7 @@ export class MicrowaveOven {
   show({ stage, left }: MicrowaveView, powered: boolean, dt: number) {
     const isRunning = stage === 'running' && powered
     this.socks.visible = stage !== 'empty'
-    this.cavity.emissiveIntensity = isRunning ? 1.3 : 0
+    this.cavity.emissive.copy(isRunning ? GLOW : DARK)
     if (isRunning) this.plate.rotation.y += PLATE_SPEED * dt
     this.readout.write(powered ? formatLeft(left) : '')
   }

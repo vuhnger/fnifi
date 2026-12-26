@@ -9,6 +9,7 @@ import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
 import type { Photo } from './photo.ts'
 import { type Build, type Quality, type QualityName, buildOf, pixelRatioFor, qualities } from './quality.ts'
+import { ambience } from './look.ts'
 import { canvasOf, textureOf } from './canvas.ts'
 import './shading.ts'
 
@@ -119,7 +120,7 @@ export class Stage {
   }
 
   setAmbience(name: keyof typeof AMBIENCE) {
-    this.scene.environmentIntensity = AMBIENCE[name]
+    this.scene.environmentIntensity = ambience.value = AMBIENCE[name]
   }
 
   wear({ effects, torch }: Build) {
