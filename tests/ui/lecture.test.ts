@@ -7,7 +7,7 @@ import { messageFor } from '../../src/ui/hud/messages.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
 import { attend, createLecture, look, reachStage, takeSeat } from '../support/hall.ts'
 
-const { cursedLecture: words, steps, toasts } = strings
+const { cursedLecture: words, steps } = strings
 const taskOf = (sim: Simulation, id: string) => describeTask(sim.snapshot(id), id, null)
 
 function reachHunt(sim: Simulation, lecture: Lecture) {
@@ -48,9 +48,7 @@ describe('the lecture on the HUD', () => {
     expect(taskOf(sim, other)?.text).toMatch(/\d+ s/)
     expect(describeTrance(snapshot.possession, 'E')).toMatch(/\d+ s.*E/)
     expect(messageFor({ type: 'possession', act: 'waking', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })).toBeNull()
-    const message = messageFor({ type: 'possession', act: 'stunned', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })
-    expect(message?.text).toBe(toasts.possession.stunned)
-    expect(message?.text).not.toContain(sim.players.get(victim)!.name)
+    expect(messageFor({ type: 'possession', act: 'stunned', player: null, floor: 0, x: 0, z: 0 }, { self: other, snapshot })).toBeNull()
   })
 
   it('stamps the camera picture with the room and a clock that runs', () => {

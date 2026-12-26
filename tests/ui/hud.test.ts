@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START, roomAt } from '../../shared/map/building.ts'
-import { EXIT_KEY } from '../../shared/game/rules.ts'
+import { EXIT_KEY, type ItemKind } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { DOORSTEP } from '../../shared/map/bliss.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
@@ -32,11 +32,11 @@ describe('messages', () => {
     expect(hear({ type: 'full', player: 'b', kind: 'bottle' })).toBeNull()
   })
 
-  it('says which machine a bottle goes to, only to whoever picked it up and never during a finale', () => {
-    const pickup: GameEvent = { type: 'pickup', player: 'a', kind: 'can', note: 0, machine: 3 }
-    expect(hear(pickup)?.text).toContain(strings.machines[3])
-    expect(hear(pickup, 'b')).toBeNull()
-    expect(hear(pickup, 'a', { finale: {} as FinaleView })).toBeNull()
+  it('says nothing about what you pick up, only who took the key', () => {
+    const pickup = (kind: ItemKind): GameEvent => ({ type: 'pickup', player: 'a', kind, note: 0, machine: kind === 'can' ? 3 : null })
+    for (const kind of ['can', 'last', 'laptop', 'camera', 'socks', 'card', 'cava', 'key', 'sack'] as const) expect(hear(pickup(kind)), kind).toBeNull()
+    expect(hear(pickup('can'), 'b')).toBeNull()
+    expect(hear(pickup('key'), 'b')?.text).toBe(fill(toasts.keyOther, { name: 'Ada' }))
   })
 
   it('lists what is left to deliver, one entry per machine', () => {
@@ -46,16 +46,14 @@ describe('messages', () => {
     expect(list([3], {} as FinaleView)).toEqual([])
   })
 
-  it('tells everybody about the sack, and only the player who is haunted what happens below', () => {
+  it('lets everybody hear the sack, and never warns about what waits below', () => {
     expect(hear({ type: 'sack', act: 'hinted' })?.text).toBe(toasts.sacks)
     expect(hear({ type: 'sack', act: 'clinked', floor: -2, x: 20, z: 10 })).toBeNull()
     const haunt = { type: 'haunt', player: 'a', floor: -2, x: 20, z: 10 } as const
-    for (const act of ['entered', 'taken', 'woke', 'expelled'] as const) {
-      expect(hear({ ...haunt, act })?.text).toBe(toasts.below[act])
-      expect(hear({ ...haunt, act }, 'b')).toBeNull()
-    }
-    expect(hear({ ...haunt, act: 'lid' })).toBeNull()
-    expect(hear({ ...haunt, ...START, act: 'call', as: 'b', call: 'help' })?.text).toContain('Bo')
+    for (const act of ['entered', 'taken', 'woke', 'expelled', 'lid'] as const) expect(hear({ ...haunt, act }), act).toBeNull()
+    const call = { ...haunt, ...START, act: 'call', as: 'b', call: 'help' } as const
+    expect(hear(call)?.text).toContain('Bo')
+    expect(hear(call, 'b')).toBeNull()
   })
 
   it('names the teammate who was caught and stays silent about yourself', () => {
@@ -75,6 +73,7 @@ describe('messages', () => {
     const start = { type: 'objective', id: 1, kind: 'code', state: 'started' } as const
     expect(hear(start)?.text).toBe(strings.objectives.code.started)
     expect(hear(start, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })).toBeNull()
+    expect(hear({ ...start, state: 'split' })).toBeNull()
   })
 
   it('promises a truce for a completed objective, but not during a fight', () => {
@@ -84,31 +83,24 @@ describe('messages', () => {
     expect(hear(done, 'a', { finale: { foe: 'pantemannen', stage: 0 } as FinaleView })?.text).toBe(line)
   })
 
-  it('teaches everybody that the guard robot only sees light, and tells who lost bottles to it', () => {
-    const event = { type: 'guardRobot', count: 3, floor: 0, x: 92, z: 8 } as const
-    expect(hear({ ...event, act: 'arrived', player: null })?.text).toBe(toasts.guardRobot.arrived)
-    expect(hear({ ...event, act: 'spotted', player: 'a' })?.text).toBe(toasts.guardRobot.spotted)
+  it('never explains the guard robot, and tells the others who lost bottles to it', () => {
+    const event = { type: 'guardRobot', count: 3, floor: START.floor, x: START.x, z: START.z } as const
+    for (const act of ['arrived', 'spotted', 'taken', 'empty', 'locked'] as const) expect(hear({ ...event, act, player: 'a' }), act).toBeNull()
+    expect(hear({ ...event, act: 'taken', player: 'a' }, 'b')?.text).toBe(fill(toasts.robbedByRobot, { name: 'Ada' }))
     expect(hear({ ...event, act: 'spotted', player: 'a' }, 'b')).toBeNull()
-    expect(hear({ ...event, act: 'taken', player: 'a' })?.text).toBe(toasts.guardRobot.taken)
-    expect(hear({ ...event, act: 'taken', player: 'a' }, 'b')?.text).toContain('Ada')
-    expect(hear({ ...event, act: 'locked', player: null, floor: 4 })).toBeNull()
   })
 
-  it('tells who the drone is after, and when he is back', () => {
-    const event = { type: 'drone', floor: 0, x: 92, z: 8 } as const
-    expect(hear({ ...event, act: 'locked', player: 'a' })?.text).toBe(toasts.drone.locked)
-    expect(hear({ ...event, act: 'locked', player: 'a' }, 'b')?.text).toContain('Ada')
-    expect(hear({ ...event, act: 'aim', player: 'a' })?.text).toBe(toasts.drone.aim)
-    expect(hear({ ...event, act: 'aim', player: 'a' }, 'b')).toBeNull()
-    expect(hear({ ...event, act: 'blast', player: null })?.text).toBe(toasts.drone.missed)
-    expect(hear({ ...event, act: 'blast', player: 'a' }, 'b')).toBeNull()
-    expect(hear({ type: 'caught', player: 'a', fatal: false, by: 'drone' }, 'b')?.text).toBe(fill(toasts.drone.hitOther, { name: 'Ada' }))
+  it('never announces the invigilator', () => expect(hear({ type: 'invigilator', act: 'arrival', ...START })).toBeNull())
+
+  it('never announces the drone, and tells the others who it caught', () => {
+    const event = { type: 'drone', floor: 0, x: 92, z: 8, player: 'a' } as const
+    for (const act of ['locked', 'aim', 'blast'] as const) expect([hear({ ...event, act }), hear({ ...event, act }, 'b')], act).toEqual([null, null])
+    expect(hear({ type: 'caught', player: 'a', fatal: false, by: 'drone' }, 'b')?.text).toBe(fill(toasts.downed, { name: 'Ada' }))
   })
 
-  it('says where the key is when the entrance needs one, and when it is turned', () => {
+  it('says when there are enough bottles and when the entrance is unlocked', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
-    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.fromNight })?.text).toBe(toasts.quotaKey.dumpster)
-    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.inTubFrom })?.text).toBe(toasts.quotaKey.tub)
+    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.fromNight })?.text).toBe(toasts.quota)
     expect(hear({ type: 'key', player: 'a' })?.text).toBe(toasts.keyTurned)
   })
 
@@ -130,13 +122,8 @@ describe('messages', () => {
     expect([wake(0), wake(0.9)]).toEqual([toasts.mercy, toasts.aired])
   })
 
-  it('tells the thief that he knows and the others who did it, but not before he screams', () => {
-    const theft = (act: 'taken' | 'scream' | 'calm') => ({ type: 'theft', act, player: 'a' }) as const
-    expect([hear(theft('taken')), hear(theft('taken'), 'b')]).toEqual([null, null])
-    expect(hear(theft('scream'))?.text).toBe(toasts.thief)
-    expect(hear(theft('scream'), 'b')?.text).toContain('Ada')
-    expect(hear(theft('calm'))?.text).toBe(toasts.escaped)
-    expect(hear(theft('calm'), 'b')).toBeNull()
+  it('never says that he knows about a theft', () => {
+    for (const act of ['taken', 'scream', 'calm'] as const) expect([hear({ type: 'theft', act, player: 'a' }), hear({ type: 'theft', act, player: 'a' }, 'b')], act).toEqual([null, null])
   })
 
   it('tells everyone which room and floor the access card was lost in', () => {

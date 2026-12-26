@@ -16,8 +16,6 @@ Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off
 
 Every bottle you return makes him angrier: faster, sharper and never far away. At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
-Once during the second night he leaves the hunt to a drone. It picks one of you, flies faster than you run and dives when it is close. Corners, closed doors and a locker it did not see you enter all help, and so does a bottle thrown at it in time. It blows up in the end and takes one player at most.
-
 Friends on the same team can split up for tasks that charge the flashlights and keep him away for a minute, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
 | Key | |
@@ -35,37 +33,16 @@ Friends on the same team can split up for tasks that charge the flashlights and 
 
 You can change the keys in the menu.
 
-## What you can find
-
-Most of these are in the tower, and you can carry one of each.
-
-| Item | |
-| --- | --- |
-| Energy drink | Gets you up once without help |
-| MacBook | Put it down and he comes to the sound |
-| Camera | Four pictures that show him through walls |
-| UV lamp | Three flashes that make his footprints glow |
-
-From the third night, someone has lost an access card. It opens Foreningskontoret on the third floor, where the cava is. A full bottle stops him for longer than an empty one, and he is slower for the rest of the night.
-
-A robot from the lab drives its round from the third night too. It does not kill anybody and it hears nothing, but it sees light: it comes for a lit flashlight, puts the bottles in your bag back around the building, and now and then locks a door behind it. Switch the light off and it loses you.
-
-## The floor below
-
-There is a floor under Escape that is on no plan. From the second night you can get down through the emergency stairs in the west, the back door behind the stage and the car ramp, and from the third night also through the archive. Once Pantemannen is in the building, two dumpsters down there hide a sack of bottles each, and a sack counts as three at any machine. Listen for the clinking.
-
-Whoever goes down is haunted until they come up again, and it gets worse the longer they stay. You will meet your teammates down there. They are not your teammates. If one of them gets hold of you, your light dies, you lose the sack and you wake up somewhere else on the same floor. Nothing down there kills you, and Pantemannen never follows.
-
 ## How to win
 
 Survive five nights. A night is won when at least one of you gets out with enough bottles returned. The number of bottles grows with every player, and the building gets worse every night.
 
+<details>
+<summary>How it ends (spoiler)</summary>
+
 On the fifth night he does not let you leave, and you have to beat him: close the switches to blow the lights, keep your flashlights on him together, lure him behind the shutters, and decide what to do with the last bottle.
 
-<details>
-<summary>What happens after that (spoiler)</summary>
-
-It is past six and the doors are still locked. The Surgeon charges, sets traps, and nobody who dies tonight wakes up again. Turn on the power, answer the telephone, knock the tools out of his hands with bottles, and run for the main entrance.
+On the sixth night it is past six and the doors are still locked. The Surgeon charges, sets traps, and nobody who dies tonight wakes up again. Turn on the power, answer the telephone, knock the tools out of his hands with bottles, and run for the main entrance.
 
 Then the bottles are back, and so is somebody in the collector's coat. The seventh night is a bottle night like the first five, only worse: he is faster, the power goes three times, and there are three objectives to do before morning.
 
@@ -84,7 +61,7 @@ On the eighth night they are both on shift. Pantemannen comes to light and noise
 </tr>
 <tr>
 <td width="50%"><img src="pictures/archive.jpg" alt=""><br>The archive under the library.</td>
-<td width="50%"><img src="pictures/mourner.jpg" alt=""><br>They only move when nobody is looking.</td>
+<td width="50%"><img src="pictures/mourner.jpg" alt=""><br>A statue in the corridor.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/escape.jpg" alt=""><br>Escape, the student pub in the basement.</td>
@@ -103,8 +80,8 @@ On the eighth night they are both on shift. Pantemannen comes to light and noise
 <td width="50%"><img src="pictures/memes.jpg" alt=""><br>The wall in the student societies' office on the third floor.</td>
 </tr>
 <tr>
-<td width="50%"><img src="pictures/microwave.jpg" alt=""><br>Microwave his socks and he comes to get them.</td>
-<td width="50%"><img src="pictures/false-teammate.jpg" alt=""><br>That is not Bo.</td>
+<td width="50%"><img src="pictures/microwave.jpg" alt=""><br>The microwave in the canteen.</td>
+<td width="50%"><img src="pictures/false-teammate.jpg" alt=""><br>Bo.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/look.jpg" alt=""><br>Everybody picks their own look.</td>

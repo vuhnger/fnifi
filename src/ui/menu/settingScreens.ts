@@ -47,7 +47,7 @@ export class SettingScreens {
       this.controls(back)
     }
     const rows = keyActions.map((action) => row(controls.actions[action], () => this.controls(back, action), action === waiting ? controls.listening : describeKey(settings.bindings, action)))
-    this.frame.print('controls', h('h1', {}, menu.controls), h('p', {}, controls.hiding), h('nav', {}, ...rows, row(controls.reset, () => change({ ...defaultBindings }))), escapeRow(menu.back, back))
+    this.frame.print('controls', h('h1', {}, menu.controls), h('nav', {}, ...rows, row(controls.reset, () => change({ ...defaultBindings }))), escapeRow(menu.back, back))
     if (!waiting) return
     this.frame.onKey = (key) => {
       if (key === 'Escape') this.controls(back)
