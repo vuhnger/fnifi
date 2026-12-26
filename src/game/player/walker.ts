@@ -8,8 +8,6 @@ export type Intent = { forward: number; strafe: number; sprint: boolean; crouch:
 const RECOVERY_SECONDS = 9
 const MAX_LEAD = 3
 const REST_SECONDS = 0.7
-const SECOND_WIND = 0.3
-const WINDED_PACE = 0.85
 const LANDING_DIP = 0.14
 const LANDING_SECONDS = 0.1
 const HAULED = { pitch: 0.62 }
@@ -24,7 +22,6 @@ export class Walker {
   yaw = 0
   pitch = 0
   stamina = 1
-  winded = false
   crouched = false
   sprinting = false
   isSkiing = false
@@ -89,14 +86,14 @@ export class Walker {
   step(dt: number, wanted: Intent, world: World, share = 1): boolean {
     const intent = this.isSkiing ? SKI_INTENT : wanted
     const gait = this.chooseGait(intent)
-    this.steer(dt, intent, this.paceOf(gait) * share)
+    this.steer(dt, intent, SPEED[gait === 'ski' ? 'sprint' : gait] * share)
     const before = this.body
     this.body = world.move(before, this.vx * dt, this.vz * dt, PLAYER_RADIUS, this.height)
     const drop = groundAt(before.floor, before.x, before.z) - groundAt(this.body.floor, this.body.x, this.body.z)
     if (Math.abs(drop) > LEDGE) this.height = Math.max(0, this.height + drop)
     const travelled = Math.hypot(this.body.x - before.x, this.body.z - before.z)
     this.speed = dt > 0 ? travelled / dt : 0
-    this.tire(dt, this.sprinting && this.speed > SPEED.walk)
+    this.tire(dt, intent.sprint)
     this.fall(dt)
     this.eye += ((this.crouched ? EYE_CROUCHED : EYE_STANDING) - this.eye) * approach(dt, 10)
     this.sway += (Math.min(1, this.speed / SPEED.sprint) - this.sway) * approach(dt, 8)
@@ -107,14 +104,9 @@ export class Walker {
 
   private chooseGait(intent: Intent): Gait {
     this.crouched = intent.crouch
-    this.sprinting = !this.isSkiing && intent.sprint && !this.crouched && !this.winded && intent.forward > 0.3 && this.stamina > 0
+    this.sprinting = !this.isSkiing && intent.sprint && !this.crouched && intent.forward > 0.3 && this.stamina > 0
     if (this.isSkiing) return 'ski'
     return this.crouched ? 'crouch' : this.sprinting ? 'sprint' : 'walk'
-  }
-
-  private paceOf(gait: Gait) {
-    if (gait === 'ski') return SPEED.sprint
-    return SPEED[gait] * (this.winded && gait === 'walk' ? WINDED_PACE : 1)
   }
 
   private steer(dt: number, { forward, strafe }: Intent, pace: number) {
@@ -140,15 +132,11 @@ export class Walker {
     this.eye -= LANDING_DIP
   }
 
-  private tire(dt: number, straining: boolean) {
-    if (straining) {
-      this.rested = 0
-      this.stamina = Math.max(0, this.stamina - dt / STAMINA_SECONDS)
-      if (this.stamina === 0) this.winded = true
-      return
-    }
-    this.rested += dt
-    if (this.rested > REST_SECONDS) this.stamina = Math.min(1, this.stamina + dt / RECOVERY_SECONDS)
-    if (this.stamina >= SECOND_WIND) this.winded = false
+  private tire(dt: number, isPushing: boolean) {
+    const isStraining = this.sprinting && this.speed > SPEED.walk
+    const isSpent = isPushing && this.stamina === 0 && this.speed > SPEED.crouch
+    this.rested = isStraining || isSpent ? 0 : this.rested + dt
+    if (isStraining) this.stamina = Math.max(0, this.stamina - dt / STAMINA_SECONDS)
+    else if (this.rested > REST_SECONDS) this.stamina = Math.min(1, this.stamina + dt / RECOVERY_SECONDS)
   }
 }
