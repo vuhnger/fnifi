@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, START } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
-import { isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
 import { LATE, NIGHT_SECONDS, SPEED, enrage, isBottleNight, latenessAt, nightRules } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { carry, tick, walkTo } from '../support/bot.ts'

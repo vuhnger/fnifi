@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, isSolid, roomAt } from '../../shared/map/building.ts'
 import { type Locker, lockers } from '../../shared/map/furniture/furniture.ts'
-import { isWalkable, regionFrom } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
+import { regionFrom } from '../../shared/map/nav.ts'
 import { canHide, inFrontOf } from '../../shared/player/hiding.ts'
 import { teamOf } from '../support/team.ts'
 

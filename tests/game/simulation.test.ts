@@ -7,7 +7,7 @@ import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { depositAll, tick, unlockEntrance, walkTo, carry } from '../support/bot.ts'
 import { bottleNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
-import { isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
 import { World, gap } from '../../shared/map/world.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
 

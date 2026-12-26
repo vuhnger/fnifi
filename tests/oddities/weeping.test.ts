@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { spiralPoint, stairs } from '../../shared/map/building.ts'
 import { WEEPING_SPOT } from '../../shared/oddities/mourners.ts'
-import { isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
 import type { MonsterView } from '../../shared/game/state.ts'
 import type { Listener } from '../../src/audio/engine/places.ts'
 import { Weeping } from '../../src/audio/oddities/weeping.ts'

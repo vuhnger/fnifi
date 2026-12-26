@@ -1,5 +1,6 @@
 import { bearing, distance } from '../common/math.ts'
-import { type PathCost, findPath } from '../map/nav.ts'
+import { type PathCost } from '../map/grid.ts'
+import { findPath } from '../map/nav.ts'
 import type { Body, World } from '../map/world.ts'
 
 export type Pursuer = Body & { path: Body[]; untilPath: number }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { doors } from '../../shared/map/building.ts'
-import { walkableLine } from '../../shared/map/nav.ts'
+import { walkableLine } from '../../shared/map/grid.ts'
 import { DRONE, NIGHT_SECONDS, SPEED } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'

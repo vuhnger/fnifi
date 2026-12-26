@@ -1,5 +1,5 @@
 import { FLOOR_HEIGHT, floorAt, floors, heightAt } from './building.ts'
-import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength } from './nav.ts'
+import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength } from './grid.ts'
 import { type Side, type Spot, type Matter, columnAt, facings, isBlocked, matterIn, sides, touchFrom } from './surfaces.ts'
 import type { Body } from './world.ts'
 import { distance } from '../common/math.ts'

@@ -1,6 +1,7 @@
 import { doors } from '../../../shared/map/building.ts'
 import { bearing, clamp, distance, wrapAngle } from '../../../shared/common/math.ts'
-import { cellCenter, doorAt, findPath, isWalkable, nearestCell } from '../../../shared/map/nav.ts'
+import { cellCenter, doorAt, isWalkable, nearestCell } from '../../../shared/map/grid.ts'
+import { findPath } from '../../../shared/map/nav.ts'
 import { between, pick, type Rng } from '../../../shared/common/rng.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
 import type { GameEvent } from '../../../shared/game/state.ts'

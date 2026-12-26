@@ -4,7 +4,7 @@ import { AMBUSH, SPEED } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { doors, sidesOf } from '../../shared/map/building.ts'
-import { isWalkable, walkableLine } from '../../shared/map/nav.ts'
+import { isWalkable, walkableLine } from '../../shared/map/grid.ts'
 import { gap } from '../../shared/map/world.ts'
 import { Monster } from '../../shared/monster/monster.ts'
 

@@ -1,5 +1,5 @@
 import { bearing, clamp, distance } from '../common/math.ts'
-import { isWalkable } from '../map/nav.ts'
+import { isWalkable } from '../map/grid.ts'
 import { between } from '../common/rng.ts'
 import { INVIGILATOR, hasInvigilator } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'

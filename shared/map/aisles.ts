@@ -1,4 +1,5 @@
-import { type PathCost, doorAt, findPath, isSevered, isWalkable } from './nav.ts'
+import { type PathCost, doorAt, isSevered, isWalkable } from './grid.ts'
+import { findPath } from './nav.ts'
 import { stairAt } from './building.ts'
 import { distance } from '../common/math.ts'
 import { type Body, canStand } from './world.ts'

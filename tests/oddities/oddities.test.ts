@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { doors, isUndergroundRoom, roomAt, rooms } from '../../shared/map/building.ts'
-import { findPath, isWalkable, nearestCell, cellCenter, isOpenOn } from '../../shared/map/nav.ts'
+import { isWalkable, nearestCell, cellCenter } from '../../shared/map/grid.ts'
+import { findPath, isOpenOn } from '../../shared/map/nav.ts'
 import { Oddities, type OddityContext, CHASE_QUIET, oddityNights } from '../../shared/oddities/oddities.ts'
 import { type OddityEvent, type OddityKind, type OddityPlayer, type OddityView, ROBOT_SPEED, oddityKinds } from '../../shared/oddities/oddity.ts'
 import { lectureSeats } from '../../shared/oddities/odditySites.ts'

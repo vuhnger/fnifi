@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest'
+import { type PathCost, cellCenter, cellCount, isWalkable } from '../../shared/map/grid.ts'
+import { findPath, regionFrom } from '../../shared/map/nav.ts'
+
+const spots = Array.from({ length: Math.ceil(cellCount / 97) }, (_, index) => cellCenter(index * 97)).filter(isWalkable)
+const nowhere = { floor: 0, x1: -1000, x2: -1000, z1: 0, z2: 1 } as const
+const shutting = (every: number) => (door: number) => (door % every === 0 ? Infinity : 0)
+
+const ways: [string, PathCost][] = [
+  ['with every door as it is', {}],
+  ['with some doors locked', { doorPenalty: shutting(3) }],
+  ['on one floor', { doorPenalty: shutting(4), stairs: false }],
+  ['over ledges', { doorPenalty: shutting(2), stairs: false, canScale: true }],
+  ['by the lift only', { doorPenalty: shutting(2), stairs: false, lift: 1 }],
+  ['behind locked doors', { doorPenalty: () => Infinity, lift: 2 }],
+]
+
+it.each(ways)('knows without searching which places can be reached %s', (_, options) => {
+  for (let index = 0; index < 6; index++) {
+    const from = spots[Math.floor(((index + 0.5) * spots.length) / 6)]
+    const isReached = regionFrom(from, options)
+    const isFlooded = regionFrom(from, { ...options, shutters: [nowhere] })
+    expect(spots.filter(isReached)).toEqual(spots.filter(isFlooded))
+    const goal = spots[(index * 211) % spots.length]
+    expect(findPath(from, goal, options) !== null).toBe(isFlooded(goal))
+  }
+})

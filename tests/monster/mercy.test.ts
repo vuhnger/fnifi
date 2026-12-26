@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINE, rooms } from '../../shared/map/building.ts'
-import { distancesFrom, isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
+import { distancesFrom } from '../../shared/map/nav.ts'
 import { MERCY_SECONDS, FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { bottleNights } from '../support/nights.ts'

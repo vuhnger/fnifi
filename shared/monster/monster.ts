@@ -6,7 +6,7 @@ import type { Side, Spot } from '../map/surfaces.ts'
 import { Shifter, breeds, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
-import { doorAt } from '../map/nav.ts'
+import { doorAt } from '../map/grid.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
 import { type NightRules, AMBUSH, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -409,7 +409,7 @@ export class Monster extends Walker {
 
   private paceCell(dt: number) {
     const room = roomAt(this.body.floor, this.body.x, this.body.z)
-    if (!this.goal && room) this.travel(this.pointIn(room))
+    if (!this.goal && room) this.strollTo(this.pointIn(room))
     if (this.follow(dt, this.rules.run)) this.goal = null
     this.rave(dt)
   }
@@ -431,7 +431,7 @@ export class Monster extends Walker {
     this.awareness.clear()
     const far = destinations.map((room) => this.pointIn(room)).filter((point) => this.isOpen(point))
     far.sort((a, b) => this.playerDistance(b) - this.playerDistance(a))
-    this.travel(far[Math.floor(this.rng() * 4)])
+    this.strollTo(far[Math.floor(this.rng() * 4)])
   }
 
   update(dt: number) {
@@ -836,7 +836,7 @@ export class Monster extends Walker {
     if (this.seekCompany()) return
     if (!this.goal) {
       this.considerClimb()
-      if (!this.patrolGoals().some((point) => this.travel(point))) this.travel(insideExit(3))
+      if (!this.patrolGoals().some((point) => this.strollTo(point))) this.travel(insideExit(3))
       if (this.aloft) return
     }
     if (!this.follow(dt, this.riding ? this.rules.patrolRide : this.rules.walk)) return
@@ -994,7 +994,7 @@ export class Monster extends Walker {
   private takeAway(player: Player) {
     this.enter('drag')
     this.target = player.id
-    this.travel(this.hideout(DRAG.seconds * DRAG.pace) ?? this.randomSpot())
+    this.strollTo(this.hideout(DRAG.seconds * DRAG.pace) ?? this.randomSpot())
   }
 
   private haul(dt: number) {

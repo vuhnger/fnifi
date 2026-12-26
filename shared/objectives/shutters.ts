@@ -1,6 +1,7 @@
 import { type Floor, breaches, descents, doors, roomById, stairs } from '../map/building.ts'
 import { props } from '../map/furniture/furniture.ts'
-import { closedWays, doorAt, findPath, gridLine, isWalkable, regionFrom } from '../map/nav.ts'
+import { closedWays, doorAt, gridLine, isWalkable } from '../map/grid.ts'
+import { findPath, regionFrom } from '../map/nav.ts'
 import { type Rng, shuffled } from '../common/rng.ts'
 import type { Body, Shutter } from '../map/world.ts'
 

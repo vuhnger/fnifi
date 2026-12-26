@@ -1,6 +1,6 @@
 import { FLOOR_HEIGHT, heightAt, roomAt, stairAt } from '../map/building.ts'
 import { type Liking, type Perch, bodyOn, findCrawlway, roundCorners } from '../map/crawlways.ts'
-import type { PathCost } from '../map/nav.ts'
+import type { PathCost } from '../map/grid.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
 import type { Body } from '../map/world.ts'
 

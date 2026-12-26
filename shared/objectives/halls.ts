@@ -1,6 +1,7 @@
 import { type Door, type Floor, WALL_THICKNESS, roomAt, sidesOf } from '../map/building.ts'
 import { angleOff, distance } from '../common/math.ts'
-import { cellCenter, findPath, isOpenOn, nearestCell } from '../map/nav.ts'
+import { cellCenter, nearestCell } from '../map/grid.ts'
+import { findPath, isOpenOn } from '../map/nav.ts'
 import { doorInto, seatsOf, sites } from '../oddities/odditySites.ts'
 import type { Seat, Site } from '../oddities/oddity.ts'
 import { LECTURE, MAX_PLAYERS } from '../game/rules.ts'

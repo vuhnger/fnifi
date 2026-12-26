@@ -4,7 +4,7 @@ import { DEPTHS, FIGHT_NIGHT, NIGHT_SECONDS, SURGEON_NIGHT } from '../../shared/
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { START, descents, isUnderground, thresholdAbove } from '../../shared/map/building.ts'
-import { isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
 

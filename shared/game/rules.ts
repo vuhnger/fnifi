@@ -1,7 +1,7 @@
 import { type Floor, isUnderground, roomAt, stairAt } from '../map/building.ts'
 import { type Spot, spots } from '../map/furniture/furniture.ts'
 import { clamp } from '../common/math.ts'
-import { distanceToWalkable } from '../map/nav.ts'
+import { distanceToWalkable } from '../map/grid.ts'
 import { isInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
 

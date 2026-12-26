@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../shared/map/building.ts'
 import { lockers, props } from '../../shared/map/furniture/furniture.ts'
-import { walkableLine } from '../../shared/map/nav.ts'
+import { walkableLine } from '../../shared/map/grid.ts'
 
 const isInKitchen = ({ floor, x, z }: { floor: number; x: number; z: number }) => floor === 0 && roomAt(0, x, z)?.id === 'kitchen'
 

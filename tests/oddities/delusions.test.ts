@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CEILING_HEIGHT } from '../../shared/map/building.ts'
 import { bearing, distance, wrapAngle } from '../../shared/common/math.ts'
-import { doorAt, isWalkable } from '../../shared/map/nav.ts'
+import { doorAt, isWalkable } from '../../shared/map/grid.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { CONCUSSED_SECONDS, EYE_STANDING } from '../../shared/game/rules.ts'
 import { World } from '../../shared/map/world.ts'

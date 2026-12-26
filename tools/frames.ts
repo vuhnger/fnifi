@@ -1,5 +1,6 @@
 import { START, doors, passages } from '../shared/map/building.ts'
-import { findPath, walkableLine } from '../shared/map/nav.ts'
+import { walkableLine } from '../shared/map/grid.ts'
+import { findPath } from '../shared/map/nav.ts'
 import type { Body } from '../shared/map/world.ts'
 import type { Game } from '../src/game/game.ts'
 import type { LocalSession } from '../src/game/session/session.ts'

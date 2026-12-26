@@ -1,7 +1,7 @@
 import { type Room, roomAt, rooms } from '../map/building.ts'
 import { type Prop, lockers, props } from '../map/furniture/furniture.ts'
 import { memoize } from '../common/math.ts'
-import { isWalkable } from '../map/nav.ts'
+import { isWalkable } from '../map/grid.ts'
 import { type Mount, type Placement, roomsFor, standAt } from './sites.ts'
 
 const MIN_CHAIRS = 12

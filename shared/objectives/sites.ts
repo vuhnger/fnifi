@@ -1,7 +1,8 @@
 import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, descents, doors, isUndergroundRoom, passages, roomAt, rooms, walls, lengthOf } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
 import { distance, memoize, pointAhead } from '../common/math.ts'
-import { distancesFrom, isOpenOn, isWalkable, regionFrom } from '../map/nav.ts'
+import { isWalkable } from '../map/grid.ts'
+import { distancesFrom, isOpenOn, regionFrom } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, LAST_NIGHT, REACH } from '../game/rules.ts'
@@ -23,7 +24,7 @@ const STAND = 0.75
 const SAMPLE = 0.5
 const MARGIN = 0.6
 const MOUNTS_PER_ROOM = 3
-const CELLS_PER_STEP = 8000
+const CELLS_PER_STEP = 5000
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
 export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
@@ -50,13 +51,25 @@ export const canUse = (body: Body, site: Body & { room: string }) =>
 
 export const isCarriedLoad = ({ kind, state }: Pick<SiteView, 'kind' | 'state'>) => kind === 'load' && state === 'engaged'
 
+const fittingsOn = memoize((floor: Floor) => {
+  const isHere = (fitting: { floor: Floor }) => fitting.floor === floor
+  return {
+    passages: passages.filter(isHere),
+    lockers: lockers.filter(isHere),
+    hung: props.filter((prop) => isHere(prop) && !prop.collider && prop.model in wideProps),
+    colliders: props.filter(isHere).flatMap(({ collider }) => collider ?? []),
+    walls: walls.filter((wall) => isHere(wall) && wall.kind === 'plaster'),
+  }
+})
+
 function crowded(mount: Mount) {
   const within = (other: { floor: Floor; x: number; z: number }, limit: number) => other.floor === mount.floor && distance(other, mount) < limit
+  const near = fittingsOn(mount.floor)
   return (
-    passages.some((door) => within(door, door.width / 2 + 0.7)) ||
-    lockers.some((locker) => within(locker, 1.1)) ||
-    props.some((prop) => !prop.collider && within(prop, wideProps[prop.model] ?? 0)) ||
-    props.some(({ floor, collider }) => collider && floor === mount.floor && mount.x > collider.x0 - 0.2 && mount.x < collider.x1 + 0.2 && mount.z > collider.z0 - 0.2 && mount.z < collider.z1 + 0.2) ||
+    near.passages.some((door) => within(door, door.width / 2 + 0.7)) ||
+    near.lockers.some((locker) => within(locker, 1.1)) ||
+    near.hung.some((prop) => within(prop, wideProps[prop.model])) ||
+    near.colliders.some((collider) => mount.x > collider.x0 - 0.2 && mount.x < collider.x1 + 0.2 && mount.z > collider.z0 - 0.2 && mount.z < collider.z1 + 0.2) ||
     (mount.floor < 0 && pubHeightAt(mount.x, mount.z) > STAGE_HEIGHT) ||
     MACHINES.some((machine) => within(machine, 2.5)) ||
     within(BREAKER, 2)
@@ -65,8 +78,8 @@ function crowded(mount: Mount) {
 
 export const mountsIn = memoize((room: Room): Mount[] => {
   const found: Mount[] = []
-  for (const wall of walls) {
-    if (wall.floor !== room.floor || wall.kind !== 'plaster' || !wall.rooms.includes(room.id)) continue
+  for (const wall of fittingsOn(room.floor).walls) {
+    if (!wall.rooms.includes(room.id)) continue
     const length = lengthOf(wall)
     const along = { x: (wall.x2 - wall.x1) / length, z: (wall.z2 - wall.z1) / length }
     for (let at = MARGIN; at <= length - MARGIN; at += SAMPLE) {

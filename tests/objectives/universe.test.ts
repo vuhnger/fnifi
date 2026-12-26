@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { START, heightAt, roomAt } from '../../shared/map/building.ts'
-import { findPath, isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
+import { findPath } from '../../shared/map/nav.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { type QuestionKind, createQuestion, gates, inputPairs, parts, runProgram, services } from '../../shared/objectives/questions.ts'
 import { createRng } from '../../shared/common/rng.ts'

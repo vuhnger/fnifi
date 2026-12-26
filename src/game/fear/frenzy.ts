@@ -1,7 +1,7 @@
 import { CEILING_HEIGHT, doors } from '../../../shared/map/building.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { clingable } from '../../../shared/monster/climbing.ts'
-import { isWalkable } from '../../../shared/map/nav.ts'
+import { isWalkable } from '../../../shared/map/grid.ts'
 import { EYE_STANDING } from '../../../shared/game/rules.ts'
 import type { Body } from '../../../shared/map/world.ts'
 import { type Dazed, isInSight, spotAround, yawThrough } from './dazed.ts'

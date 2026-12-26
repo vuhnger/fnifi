@@ -2,7 +2,7 @@ import { distance } from '../common/math.ts'
 import { type Rng, shuffled } from '../common/rng.ts'
 import { descents, doors } from '../map/building.ts'
 import { props } from '../map/furniture/furniture.ts'
-import { distanceToWalkable } from '../map/nav.ts'
+import { distanceToWalkable } from '../map/grid.ts'
 import { UNDERGROUND } from '../map/underground.ts'
 import type { Body } from '../map/world.ts'
 

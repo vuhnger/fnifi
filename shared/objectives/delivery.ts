@@ -5,7 +5,7 @@ import { CARRY } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { ObjectiveView } from '../game/state.ts'
 import { isOutOfReach, isSolid, passages, roomAt, stairAt } from '../map/building.ts'
-import { isWalkable } from '../map/nav.ts'
+import { isWalkable } from '../map/grid.ts'
 import type { Body } from '../map/world.ts'
 import { isInLift } from '../objects/lift.ts'
 

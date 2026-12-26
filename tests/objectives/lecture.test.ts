@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../shared/map/building.ts'
-import { findPath, isWalkable } from '../../shared/map/nav.ts'
+import { isWalkable } from '../../shared/map/grid.ts'
+import { findPath } from '../../shared/map/nav.ts'
 import { KIDNAPPING, LECTURE, isBottleNight } from '../../shared/game/rules.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'

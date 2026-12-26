@@ -1,5 +1,5 @@
 import { bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
-import type { PathCost } from '../map/nav.ts'
+import type { PathCost } from '../map/grid.ts'
 import { between, pick } from '../common/rng.ts'
 import { DRONE, JUMP_HEIGHT, NIGHT_SECONDS } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'

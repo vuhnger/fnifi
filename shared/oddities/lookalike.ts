@@ -1,6 +1,7 @@
 import { EXIT, type Floor, MACHINES, isSolid, isUndergroundRoom, passages, rooms, stairs } from '../map/building.ts'
 import { bearing, distance } from '../common/math.ts'
-import { isOpenOn, isWalkable } from '../map/nav.ts'
+import { isWalkable } from '../map/grid.ts'
+import { isOpenOn } from '../map/nav.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, isFacing } from './oddityBehaviours.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'

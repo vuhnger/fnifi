@@ -1,6 +1,6 @@
 import { START, EXIT, MACHINES } from '../map/building.ts'
 import { isInLift } from './lift.ts'
-import { cellCenter, isWalkable, nearestCell } from '../map/nav.ts'
+import { cellCenter, isWalkable, nearestCell } from '../map/grid.ts'
 import { type Rng, between, pick, shuffled } from '../common/rng.ts'
 import { DRUG_SECONDS, EYE_STANDING, REACH, TRAP, WOUND_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'

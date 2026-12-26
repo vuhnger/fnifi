@@ -1,5 +1,6 @@
 import { EXIT, MACHINES, doors, heightAt } from '../../shared/map/building.ts'
-import { findPath, walkableLine } from '../../shared/map/nav.ts'
+import { walkableLine } from '../../shared/map/grid.ts'
+import { findPath } from '../../shared/map/nav.ts'
 import { type ItemKind, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, isBottle } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Body } from '../../shared/map/world.ts'

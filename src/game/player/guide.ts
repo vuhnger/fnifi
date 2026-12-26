@@ -1,6 +1,7 @@
 import { EXIT, MACHINES, MICROWAVE, NEST, descents, isMachineOn, isUnderground, roomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
-import { findPath, mouthsAround, walkableLine } from '../../../shared/map/nav.ts'
+import { walkableLine } from '../../../shared/map/grid.ts'
+import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
 import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'

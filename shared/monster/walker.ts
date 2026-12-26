@@ -1,7 +1,8 @@
 import { type Door, type Floor, EXIT, descents, doors, isSolid, isUnderground, isUndergroundRoom, rooms, thresholdAbove } from '../map/building.ts'
 import { type Point, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
-import { type PathCost, doorAt, entryTo, isOpenOn, isWalkable, regionFrom, walkableLine } from '../map/nav.ts'
+import { type PathCost, doorAt, isWalkable, nearestWalkable, walkableLine } from '../map/grid.ts'
+import { entryTo, isOpenOn, regionFrom } from '../map/nav.ts'
 import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
@@ -138,6 +139,10 @@ export abstract class Walker {
     this.step = 0
     this.considerRiding()
     return this.path.length > 0
+  }
+
+  protected strollTo(point: Body) {
+    return this.travel(nearestWalkable(point))
   }
 
   protected passage(closed: number): PathCost {

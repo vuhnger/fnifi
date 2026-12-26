@@ -1,6 +1,7 @@
 import { EXIT, MACHINES, NEST, descents, doors, isUnderground, stairAt, stairMouth } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { findPath, isOpenOn, walkableLine } from '../../shared/map/nav.ts'
+import { walkableLine } from '../../shared/map/grid.ts'
+import { findPath, isOpenOn } from '../../shared/map/nav.ts'
 import { bearing } from '../../shared/common/math.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'

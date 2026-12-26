@@ -1,6 +1,6 @@
 import { EXIT, doors } from '../map/building.ts'
 import { bearing, closest, wrapAngle } from '../common/math.ts'
-import { doorAt } from '../map/nav.ts'
+import { doorAt } from '../map/grid.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { type ItemKind, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -107,7 +107,7 @@ export class GuardRobot extends Walker {
     this.noticed = 0
     this.passed = -1
     this.timer = 0
-    this.travel(this.nextStop())
+    this.strollTo(this.nextStop())
   }
 
   private stand(state: GuardRobotState, seconds: number) {
@@ -127,7 +127,7 @@ export class GuardRobot extends Walker {
       return
     }
     if (this.follow(dt, GUARD_ROBOT.walk * this.ease.pace)) {
-      this.travel(this.nextStop())
+      this.strollTo(this.nextStop())
       this.timer = between(this.rng, ...GUARD_ROBOT.pauseSeconds)
     }
     this.passDoor()

@@ -49,8 +49,14 @@ type Moment = { film: Hall | null; dt: number; session: Session; snapshot: Snaps
 const FLICKER_RANGE = 22
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
+const PREPARATION_MS = 8
 const CAMERA_LAMP = { beam: 1, throw: 14, beat: 0 }
 const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
+
+function prepareFor(milliseconds: number) {
+  const end = performance.now() + milliseconds
+  while (performance.now() < end && !prepareObjectives()) continue
+}
 
 function filmedHall({ objective }: Snapshot) {
   const lecture = objective?.lecture
@@ -159,7 +165,7 @@ export class Game {
       const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
       if (typeof cadence === 'number') this.view.pace(elapsed)
-      if (cadence === 'menu') prepareObjectives()
+      if (cadence === 'menu') prepareFor(PREPARATION_MS)
       this.frame(Math.min(elapsed, MAX_STEP))
     }
     requestAnimationFrame(loop)
