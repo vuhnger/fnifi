@@ -6,6 +6,7 @@ import { rulesFor } from '../../../shared/game/rules.ts'
 import { type GameEvent, type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isOutOfReach } from '../../../shared/map/building.ts'
+import { isInSpace } from '../../../shared/map/universe.ts'
 import { Calls } from '../../audio/monster/calls.ts'
 import { occlusionBetween, spotAbove } from '../../audio/engine/places.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
@@ -89,7 +90,7 @@ export class Hallucination {
     const dazed: Dazed = {
       body: walker.body,
       yaw: walker.yaw,
-      concussed: isUpright(self) && snapshot.phase === 'playing' ? self.concussed : 0,
+      concussed: isUpright(self) && snapshot.phase === 'playing' && !isInSpace(walker.body) ? self.concussed : 0,
       world,
       pace: rulesFor(snapshot.night, snapshot.players.length).run,
       canImagineSurgeon: snapshot.surgeon === null,
