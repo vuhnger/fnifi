@@ -163,6 +163,15 @@ describe('switching tier', () => {
     expect(mesh.material).toBe(wall)
   })
 
+  it('does not turn a painted model with a metal map into bare metal', () => {
+    const chair = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, metalnessMap: new THREE.Texture() })
+    const mesh: THREE.Mesh = new THREE.Mesh(undefined, chair)
+    new Finish(new THREE.Group().add(mesh)).set('soft')
+    const { specular, color } = mesh.material as THREE.MeshPhongMaterial
+    expect(specular.r).toBeCloseTo(0.04)
+    expect(color.r).toBe(1)
+  })
+
   it('keeps the decay and the relief of a wall in the soft look', () => {
     const wall = new THREE.MeshStandardMaterial({ normalMap: new THREE.Texture() })
     let isDecayed = false

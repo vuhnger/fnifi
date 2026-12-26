@@ -7,6 +7,7 @@ const SKY = 'mix(vec3(0.0139, 0.0078, 0.0043), vec3(0.1103, 0.1079, 0.1031), 0.5
 const REFLECTANCE = new THREE.Color(0.04, 0.04, 0.04)
 const METAL_SHADE = 0.55
 const SMOOTHEST = 0.25
+const MAPPED_ROUGHNESS = 0.7
 const CLEAN = new THREE.Color(1, 1, 1)
 const DECAYED = new THREE.Color(0.62, 0.42, 0.36)
 
@@ -22,15 +23,17 @@ function flatten(rich: THREE.MeshStandardMaterial) {
 }
 
 function soften(rich: THREE.MeshStandardMaterial) {
-  const { color, metalness, roughness, normalMap, normalScale, side, forceSinglePass } = rich
-  const soft = new THREE.MeshPhongMaterial({ ...surfaceOf(rich), normalMap, normalScale, side, forceSinglePass, specular: REFLECTANCE.clone().lerp(color, metalness), shininess: 2 / Math.max(SMOOTHEST, roughness) ** 4 - 2 })
+  const { color, normalMap, normalScale, side, forceSinglePass } = rich
+  const metalness = rich.metalnessMap ? 0 : rich.metalness
+  const roughness = Math.max(SMOOTHEST, rich.roughnessMap ? rich.roughness * MAPPED_ROUGHNESS : rich.roughness)
+  const soft = new THREE.MeshPhongMaterial({ ...surfaceOf(rich), normalMap, normalScale, side, forceSinglePass, specular: REFLECTANCE.clone().lerp(color, metalness), shininess: 2 / roughness ** 4 - 2 })
   soft.color.multiplyScalar(1 - METAL_SHADE * metalness)
   soft.onBeforeCompile = (shader, renderer) => {
     if (isWeathered(rich)) rich.onBeforeCompile(shader, renderer)
     shader.uniforms.ambience = ambience
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float ambience;')
-      .replace('#include <lights_fragment_maps>', `irradiance += ${SKY} * PI * ambience;\n#include <lights_fragment_maps>`)
+      .replace('#include <lights_fragment_maps>', `vec3 sky = ${SKY} * ambience;\nirradiance += sky * PI;\nreflectedLight.indirectSpecular += sky * specular;\n#include <lights_fragment_maps>`)
   }
   soft.customProgramCacheKey = () => `soft ${isWeathered(rich)}`
   return soft
