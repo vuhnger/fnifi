@@ -28,13 +28,29 @@ function feed({ sim, player }: ReturnType<typeof start>, machine: number) {
 }
 
 describe('the machine a bottle belongs to', () => {
-  it.each(bottleNights)('is open and somewhere else in the building than the bottle on night %i', (night) => {
+  it.each(bottleNights.slice(1))('is open and somewhere else in the building than the bottle on night %i', (night) => {
     for (const seed of seeds) {
       for (const bottle of start(night, seed, 3).bottles()) {
         const machine = MACHINES[bottle.machine!]
         expect(isOpenOn(night, machine) && isMachineOn(night, machine)).toBe(true)
         expect(isTowerSpot(machine) && isTowerSpot(bottle)).toBe(false)
         if (!isTowerSpot(machine) && !isTowerSpot(bottle)) expect(machine.floor).not.toBe(bottle.floor)
+      }
+    }
+  })
+
+  it('is spread evenly over the machines on the first night, on every floor and in total', () => {
+    const open = MACHINES.flatMap((machine, index) => (isMachineOn(1, machine) ? [index] : []))
+    for (const seed of seeds) {
+      for (const players of [1, 3, 7]) {
+        const bottles = start(1, seed, players).bottles()
+        const unevenness = (group: typeof bottles) => {
+          const counts = open.map((index) => group.filter(({ machine }) => machine === index).length)
+          expect(counts.reduce((sum, count) => sum + count)).toBe(group.length)
+          return Math.max(...counts) - Math.min(...counts)
+        }
+        expect(unevenness(bottles)).toBeLessThanOrEqual(2)
+        for (const group of Map.groupBy(bottles, ({ floor }) => floor).values()) expect(unevenness(group)).toBeLessThanOrEqual(1)
       }
     }
   })

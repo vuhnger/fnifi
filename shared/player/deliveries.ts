@@ -1,5 +1,5 @@
 import { type Rng, shuffled } from '../common/rng.ts'
-import { MACHINES, isMachineOn } from '../map/building.ts'
+import { type Floor, MACHINES, isMachineOn } from '../map/building.ts'
 import type { Body } from '../map/world.ts'
 import { type ItemKind, isBottle, isTowerSpot } from '../game/rules.ts'
 import type { PlayerView } from '../game/state.ts'
@@ -15,6 +15,7 @@ export class Dispatcher {
   private readonly rng: Rng
   private readonly open: number[]
   private readonly sent = MACHINES.map(() => 0)
+  private readonly sentFrom = new Map<Floor, number[]>()
 
   constructor(rng: Rng, night: number) {
     this.rng = rng
@@ -24,8 +25,13 @@ export class Dispatcher {
   choose(from: Body) {
     const far = this.open.filter((machine) => !isNearby(machine, from))
     const load = (machine: number) => this.sent[machine] / (isInTower(machine) ? this.open.length - 1 : 1)
-    const [machine] = shuffled(this.rng, far).sort((a, b) => load(a) - load(b))
+    const sentHere = this.sentFrom.get(from.floor) ?? MACHINES.map(() => 0)
+    this.sentFrom.set(from.floor, sentHere)
+    const [machine] = far.length > 1
+      ? shuffled(this.rng, far).sort((a, b) => load(a) - load(b))
+      : shuffled(this.rng, this.open).sort((a, b) => sentHere[a] - sentHere[b] || load(a) - load(b))
     this.sent[machine]++
+    sentHere[machine]++
     return machine
   }
 }
