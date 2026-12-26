@@ -7,7 +7,7 @@ import { findPath, regionFrom } from '../../shared/map/nav.ts'
 import { destinationFor, planFor } from '../../shared/objectives/plays.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { PLAYER_RADIUS } from '../../shared/game/rules.ts'
+import { OBJECTIVE_TRUCE_SECONDS, PLAYER_RADIUS } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { chooseLocks } from '../../shared/map/breaches.ts'
 import { chooseCut } from '../../shared/objectives/shutters.ts'
@@ -18,7 +18,7 @@ import { findGuide, goalsFor } from '../../src/game/player/guide.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
-import { type Team, siteKinds, teamOf } from '../support/team.ts'
+import { type Team, siteKinds, teamOf, teamSizes } from '../support/team.ts'
 import { bottleNights } from '../support/nights.ts'
 
 const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4 }
@@ -191,13 +191,48 @@ describe('playing an objective', () => {
   it.each(matrix)('$kind can be completed by $size', ({ kind, size }) => {
     for (const seed of [1, 3, 4]) {
       const { sim, team } = started(kind, size, seed)
-      const before = sim.deposited
       team.play(300, () => sim.objectives.current === null)
       expect(outcomes(team.events).at(-1), `seed ${seed}`).toBe('completed')
-      expect(sim.deposited).toBeGreaterThan(before)
+      expect(sim.deposited).toBe(team.events.filter(({ type }) => type === 'deposit').length)
       expect(sim.world.doorLocked).toEqual(sim.locks)
       if (size > 1 && splitting.includes(kind)) expect(outcomes(team.events), `seed ${seed}`).toContain('split')
     }
+  })
+
+  it.each(bottleNights.flatMap((night) => teamSizes.map((size) => ({ night, size }))))('pays in battery and a truce, not in bottles, on night $night with $size players', ({ night, size }) => {
+    const { sim } = teamOf(size, 1, night)
+    expect(sim.objectives.launch('switches')).toBe(true)
+    const players = sim.standing()
+    for (const player of players) Object.assign(player, { battery: 0.5, light: false })
+    sim.objectives.current!.outcome = 'completed'
+    sim.objectives.advance(0)
+    expect(sim).toMatchObject({ deposited: 0, money: 0, hasTruce: true })
+    expect(players.map(({ battery }) => battery)).toEqual(players.map(() => 0.75))
+  })
+
+  it('keeps him out of the building until the truce is over', () => {
+    const { sim } = teamOf(1, 1, 1)
+    sim.monster.arrive()
+    sim.objectives.launch('switches')
+    sim.objectives.plan = []
+    sim.objectives.current!.outcome = 'completed'
+    sim.objectives.advance(0)
+    run(sim, OBJECTIVE_TRUCE_SECONDS - 1)
+    expect(sim).toMatchObject({ hasTruce: true, monster: { state: 'absent' } })
+    run(sim, 2)
+    expect(sim.hasTruce).toBe(false)
+    expect(sim.monster.state).not.toBe('absent')
+  })
+
+  it('pays nothing when it fails', () => {
+    const { sim } = teamOf(1, 1, 1)
+    sim.objectives.launch('switches')
+    const [player] = sim.standing()
+    player.battery = 0.5
+    sim.objectives.current!.outcome = 'failed'
+    sim.objectives.advance(0)
+    expect(sim).toMatchObject({ deposited: 0, hasTruce: false })
+    expect(player.battery).toBe(0.5)
   })
 
   const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall', 'lecture'].includes(kind))

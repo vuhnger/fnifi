@@ -10,7 +10,7 @@ import { type Body, gap } from '../map/world.ts'
 
 export const QUESTIONS_PER_PLANET = 2
 export const WRONG_ANSWER_CHARGE = 0.1
-export const PANT_LOOT = 3
+export const PANT_LOOT = 2
 const GATE_REST_SECONDS = 25
 const ANNOUNCE_SECONDS = 9
 const SAFE_DISTANCE = 16
@@ -37,7 +37,6 @@ export class Universe {
     this.entries = planetNames.map((name) => ({ name, solved: explored.includes(name) ? QUESTIONS_PER_PLANET : 0, id: this.nextQuestion++, question: createQuestion(this.rng, name) }))
     this.rest = 0
     this.isAnnounced = explored.length === planetNames.length
-    for (const name of explored) this.loot(name)
   }
 
   forget() {

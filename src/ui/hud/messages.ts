@@ -135,7 +135,11 @@ const messages: EventHandlers<Audience, Message | null> = {
   shine: ({ player, marks }, { self }) => (player === self ? { text: describeTrail(marks), seconds: 5, isCaption: true } : null),
   touch: describeTouch,
   roll: ({ act }) => (act === 'called' ? null : { text: act === 'lost' ? roll.lost : roll.answer, seconds: 3, isCaption: true }),
-  objective: ({ kind, state }, { snapshot }) => (state === 'started' && snapshot.finale ? null : { text: objectives[kind][state], seconds: 6 }),
+  objective: ({ kind, state }, { snapshot }) => {
+    const line = objectives[kind][state]
+    if (snapshot.finale) return state === 'started' ? null : { text: line, seconds: 6 }
+    return state === 'completed' ? { text: fill(toasts.truce, { line }), seconds: 8 } : { text: line, seconds: 6 }
+  },
 }
 
 export const messageFor = (event: GameEvent, audience: Audience) => handleEvent(messages, event, audience) ?? null

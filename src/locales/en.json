@@ -217,7 +217,7 @@
   },
   "universe": {
     "planets": {
-      "mars": { "name": "Mars", "topic": "Numbers", "loot": "Three bottles are already counted, every night from now on." },
+      "mars": { "name": "Mars", "topic": "Numbers", "loot": "Two bottles are counted as returned, only this once." },
       "europa": { "name": "Europa", "topic": "Logic gates", "loot": "Every flashlight is full, and lasts twice as long from now on." },
       "saturn": { "name": "Saturn", "topic": "Inside the machine", "loot": "His clock runs slower from now on. So does he." },
       "earth": { "name": "Earth", "topic": "Networks", "loot": "You can trace him from now on. Look below the clock." }
@@ -434,6 +434,7 @@
     "arrival": "Someone let themselves in.",
     "invigilator": "The exam invigilator is here. She is blind, and she hears everything. When the cane stops tapping, stand still and be quiet.",
     "hush": "Shhh. Not another sound.",
+    "truce": "{line} He leaves you alone for a minute.",
     "quota": "That is enough bottles.",
     "dawn": "It is six. He is done waiting, and he knows where you are. Throw a bottle to lead him away.",
     "quotaKey": {
@@ -564,7 +565,7 @@
     "switches": {
       "started": "Emergency power",
       "split": "The others are far away.",
-      "completed": "The walls are humming. The machine gives you something back.",
+      "completed": "The walls are humming. Your flashlight got some of the power.",
       "failed": "The power died. Someone heard it.",
       "lapsed": "The switches no longer matter."
     },
@@ -578,7 +579,7 @@
     "code": {
       "started": "The code",
       "split": "Say the numbers out loud. He is listening too.",
-      "completed": "Correct code. Something came loose down in the canteen.",
+      "completed": "Correct code. Somebody else typed it a second before you.",
       "failed": "The screen is black. Your reflection stayed.",
       "lapsed": "The screen has stopped asking."
     },

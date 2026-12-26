@@ -18,7 +18,7 @@ Every bottle you return makes him angrier: faster, sharper and never far away. A
 
 Once during the second night he leaves the hunt to a drone. It picks one of you, flies faster than you run and dives when it is close. Corners, closed doors and a locker it did not see you enter all help, and so does a bottle thrown at it in time. It blows up in the end and takes one player at most.
 
-Friends on the same team can split up for tasks that pay in bottles, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
+Friends on the same team can split up for tasks that charge the flashlights and keep him away for a minute, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
 | Key | |
 | --- | --- |
@@ -96,7 +96,7 @@ On the eighth night they are both on shift. Pantemannen comes to light and noise
 </tr>
 <tr>
 <td width="50%"><img src="pictures/portal.jpg" alt=""><br>A meeting room that leads somewhere else.</td>
-<td width="50%"><img src="pictures/planets.jpg" alt=""><br>Four planets, each with an IN1020 task and a reward that lasts the whole run.</td>
+<td width="50%"><img src="pictures/planets.jpg" alt=""><br>Four planets, each with an IN1020 task and a reward. Mars pays two bottles once, and the others help for the whole run.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/hot-tub.jpg" alt=""><br>The hot tub in the tower.</td>

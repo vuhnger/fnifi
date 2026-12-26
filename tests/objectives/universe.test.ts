@@ -334,13 +334,13 @@ describe('the answers', () => {
     expect(sim.universe.pace).toBeLessThan(1)
   })
 
-  it('help through every later night and retry, until a new run', () => {
+  it('help through every later night and retry, until a new run, except for the bottles on Mars', () => {
     const { sim, player } = crew(1)
     const helps = () => ({ deposited: sim.deposited, isSlower: sim.universe.pace < 1, isSaving: sim.universe.drain < 1, solved: sim.snapshot().universe.planets.map(({ solved }) => solved) })
-    const all = { deposited: PANT_LOOT, isSlower: true, isSaving: true, solved: planetNames.map(() => QUESTIONS_PER_PLANET) }
+    const all = { deposited: 0, isSlower: true, isSaving: true, solved: planetNames.map(() => QUESTIONS_PER_PLANET) }
     enter(sim, player)
     for (const name of planetNames) explore(sim, player, name)
-    expect(helps()).toEqual(all)
+    expect(helps()).toEqual({ ...all, deposited: PANT_LOOT })
     sim.phase = 'won'
     sim.proceed(player.id)
     expect([sim.night, helps()]).toEqual([2, all])
@@ -348,7 +348,7 @@ describe('the answers', () => {
     sim.proceed(player.id)
     expect([sim.night, helps()]).toEqual([2, all])
     sim.startNight(SURGEON_NIGHT)
-    expect(helps()).toEqual({ ...all, deposited: 0 })
+    expect(helps()).toEqual(all)
     sim.toLobby()
     sim.proceed(player.id)
     expect([sim.night, helps()]).toEqual([1, { deposited: 0, isSlower: false, isSaving: false, solved: [0, 0, 0, 0] }])

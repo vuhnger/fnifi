@@ -228,7 +228,7 @@ describe('warping', () => {
       const { sim, team } = teamOf(2, seed, night)
       let seen = 0
       let warped = -Infinity
-      team.play(240, () => {
+      team.play(420, () => {
         for (const event of team.events.slice(seen)) {
           if (event.type === 'warp') warped = sim.time
           if (event.type !== 'caught') continue
