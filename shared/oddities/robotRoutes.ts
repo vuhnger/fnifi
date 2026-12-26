@@ -1,7 +1,7 @@
 import { type Floor, type Rect, type Room, roomAt, rooms } from '../map/building.ts'
 import { distance } from '../common/math.ts'
 import { type PathCost, isWalkable, walkableLine } from '../map/grid.ts'
-import { distancesFrom, findPath } from '../map/nav.ts'
+import { findPath, regionFrom } from '../map/nav.ts'
 import { type Rng, pick } from '../common/rng.ts'
 import { type Body, type Point, type Shutter, crosses } from '../map/world.ts'
 
@@ -22,8 +22,7 @@ const rolling: PathCost = { doorPenalty: () => Infinity, stairs: false }
 
 const connected = aisles.reduce<Body[][]>((groups, body) => {
   if (groups.some((group) => group.includes(body))) return groups
-  const distances = distancesFrom(body, rolling)
-  return [...groups, aisles.filter((other) => other.floor === body.floor && distances.to(other) < Infinity)]
+  return [...groups, aisles.filter(regionFrom(body, rolling))]
 }, [])
 
 function aislesReachableFrom(from: Body): Body[] {
