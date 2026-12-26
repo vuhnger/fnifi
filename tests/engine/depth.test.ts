@@ -16,6 +16,14 @@ describe('depth materials', () => {
     expect(third.customDistanceMaterial!.side).toBe(THREE.DoubleSide)
   })
 
+  it('follow the first material of a caster with one for each side', () => {
+    const glass = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 })
+    const box = new THREE.Mesh(new THREE.BufferGeometry(), [glass, new THREE.MeshStandardMaterial()])
+    box.castShadow = true
+    assignDepthMaterials(box)
+    expect(box.customDepthMaterial).toMatchObject({ side: THREE.DoubleSide, alphaTest: 0.5 })
+  })
+
   it('are worn while they compile and taken off afterwards', () => {
     const caster = createCaster(new THREE.MeshStandardMaterial())
     const { material } = caster

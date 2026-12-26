@@ -16,7 +16,7 @@ export function assignDepthMaterials(root: THREE.Object3D) {
   const casters: THREE.Mesh[] = []
   root.traverse((object) => {
     if (!isCaster(object)) return
-    const material = object.material as THREE.MeshStandardMaterial
+    const [material] = [object.material].flat() as THREE.MeshStandardMaterial[]
     if (!created.has(material)) created.set(material, createDepthMaterials(material))
     casters.push(Object.assign(object, created.get(material)))
   })
