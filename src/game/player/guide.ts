@@ -1,4 +1,4 @@
-import { EXIT, MACHINES, MICROWAVE, NEST, descents, isMachineOn, isUnderground, roomAt } from '../../../shared/map/building.ts'
+import { EXIT, MACHINES, NEST, descents, isMachineOn, isUnderground, roomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
@@ -11,7 +11,7 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'socks' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
@@ -61,7 +61,7 @@ const keyGoals = (self: PlayerView, players: readonly PlayerView[], items: reado
 ]
 
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
-  const { monster, surgeon, drone, microwave, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
+  const { monster, surgeon, drone, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
   const stage = stageOf(snapshot)
   const refuge = drone ? 'evade' : 'hide'
   const bottles = self.bag.filter(isBottle).length
@@ -78,7 +78,6 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const sites = objective ? sitesFor(objective, self) : []
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
-    [microwave.wanted && self.bag.includes('socks'), 'socks', [MICROWAVE]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
     [possession !== null, 'objective', lockers],

@@ -9,7 +9,7 @@ const FLOAT_HEIGHT = 0.68
 const DUMPSTER_WIDTH = 2
 export const TUB_KEY = { floor: hotTub.floor, x: hotTub.x + 0.45, y: FLOAT_HEIGHT, z: hotTub.z }
 
-export function keyPlaceOn(night: number) {
+function keyPlaceOn(night: number) {
   if (night < EXIT_KEY.fromNight || !isBottleNight(night)) return null
   return night < EXIT_KEY.inTubFrom ? 'dumpster' : 'tub'
 }

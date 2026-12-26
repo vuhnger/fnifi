@@ -19,7 +19,6 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
   hush: ['ear', 'danger'],
   revive: ['revive', 'danger'],
   free: ['trapped', 'danger'],
-  socks: ['socks', 'danger'],
   leave: ['leave', 'goal'],
   key: ['key', 'goal'],
   unlock: ['key', 'goal'],
@@ -74,7 +73,7 @@ const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly 
 
 function describeGoal(kind: keyof typeof goals) {
   const [icon, tone] = goals[kind]
-  return createTask(icon, kind === 'hide' ? '' : strings.guide[kind], tone)
+  return createTask(icon, kind === 'hide' || kind === 'evade' ? '' : strings.guide[kind], tone)
 }
 
 export function describeTask({ objective, finale, players, possession }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession'>, self: string, guide: Guide | null): Task | null {

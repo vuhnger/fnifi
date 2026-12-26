@@ -30,8 +30,8 @@
       "machine": "Feed them to the machine.",
       "exit": "Then the main entrance opens.",
       "phone": "When a phone rings, answer it.",
-      "corridor": "Do not let him find you.",
-      "locker": "When you hear his bicycle, hide.",
+      "corridor": "You are not alone.",
+      "locker": "Keep quiet.",
       "end": "Get out before six."
     }
   },
@@ -125,8 +125,7 @@
     "walk": "Walk",
     "shouts": "Call out: come here, he is here, help, quiet",
     "listening": "Press a key",
-    "reset": "Use the standard keys",
-    "hiding": "When you hear the bicycle, turn off the flashlight and get in a locker. It works if he did not see you go in."
+    "reset": "Use the standard keys"
   },
   "options": {
     "volume": "Volume",
@@ -150,22 +149,22 @@
   "machines": ["in the canteen", "on floor 2", "on floor 3", "on floor 1 of the master tower", "on floor 4 of the master tower", "on floor 7 of the master tower", "on floor 10 of the master tower"],
   "hud": {
     "night": "Night {night}",
-    "goal": "Return {quota} bottles, then leave by the main entrance. After six he hunts you.",
+    "goal": "Return {quota} bottles, then leave by the main entrance.",
     "stash": {
-      "library": "The party ended in the library. Look for half the bottles there.",
-      "tower": "The party ended in the master tower. Look for half the bottles there."
+      "library": "Half the bottles are in the library.",
+      "tower": "Half the bottles are in the master tower."
     },
-    "goalLast": "Return {quota} bottles, then find the last one. After six he hunts you.",
+    "goalLast": "Return {quota} bottles, then find the last one.",
     "battery": "Battery",
     "bag": "{count}/{size}",
     "tools": {
-      "bottle": "Throw it at him",
-      "drink": "Gets you up when you are down",
-      "laptop": "Put it down and he comes to it",
+      "bottle": "Throw",
+      "drink": "Drink when you are down",
+      "laptop": "Put it down",
       "camera": "Take a picture",
-      "uvLamp": "Light up his footprints",
-      "cava": "Throw it at him, it hurts him",
-      "printed": "Throw the fake at the Surgeon",
+      "uvLamp": "Light up the floor",
+      "cava": "Throw",
+      "printed": "Throw",
       "load": "Set the terminal down"
     },
     "quota": "{count} of {quota} bottles returned",
@@ -192,8 +191,7 @@
     "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
-    "evade": "Lose the drone, then hide",
-    "hush": "Stand still, she hunts by sound",
+    "hush": "Stand still",
     "revive": "Help your friend up",
     "trapped": "Hold {key} to get loose",
     "free": "Free your friend",
@@ -204,7 +202,6 @@
     "last": "Give it to him, or a machine",
     "power": "Turn the power back on",
     "deposit": "Deliver your bottles",
-    "socks": "Put his socks in the microwave",
     "collect": "Find bottles",
     "office": "Unlock Foreningskontoret",
     "planet": "Answer the questions, quickly",
@@ -264,8 +261,8 @@
     "table": { "head": "A B  out", "row": "{inputs}   {output}" },
     "progress": "{topic}, {solved} of {total}",
     "answer": "Press 1, 2, 3 or 4",
-    "right": "Right. One more here.",
-    "wrong": "No, it was {right}. It cost you some battery. Here is a new one.",
+    "right": "Right.",
+    "wrong": "No, it was {right}.",
     "looted": "{planet} is solved. {loot}",
     "gate": {
       "name": "The gate",
@@ -273,10 +270,8 @@
       "leave": "Step back into the building",
       "closed": "The gate is resting. Try again soon",
       "shut": "The gate is shut",
-      "found": "Something is glowing in Scheme, far west on the ground floor.",
-      "entered": "Four planets, four subjects. Each one gives the whole team something. The night does not wait for you.",
-      "returned": "You are back in Scheme.",
-      "moved": "He was waiting by the gate. It let you out at the main entrance."
+      "found": "Something is glowing in Scheme.",
+      "moved": "The gate let you out at the main entrance."
     },
     "station": { "ask": "The question is on the screen", "done": "This planet is solved" },
     "trace": "He is {distance} m away",
@@ -313,7 +308,7 @@
       "take": "Take the hot socks",
       "running": "The microwave is running",
       "dark": "The microwave has no power",
-      "empty": "Put his socks in here to make him come",
+      "empty": "The microwave is empty",
       "full": "Your bag is too full for the socks"
     },
     "bike": "Take bottles from his bike",
@@ -344,7 +339,7 @@
     "trapDisarm": "Take the trap apart",
     "trapFree": "Free {name}",
     "trapStruggle": "Work the wire loose",
-    "exit": { "open": "Go home", "key": "Unlock the main entrance", "locked": "The exit stays locked until you have done tonight's task" },
+    "exit": { "open": "Go home", "key": "Unlock the main entrance", "locked": "The main entrance is locked" },
     "nest": "Put the bottle down",
     "touch": {
       "tap": "Turn on the tap",
@@ -403,88 +398,42 @@
     "roaringDryer": ["Cold air. It smells of wet wool.", "It roars. Under the roar, somebody laughs.", "Warm, damp and much too much like breath."]
   },
   "toasts": {
-    "last": "It is warm. He wants it back. So does the machine.",
-    "full": "Your bag is full. Deliver some bottles first.",
-    "deliver": "Deliver it to the machine {place}.",
+    "full": "Your bag is full.",
     "fullGadget": "You already carry one.",
-    "drink": "Still cold. It gets you back on your feet, once, without anyone's help.",
-    "laptop": "A master's student never went home. Their last recording is still open. Play it and he comes looking for them.",
-    "camera": "Four pictures left. If he is where you point it, the print shows him through every wall, with the distance on it.",
-    "uvLamp": "Three flashes left in it. It makes his shoe prints glow, and the toes point where he went. The bare feet are not his.",
-    "socks": "His socks, still damp. Heat them in the canteen microwave and he drops everything to come and get them.",
-    "card": "An access card from one of the student societies. It opens Foreningskontoret on floor 3.",
-    "cardLost": "Someone lost an access card in {room}, floor {floor}. It opens Foreningskontoret on floor {office}, where the cava is.",
-    "cardUsed": "The lock lets go. Take the cava with you.",
-    "cava": "Full, and heavy. Throw it at him: it knocks him down for longer, and he is slower for the rest of the night.",
-    "printed": "Still warm, and it weighs nothing. No machine or collector wants it, but the Surgeon still flinches.",
-    "key": "The key to the main entrance. Carry it down, and do not let him catch you.",
-    "keyOther": "{name} has the key. Meet at the main entrance.",
+    "cardLost": "Someone lost an access card in {room}, floor {floor}.",
+    "keyOther": "{name} has the key.",
     "keyTurned": "The main entrance is unlocked.",
-    "sack": "Two bottles in one bag, and everything down here heard you lift it. Get it upstairs to a machine.",
-    "sacks": "Glass clinks somewhere under Escape. A sack of bottles was thrown out down there, and it is worth two.",
-    "below": {
-      "entered": "This floor is not on any plan. Trust nobody you meet, and keep the light on them.",
-      "taken": "It has your voice.",
-      "woke": "You are still down here. If you had a sack, it is back in a dumpster.",
-      "expelled": "Something threw you out. The doors down there are locked now."
-    },
-    "cavaHit": "That hurt him. He is slower now.",
-    "socksDone": "He can smell his socks. He is coming to the canteen, and no locker will hide you.",
-    "socksReturned": "He has his socks back. He is leaving.",
+    "sacks": "Glass clinks somewhere under Escape.",
     "arrival": "Someone let themselves in.",
-    "invigilator": "The exam invigilator is here. She is blind, and she hears everything. When the cane stops tapping, stand still and be quiet.",
     "hush": "Shhh. Not another sound.",
     "truce": "{line} He leaves you alone for a minute.",
+    "robbedByRobot": "The robot took the bottles {name} was carrying.",
     "quota": "That is enough bottles.",
-    "dawn": "It is six. He is done waiting, and he knows where you are. Throw a bottle to lead him away.",
-    "quotaKey": {
-      "dumpster": "That is enough bottles, but the main entrance is locked. The key was thrown out, in a dumpster on the floor under Escape.",
-      "tub": "That is enough bottles, but the main entrance is locked. The key floats in the hot tub at the top of the master tower."
-    },
+    "dawn": "It is six.",
     "returned": "The machine gave back a bottle.",
-    "guardRobot": {
-      "arrived": "Wheels in the corridor. The robot from the lab is on its round, and it only sees light.",
-      "spotted": "The robot saw your light. Switch it off and walk away.",
-      "taken": "It scanned your bottles and put them back around the building. It leaves you alone for a while.",
-      "takenOther": "The robot took the bottles {name} was carrying.",
-      "empty": "Nothing in your bag to scan. It leaves you alone for a while.",
-      "locked": "A lock clicked nearby. It never leaves a door locked for long."
-    },
-    "drone": {
-      "locked": "He let something else in. The drone is coming for you, and it flies faster than you run. Take corners, close doors, hide where it cannot see you.",
-      "lockedOther": "He let something else in. The drone is after {name}.",
-      "aim": "Dive aside!",
-      "missed": "It blew up without you. He is back in the building.",
-      "hitOther": "The drone got {name}. He is back in the building."
-    },
     "possession": {
-      "stunned": "It fell over. Run.",
       "over": "It was {name} all along.",
-      "overSelf": "You are yourself again. The others saw what you did.",
+      "overSelf": "You are yourself again.",
       "overAlone": "It is gone. It was wearing your clothes."
     },
     "sprung": {
       "snare": "Your ankle is caught.",
-      "wire": "The wire cut you. You are slower until it stops bleeding.",
-      "gas": "The gas goes straight to your legs. Get out of it."
+      "wire": "The wire cut you.",
+      "gas": "The gas goes straight to your legs."
     },
     "caught": "{name} walked into a trap.",
-    "disarmed": "It fell out of his hand.",
     "powerOn": "The power is back.",
-    "powerOff": "The power is out. The fuse box is by the cloakroom.",
-    "escaped": "He lost your trail.",
-    "thief": "He knows you took his bottles. Run, and do not stop.",
-    "robbed": "{name} took bottles from his bike. He wants nobody else now.",
+    "powerOff": "The power is out.",
     "fatal": "{name} is gone.",
     "downed": "{name} is down.",
-    "mourner": "Stone fingers closed around your torch. Back away, it will light again.",
-    "mercy": "You were let go. That only happens once.",
-    "reeks": "The stench is getting to you. Get out before you pass out.",
-    "dragged": "He is dragging {name} away. Hit him with a bottle.",
-    "woke": "Your head is ringing. Not everything you see is real.",
+    "mourner": "Stone fingers closed around your torch.",
+    "mercy": "You were let go.",
+    "reeks": "The stench is getting to you.",
+    "dragged": "He is dragging {name} away.",
+    "woke": "Your head is ringing.",
     "fainted": "The stench knocked you out.",
     "faintedOther": "{name} passed out from the stench outside Bliss.",
-    "aired": "You came round in the corridor. You will not wake up a second time.",
+    "aired": "You came round in the corridor.",
     "radio": "{name} on the radio: {digits}",
     "left": "{name} left the building."
   },
@@ -548,7 +497,7 @@
     { "from": "Shift plan, 24 December", "hand": false, "text": "Two on duty. The collector goes where there is light and noise. The other one goes to whoever is alone. They have not been introduced." },
     { "from": "The different hand, in a hurry", "hand": true, "text": "He mends whatever lies still. He does not look at who it is. If I go down close to him, he will start on me, and I will not be so quick afterwards. Please hurry. I can feel the sleeves getting shorter." }
   ],
-  "microwaveNotice": ["No socks!", "He smells them", "from anywhere."],
+  "microwaveNotice": ["No socks!", "Food only.", "Thank you."],
   "captions": {
     "mutter": ["“... thirty-eight, thirty-nine ...”", "“... that one was mine ...”", "“... just one sheet of paper ...”"],
     "spot": ["“There you are.”", "“Hello. Hello. Hello.”"],
@@ -564,70 +513,60 @@
   "objectives": {
     "switches": {
       "started": "Emergency power",
-      "split": "The others are far away.",
       "completed": "The walls are humming. Your flashlight got some of the power.",
       "failed": "The power died. Someone heard it.",
       "lapsed": "The switches no longer matter."
     },
     "rounds": {
       "started": "The night round",
-      "split": "The watchman always walked alone.",
       "completed": "The round is done. Someone has signed for you.",
       "failed": "The round was never finished. It never will be.",
       "lapsed": "The clocks have stopped by themselves."
     },
     "code": {
       "started": "The code",
-      "split": "Say the numbers out loud. He is listening too.",
       "completed": "Correct code. Somebody else typed it a second before you.",
       "failed": "The screen is black. Your reflection stayed.",
       "lapsed": "The screen has stopped asking."
     },
     "vault": {
       "started": "The safe",
-      "split": "One lock here, one lock far away.",
       "completed": "The safe is empty. It was warm in there.",
       "failed": "The locks turned back by themselves.",
       "lapsed": "The safe no longer needs a lock."
     },
     "shutter": {
       "started": "The fire shutter",
-      "split": "The shutter is down. He is on one of the sides.",
       "completed": "The shutter is going up. Count how many you are.",
       "failed": "The shutter went up without you.",
       "lapsed": "The shutter hangs still."
     },
     "call": {
       "started": "The telephone",
-      "split": "Stay back. Whoever is calling can hear you.",
       "completed": "The call is over. The voice was your own.",
       "failed": "It stopped ringing. Someone else answered.",
       "lapsed": "It is no longer ringing."
     },
     "delivery": {
       "started": "The old terminal",
-      "split": "Whoever carries it cannot run, hide or use a light.",
       "completed": "The terminal is connected. Someone was already logged in.",
       "failed": "Nobody logged in. He heard you try.",
       "lapsed": "The terminal is no longer missed."
     },
     "rollcall": {
       "started": "The roll call",
-      "split": "Nobody is called while somebody is missing.",
       "completed": "Everyone is here. One more answered than came in.",
       "failed": "The names were never finished. Someone will come and count you.",
       "lapsed": "The register has closed by itself."
     },
     "lecture": {
       "started": "The lecture",
-      "split": "It starts when everybody has taken a seat.",
       "completed": "The lecture is over. One of the seats is still warm.",
       "failed": "The recording stopped. It will find another audience.",
       "lapsed": "The projector has switched itself off."
     },
     "cage": {
       "started": "The cage",
-      "split": "The others are far away. He may be closer.",
       "completed": "The shutters are down. He is behind them.",
       "failed": "The phone went dead. He is still out here.",
       "lapsed": "The phone is silent."
@@ -635,23 +574,23 @@
   },
   "finale": {
     "pantemannen": [
-      { "text": "Blow the lights", "started": "He is not leaving. Blow the lights and end this." },
-      { "text": "All flashlights on him", "alone": "Keep your flashlight on him", "started": "It is dark. He cannot stand a flashlight." },
-      { "text": "Lure him into the cage", "started": "He is weak now. Lock him in." },
+      { "text": "Blow the lights", "started": "He is not leaving." },
+      { "text": "All flashlights on him", "alone": "Keep your flashlight on him", "started": "It is dark." },
+      { "text": "Lure him into the cage", "started": "He is weak now." },
       { "text": "Take the last bottle", "carried": "Protect the last bottle", "started": "He is locked in. The machine gave something back." }
     ],
     "surgeon": [
-      { "text": "Find some light", "started": "You are still inside. So is somebody else." },
-      { "text": "Call for help", "started": "That is not him. Get to a telephone." },
-      { "text": "Throw bottles when he attacks", "started": "Help is an hour away. Knock the tools out of his hands." },
-      { "text": "Run out, jump the wires", "started": "The front door is open. He has more tools." }
+      { "text": "Find some light", "started": "You are still inside." },
+      { "text": "Call for help", "started": "That is not him." },
+      { "text": "Throw bottles when he attacks", "started": "Help is an hour away." },
+      { "text": "Run out, jump the wires", "started": "The front door is open." }
     ],
     "both": [
-      { "text": "Get the lights back", "started": "They are both on shift. One comes to light, the other to whoever is alone." },
-      { "text": "Finish the round", "started": "The lights are back. The other one saw them too." },
-      { "text": "Hit the collector near the Surgeon", "started": "The Surgeon mends whatever lies still. Give him the collector." },
-      { "text": "Lure the collector into the cage", "started": "There is not much left of the collector. Lock him in." },
-      { "text": "Run out, jump the wires", "started": "The front door is open. That lock will not hold him for long." }
+      { "text": "Get the lights back", "started": "They are both on shift." },
+      { "text": "Finish the round", "started": "The lights are back." },
+      { "text": "Hit the collector near the Surgeon", "started": "The Surgeon mends whatever lies still." },
+      { "text": "Lure the collector into the cage", "started": "There is not much left of the collector." },
+      { "text": "Run out, jump the wires", "started": "The front door is open." }
     ]
   },
   "steps": {
@@ -694,7 +633,7 @@
     "watch": "Watch the lecture",
     "lookBack": "Look at the screen",
     "paused": "Paused. {names} must look at the screen",
-    "hide": "It is waking up outside. Hide",
+    "hide": "Hide",
     "evade": "Hide from it for {seconds} s",
     "camera": "Camera 4",
     "slides": [
@@ -1033,8 +972,8 @@
     ]
   },
   "trail": {
-    "found": "His shoes. The toes point the way he went.",
-    "nothing": "Clean floor. He has not been here lately.",
+    "found": "His shoes.",
+    "nothing": "Clean floor.",
     "followed": "Bare feet. They stop right behind you."
   },
   "plateScrawls": [
