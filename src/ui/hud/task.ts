@@ -8,7 +8,7 @@ import { nameGoal } from './universe.ts'
 
 type Tone = 'calm' | 'goal' | 'danger'
 type Place = { icon: IconName; state: 'open' | 'busy' | 'done'; share: number; isOwn: boolean }
-export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; places: Place[]; isOrdered: boolean }
+export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; left: number | null; places: Place[]; isOrdered: boolean }
 
 const HURRY_SECONDS = 20
 
@@ -57,17 +57,17 @@ function describeObjective(objective: ObjectiveView, players: readonly PlayerVie
   const { kind, left, limit, roll, sites } = objective
   const { icon, text, site: own } = describeStep(objective, players, self, guide)
   const places: Place[] = roll?.isOpen ? listNames(roll) : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
-  return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: places.length > 1 ? places : [], isOrdered: kind === 'delivery' }
+  return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, left, places: places.length > 1 ? places : [], isOrdered: kind === 'delivery' }
 }
 
 function describeAudience({ left, limit, sites }: ObjectiveView, lecture: LectureView, players: readonly PlayerView[], self: string, possession: PossessionView | null): Task {
   const text = describeLecture(lecture, players, self, possession)
-  if (lecture.stage === 'gather') return { icon: 'seat', text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, places: sites.length > 1 ? sites.map((site) => ({ icon: 'seat', state: stateOf(site), share: site.progress, isOwn: site.holder === self })) : [], isOrdered: false }
+  if (lecture.stage === 'gather') return { icon: 'seat', text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, left, places: sites.length > 1 ? sites.map((site) => ({ icon: 'seat', state: stateOf(site), share: site.progress, isOwn: site.holder === self })) : [], isOrdered: false }
   const isWatching = lecture.stage === 'watch' && !lecture.missing.includes(self)
   return createTask(lecture.stage === 'hunt' ? 'hide' : 'seat', text, isWatching ? 'goal' : 'danger', shareOfLecture(lecture, players, possession))
 }
 
-const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, places: [], isOrdered: false })
+const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, left: null, places: [], isOrdered: false })
 
 const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
   createTask(stageIcons[foe][stage], describeStage(strings.finale[foe][stage], players), 'goal', progress || null)

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { FLOOR_HEIGHT, doors } from '../../../shared/map/building.ts'
 import { props } from '../../../shared/map/furniture/furniture.ts'
 import { buildDressing, fittings } from '../../../src/render/map/decor/dressing.ts'
-import { isPassage, labelled } from '../../../src/render/map/signs/signs.ts'
+import { isPassage, plateSpots } from '../../../src/render/map/signs/plateSpots.ts'
 import { PANELS, wallSpots } from '../../../src/render/map/decor/wallSpots.ts'
 
 const dressing = buildDressing(new MeshStandardMaterial())
@@ -43,6 +43,6 @@ it('covers neither a poster nor a door plate', () => {
   for (const { floor, x, z, nx, nz } of inPassage) {
     const reaches = (other: { x: number; z: number }, reach: number) => Math.abs((other.x - x) * nx + (other.z - z) * nz) < 0.1 && Math.hypot(other.x - x, other.z - z) < reach
     expect(posters.some((poster) => poster.floor === floor && reaches(poster, 1))).toBe(false)
-    expect(labelled.some(({ door }) => door.floor === floor && reaches(door, door.width / 2 + 1.03))).toBe(false)
+    expect(plateSpots.some((plate) => plate.floor === floor && plate.nx === nx && plate.nz === nz && reaches(plate, plate.width / 2 + 0.62))).toBe(false)
   }
 })

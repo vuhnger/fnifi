@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, doors, roomById, stairMouth, stairs, walls } from '../../../../shared/map/building.ts'
+import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, stairMouth, stairs, walls } from '../../../../shared/map/building.ts'
 import { STAGE_DOOR } from '../../../../shared/map/pub.ts'
-import { strings } from '../../../locales/strings.ts'
 import { canvasOf, drawingOf, textureOf } from '../../engine/canvas.ts'
 import { createExitPicture } from './exitPicture.ts'
+import { PLATE_RATIO, plateSpots } from './plateSpots.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
 
@@ -23,14 +23,9 @@ function facing(sign: THREE.Object3D, floor: number, x: number, y: number, z: nu
   })
 }
 
-export const isPassage = ({ kind }: Room) => kind === 'corridor' || kind === 'lounge'
-
-export const labelled = doors.flatMap((door) => {
-  const [a, b] = door.rooms.map((id) => roomById(door.floor, id))
-  const [inner, outer] = isPassage(a) ? [b, a] : [a, b]
-  if (!isPassage(outer) || inner.kind === 'corridor') return []
-  return [{ door, inner, name: (strings.plates as Record<string, string>)[inner.id] ?? inner.name }]
-})
+const NAME_SIZE = 56
+const NAME_WIDTH = 232
+const plateFont = (size: number) => `700 ${size}px "Helvetica Neue", Arial, sans-serif`
 
 type Cell = { x: number; y: number; number: string; name: string }
 
@@ -38,33 +33,28 @@ function printPlate(context: CanvasRenderingContext2D, { x, y, number, name }: C
   context.fillStyle = '#d9d7cd'
   context.fillRect(x, y, 256, 128)
   context.fillStyle = '#1b1d1f'
-  context.fillRect(x, y, 256, 40)
+  context.fillRect(x, y, 256, 34)
   context.fillStyle = '#e9e6da'
-  context.font = '600 26px "Helvetica Neue", Arial, sans-serif'
-  context.fillText(number, x + 14, y + 30)
+  context.font = plateFont(28)
+  context.fillText(number, x + 12, y + 27)
   context.fillStyle = '#1b1d1f'
-  context.font = `600 ${name.length > 13 ? 23 : 32}px "Helvetica Neue", Arial, sans-serif`
-  context.fillText(name, x + 14, y + 80, 228)
+  context.font = plateFont(NAME_SIZE)
+  context.font = plateFont(Math.min(NAME_SIZE, (NAME_SIZE * NAME_WIDTH) / context.measureText(name).width))
+  context.fillText(name, x + 12, y + 82)
 }
 
 function doorPlates() {
   const columns = 4
-  const rows = Math.ceil(new Set(labelled.map(({ inner }) => `${inner.floor}${inner.id}`)).size / columns)
+  const rows = Math.ceil(new Set(plateSpots.map(({ inner }) => inner)).size / columns)
   const { context, texture } = drawingOf(1024, rows * 128)
   const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4 })
   const group = new THREE.Group()
-  const cells = new Map<string, Cell>()
-  for (const { door, inner, name } of labelled) {
-    const key = `${inner.floor}${inner.id}`
-    const cell = cells.get(key) ?? { x: (cells.size % columns) * 256, y: Math.floor(cells.size / columns) * 128, number: inner.number ?? '', name }
-    cells.set(key, cell)
-    const area = inner.rects.map((rect) => ({ x: (rect.x0 + rect.x1) / 2, z: (rect.z0 + rect.z1) / 2 }))[0]
-    const side = door.alongX ? Math.sign(door.z - area.z) || 1 : Math.sign(door.x - area.x) || 1
-    const offset = door.width / 2 + 0.26
-    const gap = WALL_THICKNESS / 2 + 0.012
-    const mesh = new THREE.Mesh(plate(0.3, 0.15, [cell.x / 1024, cell.y / 128 / rows, 1 / columns, 1 / rows]), material)
-    if (door.alongX) facing(mesh, door.floor, door.x + offset, 1.6, door.z + side * gap, 0, side)
-    else facing(mesh, door.floor, door.x + side * gap, 1.6, door.z + offset, side, 0)
+  const cells = new Map<Room, Cell>()
+  for (const { inner, name, floor, x, y, z, nx, nz, width } of plateSpots) {
+    const cell = cells.get(inner) ?? { x: (cells.size % columns) * 256, y: Math.floor(cells.size / columns) * 128, number: inner.number ?? '', name }
+    cells.set(inner, cell)
+    const mesh = new THREE.Mesh(plate(width, width * PLATE_RATIO, [cell.x / 1024, cell.y / 128 / rows, 1 / columns, 1 / rows]), material)
+    facing(mesh, floor, x, y, z, nx, nz)
     group.add(mesh)
   }
   const sheet = [...cells.values()]

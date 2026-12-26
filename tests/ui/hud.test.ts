@@ -281,7 +281,7 @@ describe('the task card', () => {
     const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, possession: null, players }, 'a', null)!
     expect(show({})).toMatchObject({ icon: 'switch', tone: 'goal', share: 0.5 })
     expect(show({}).places.filter(({ isOwn }) => isOwn)).toHaveLength(1)
-    expect(show({}, 5).tone).toBe('danger')
+    expect(show({}, 5)).toMatchObject({ tone: 'danger', left: 5 })
     const states = [{ state: 'done' }, { state: 'engaged' }, { state: 'held', holder: 'a' }] as const
     expect(states.map((change) => show(change).places[0].state)).toEqual(['done', 'busy', 'open'])
   })

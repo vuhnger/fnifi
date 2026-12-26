@@ -5,7 +5,7 @@ import { ROBOT_LINES } from '../../shared/oddities/oddity.ts'
 import { LAST_NIGHT, isTowerSpot } from '../../shared/game/rules.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
-import { labelled } from '../../src/render/map/signs/signs.ts'
+import { labelled } from '../../src/render/map/signs/plateSpots.ts'
 
 const textsIn = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [])
 

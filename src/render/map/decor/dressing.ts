@@ -5,7 +5,7 @@ import { type Prop, type PropModel, props, spots } from '../../../../shared/map/
 import { chunkOf } from '../../engine/batch.ts'
 import { at, merged, rod, slab } from '../../engine/shapes.ts'
 import { placement } from '../props/props.ts'
-import { isPassage } from '../signs/signs.ts'
+import { isPassage } from '../signs/plateSpots.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 type Shapes = THREE.BufferGeometry[]
@@ -13,7 +13,7 @@ type Shapes = THREE.BufferGeometry[]
 const CLOTH = [0x23303f, 0x4a2320, 0x2c3a2c, 0x5a4a2c, 0x1b1c20]
 const BINDERS = [0x1d2f4d, 0x7a1f1c, 0x24252a, 0x3d5a40, 0xb9b3a3, 0x24252a]
 const [STEEL, DARK, PAPER, OAK, CASING] = [0x7d8385, 0x17181a, 0xcfcabb, 0x7a5a38, 0xb4b2a8]
-const PLATE_AND_POSTER_ROOM = 4.4
+const PLATE_AND_POSTER_ROOM = 5.4
 
 function drawHoseCabinet(): Shapes {
   return [
