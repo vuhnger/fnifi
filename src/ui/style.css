@@ -57,6 +57,8 @@ button { border: 0; background: none; cursor: pointer; }
 .receipt ol { list-style: none; padding: 0; border-block: 1px dashed var(--ink); }
 .receipt li { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0; }
 .receipt li canvas { width: 3rem; height: 3rem; }
+.receipt ol:has(li:nth-child(5)) li { padding-block: 0.1rem; }
+.receipt ol:has(li:nth-child(5)) canvas { width: 1.9rem; height: 1.9rem; }
 .receipt li.self { font-weight: 700; }
 .line, .load { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; }
 .line dt, .line dd, .field { white-space: nowrap; }
