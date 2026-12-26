@@ -496,9 +496,11 @@ export class Monster extends Walker {
 
   private keepToFloor() {
     this.walkingLeft = WALKING_SECONDS
-    this.letGo()
-    this.crawler.rest()
-    this.cling = Math.min(this.cling, this.aloft ? this.cling : -1)
+    if (this.aloft) this.letGo()
+    else {
+      this.crawler.rest()
+      this.cling = -1
+    }
     this.reroute()
   }
 

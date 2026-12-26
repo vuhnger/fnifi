@@ -102,6 +102,19 @@ describe('a spider', () => {
     expect(doorways).toBeGreaterThan(0)
   })
 
+  it('falls all the way from the ceiling when he can crawl no further, without a glimpse of the floor first', { timeout: 60_000 }, () => {
+    const heights: number[] = []
+    prowl(2, NIGHT_SEEDS, 300, (after, _before, sim) => {
+      if (heights.length === 0 && after.side === 'down' && after.state === 'patrol') Object.assign(sim.monster, { walkingLeft: 1 })
+      else if (heights.length === 0) return
+      if (heights.length < 12) heights.push(after.cling)
+    })
+    const landed = heights.findIndex((height) => height <= 0)
+    expect(heights[0]).toBeGreaterThan(2)
+    expect(landed).toBeGreaterThan(2)
+    expect(heights.slice(0, landed)).toEqual(heights.slice(0, landed).toSorted((a, b) => b - a))
+  })
+
   it('falls through an open hall onto the floor below', () => {
     const { body, fall } = landingUnder({ floor: 1, x: 92, z: 8 }, 1.5)
     expect(roomAt(1, 92, 8)?.kind).toBe('void')
