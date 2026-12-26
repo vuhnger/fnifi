@@ -123,7 +123,7 @@ describe('walker', () => {
   }
 
   const sprintLaps = (walker: Walker, seconds: number) => {
-    for (let lap = 0; lap < seconds && !walker.winded; lap += 2) {
+    for (let lap = 0; lap < seconds && walker.stamina > 0; lap += 2) {
       walker.place({ floor: 0, x: 20, z: 17 }, Math.PI / 2)
       run(walker, 2, { ...still, forward: 1, sprint: true })
     }
@@ -140,13 +140,33 @@ describe('walker', () => {
     expect(walker.body.z).toBeGreaterThan(corridor.z)
   })
 
-  it('runs out of breath and has to recover before sprinting again', () => {
+  it('runs out of breath and walks on evenly while the key stays down', () => {
+    const walker = new Walker(corridor)
+    walker.yaw = Math.PI / 2
+    const sprint = () => {
+      walker.body = { floor: 0, x: 20, z: 17 }
+      run(walker, 1 / 60, { ...still, forward: 1, sprint: true })
+      return walker.speed
+    }
+    while (walker.stamina > 0) sprint()
+    for (let i = 0; i < 30; i++) sprint()
+    const speeds = Array.from({ length: 300 }, sprint)
+    expect(Math.min(...speeds)).toBeGreaterThan(SPEED.walk * 0.9)
+    expect(Math.max(...speeds)).toBeLessThan(SPEED.walk * 1.05)
+    expect(walker.stamina).toBe(0)
+    run(walker, 1, { ...still, forward: 1 })
+    expect(walker.stamina).toBeGreaterThan(0)
+  })
+
+  it.each([0.02, 0.1, 0.29, 0.6])('sprints at once with %f of the breath left after running out', (share) => {
     const walker = new Walker(corridor)
     sprintLaps(walker, STAMINA_SECONDS + 10)
-    expect(walker.winded).toBe(true)
-    expect(walker.sprinting).toBe(false)
-    run(walker, 5, still)
-    expect(walker.winded).toBe(false)
+    while (walker.stamina < share) run(walker, 1 / 60, still)
+    walker.place({ floor: 0, x: 20, z: 17 }, Math.PI / 2)
+    run(walker, 1 / 60, { ...still, forward: 1, sprint: true })
+    expect(walker.sprinting).toBe(true)
+    run(walker, 0.2, { ...still, forward: 1, sprint: true })
+    expect(walker.speed).toBeGreaterThan(SPEED.walk * 1.4)
   })
 
   it('jumps for free and lands once', () => {
@@ -180,7 +200,6 @@ describe('walker', () => {
 
   it('jumps out of breath, but neither in the air nor while crouching', () => {
     const walker = new Walker(corridor)
-    walker.winded = true
     walker.stamina = 0
     walker.jump()
     run(walker, 0.2, still)
@@ -201,9 +220,9 @@ describe('walker', () => {
     walker.yaw = Math.PI / 2
     const sprint = { ...still, forward: 1, sprint: true }
     run(walker, STAMINA_SECONDS - 0.5, sprint)
-    expect(walker.winded).toBe(false)
+    expect(walker.stamina).toBeGreaterThan(0)
     run(walker, 1, sprint)
-    expect(walker.winded).toBe(true)
+    expect(walker.sprinting).toBe(false)
   })
 
   it.each([1, 2, 3, 4])('gets a few strides ahead of him on one breath on night %i, and has it back for the next chase', (night) => {
@@ -211,7 +230,7 @@ describe('walker', () => {
     const walker = new Walker(hall)
     walker.yaw = Math.PI / 2
     let ahead = 0
-    while (!walker.winded) {
+    while (walker.stamina > 0) {
       walker.body = { ...hall }
       run(walker, 0.5, { ...still, forward: 1, sprint: true })
       ahead += walker.body.x - hall.x - nightRules[night - 1].run / 2
