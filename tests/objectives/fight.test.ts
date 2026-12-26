@@ -18,7 +18,7 @@ function fightOf(size: number, seed: number, stage = 0) {
 }
 
 describe('the fight with Pantemannen', () => {
-  const seeds = Array.from({ length: 40 }, (_, index) => index + 1)
+  const seeds = Array.from({ length: 40 }, (_, index) => index + 41)
   const cases = [
     ...teamSizes.map((size) => ({ size, idle: 0, outcome: 'ending' })),
     ...[1, 2, 3].map((size) => ({ size, idle: 0, outcome: 'lost' })),

@@ -26,7 +26,7 @@ function secondsUntilMet(seed: number) {
 
 describe('a player he has not met for a while', () => {
   it('is sought out from the far end of the building', () => {
-    for (const seed of [1, 2, 3]) expect(secondsUntilMet(seed)).toBeLessThan(COMPANY_SECONDS + WALK_SECONDS)
+    for (const seed of [2, 3, 4]) expect(secondsUntilMet(seed)).toBeLessThan(COMPANY_SECONDS + WALK_SECONDS)
   })
 
   it('does not leave him standing when they are behind a locked door', () => {

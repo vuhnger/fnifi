@@ -249,7 +249,7 @@ describe('the last bottle', () => {
 
 describe('Pantemannen', () => {
   const corridor = (night = 2) => {
-    const made = solo(night)
+    const made = solo(night, 8)
     made.sim.players.get('a')!.light = true
     made.ada.body = { floor: 1, x: 70, z: 15 }
     made.sim.monster.place({ floor: 1, x: 58, z: 14.6 }, false)
