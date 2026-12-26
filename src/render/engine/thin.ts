@@ -2,10 +2,12 @@ import * as THREE from 'three'
 import type { Part } from './geometry.ts'
 
 export function thin({ geometry, material, matrix }: Part, grid: number): Part {
-  const placed = geometry.clone().applyMatrix4(matrix)
+  const point = new THREE.Vector3()
+  const stored = geometry.attributes.position!
+  const points = Array.from({ length: stored.count }, (_, vertex) => point.fromBufferAttribute(stored, vertex).toArray()).flat()
+  const placed = geometry.clone().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)).applyMatrix4(matrix)
   const { position } = placed.attributes
   const corners = new Map<string, number>()
-  const point = new THREE.Vector3()
   const cornerOf = Array.from({ length: position!.count }, (_, vertex) => {
     const key = point.fromBufferAttribute(position!, vertex).divideScalar(grid).round().toArray().join()
     if (!corners.has(key)) corners.set(key, vertex)
