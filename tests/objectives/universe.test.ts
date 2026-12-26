@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { START, heightAt, roomAt } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath } from '../../shared/map/nav.ts'
@@ -11,6 +11,7 @@ import type { GameEvent } from '../../shared/game/state.ts'
 import { ARRIVAL, CAP_RADIUS, GATE_FRONT, HUB, type PlanetName, SPACE_GATE, isInSpace, planetNames, planets } from '../../shared/map/universe.ts'
 import { PANT_LOOT, QUESTIONS_PER_PLANET, WRONG_ANSWER_CHARGE } from '../../shared/objectives/voyage.ts'
 import { type Body, World } from '../../shared/map/world.ts'
+import { Compass } from '../../src/game/player/compass.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { strings } from '../../src/locales/strings.ts'
 import { carry, unlockEntrance } from '../support/bot.ts'
@@ -240,6 +241,31 @@ describe('the gate', () => {
     const before = sim.supplies.items.length
     sim.removePlayer(player.id)
     expect(sim.supplies.items.slice(before).map(({ floor }) => floor)).toEqual([GATE_FRONT.floor, GATE_FRONT.floor])
+  })
+})
+
+describe('the arrow', () => {
+  it('points at the nearest planet inside, at the gate once all are solved, and into the building afterwards', () => {
+    const sim = new Simulation(3)
+    const player = sim.addPlayer('a', 'Ada')!
+    sim.startNight(1)
+    const compass = new Compass()
+    const guideFrom = (body: Body) => {
+      player.body = { ...body }
+      const snapshot = sim.snapshot('a')
+      compass.refresh()
+      for (let i = 0; i < 90; i++) compass.update(1 / 60, true, { body, world: sim.world, self: snapshot.players[0], items: sim.supplies.items, imagine: () => snapshot })
+      return compass.guide
+    }
+    guideFrom(GATE_FRONT)
+    const guide = guideFrom(ARRIVAL)
+    expect(guide?.kind).toBe('planet')
+    expect(planets).toContainEqual(expect.objectContaining({ name: guide?.planet, x: guide?.ahead.x, z: guide?.ahead.z }))
+    expect(Number.isFinite(compass.arrow)).toBe(true)
+    vi.spyOn(sim.universe, 'has').mockReturnValue(true)
+    sim.universe.reset()
+    expect(guideFrom(ARRIVAL)).toMatchObject({ kind: 'home', ahead: { x: SPACE_GATE.x, z: SPACE_GATE.z } })
+    expect(guideFrom(GATE_FRONT)?.kind).not.toBe('home')
   })
 })
 

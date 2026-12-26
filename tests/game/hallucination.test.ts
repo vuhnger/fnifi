@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CEILING_HEIGHT } from '../../shared/map/building.ts'
 import { CONCUSSED_SECONDS } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
+import { ARRIVAL } from '../../shared/map/universe.ts'
 import { World } from '../../shared/map/world.ts'
 import { Hallucination } from '../../src/game/fear/hallucination.ts'
 import type { Sounds } from '../../src/game/cues/sounds.ts'
@@ -92,6 +93,24 @@ describe('a hallucination', () => {
     expect(JSON.stringify(phantom.play.mock.calls).includes(`"cling":${CEILING_HEIGHT}`)).toBe(true)
     expect(seen.vertigo).toBeGreaterThan(0.9)
     expect(hallucination.vertigo).toBeLessThan(0.1)
+  })
+
+  it.each([0.1, 0.3, 0.5, 0.7, 0.9])('stops at the gate to the universe and goes on after it, with dice %f', (seed) => {
+    const mind = createMind()
+    const inside = { ...mind.walker.body }
+    mind.walker.place(ARRIVAL)
+    const { hallucination, phantom, play } = hallucinate(seed, mind)
+    expect(phantom.play).not.toHaveBeenCalled()
+    expect(play).not.toHaveBeenCalled()
+    mind.self.concussed = CONCUSSED_SECONDS
+    mind.walker.place(inside)
+    let fooled = 0
+    for (let i = 0; i < CONCUSSED_SECONDS / DT; i++) {
+      if (fooled > 0) mind.walker.place(ARRIVAL)
+      hallucination.update(DT, mind)
+      if (hallucination.fool(mind.snapshot) !== mind.snapshot) fooled++
+    }
+    expect(fooled).toBe(1)
   })
 
   it('leaves everyone else alone', () => {

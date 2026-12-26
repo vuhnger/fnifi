@@ -5,7 +5,7 @@ import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
 import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
-import { type PlanetName, SPACE_GATE, planets } from '../../../shared/map/universe.ts'
+import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
@@ -149,7 +149,7 @@ export function followPath(from: Body, path: readonly Body[]): Progress {
   const walked = left.reduce((sum, cell, i) => (i > 0 ? sum + distance(cell, left[i - 1]) : sum), spot.gap)
   let reach = FARTHEST_AHEAD
   let ahead = walkAlong(path, spot, reach)
-  while (reach > NEAREST_AHEAD && (ahead.floor !== from.floor || !walkableLine(from.floor, from, ahead, true))) {
+  while (reach > NEAREST_AHEAD && !isInSpace(from) && (ahead.floor !== from.floor || !walkableLine(from.floor, from, ahead, true))) {
     reach -= AHEAD_STEP
     ahead = walkAlong(path, spot, reach)
   }
