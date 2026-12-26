@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { doors, heightAt, roomAt, stairAt } from '../../shared/map/building.ts'
-import { findCrawlway, standOn } from '../../shared/map/crawlways.ts'
+import { bodyOn, findCrawlway, roundCorners, standOn } from '../../shared/map/crawlways.ts'
 import { doorAt, findPath } from '../../shared/map/nav.ts'
 import { type Side, facings, strike } from '../../shared/map/surfaces.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { landingUnder, spotOf } from '../../shared/monster/crawler.ts'
+import { Crawler, ROAMING, clingOf, landingUnder, spotOf } from '../../shared/monster/crawler.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterView } from '../../shared/game/state.ts'
 
@@ -53,6 +53,32 @@ describe('a crawlway', () => {
     expect(perches.at(-1)!.y).toBeCloseTo(to.floor * 4, 1)
     expect(perches.some(({ side }) => side !== 'up' && side !== 'down')).toBe(true)
     expect(perches.some(({ x, z }) => stairAt(0, x, z))).toBe(false)
+  })
+
+  it.each([
+    ['under the lower stairs', { floor: 0, x: 117.7, z: 17.1 }, { floor: 0, x: 109.3, z: 15.1 }],
+    ['past the lower stairs', { floor: 0, x: 118.9, z: 17.5 }, { floor: 0, x: 104.9, z: 16.7 }],
+    ['up beside the upper stairs', { floor: 0, x: 93.7, z: 16.3 }, { floor: 1, x: 108.1, z: 18.7 }],
+    ['down beside the upper stairs', { floor: 1, x: 108.1, z: 18.7 }, { floor: 0, x: 93.7, z: 16.3 }],
+  ])('goes around what is solid %s', (_, from: Body, to: Body) => {
+    for (const mood of ROAMING) {
+      const crawler = new Crawler()
+      crawler.mood = mood
+      let spot = spotOf(from, 0)
+      expect(crawler.plan(spot, findPath(from, to, { canScale: true })!, 0, {})).toBe(true)
+      while (crawler.finish() === null) {
+        spot = crawler.advance(spot, 0.1)
+        const shown = spotOf(bodyOn(spot), clingOf(spot, crawler.side))
+        expect(Math.abs(shown.y - spot.y)).toBeLessThan(0.3)
+      }
+    }
+  })
+
+  it('does not cut the corner of the stairs, however little is cut', () => {
+    const next = { x: 116.1, y: 2.6, z: 17.8, side: 'north' as const, door: -1 }
+    const [corner, end] = roundCorners({ x: 116.3, y: 2.6, z: 17.9, side: 'east' }, [next])
+    expect(corner).toMatchObject({ x: 116.3, y: 2.6, z: 17.8, side: 'east' })
+    expect(end).toEqual(next)
   })
 
   it('keeps out of doors that are locked', () => {

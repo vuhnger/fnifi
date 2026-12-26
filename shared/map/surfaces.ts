@@ -78,11 +78,19 @@ export function touchFrom({ x, y, z }: Spot, side: Side, reach: number): Spot {
 
 const STRIDE = 0.12
 const NUDGE = 0.05
+const CLEAR = 0.02
+const LEAST_STEPS = 6
 
 function isSolidAt({ x, y, z }: Spot) {
   const floor = storeyAt(y)
   const base = floor * FLOOR_HEIGHT
   return matterIn({ ...columnAt(floor, { x, z }, WALL_THICKNESS / 2), isForbidden: false }, y - base, base) !== 'air'
+}
+
+export function isBlocked(from: Spot, to: Spot, [dx, dy, dz]: readonly [x: number, y: number, z: number]) {
+  const steps = Math.max(LEAST_STEPS, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / STRIDE))
+  return Array.from({ length: steps - 1 }, (_, step) => (step + 1) / steps).some((share) =>
+    isSolidAt({ x: from.x + (to.x - from.x) * share + dx * CLEAR, y: from.y + (to.y - from.y) * share + dy * CLEAR, z: from.z + (to.z - from.z) * share + dz * CLEAR }))
 }
 
 export function strike({ x, y, z }: Spot, way: Spot, reach: number): { at: Spot; side: Side } | null {

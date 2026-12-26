@@ -1,6 +1,6 @@
 import { FLOOR_HEIGHT, floorAt, floors, heightAt } from './building.ts'
 import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength } from './nav.ts'
-import { type Side, type Spot, type Matter, columnAt, facings, matterIn, sides, touchFrom } from './surfaces.ts'
+import { type Side, type Spot, type Matter, columnAt, facings, isBlocked, matterIn, sides, touchFrom } from './surfaces.ts'
 import type { Body } from './world.ts'
 import { distance } from '../common/math.ts'
 import { Heap } from '../common/heap.ts'
@@ -24,6 +24,7 @@ const FLOOR_LEVELS = 4
 const DOOR_LEVELS = DOOR_HEIGHT / LEVEL_HEIGHT
 const TURN_COST = 1.5
 const KNOWN = 1 << sides.length
+const CORNERS = [[0, 0, 1], [0, 1, 0], [1, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]] as const
 const matters: readonly Matter[] = ['air', 'solid', 'forbidden']
 const strides = [-1, 0, 1]
   .flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z] as const)))
@@ -222,6 +223,16 @@ function straighten(voxels: readonly number[], chosen: readonly Side[]) {
 function perchOn(voxel: number, side: Side): Perch {
   return { ...touchFrom(centerOf(voxel), side, LEVEL_HEIGHT * 1.5), side, door: doorOf(voxel) }
 }
+
+function cornerBetween(from: Omit<Perch, 'door'>, to: Perch): Perch | null {
+  const out = [0, 1, 2].map((axis) => Math.sign(facings[from.side][axis] + facings[to.side][axis])) as unknown as Stride
+  if (!isBlocked(from, to, out)) return null
+  const corners = CORNERS.map(([x, y, z]) => ({ ...to, x: x ? to.x : from.x, y: y ? to.y : from.y, z: z ? to.z : from.z, side: from.side }))
+  return corners.find((corner) => !isBlocked(from, corner, out) && !isBlocked(corner, to, out)) ?? null
+}
+
+export const roundCorners = (from: Omit<Perch, 'door'>, perches: readonly Perch[]) =>
+  perches.flatMap((perch, index) => [cornerBetween(perches[index - 1] ?? from, perch) ?? [], perch].flat())
 
 export const standOn = (body: Body): Omit<Perch, 'door'> => ({ x: body.x, y: heightAt(body.floor, body.x, body.z), z: body.z, side: 'up' })
 export const bodyOn = ({ x, y, z }: Spot): Body => {

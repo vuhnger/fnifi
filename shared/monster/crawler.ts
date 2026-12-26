@@ -1,5 +1,5 @@
 import { FLOOR_HEIGHT, heightAt, roomAt, stairAt } from '../map/building.ts'
-import { type Liking, type Perch, bodyOn, findCrawlway } from '../map/crawlways.ts'
+import { type Liking, type Perch, bodyOn, findCrawlway, roundCorners } from '../map/crawlways.ts'
 import type { PathCost } from '../map/nav.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
 import type { Body } from '../map/world.ts'
@@ -50,11 +50,12 @@ export class Crawler {
 
   plan(from: Spot, path: readonly Body[], step: number, options: PathCost) {
     const { liking, isHanging } = this.mood
-    const way = findCrawlway({ ...from, side: this.side }, path.slice(step), liking, { ...options, isHanging })
+    const start = { ...from, side: this.side }
+    const way = findCrawlway(start, path.slice(step), liking, { ...options, isHanging })
     if (!way) return false
     this.source = path
     this.covered = step + way.covered
-    this.route = way.perches.length > 1 && way.perches[0].side === this.side ? way.perches.slice(1) : way.perches
+    this.route = roundCorners(start, way.perches.length > 1 && way.perches[0].side === this.side ? way.perches.slice(1) : way.perches)
     this.leg = lengthBetween(from, this.route[0])
     return true
   }
