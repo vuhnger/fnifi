@@ -45,7 +45,7 @@ describe('the night they share', () => {
     tick(sim, 240, () => {
       const [player] = sim.players.values()
       Object.assign(player, { sheltered: 1 })
-      for (const foe of ['monster', 'surgeon', 'invigilator'] as const) if (sim[foe].state !== 'absent') present.add(foe)
+      for (const foe of ['monster', 'surgeon'] as const) if (sim[foe].state !== 'absent') present.add(foe)
     })
     expect(present).toEqual(new Set(['monster', 'surgeon']))
   })

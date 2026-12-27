@@ -23,8 +23,6 @@ const DARK_SECONDS = 9
 const GUARD_ROBOT_GAP = 12
 const GUARD_ROBOT_CLOSE = 5
 const THROW_RANGE = 6
-const HUSH_RANGE = 7
-const HUSH_SECONDS = 20
 const SEARCH_STRIDE = 37
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
@@ -59,7 +57,6 @@ export class Team {
   private readonly open: readonly Body[]
   private readonly searched = new Map<string, number>()
   private heard: string | null = null
-  private readonly hushedSince = new Map<string, number>()
   private exposedFor = 0
   private openings = 0
 
@@ -108,7 +105,7 @@ export class Team {
     }
     if (this.stage() === 'light') return this.shine(player)
     this.defend(player)
-    if (this.handleTrap(player) || this.hush(player)) return
+    if (this.handleTrap(player)) return
     const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
     if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
     const goal = refuge ?? this.avoidGuardRobot(player) ?? this.goalFor(player)
@@ -125,18 +122,6 @@ export class Team {
     const isNeeded = current instanceof Lecture && current.stage !== 'hunt' && !this.hunted(player, player.body)
     if (!isNeeded) return this.sim.act(player.id, { type: 'rise' })
     this.sim.applyInput(player.id, { ...player.body, yaw: bearing(player.body, current.hall), pitch: 0, crouched: false, height: 0, light: false })
-  }
-
-  private hush(player: Player) {
-    const { invigilator } = this.sim
-    const isNear = invigilator.state !== 'absent' && invigilator.state !== 'leave' && gap(invigilator.body, player.body) < HUSH_RANGE
-    if (!isNear) this.hushedSince.delete(player.id)
-    if (!isNear || this.hunted(player, player.body)) return false
-    const since = this.hushedSince.get(player.id) ?? this.sim.time
-    this.hushedSince.set(player.id, since)
-    if (this.sim.time - since > HUSH_SECONDS) return false
-    this.sim.applyInput(player.id, { ...player.body, yaw: player.yaw, pitch: 0, crouched: true, height: 0, light: !this.isDark(player) })
-    return true
   }
 
   private isLaden({ id }: Player) {

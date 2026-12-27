@@ -38,7 +38,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   nailTaps: effect(0.85, 2, 2.6), stridulation: effect(0.9, 2, 2.8), chitter: effect(0.95, 2, 3), spineCreak: effect(0.9, 2, 3), hollowMoan: effect(1, 3, 5), longBreath: effect(0.95, 2, 3), nailScrape: effect(0.75, 2, 2.6), gurgle: effect(0.95, 2, 3), whimper: effect(0.95, 2, 3.2), teethGrind: effect(0.8, 2, 2.4),
   metalMoan: ambient(0.8, 1, 6), scratching: effect(0.9, 1, 4), giggle: effect(0.85, 1, 4.5), patter: effect(0.9, 1, 4), hello: effect(0.85, 1, 4.5), murmur: effect(0.8, 1, 4), announcement: effect(0.75, 1, 5), musicBox: effect(0.7, 1, 4.5),
   tapRun: effect(0.6, 1, 2), flush: effect(0.8, 1, 2.6), rummage: effect(0.6, 1, 1.8), knock: effect(0.9, 2, 2.6), bookDrop: effect(0.8, 1, 2.6),
-  sniff: effect(0.75, 2, 2), chuckle: effect(0.8, 2, 2.6), stab: effect(1, 3), tearing: effect(0.9, 3), boneSaw: effect(1, 3), grinding: effect(0.9, 3), feast: effect(1, 3), caneTap: effect(0.85, 2, 3), hush: effect(1, 3, 3),
+  sniff: effect(0.75, 2, 2), chuckle: effect(0.8, 2, 2.6), stab: effect(1, 3), tearing: effect(0.9, 3), boneSaw: effect(1, 3), grinding: effect(0.9, 3), feast: effect(1, 3),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
   servo: effect(0.6, 2, 2.6), counting: effect(0.8, 2, 2.2), explosion: effect(2.4, 5, 14),
   stingerCluster: scored(0.95), stingerDrop: effect(0.9, 3), stingerScrape: scored(0.85), heartbeat: { ...scored(1.7, 4), bus: 'heart' },

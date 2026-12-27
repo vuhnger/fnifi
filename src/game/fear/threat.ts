@@ -43,9 +43,6 @@ export const senseSurgeon = ({ surgeon, finale }: Pick<Snapshot, 'surgeon' | 'fi
 export const senseDrone = ({ drone }: Pick<Snapshot, 'drone'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
   drone && sensePlace(drone, isPursuing(drone, self), floor, eye, facing, world)
 
-export const senseInvigilator = ({ invigilator }: Pick<Snapshot, 'invigilator'>, floor: Body['floor'], eye: Vector, facing: Vector, world: World) =>
-  invigilator && sensePlace(invigilator, false, floor, eye, facing, world)
-
 export function sensePossessed({ possession, players }: Pick<Snapshot, 'possession' | 'players'>, self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
   if (!possession || possession.state === 'waking' || isPossessed(players, self)) return null
   const threat = sensePlace(possession, false, floor, eye, facing, world)

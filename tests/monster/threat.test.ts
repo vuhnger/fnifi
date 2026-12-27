@@ -3,7 +3,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import type { DroneView, MonsterView, PossessionView, SurgeonView } from '../../shared/game/state.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
 import { World } from '../../shared/map/world.ts'
-import { easeTension, huntersOf, occlusionOf, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
+import { easeTension, huntersOf, occlusionOf, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -77,12 +77,6 @@ describe('the threat', () => {
     expect(senseIt({ floor: 1 })).toMatchObject({ isChasing: false })
     expect(senseIt({ state: 'waking' })).toBeNull()
     expect(senseIt({}, [{ ...players[0], taken: 'possessed' }])).toBeNull()
-  })
-
-  it('is the Invigilator too, who never chases by sight', () => {
-    const invigilator = { floor: 0 as const, x: 80, z: 15.4, yaw: 0, speed: 0, state: 'rush' as const, target: 'a' }
-    expect(senseInvigilator({ invigilator }, 0, eye, east, new World())).toMatchObject({ isPresent: true, isSeen: true, isChasing: false, distance: 5 })
-    expect(senseInvigilator({ invigilator: null }, 0, eye, east, new World())).toBeNull()
   })
 
   it('is as bad as the worst of two, even when only one of them is real', () => {

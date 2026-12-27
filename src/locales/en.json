@@ -201,7 +201,6 @@
     "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
-    "hush": "Stand still",
     "revive": "Help your friend up",
     "trapped": "Hold {key} to get loose",
     "free": "Free your friend",
@@ -420,7 +419,6 @@
     "keyTurned": "The main entrance is unlocked.",
     "sacks": "Glass clinks somewhere under Escape.",
     "arrival": "Someone let themselves in.",
-    "hush": "Shhh. Not another sound.",
     "truce": "{line} He leaves you alone for a minute.",
     "robbedByRobot": "The robot took the bottles {name} was carrying.",
     "quota": "That is enough bottles.",

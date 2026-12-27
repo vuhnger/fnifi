@@ -50,7 +50,7 @@ export class TaskCard {
   }
 
   private updateWay({ guide, self, turn }: Bearing) {
-    const isPointing = guide !== null && guide.kind !== 'trapped' && guide.kind !== 'hush'
+    const isPointing = guide !== null && guide.kind !== 'trapped'
     this.way.hidden = !isPointing
     this.arrow.classList.toggle('on', isPointing)
     if (!isPointing) return

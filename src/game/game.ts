@@ -41,7 +41,7 @@ import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseDrone, senseInvigilator, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseDrone, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -384,12 +384,11 @@ export class Game {
     if (snapshot.phase === 'playing') this.actions.obey({ ...moment, target, walker: this.walker, isAttacked: this.attack.isOn, isPaused: this.paused })
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
-    const listener = senseInvigilator(snapshot, watched.floor, camera.position, facing, this.world)
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, listener, friend, drone, imagined].reduce(worstOf, threat)
+    const worst = [surgeon, friend, drone, imagined].reduce(worstOf, threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
