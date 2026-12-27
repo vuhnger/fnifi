@@ -22,7 +22,7 @@ function show(sim: Simulation, snapshot: Snapshot) {
   return { goal: guide?.kind, place: guide?.place, task: describeTask(snapshot, SELF, guide) }
 }
 
-function objectiveOf(kind: (typeof objectiveKinds)[number]) {
+function launchObjective(kind: (typeof objectiveKinds)[number]) {
   const { sim } = teamOf(3, 1, 4)
   sim.layBottles()
   sim.monster.arrive = () => undefined
@@ -32,7 +32,7 @@ function objectiveOf(kind: (typeof objectiveKinds)[number]) {
   return sim
 }
 
-function finaleOf(foe: Foe, stage: number) {
+function openFinale(foe: Foe, stage: number) {
   const { sim } = teamOf(3, 1, { pantemannen: FIGHT_NIGHT, surgeon: SURGEON_NIGHT, both: LAST_NIGHT }[foe])
   const { finale } = sim.snapshot(SELF)
   const view = { foe, stage, stages: finaleStages[foe].length, progress: 0, vulnerable: true }
@@ -43,7 +43,7 @@ function finaleOf(foe: Foe, stage: number) {
 
 describe('the objective while a teammate needs help', () => {
   it.each(cases(objectiveKinds))('$kind stays with a teammate $trouble', ({ kind, trouble }) => {
-    const sim = objectiveOf(kind)
+    const sim = launchObjective(kind)
     const snapshot = sim.snapshot(SELF)
     const alone = show(sim, change(snapshot, 'p1', troubles[trouble]))
     expect(alone).toEqual(show(sim, snapshot))
@@ -53,7 +53,7 @@ describe('the objective while a teammate needs help', () => {
 
   const stages = (Object.keys(finaleStages) as Foe[]).flatMap((foe) => finaleStages[foe].map((name, stage) => ({ foe, name, stage })))
   it.each(stages)('$name stays in the finale against $foe', ({ foe, stage }) => {
-    const { sim, snapshot } = finaleOf(foe, stage)
+    const { sim, snapshot } = openFinale(foe, stage)
     const calm = show(sim, snapshot)
     expect(calm.task?.text).toBeTruthy()
     for (const trouble of Object.values(troubles)) expect(show(sim, change(snapshot, 'p1', trouble))).toEqual(calm)
@@ -68,14 +68,14 @@ describe('the objective while a teammate needs help', () => {
   })
 
   it('comes before the power, which comes back when it is over', () => {
-    const sim = objectiveOf('switches')
+    const sim = launchObjective('switches')
     const snapshot = { ...sim.snapshot(SELF), powered: false }
     expect(show(sim, snapshot)).toEqual(show(sim, { ...snapshot, powered: true }))
     expect(show(sim, { ...snapshot, objective: null }).goal).toBe('power')
   })
 
   it('gives way only to what happens to the player', () => {
-    const sim = objectiveOf('switches')
+    const sim = launchObjective('switches')
     const snapshot = change(sim.snapshot(SELF), 'p1', troubles.downed)
     expect(show(sim, change(snapshot, SELF, { held: true })).goal).toBe('trapped')
     expect(show(sim, { ...snapshot, monster: { ...snapshot.monster, ...START, state: 'chase', target: SELF } }).goal).toBe('hide')
