@@ -20,6 +20,7 @@ const walks: Expect[] = [
 ]
 
 const DOOR_SECONDS = 10
+const SEED = 175
 
 async function followArrow(page: Page) {
   const read = (seen = -1) => page.evaluate(([doorOpen, turnedAt]) => {
@@ -76,14 +77,15 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } })
   const faults: string[] = []
   page.on('pageerror', (error) => faults.push(`${name}: ${error.message}`))
-  await page.addInitScript((steal) => {
+  await page.addInitScript(([steal, seed]) => {
+    crypto.getRandomValues = (numbers) => (numbers as unknown as Uint32Array).fill(seed) as unknown as typeof numbers
     localStorage.setItem('fnifi.settings', JSON.stringify({ quality: 'potato', hasSeenIntro: true }))
     if (!steal) return
     addEventListener('keydown', (event) => {
       if (document.activeElement instanceof HTMLTextAreaElement) return
       if (['d', 'f', 'r', 'W'].includes(event.key)) event.stopImmediatePropagation()
     }, true)
-  }, hijacked)
+  }, [hijacked, SEED] as const)
   await page.goto(base)
   await waitUntilReady(page)
   await page.evaluate(() => {

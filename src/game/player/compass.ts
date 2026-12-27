@@ -28,7 +28,7 @@ export class Compass {
     if (!this.guide) return
     const { body } = bearings
     this.guide = { ...this.guide, ...followPath(body, this.guide.path) }
-    if (isBeside(body, this.guide.ahead, ARROW_REST)) return
+    if (isBeside(body, this.guide.place, ARROW_REST)) return
     this.arrow += wrapAngle(turnTowards(body, 0, this.guide.ahead) - this.arrow) * approach(dt, ARROW_RATE)
   }
 

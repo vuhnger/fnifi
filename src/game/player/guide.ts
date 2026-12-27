@@ -20,7 +20,7 @@ export type Guide = Route & { planet?: PlanetName; kind: GoalKind; room: string 
 
 const FLOOR_PENALTY = 25
 const FARTHEST_AHEAD = 5
-const NEAREST_AHEAD = 1.5
+const NEAREST_AHEAD = { sameFloor: 1, otherFloor: 1.5 }
 const AHEAD_STEP = 0.25
 const CANDIDATES = 3
 const SAME_PLACE = 1
@@ -148,7 +148,8 @@ export function followPath(from: Body, path: readonly Body[]): Progress {
   const walked = left.reduce((sum, cell, i) => (i > 0 ? sum + distance(cell, left[i - 1]) : sum), spot.gap)
   let reach = FARTHEST_AHEAD
   let ahead = walkAlong(path, spot, reach)
-  while (reach > NEAREST_AHEAD && !isInSpace(from) && (ahead.floor !== from.floor || !walkableLine(from.floor, from, ahead, true))) {
+  const least = ahead.floor === from.floor ? NEAREST_AHEAD.sameFloor : NEAREST_AHEAD.otherFloor
+  while (reach > least && !isInSpace(from) && (ahead.floor !== from.floor || !walkableLine(from.floor, from, ahead, true))) {
     reach -= AHEAD_STEP
     ahead = walkAlong(path, spot, reach)
   }
