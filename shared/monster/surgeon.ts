@@ -139,7 +139,7 @@ export class Surgeon extends Walker {
   }
 
   hear(source: Body, radius: number) {
-    if (this.isApparition || this.state !== 'stalk' || gap(this.body, source) > radius * SURGEON.hearing) return
+    if (this.isApparition || this.state !== 'stalk' || gap(this.body, source) > this.loudness(source, radius) * SURGEON.hearing) return
     const noisy = this.nearestTo(source)
     if (noisy && !this.mayHunt(noisy)) return
     this.target = noisy?.id ?? this.target
