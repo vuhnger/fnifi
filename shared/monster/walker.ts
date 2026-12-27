@@ -7,6 +7,7 @@ import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
+import { doorstepOf } from '../player/hiding.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
 import { GATE_FRONT, isInSpace } from '../map/universe.ts'
 import { type Body, canRide, gap } from '../map/world.ts'
@@ -168,6 +169,10 @@ export abstract class Walker {
 
   protected hasViewOf({ body, crouched }: Player) {
     return this.sim.world.clear(this.body.floor, this.body, body, crouched ? EYE_CROUCHED : EYE_STANDING)
+  }
+
+  protected canTouch(player: Player) {
+    return this.sim.world.canTouch(this.body, doorstepOf(player))
   }
 
   protected face(point: Point, dt: number, rate: number) {

@@ -1,4 +1,3 @@
-import { lockers } from '../map/furniture/furniture.ts'
 import { angleOff, bearing, distance } from '../common/math.ts'
 import { walkableLine } from '../map/grid.ts'
 import { between, pick } from '../common/rng.ts'
@@ -6,7 +5,7 @@ import { CAVA, DRUG_SECONDS, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, wea
 import type { Player } from '../game/simulation.ts'
 import { type EventOf, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
 import { isAlone } from '../game/pacing.ts'
-import { inFrontOf } from '../player/hiding.ts'
+import { doorstepOf } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
 import { FOOT, Walker } from './walker.ts'
 import { type Body, gap } from '../map/world.ts'
@@ -288,17 +287,13 @@ export class Surgeon extends Walker {
       this.enter('charge')
       return this.announce('charge')
     }
-    if (this.head(dt, this.doorstepOf(quarry), this.huntSpeed) && quarry.status === 'active') this.closeIn(dt, this.huntSpeed, quarry.body)
+    if (this.head(dt, doorstepOf(quarry), this.huntSpeed) && quarry.status === 'active') this.closeIn(dt, this.huntSpeed, quarry.body)
   }
 
   private lose(quarry: Player) {
     if (this.sim.standing().some((player) => player.status === 'active' && player !== quarry && this.mayHunt(player))) return this.chooseTarget()
     if (this.rng() < SURGEON.searchChance) this.knownHider = quarry.id
     else this.vanish()
-  }
-
-  private doorstepOf(player: Player): Body {
-    return player.locker === null ? player.body : inFrontOf(lockers[player.locker])
   }
 
   private knowsHider(player: Player) {
@@ -343,7 +338,8 @@ export class Surgeon extends Walker {
 
   private reaches(player: Player) {
     const { reach } = weaponRules[this.weapon]
-    if (player.status === 'hidden') return this.knownHider === player.id && this.mayHunt(player) && gap(this.body, this.doorstepOf(player)) < reach
+    if (!this.canTouch(player)) return false
+    if (player.status === 'hidden') return this.knownHider === player.id && this.mayHunt(player) && gap(this.body, doorstepOf(player)) < reach
     return player.status === 'active' && this.mayTake(player) && this.hasLineTo(player.body, reach)
   }
 

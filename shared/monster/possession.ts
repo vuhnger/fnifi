@@ -196,7 +196,9 @@ export class Possession extends Walker {
 
   private open(target: Player, locker: number, dt: number) {
     const front = inFrontOf(lockers[locker])
-    if (this.chase(dt, front) || gap(this.body, front) < LOCKER_REACH) this.seize(target)
+    const hasArrived = this.chase(dt, front)
+    if ((hasArrived || gap(this.body, front) < LOCKER_REACH) && this.canTouch(target)) this.seize(target)
+    else if (hasArrived) this.search(target)
   }
 
   private search(lost: Player | null) {
@@ -206,7 +208,7 @@ export class Possession extends Walker {
   }
 
   private isWithinReach(player: Player) {
-    return gap(this.body, player.body) < POSSESSION.reach && this.sees(player)
+    return gap(this.body, player.body) < POSSESSION.reach && this.canTouch(player) && this.sees(player)
   }
 
   private seize(player: Player) {

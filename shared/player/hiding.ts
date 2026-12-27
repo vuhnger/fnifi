@@ -1,11 +1,14 @@
 import { distance, pointAhead } from '../common/math.ts'
 import { REACH } from '../game/rules.ts'
-import type { Locker } from '../map/furniture/furniture.ts'
+import { type Locker, lockers } from '../map/furniture/furniture.ts'
+import type { Player } from '../game/simulation.ts'
 import type { Body, World } from '../map/world.ts'
 
 const STEP_OUT = 0.7
 
 export const inFrontOf = (locker: Locker): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, STEP_OUT) })
+
+export const doorstepOf = ({ locker, body }: Player) => (locker === null ? body : inFrontOf(lockers[locker]))
 
 export function canHide(world: World, body: Body, locker: Locker) {
   const front = inFrontOf(locker)

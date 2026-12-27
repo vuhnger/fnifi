@@ -13,6 +13,7 @@ const REACH = 1
 const TOE = 0.05
 const SLACK = 0.005
 const OPAQUE = new Set(['plaster', 'window'])
+const LOW = new Set(['rail', 'counter'])
 
 type Bucket = { walls: Wall[]; props: Prop[]; openings: Opening[] }
 
@@ -41,6 +42,7 @@ const areaOf = ({ x1, z1, x2, z2 }: Segment): Rect => ({ x0: Math.min(x1, x2), z
 const touches = (a: Rect, b: Rect) => a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0
 
 const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: areaOf(wall) }))
+const highWalls = walls.filter((wall) => !LOW.has(wall.kind))
 const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.collider }] : []))
 
 for (const wall of walls) eachBucket(wall.floor, areaOf(wall), (bucket) => bucket.walls.push(wall))
@@ -192,6 +194,15 @@ export class World {
       doorSegments.some((segment, i) => passages[i].floor === floor && !this.doorOpen[i] && !isGlazed[i] && crosses(a, b, segment)) ||
       this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter)) ||
       obstacles.some(({ prop, area }) => prop.floor === floor && prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
+    )
+  }
+
+  canTouch(a: Body, b: Body): boolean {
+    if (a.floor !== b.floor) return false
+    return !(
+      highWalls.some((wall) => wall.floor === a.floor && crosses(a, b, wall)) ||
+      doorSegments.some((segment, i) => passages[i].floor === a.floor && !this.doorOpen[i] && crosses(a, b, segment)) ||
+      this.shutters.some((shutter) => shutter.floor === a.floor && crosses(a, b, shutter))
     )
   }
 

@@ -56,6 +56,15 @@ describe('stalking', () => {
     expect(events).toContainEqual({ type: 'chase', player: 'ada' })
   })
 
+  it('never attacks through a wall', () => {
+    const { sim, ada, run, lookAway } = stalked(1)
+    sim.world.shutters = [{ floor: LOBBY.floor, x1: LOBBY.x - 0.5, z1: LOBBY.z - 9, x2: LOBBY.x - 0.5, z2: LOBBY.z + 9 }]
+    ada.body = { ...LOBBY }
+    sim.monster.body = { ...LOBBY, x: LOBBY.x - 1.2 }
+    run(STEP, lookAway)
+    expect(sim.monster.state).toBe('stalk')
+  })
+
   it('bolts or vanishes when the player looks, and is out of sight soon after', () => {
     const acts = new Set<string>()
     for (const seed of seeds) {

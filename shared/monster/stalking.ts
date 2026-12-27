@@ -42,7 +42,7 @@ export class Stalking {
   }
 
   private shadow(dt: number, prey: Player) {
-    const { finale, monster, players } = this.sim
+    const { finale, monster, players, world } = this.sim
     if (monster.state !== 'stalk') return this.finish()
     if (finale || players.get(prey.id) !== prey || !this.mayTake(prey) || this.followed > STALK.seconds) {
       monster.retreat()
@@ -52,7 +52,7 @@ export class Stalking {
     this.seen = this.isSeen() ? this.seen + dt : 0
     if (this.seen >= STALK.seenSeconds) return this.flee()
     if (this.seen > 0) return monster.freeze()
-    if (gap(monster.body, prey.body) < STALK.strikeDistance) {
+    if (gap(monster.body, prey.body) < STALK.strikeDistance && world.canTouch(monster.body, prey.body)) {
       monster.burst(prey)
       return this.finish()
     }
