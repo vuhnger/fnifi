@@ -11,7 +11,7 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'evade' | 'hide' | 'hush' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'evade' | 'hide' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
@@ -26,13 +26,9 @@ const CANDIDATES = 3
 const SAME_PLACE = 1
 const OFF_PATH = 1.5
 const MIN_GAIN = 8
-const EARSHOT = 7
 
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && (state !== 'engaged' || assigned === self) && (named ?? assigned ?? self) === self && (holder ?? self) === self
-
-const isOverheard = ({ invigilator }: Snapshot, self: Body) =>
-  invigilator !== null && invigilator.state !== 'leave' && invigilator.floor === self.floor && distance(invigilator, self) < EARSHOT
 
 function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
   if (lecture && self.seat !== null) return []
@@ -81,7 +77,6 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
     [possession !== null, 'objective', lockers],
-    [isOverheard(snapshot, self), 'hush', [self]],
     [downed.length > 0, 'revive', downed],
     [captives.length > 0, 'free', captives],
     [self.bag.includes('last'), 'last', [NEST]],

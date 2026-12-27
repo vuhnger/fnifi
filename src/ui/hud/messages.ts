@@ -65,7 +65,6 @@ const messages: EventHandlers<Audience, Message | null> = {
   dawn: () => ({ text: toasts.dawn, seconds: 4 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
   trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 } : null),
-  invigilator: (event, audience) => (event.act === 'raise' && canHear(event, audience) ? { text: toasts.hush, seconds: 2, isCaption: true } : null),
   guardRobot: ({ act, player }, { self, snapshot }) => (act === 'taken' && player && player !== self ? { text: fill(toasts.robbedByRobot, { name: nameOf(snapshot.players, player) }), seconds: 5 } : null),
   possession: describePossession,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),

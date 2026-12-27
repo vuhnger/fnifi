@@ -1,7 +1,7 @@
 import type { Side } from '../../../shared/map/surfaces.ts'
 import type { Breed, Form } from '../../../shared/monster/forms.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
-import type { DroneState, DroneView, InvigilatorState, MonsterView, SurgeonState, SurgeonWeapon, GuardRobotState, GuardRobotView } from '../../../shared/game/state.ts'
+import type { DroneState, DroneView, MonsterView, SurgeonState, SurgeonWeapon, GuardRobotState, GuardRobotView } from '../../../shared/game/state.ts'
 import { Accents } from '../../../src/render/engine/accents.ts'
 import { Actors } from '../../../src/render/player/actors.ts'
 import { exposureReach } from '../../../src/render/player/beam.ts'
@@ -40,8 +40,6 @@ function show() {
     state: choose<MonsterView['state']>('state', duty || flight ? 'absent' : 'chase'),
     form: choose<Form>('form', 'man'),
   }
-  const listener = query.get('invigilator') as InvigilatorState | null
-  const invigilator = listener && { floor, x: number('nearX', 77.5), z: number('nearZ', 14.6), yaw: -Math.PI / 2, speed: 0, state: listener, target: null }
   const { x, z, yaw, speed } = monster
   const guardRobot: GuardRobotView | null = duty && { floor, x: number('dutyX', x), z, yaw, speed, state: duty, target: duty === 'approach' ? 'Ada' : null, loot: [] }
   const pursuer = query.get('surgeon') as SurgeonState | null
@@ -50,7 +48,7 @@ function show() {
   const burst = number('burst', -1)
   if (burst >= 0) actors.drone.burst({ floor, x: number('flyX', 78), z })
   const bike = { ...snapshot.bike, floor: 4 as const }
-  for (let time = 0; time < (burst >= 0 ? burst : WARM_SECONDS); time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, invigilator, surgeon, guardRobot, drone, bike }, 'Ada', camera.position, 0, true)
+  for (let time = 0; time < (burst >= 0 ? burst : WARM_SECONDS); time += STEP) actors.update(STEP, { ...snapshot, time: snapshot.time + time, monster, surgeon, guardRobot, drone, bike }, 'Ada', camera.position, 0, true)
   accents.update(camera.position)
   viewer.stage.throw = exposureReach(viewer.stage.throw, actors.distanceAhead(camera))
   viewer.stage.snap()

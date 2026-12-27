@@ -72,9 +72,6 @@ export class Attack {
     if (breed) {
       scares.devour(camera, breed, reachFrom, calm)
       this.sounds.devour()
-    } else if (by === 'invigilator') {
-      scares.shush(camera, reachFrom, calm)
-      this.sounds.shush()
     } else if (by === 'drone') {
       scares.blast(camera, reachFrom, calm)
       this.sounds.stagger()

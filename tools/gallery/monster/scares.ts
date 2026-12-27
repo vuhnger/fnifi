@@ -28,7 +28,6 @@ function show() {
   const breed = breeds.find((name) => name === query.get('caught'))
   if (death) scares.attack(camera, death, () => number('room', 4), isCalm)
   else if (operation) scares.operate(camera, operation, () => number('room', 4), isCalm)
-  else if (query.get('caught') === 'invigilator') scares.shush(camera, () => number('room', 4), isCalm)
   else if (breed) scares.devour(camera, breed, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'drone') scares.blast(camera, () => number('room', 4), isCalm)
   else scares.play({

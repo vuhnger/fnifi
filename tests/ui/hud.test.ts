@@ -90,8 +90,6 @@ describe('messages', () => {
     expect(hear({ ...event, act: 'spotted', player: 'a' }, 'b')).toBeNull()
   })
 
-  it('never announces the invigilator', () => expect(hear({ type: 'invigilator', act: 'arrival', ...START })).toBeNull())
-
   it('never announces the drone, and tells the others who it caught', () => {
     const event = { type: 'drone', floor: 0, x: 92, z: 8, player: 'a' } as const
     for (const act of ['locked', 'aim', 'blast'] as const) expect([hear({ ...event, act }), hear({ ...event, act }, 'b')], act).toEqual([null, null])

@@ -303,7 +303,6 @@ describe('the other monsters', () => {
     hideAway(sim, others)
     run(sim, 20)
     expect(sim.monster.state).toBe('absent')
-    expect(sim.invigilator.state).toBe('absent')
     sim.possession.end()
     run(sim, 0.5)
     expect(sim.monster.state).not.toBe('absent')

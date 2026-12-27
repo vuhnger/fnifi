@@ -11,17 +11,14 @@ import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
 import { blastLight, playBlast } from './deaths/blast.ts'
 import { Devouring, devouringLight } from './deaths/devouring.ts'
 import { DEVOUR_SECONDS } from './deaths/devouringTimes.ts'
-import { hushingLight, playHushing } from './deaths/hushing.ts'
 import { OperatingRoom } from './deaths/operatingRoom.ts'
 import { createOperations, type OperationName } from './deaths/operations.ts'
-import { Invigilator } from './invigilator.ts'
 import { Pantemannen } from './pantemannen.ts'
 import { type Scare, Sights } from './sights.ts'
 import { Surgeon } from './surgeon.ts'
 
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
-const SHUSHING_ROOM = 1
 const BLAST_ROOM = 1.5
 
 export class Scares {
@@ -29,7 +26,6 @@ export class Scares {
   private readonly effects = new Effects()
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
-  private readonly invigilator: Invigilator
   private readonly operations: ReturnType<typeof createOperations>
   private readonly devouring: Devouring
   private readonly faceLight = new THREE.PointLight(0xffe9cf, 0, FACE_LIGHT_REACH, 1.2)
@@ -46,12 +42,11 @@ export class Scares {
     const operatingRoom = new OperatingRoom()
     this.operations = createOperations(assets, operatingRoom)
     this.devouring = new Devouring(assets)
-    this.invigilator = new Invigilator(assets)
     this.sights = new Sights(this.ghost, building, this.effects)
     this.bottles = new LooseBottles(this.root, prototypes, this.effects)
     this.darkness.visible = false
     this.banish()
-    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, this.invigilator.root, operatingRoom.root, this.devouring.root, ...Object.values(this.operations).map(({ root }) => root), this.sights.glow, this.faceLight, this.bottles.shards, ...this.sights.screens)
+    this.root.add(this.ghost.root, ...this.others.map(({ root }) => root), this.darkness, this.surgeon.root, operatingRoom.root, this.devouring.root, ...Object.values(this.operations).map(({ root }) => root), this.sights.glow, this.faceLight, this.bottles.shards, ...this.sights.screens)
   }
 
   get busy() {
@@ -60,11 +55,11 @@ export class Scares {
 
   private banish() {
     for (const scene of [this.devouring, ...Object.values(this.operations)]) scene.hide()
-    for (const { root } of [this.ghost, this.surgeon, this.invigilator, ...this.others]) root.visible = false
+    for (const { root } of [this.ghost, this.surgeon, ...this.others]) root.visible = false
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(...[this.ghost, this.surgeon, this.invigilator].map((figure) => figure.distanceAhead(camera)))
+    return Math.min(this.ghost.distanceAhead(camera), this.surgeon.distanceAhead(camera))
   }
 
   play(scare: Scare, camera: THREE.Camera) {
@@ -119,10 +114,6 @@ export class Scares {
     const stage = new DeathStage(camera, [], this.faceLight, this.devouring.room, reachFrom, isCalm)
     this.perform(camera, stage, () => this.devouring.play(stage, camera), devouringLight, DEVOUR_SECONDS)
     this.devouring.begin(stage, breed)
-  }
-
-  shush(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
-    this.perform(camera, new DeathStage(camera, [], this.faceLight, SHUSHING_ROOM, reachFrom, isCalm), (stage) => playHushing(stage, this.invigilator), hushingLight)
   }
 
   blast(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {

@@ -16,7 +16,6 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
   trapped: ['trapped', 'danger'],
   hide: ['hide', 'danger'],
   evade: ['hide', 'danger'],
-  hush: ['ear', 'danger'],
   revive: ['revive', 'danger'],
   free: ['trapped', 'danger'],
   leave: ['leave', 'goal'],

@@ -12,7 +12,6 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { Ambush } from '../monster/ambush.ts'
 import { Stalking } from '../monster/stalking.ts'
 import { Intrusion } from '../monster/intrusion.ts'
-import { Invigilator } from '../monster/invigilator.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
@@ -136,7 +135,6 @@ export class Simulation {
   readonly players = new Map<string, Player>()
   readonly monster: Monster
   readonly surgeon: Surgeon
-  readonly invigilator: Invigilator
   readonly guardRobot: GuardRobot
   readonly turns = new Turns(this)
   readonly drone: Drone
@@ -209,7 +207,6 @@ export class Simulation {
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
-    this.invigilator = new Invigilator(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
     this.guardRobot = new GuardRobot(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
     this.ambush = new Ambush(this, createRng((seed ^ 0x2c1b3c6d) >>> 0))
@@ -398,7 +395,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.invigilator, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
   }
 
   proceed(id: string) {
@@ -458,7 +455,6 @@ export class Simulation {
   private reroute() {
     this.revision++
     this.monster.reroute()
-    this.invigilator.reroute()
     this.guardRobot.reroute()
     if (this.possession.isActive) this.possession.reroute()
   }
@@ -707,7 +703,6 @@ export class Simulation {
     if (isUnderground(source)) return
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
-    this.invigilator.hear(source, radius)
   }
 
   release(player: Player) {
@@ -734,7 +729,6 @@ export class Simulation {
       this.mercy = true
       this.supplies.scatterFrom(player.body, listLoads(player), this.supplies.freeSpots())
       this.monster.sate()
-      this.invigilator.leave()
       if (this.turns.isShared) this.surgeon.withdraw()
     } else this.supplies.drop(listLoads(player), player.body)
     player.bag = saved
@@ -843,7 +837,6 @@ export class Simulation {
     this.monster.update(dt)
     this.abduction.update(dt)
     this.surgeon.update(dt)
-    this.invigilator.update(dt)
     this.guardRobot.update(dt)
     this.turns.update(dt)
     this.drone.update(dt)
@@ -1094,7 +1087,6 @@ export class Simulation {
       penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
-      invigilator: this.invigilator.view(),
       guardRobot: this.guardRobot.view(),
       drone: this.drone.view(),
       possession: this.phase === 'playing' ? this.possession.view() : null,

@@ -3,7 +3,7 @@ import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
-import type { DroneView, InvigilatorView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
+import type { DroneView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
@@ -11,7 +11,6 @@ import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
 import { ShotQueue } from '../../src/audio/engine/queue.ts'
 import { DroneSounds } from '../../src/audio/monster/drone.ts'
-import { InvigilatorSounds } from '../../src/audio/monster/invigilator.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
 import { LectureSounds } from '../../src/audio/objectives/lecture.ts'
 import { PossessedSounds } from '../../src/audio/monster/possessed.ts'
@@ -21,7 +20,6 @@ import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 const listener: SoundscapeState = { night: 3, powered: true, tension: 0, chased: false, floor: 0, x: 98, z: 8, room: 'corridor', stamina: 1, hidden: false }
 const monster: MonsterView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'patrol', riding: false, target: null, cling: -1, berserk: false, form: 'man' }
 const surgeon: SurgeonView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'stalk', weapon: 'knife', target: null }
-const invigilator: InvigilatorView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1, state: 'roam', target: null }
 const trap: TrapView = { id: 1, kind: 'snare', floor: 0, x: 95, z: 8, yaw: 0, state: 'armed', held: null }
 
 function createStudio() {
@@ -274,32 +272,6 @@ describe('surgeon', () => {
   it('gives every kind and state of trap its own sound', () => {
     const signatures = Object.values(trapSounds).flatMap((states) => Object.values(states).map((sounds) => JSON.stringify(sounds)))
     expect(new Set(signatures).size).toBe(9)
-  })
-})
-
-describe('the Invigilator', () => {
-  function walk(metres: number, change: Partial<InvigilatorView> = {}) {
-    const studio = createStudio()
-    const sounds = new InvigilatorSounds(studio.engine)
-    for (let walked = 0; walked <= metres; walked += 0.1) sounds.update({ ...invigilator, ...change, x: invigilator.x + walked }, listener)
-    return studio.heard.filter(({ name }) => name === 'caneTap')
-  }
-
-  it('taps the cane for every step and harder when she rushes', () => {
-    const calm = walk(6.3)
-    const hurried = walk(6.3, { speed: 5.5, state: 'rush' })
-    expect(calm).toHaveLength(10)
-    expect(hurried).toHaveLength(10)
-    expect(hurried[0].options.gain).toBeGreaterThan(calm[0].options.gain!)
-  })
-
-  it('stops tapping while she stands and listens', () => expect(walk(0)).toHaveLength(0))
-
-  it('hushes once before every strike', () => {
-    const { engine, names } = createStudio()
-    const sounds = new InvigilatorSounds(engine)
-    for (const state of ['roam', 'rush', 'strike', 'strike', 'roam'] as const) sounds.update({ ...invigilator, state }, listener)
-    expect(names().filter((name) => name === 'hush')).toHaveLength(1)
   })
 })
 

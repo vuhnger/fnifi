@@ -9,7 +9,6 @@ import type { Prototypes } from '../objects/items.ts'
 import { Impostors } from '../oddities/impostors.ts'
 import type { LookalikeFigure } from '../oddities/lookalike.ts'
 import { DroneActor } from '../monster/droneActor.ts'
-import { InvigilatorActor } from '../monster/invigilatorActor.ts'
 import { PantemannenActor } from '../monster/pantemannenActor.ts'
 import { PossessedActor } from '../monster/possessedActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
@@ -22,7 +21,6 @@ export class Actors {
   readonly wardrobe: Wardrobe
   private readonly pantemannen: PantemannenActor
   readonly surgeon: SurgeonActor
-  private readonly invigilator: InvigilatorActor
   readonly guardRobot: GuardRobotActor
   readonly drone = new DroneActor()
   readonly possessed: PossessedActor
@@ -40,7 +38,6 @@ export class Actors {
     this.wardrobe = new Wardrobe(assets)
     for (const root of this.wardrobe.roots) root.traverse((part) => (part.castShadow = true))
     this.surgeon = new SurgeonActor(assets, this.lamp, onStep)
-    this.invigilator = new InvigilatorActor(assets)
     this.guardRobot = new GuardRobotActor(prototypes)
     this.possessed = new PossessedActor(assets)
     const bike = createBike((kind) => prototypes.create(kind))
@@ -48,11 +45,11 @@ export class Actors {
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
     this.impostors = new Impostors(assets, onStep)
     this.own = new Friend(assets, false)
-    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.invigilator.body.root, this.guardRobot.body.root, this.drone.root, this.possessed.root, bike.root, this.lamp, this.lamp.target, this.guardRobot.light, this.guardRobot.light.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.guardRobot.body.root, this.drone.root, this.possessed.root, bike.root, this.lamp, this.lamp.target, this.guardRobot.light, this.guardRobot.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
-    this.surgeon.body.root.visible = this.invigilator.body.root.visible = false
+    this.surgeon.body.root.visible = false
     this.lamp.intensity = 0
     this.pantemannen.clear()
     this.guardRobot.clear()
@@ -88,7 +85,6 @@ export class Actors {
       this.latest = snapshot.time
       this.pantemannen.push(snapshot)
       this.surgeon.push(snapshot)
-      this.invigilator.push(snapshot)
       this.guardRobot.push(snapshot)
       this.drone.push(snapshot)
       this.impostors.push(snapshot)
@@ -102,7 +98,6 @@ export class Actors {
     if (audience && snapshot.players.length === 1) this.possessed.wear(audience.look)
     this.pantemannen.update(dt, snapshot, time, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)
-    this.invigilator.update(dt, snapshot, time, eye)
     this.guardRobot.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
     this.possessed.update(dt, snapshot, time, eye, watchedId)
@@ -126,6 +121,6 @@ export class Actors {
   }
 
   distanceAhead(camera: THREE.Camera) {
-    return Math.min(this.pantemannen.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.invigilator.body.distanceAhead(camera), this.guardRobot.body.distanceAhead(camera), this.possessed.distanceAhead(camera))
+    return Math.min(this.pantemannen.distanceAhead(camera), this.surgeon.body.distanceAhead(camera), this.guardRobot.body.distanceAhead(camera), this.possessed.distanceAhead(camera))
   }
 }

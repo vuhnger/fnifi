@@ -28,6 +28,6 @@ export function measureCurls(character: Character, side: Side, anglesOf: (finger
   }))
 }
 
-export function curlFingers(curls: Curl[], share = 1) {
-  for (const { bone, bind, axis, angle } of curls) bone.quaternion.copy(bind).multiply(bend.setFromAxisAngle(axis, angle * share))
+export function curlFingers(curls: Curl[]) {
+  for (const { bone, bind, axis, angle } of curls) bone.quaternion.copy(bind).multiply(bend.setFromAxisAngle(axis, angle))
 }

@@ -128,7 +128,7 @@ float wrap = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0);
 outgoingLight += outgoingLight * vec3(0.5, 0.1, 0.04) * wrap * (1.0 - eyeball) * (1.0 - isRaw);
 `
 
-export const eyeWeight = `
+const eyeWeight = `
 vEye = dot(skinWeight, step(abs(skinIndex - eyes.x), vec4(0.1)) + step(abs(skinIndex - eyes.y), vec4(0.1)));
 `
 

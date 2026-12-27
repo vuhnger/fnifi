@@ -18,7 +18,6 @@ import { DroneSounds } from '../../audio/monster/drone.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MachineHum } from '../../audio/objects/machineHum.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
-import { InvigilatorSounds } from '../../audio/monster/invigilator.ts'
 import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { PossessedSounds } from '../../audio/monster/possessed.ts'
 import { GuardRobotSounds } from '../../audio/monster/guardRobot.ts'
@@ -31,7 +30,7 @@ import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import type { Clips } from '../session/clips.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
-import { blastSounds, devouringSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
+import { type TimedSound, blastSounds, devouringSounds, deathSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 const BLAST_HUSH_SECONDS = 2.5
@@ -52,7 +51,6 @@ export class Sounds {
   private readonly areas: AreaSounds
   private readonly gestures: GestureSounds
   private readonly groans: Groans
-  private readonly invigilator: InvigilatorSounds
   private readonly drone: DroneSounds
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
@@ -78,7 +76,6 @@ export class Sounds {
     this.areas = new AreaSounds(this.engine)
     this.gestures = new GestureSounds(this.engine)
     this.groans = new Groans(this.engine)
-    this.invigilator = new InvigilatorSounds(this.engine)
     this.drone = new DroneSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MachineHum(this.engine, 'microwaveHum', MICROWAVE)
@@ -139,7 +136,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, invigilator, guardRobot, drone, possession, objective, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean; isPossessed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, guardRobot, drone, possession, objective, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean; isPossessed: boolean }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -156,7 +153,6 @@ export class Sounds {
     this.printer.update(printer.stage === 'printing', state)
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
-    this.invigilator.update(invigilator, state)
     this.guardRobot?.update(dt, guardRobot, state)
     this.drone.update(drone, state)
     this.possessed?.update(dt, possession, state, state.isPossessed)
@@ -171,10 +167,6 @@ export class Sounds {
 
   operate(operation: OperationName) {
     this.perform(operationSounds[operation])
-  }
-
-  shush() {
-    this.perform(hushingSounds)
   }
 
   devour() {
@@ -192,7 +184,7 @@ export class Sounds {
     this.shots.add('jointCrack', { gain: 1, rate: 0.7 }, 0.9)
   }
 
-  private perform(sounds: typeof hushingSounds) {
+  private perform(sounds: readonly TimedSound[]) {
     this.engine.hush(0)
     for (const [name, wait, gain, rate] of sounds) this.shots.add(name, { gain, rate }, wait)
   }
