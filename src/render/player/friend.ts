@@ -24,7 +24,7 @@ const elbow = new THREE.Vector3()
 const knee = new THREE.Vector3()
 
 const isLying = ({ status, taken }: PlayerView) => status === 'downed' || status === 'dead' || taken !== null
-const isSkiing = ({ emote }: PlayerView) => emote?.emote === 'ski'
+const isGliding = ({ emote }: PlayerView) => emote?.emote === 'ski' || emote?.emote === 'row'
 
 export class Friend {
   readonly root = new THREE.Group()
@@ -113,12 +113,12 @@ export class Friend {
   }
 
   private walk(dt: number, view: PlayerView, { x, z, speed }: Pose, onStep: (footfall: Footfall) => void) {
-    if (!isSkiing(view) && view.height === 0 && this.stride.step(speed * dt, stepLengthAt(speed))) onStep({ monster: false, x, y: this.root.position.y, z, speed })
+    if (!isGliding(view) && view.height === 0 && this.stride.step(speed * dt, stepLengthAt(speed))) onStep({ monster: false, x, y: this.root.position.y, z, speed })
   }
 
   private takeStance(character: Wearer, view: PlayerView, speed: number) {
     const lying = isLying(view)
-    if (view.seat === null || lying) character.play(lying || isSkiing(view) ? 'idle' : gaitOf(speed, view.crouched))
+    if (view.seat === null || lying) character.play(lying || isGliding(view) ? 'idle' : gaitOf(speed, view.crouched))
     else seat(character)
     character.castShadows(view.seat === null)
   }

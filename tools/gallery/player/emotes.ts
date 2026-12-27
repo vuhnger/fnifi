@@ -8,7 +8,7 @@ import { createStudio } from '../studio.ts'
 
 const STEP = 1 / 30
 const query = new URLSearchParams(location.search)
-const poses: [Emote, number, number][] = [['sixSeven', 0.6, 0.3], ['sixSeven', 0.83, 0.3], ['sixSeven', 0.83, 1.3], ['ski', 0.4, 1.3], ['ski', 0.75, 1.5], ['ski', 1.1, 0.6]]
+const poses: [Emote, number, number][] = [['sixSeven', 0.6, 0.3], ['sixSeven', 0.83, 0.3], ['sixSeven', 0.83, 1.3], ['ski', 0.4, 1.3], ['ski', 0.75, 1.5], ['ski', 1.1, 0.6], ['row', 0.7, 1.2], ['row', 1, 1.2], ['row', 1.24, 0.5]]
 const shown = query.has('only') ? poses.filter(([emote]) => emote === query.get('only')) : poses
 const columns = Number(query.get('columns') ?? 3)
 const { scene, camera, torch, shoot } = createStudio(columns, Math.ceil(shown.length / columns))

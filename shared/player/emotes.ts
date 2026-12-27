@@ -1,9 +1,14 @@
-import { EMOTE } from '../game/rules.ts'
+import { EMOTE, ROW } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 
-export const emotes = ['sixSeven', 'ski'] as const
+export const emotes = ['sixSeven', 'ski', 'row'] as const
 export type Emote = (typeof emotes)[number]
 export type EmoteView = { emote: Emote; since: number }
+
+export const rowPulls = ROW.strokeSeconds.map((seconds, index, all) => {
+  const end = all.slice(0, index + 1).reduce((sum, stroke) => sum + stroke, 0)
+  return { start: end - seconds * ROW.pullShare, end }
+})
 
 export const isEmote = (word: string): word is Emote => emotes.some((emote) => emote === word)
 

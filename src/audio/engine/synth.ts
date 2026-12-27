@@ -30,7 +30,7 @@ import { hollowMoan, knuckles, longBreath, longStep, spineCreak } from '../monst
 import { chitter, jointCrack, nailTaps, skitter, stridulation } from '../monster/skitter.ts'
 import { bell, blood, chase, dread, heartbeat, stingerCluster, stingerDrop, stingerScrape, wind } from '../player/score.ts'
 import { flies } from '../map/flies.ts'
-import { agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven } from '../player/shouts.ts'
+import { agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, shoutRow, sixSeven } from '../player/shouts.ts'
 import { weeping } from '../oddities/sobs.ts'
 import { rollAnswer, rollName } from '../objectives/roll.ts'
 import { applause, breathing, cough, lecture, mumble, whisper } from '../monster/throats.ts'
@@ -40,7 +40,7 @@ const screams = { scream, shriek, bellow, inhaledScream, chokedScream, manyScrea
 
 const oneShots = {
   ...screams,
-  agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven,
+  agony, shoutCome, shoutDanger, shoutHelp, shoutQuiet, sixSeven, shoutRow,
   rollName, rollAnswer,
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
@@ -70,7 +70,7 @@ export const oneShotNames = Object.keys(oneShots) as OneShotName[]
 export const loopNames = Object.keys(loops) as LoopName[]
 
 const variants: Partial<Record<SoundName, number>> = {
-  shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2, sixSeven: 3,
+  shoutCome: 3, shoutDanger: 3, shoutHelp: 3, shoutQuiet: 2, sixSeven: 3, shoutRow: 3,
   rollName: 2,
   footstep: 6, monsterStep: 4, clink: 4, crinkle: 3, pickup: 3, smash: 2, roll: 3, pipeKnock: 2, clatter: 5, chairScrape: 4, drag: 3, crawl: 4, scuttle: 2, doorCreak: 3, doorSlam: 2, doorLocked: 2, bikeBell: 2, whisper: 4, mumble: 4, rage: 2, cough: 3,
   scream: 4, shriek: 4, screech: 3, tornScream: 2, wail: 2, heartbeat: 6, bellow: 2, inhaledScream: 2, chokedScream: 2, manyScreams: 2, fallingScream: 2, spiderScream: 2, giantScream: 2, draggerScream: 2,

@@ -1,6 +1,7 @@
 import { CARD_DOOR, EXIT, FILAMENT_PRINTER, MACHINES, MICROWAVE, doors } from '../../../shared/map/building.ts'
 import { between, pick } from '../../../shared/common/rng.ts'
 import { BREAKER } from '../../../shared/game/rules.ts'
+import { type Emote, rowPulls } from '../../../shared/player/emotes.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import type { HauntEvent } from '../../../shared/oddities/depths.ts'
 import type { GameEvent, ScareKind } from '../../../shared/game/state.ts'
@@ -91,6 +92,11 @@ const possessionCues: Partial<Record<Extract<GameEvent, { type: 'possession' }>[
   over: (spot) => [['bookDrop', { ...at(spot, 0.1), gain: 0.8, rate: 0.6 }], ['cough', { ...at(spot, 1.4), gain: 0.9 }, 0.8]],
 }
 
+const emoteCues: Record<Emote, (options: SoundOptions) => Cue[]> = {
+  sixSeven: (options) => [['sixSeven', options]],
+  ski: () => [],
+  row: (options) => rowPulls.map(({ start }) => ['shoutRow', options, start]),
+}
 const shoutSounds: Record<Shout, OneShotName> = { come: 'shoutCome', danger: 'shoutDanger', help: 'shoutHelp', quiet: 'shoutQuiet' }
 
 const rollCues: Record<Extract<GameEvent, { type: 'roll' }>['act'], (spot: Listener) => Cue[]> = {
@@ -139,7 +145,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   chase: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 0.9 }]] : []),
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
-  emote: (event, { self }) => (event.emote === 'sixSeven' ? [['sixSeven', event.player === self ? { gain: 0.6 } : at(event, 1.6)]] : []),
+  emote: (event, { self }) => emoteCues[event.emote](event.player === self ? { gain: 0.6 } : at(event, 1.6)),
   lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
   sack: (event) => (event.act === 'hinted' ? [['clink', { gain: 0.35, rate: 0.8 }], ['clink', { gain: 0.25, rate: 0.7 }, 0.5]] : [['clink', { ...at(event), gain: 1.4 }], ['clatter', { ...at(event), gain: 0.4, rate: 1.4 }, 0.25]]),
   haunt: (event, { self }) => {

@@ -24,6 +24,7 @@ export const shoutCome = say((rng) => [...consonant('k', rng), vowel('a', 0.13),
 export const shoutDanger = say((rng) => [breathe(vowel('i', 0)), vowel('i', 0.1), ...consonant('s', rng), ...here], (time) => 250 - time * 90, 1.3)
 export const shoutHelp = say((rng) => [breathe(vowel('ae', 0)), vowel('ae', 0.17), ...consonant('l', rng), ...consonant('p', rng), ...consonant('m', rng), vowel('i', 0.26)], (time) => 290 - time * 110, 1.4)
 export const sixSeven = say((rng) => [...consonant('s', rng), vowel('i', 0.11), ...consonant('k', rng), ...consonant('s', rng), pause(0.1), ...consonant('s', rng), vowel('e', 0.12), ...consonant('f', rng).map((phone) => ({ ...phone, voice: 0.5 })), vowel('e', 0.09), ...consonant('n', rng)], (time) => 200 + 50 * Math.sin(time * 9), 1.2)
+export const shoutRow = say((rng) => [...consonant('r', rng), vowel('o', 0.3)], (time) => 150 - time * 50, 0.9)
 export const shoutQuiet = say((rng) => consonant('sh', rng).map((phone) => ({ ...phone, seconds: between(rng, 0.5, 0.7) })), () => 120, 1.2)
 
 export const agony: Recipe = (rate, seed) => {
