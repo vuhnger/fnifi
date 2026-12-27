@@ -2,9 +2,11 @@ import { type Floor, type Opening, type Rect, type Wall, FLOOR_HEIGHT, WALL_THIC
 import { type Prop, props } from './furniture/furniture.ts'
 import { type Point, clamp, distance } from '../common/math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from '../game/rules.ts'
+import { type Segment, areaOf, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
+import type { Replica } from './replica.ts'
+import { isInReplica } from './terminals.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
 
-type Segment = { x1: number; z1: number; x2: number; z2: number }
 export type Shutter = Segment & { floor: Floor }
 export type { Point }
 
@@ -38,8 +40,6 @@ function bucketAt(key: number) {
   return created
 }
 
-const areaOf = ({ x1, z1, x2, z2 }: Segment): Rect => ({ x0: Math.min(x1, x2), z0: Math.min(z1, z2), x1: Math.max(x1, x2), z1: Math.max(z1, z2) })
-const touches = (a: Rect, b: Rect) => a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0
 
 const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: areaOf(wall) }))
 const highWalls = walls.filter((wall) => !LOW.has(wall.kind))
@@ -57,48 +57,6 @@ const doorSegments = passages.map(doorSegment)
 for (const passage of passages) eachBucket(passage.floor, areaOf(doorSegment(passage)), (bucket) => bucket.openings.push(passage))
 const passagesOn = new Map(floors.map((floor) => [floor, passages.flatMap((passage, i) => (passage.floor === floor ? [i] : []))]))
 const isGlazed = passages.map((passage) => 'kind' in passage && passage.kind === 'double')
-
-function pushFromSegment(point: Point, segment: Segment, radius: number) {
-  const dx = segment.x2 - segment.x1
-  const dz = segment.z2 - segment.z1
-  const length = dx * dx + dz * dz
-  const t = length === 0 ? 0 : clamp(((point.x - segment.x1) * dx + (point.z - segment.z1) * dz) / length, 0, 1)
-  const offsetX = point.x - (segment.x1 + dx * t)
-  const offsetZ = point.z - (segment.z1 + dz * t)
-  const distance = Math.hypot(offsetX, offsetZ)
-  if (distance >= radius) return
-  if (distance < 1e-6) {
-    const scale = radius / Math.sqrt(length || 1)
-    point.x += -dz * scale
-    point.z += dx * scale
-    return
-  }
-  point.x += (offsetX / distance) * (radius - distance)
-  point.z += (offsetZ / distance) * (radius - distance)
-}
-
-function pushFromRect(point: Point, area: Rect, radius: number) {
-  const nearestX = clamp(point.x, area.x0, area.x1)
-  const nearestZ = clamp(point.z, area.z0, area.z1)
-  const dx = point.x - nearestX
-  const dz = point.z - nearestZ
-  const distance = Math.hypot(dx, dz)
-  if (distance >= radius) return
-  if (distance > 1e-6) {
-    point.x += (dx / distance) * (radius - distance)
-    point.z += (dz / distance) * (radius - distance)
-    return
-  }
-  const exits = [
-    [area.x0 - radius - point.x, 0],
-    [area.x1 + radius - point.x, 0],
-    [0, area.z0 - radius - point.z],
-    [0, area.z1 + radius - point.z],
-  ]
-  const [exitX, exitZ] = exits.reduce((best, exit) => (Math.abs(exit[0] + exit[1]) < Math.abs(best[0] + best[1]) ? exit : best))
-  point.x += exitX
-  point.z += exitZ
-}
 
 export type Body = { floor: Floor; x: number; z: number }
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
@@ -147,6 +105,7 @@ export class World {
   readonly doorOpen: boolean[] = passages.map(() => false)
   readonly doorLocked: boolean[] = passages.map(() => false)
   shutters: readonly Shutter[] = []
+  replica: Replica | null = null
 
   sync({ doors: open, locked, shutters }: { doors: readonly boolean[]; locked: readonly boolean[]; shutters: readonly Shutter[] }) {
     for (let i = 0; i < passages.length; i++) {
@@ -184,6 +143,7 @@ export class World {
       point.x += dx / steps
       point.z += dz / steps
       if (isInSpace({ floor })) keepInSpace(point, radius)
+      else if (isInReplica({ floor })) this.replica?.keep(point, radius)
       else for (let pass = 0; pass < 3; pass++) this.resolve(floor, point, radius, feet)
       stopAtLedge(floor, point, { x, z }, limit)
       floor = floorAt(floor, point.x, point.z)
@@ -192,6 +152,7 @@ export class World {
   }
 
   clear(floor: Floor, a: Point, b: Point, eyeHeight: number): boolean {
+    if (isInReplica({ floor })) return this.replica?.clear(a, b) ?? false
     const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
     return !(
       opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
@@ -223,21 +184,6 @@ export class World {
     }
     return { x: current.x, z: current.z }
   }
-}
-
-export function crosses(a: Point, b: Point, wall: Segment): boolean {
-  const side = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px)
-  const d1 = side(wall.x1, wall.z1, wall.x2, wall.z2, a.x, a.z)
-  const d2 = side(wall.x1, wall.z1, wall.x2, wall.z2, b.x, b.z)
-  const d3 = side(a.x, a.z, b.x, b.z, wall.x1, wall.z1)
-  const d4 = side(a.x, a.z, b.x, b.z, wall.x2, wall.z2)
-  return d1 > 0 !== d2 > 0 && d3 > 0 !== d4 > 0
-}
-
-function crossesRect(a: Point, b: Point, area: Rect) {
-  return (
-    crosses(a, b, { x1: area.x0, z1: area.z0, x2: area.x1, z2: area.z1 }) || crosses(a, b, { x1: area.x0, z1: area.z1, x2: area.x1, z2: area.z0 })
-  )
 }
 
 const rideable = new Set(rooms.filter((entry) => ['corridor', 'canteen', 'library', 'lounge', 'dining', 'wardrobe', 'void'].includes(entry.kind)).map((entry) => `${entry.floor}${entry.id}`))

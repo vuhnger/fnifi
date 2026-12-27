@@ -5,6 +5,7 @@ import { isInPond } from './pond.ts'
 import { pubHeightAt } from './pub.ts'
 import type { Floor, Rect, Room, Stair } from './shapes.ts'
 import { UNDERGROUND, mirrored, undergroundRooms } from './underground.ts'
+import { isInReplica } from './terminals.ts'
 import { isInSpace, spaceHeightAt } from './universe.ts'
 
 export { SIMULA_POLYGON, rooms, stairs } from './plan.ts'
@@ -64,7 +65,7 @@ export function roomAt(floor: Floor, x: number, z: number): Room | null {
 
 export const isUndergroundRoom = (room: Room | null) => room !== null && undergroundRooms.includes(room)
 export const isUnderground = ({ floor, x, z }: { floor: Floor; x: number; z: number }) => floor === UNDERGROUND || (floor === UNDERGROUND + 1 && isUndergroundRoom(roomAt(floor, x, z)))
-export const isOutOfReach = (body: { floor: Floor; x: number; z: number }) => isInSpace(body) || isInPond(body) || isUnderground(body)
+export const isOutOfReach = (body: { floor: Floor; x: number; z: number }) => isInSpace(body) || isInPond(body) || isInReplica(body) || isUnderground(body)
 
 type Side = Room | 'outside' | 'solid'
 
@@ -278,6 +279,7 @@ function pubStepAt(floor: Floor, x: number, z: number) {
 
 export function heightAt(floor: Floor, x: number, z: number) {
   if (isInSpace({ floor })) return floor * FLOOR_HEIGHT + spaceHeightAt({ x, z })
+  if (isInReplica({ floor })) return floor * FLOOR_HEIGHT
   const stair = stairAt(floor, x, z)
   return (stair ? stair.floor + stairProgress(stair, floor, x, z) : floor) * FLOOR_HEIGHT + pubStepAt(floor, x, z)
 }

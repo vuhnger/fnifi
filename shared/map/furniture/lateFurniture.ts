@@ -1,3 +1,4 @@
+import { CONSOLE, TELETYPE } from '../terminals.ts'
 import { type Floor, FILAMENT_PRINTER, roomAt } from '../building.ts'
 import { type PropModel, place, props } from './placement.ts'
 import { NORTH, WEST } from '../../common/math.ts'
@@ -26,6 +27,7 @@ const desks: Partial<Record<PropModel, { aside: number; ahead: number; top: numb
 }
 
 export function furnishLate() {
+  for (const { floor, x, z, yaw } of [TELETYPE, CONSOLE]) place(roomAt(floor, x, z)!, 'fixture', x, z, yaw, 0, { x0: x - 0.38, z0: z - 0.6, x1: x + 0.38, z1: z + 0.6 }, 1.2)
   for (const [model, floor, x, z, yaw, y] of spots) place(roomAt(floor, x, z)!, model, x, z, yaw, y)
   for (const { model, floor, x, z, yaw } of [...props]) {
     const desk = desks[model]

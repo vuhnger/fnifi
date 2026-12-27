@@ -5,6 +5,7 @@ import { clamp } from '../common/math.ts'
 import { distanceToWalkable } from '../map/grid.ts'
 import { isInTower } from '../map/tower.ts'
 import type { Body } from '../map/world.ts'
+import type { Wake } from '../monster/process.ts'
 
 export const BAG_SIZE = 6
 export const SPARE_BOTTLES = 3
@@ -125,6 +126,34 @@ export const DEPTHS = {
   mercySeconds: 12,
   dragDistance: 35,
 } as const
+export const DESCENT = {
+  restSeconds: 20,
+  calmSeconds: 3,
+  cardSeconds: 4,
+  deckSeconds: 2.5,
+  decoys: 2,
+  stillSpeed: 0.6,
+  sprintSpeed: SPEED.walk + 0.7,
+  resumeSeconds: 0.3,
+  strikeSeconds: 0.6,
+  reach: 1.1,
+  closest: 0.55,
+  pace: { first: 3.2, growth: 0.25, most: 5.2 },
+  clock: { restSeconds: 15, runSeconds: 5 },
+  crewPerProcess: 3,
+  shutSeconds: 15,
+  shutRestSeconds: 5,
+  lampSeconds: 25,
+  bottles: 3,
+  charge: 0.25,
+  noise: 16,
+} as const
+export const cardsFor = (level: number, crew: number) => Math.min(5, 2 + Number(crew > 2) + Number(level > 3) + Number(level > 6))
+export const wakesFor = (level: number, crew: number): Wake[] => [
+  ...Array.from({ length: Math.min(crew, Math.ceil(crew / DESCENT.crewPerProcess) + Number(level > 3)) }, () => 'still' as const),
+  ...(level > 2 ? (['sprint'] as const) : []),
+  ...(level > 4 ? (['clock'] as const) : []),
+]
 export const STENCH = { fillSeconds: 25, clearSeconds: 60, coughAt: 0.4, coughSeconds: { first: 5, last: 1.8 }, noise: 16 } as const
 export const INTRUSION = { stench: { from: 0.1, to: 0.35 }, waitSeconds: 2.5, lookSeconds: 5, doorway: 1.6 } as const
 export const TOUCH = { findsPerNight: 2, findsFrom: 14, washes: 0.3, powderReach: 3.2, restlessSeconds: [45, 110], restlessFrom: 3.5, restlessTo: 13, rings: 4, ringSeconds: 4.2, unansweredNoise: 16 } as const

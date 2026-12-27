@@ -4,6 +4,7 @@ import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, 
 import { Cameras } from '../player/camera.ts'
 import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
+import { Descent } from '../objectives/descent.ts'
 import { Director } from './director.ts'
 import { Diving } from '../player/diving.ts'
 import { Drone } from '../monster/drone.ts'
@@ -46,6 +47,7 @@ import {
   CARRY,
   CUT_BLEED_SECONDS,
   DEPOSIT_SECONDS,
+  DESCENT,
   FALSE_ENDING_SECONDS,
   GLIMPSE_AT,
   JUMP,
@@ -97,6 +99,7 @@ import { Throws } from '../objects/throws.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
 import { StudentOffice } from '../objects/studentOffice.ts'
+import { isInReplica } from '../map/terminals.ts'
 import { Theft } from '../player/theft.ts'
 import { Touches } from '../objects/touch.ts'
 import { Voices } from '../player/voices.ts'
@@ -170,6 +173,7 @@ export class Simulation {
   readonly lift = new Lift(this)
   readonly universe: Universe
   readonly diving: Diving
+  readonly descent: Descent
   private readonly exitKey = new ExitKey(this)
   readonly sacks = new Sacks(this)
   private readonly depths: Depths
@@ -230,6 +234,7 @@ export class Simulation {
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
     this.diving = new Diving(this, (seed ^ 0x1b56c4e9) >>> 0)
+    this.descent = new Descent(this, (seed ^ 0x2745937f) >>> 0)
     this.depths = new Depths(this, (seed ^ 0x6c8e9cf5) >>> 0)
   }
 
@@ -287,7 +292,7 @@ export class Simulation {
   removePlayer(id: string) {
     const player = this.players.get(id)
     if (!player) return
-    this.supplies.drop(listLoads(player), this.universe.returnFrom(player.body))
+    this.supplies.drop(listLoads(player), this.descent.returnFrom(this.universe.returnFrom(player.body)))
     this.players.delete(id)
     this.voices.forget(id)
     passHost(this.players.values())
@@ -378,6 +383,7 @@ export class Simulation {
     this.lift.reset()
     this.universe.reset()
     this.diving.reset()
+    this.descent.reset()
     this.gather()
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
@@ -407,6 +413,7 @@ export class Simulation {
     this.phase = 'lobby'
     this.condition = null
     this.universe.forget()
+    this.descent.forget()
     this.gather()
     this.clearThreats()
   }
@@ -528,6 +535,7 @@ export class Simulation {
     else if (action.type === 'struggle') this.struggle(player)
     else if (player.taken === 'possessed') return true
     else if (action.type === 'shout') this.shouting.shout(player, action.call)
+    else if (action.type === 'command') this.descent.command(player, action)
     else if (action.type === 'rise' && !this.kidnapping.isActive) this.rise(player)
     else return false
     return true
@@ -569,6 +577,12 @@ export class Simulation {
         return this.printer.start(player)
       case 'gate':
         return this.universe.cross(player)
+      case 'teletype':
+        return this.descent.cross(player)
+      case 'console':
+        return this.descent.operate(player)
+      case 'descend':
+        return this.descent.descend(player)
       case 'answer':
         return this.universe.answer(player, action.question, action.choice)
       case 'exit':
@@ -621,6 +635,7 @@ export class Simulation {
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'toy') this.finale?.begin(player, action.toy)
+    if (action.kind === 'card' || action.kind === 'deck') this.descent.begin(player, action)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
     else if (player.hold && this.isLaden(player)) this.objectives.current?.lower(player)
   }
@@ -740,7 +755,7 @@ export class Simulation {
   }
 
   noise(source: Body, radius: number) {
-    if (isUnderground(source) || isInPond(source)) return
+    if (isUnderground(source) || isInPond(source) || isInReplica(source)) return
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
     this.finale?.hear(source, radius)
@@ -900,6 +915,7 @@ export class Simulation {
     this.guardRobot.bolt.update(dt)
     this.universe.update(dt)
     this.diving.update(dt)
+    this.descent.update(dt)
     this.sacks.update(dt)
     this.depths.update(dt)
     this.haunt(dt)
@@ -1067,7 +1083,7 @@ export class Simulation {
     if (kind === 'valve') return this.diving.valvePace(Number(subject))
     if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
-    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds }[kind]
+    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds, card: DESCENT.cardSeconds, deck: DESCENT.deckSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
@@ -1084,6 +1100,7 @@ export class Simulation {
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
     if (hold.kind === 'air') return this.diving.share(player, hold.subject!)
+    if (hold.kind === 'card' || hold.kind === 'deck') return this.descent.complete(player, hold)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'toy') return this.finale?.wind(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
@@ -1169,6 +1186,7 @@ export class Simulation {
       laptops: this.laptops.view(),
       universe: this.universe.view(viewer),
       dive: this.phase === 'playing' ? this.diving.view() : null,
+      descent: this.descent.view(viewer),
       depths: this.phase === 'playing' ? this.depths.view(viewer) : null,
       lookout: this.lookouts.view(viewer),
       marks: this.lookouts.visibleMarks(viewer),

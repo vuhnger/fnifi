@@ -17,6 +17,7 @@ import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { LookoutView, MarkView } from '../player/lookout.ts'
 import type { Question } from '../objectives/questions.ts'
+import type { ProcessView } from '../monster/process.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
 import type { TouchEvent } from '../objects/touch.ts'
 import type { SackEvent } from '../objects/sacks.ts'
@@ -34,7 +35,7 @@ export const canBeHelped = ({ status }: { status: PlayerStatus }, night: number)
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[], player: string) => players.some(({ id, taken }) => id === player && taken === 'possessed')
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
-export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy' | 'air' | 'valve'; progress: number; subject: string | null }
+export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy' | 'air' | 'valve' | 'card' | 'deck'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -162,6 +163,20 @@ export type QuestionView = Omit<Question, 'answer'> & { id: number }
 export type PlanetView = { name: PlanetName; solved: number; question: QuestionView | null }
 export type UniverseView = { isOpen: boolean; planets: PlanetView[] }
 
+export type RunView = {
+  seed: number
+  level: number
+  punches: number[]
+  cards: number
+  needed: number
+  isFed: boolean
+  processes: ProcessView[]
+  shut: number[]
+  lit: number | null
+  plan: { live: number[]; bound: string[][]; untilWake: (number | null)[]; shutRest: number } | null
+}
+export type DescentView = { isOpen: boolean; level: number; isManned: boolean; run: RunView | null }
+
 export type Snapshot = {
   time: number
   phase: Phase
@@ -199,6 +214,7 @@ export type Snapshot = {
   printer: PrinterView
   laptops: LaptopView[]
   universe: UniverseView
+  descent: DescentView
   depths: DepthsView | null
   lookout: LookoutView | null
   marks: MarkView[]
@@ -275,6 +291,7 @@ export type GameEvent =
   | { type: 'lurker'; act: LurkerState | 'freed'; player: string | null; x: number; y: number; z: number }
   | { type: 'maw'; act: 'rise' | 'sink' }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
+  | { type: 'descent'; act: 'entered' | 'returned' | 'caught' | 'card' | 'blank' | 'fed' | 'descended' | 'doors' | 'lamp'; player: string }
   | OddityEvent
   | MournerTouch
   | TouchEvent
@@ -299,6 +316,10 @@ export type Action =
   | { type: 'hold'; kind: 'toy'; toy: number }
   | { type: 'hold'; kind: 'air'; player: string }
   | { type: 'hold'; kind: 'valve'; valve: number }
+  | { type: 'hold'; kind: 'card'; punch: number }
+  | { type: 'hold'; kind: 'deck' }
+  | { type: 'teletype' | 'console' | 'descend' }
+  | { type: 'command'; room: number; order: 'doors' | 'lamp' }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay' }
   | { type: 'lower'; yaw: number }
