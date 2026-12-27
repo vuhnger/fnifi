@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, stairMouth, stairs, walls } from '../../../../shared/map/building.ts'
+import { nameFloor } from '../../../../shared/map/shapes.ts'
 import { STAGE_DOOR } from '../../../../shared/map/pub.ts'
 import { canvasOf, drawingOf, textureOf } from '../../engine/canvas.ts'
 import { createExitPicture } from './exitPicture.ts'
@@ -127,7 +128,7 @@ function floorNumbers() {
       context.fillStyle = 'rgba(20,22,23,0.86)'
       context.font = '900 240px Arial, sans-serif'
       context.textAlign = 'center'
-      context.fillText(floor < 0 ? `U${-floor}` : String(floor + 1), 128, 212, 250)
+      context.fillText(nameFloor(floor), 128, 212, 250)
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.8, depthWrite: false }))
       const spot = nearestPlaster(floor, stairMouth(stair, floor, 1.4))
       if (!spot) continue

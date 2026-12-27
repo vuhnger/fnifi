@@ -131,7 +131,7 @@ export class Surgeon extends Walker {
   }
 
   glimpse() {
-    const place = this.hideout(SURGEON.glimpseDistance)
+    const place = this.hideout(SURGEON.glimpseDistance, Infinity)
     if (this.state !== 'absent' || !place) return
     this.body = place
     this.isApparition = true

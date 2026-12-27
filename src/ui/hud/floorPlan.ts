@@ -15,7 +15,6 @@ const RADIUS = 14
 const NEAR = 30
 const REDRAW_SECONDS = 1 / 15
 const LIT = '#d9d6c6'
-const GOAL = '#f2b84b'
 const FIRST_SHAKY_NIGHT = 2
 const SHAKY_HANDS = [0.5, -0.6]
 const LONGEST_STRAIGHT = 0.9
@@ -67,6 +66,7 @@ function drawOpenings(floor: Floor, world: World, night: number) {
 export class FloorPlan {
   readonly root = h('canvas', { class: 'plan', width: SIZE * 2, height: SIZE * 2, hidden: true })
   private readonly pen = this.root.getContext('2d')!
+  private readonly goal = getComputedStyle(document.documentElement).getPropertyValue('--goal')
   private wait = 0
 
   update(dt: number, view: PlanView) {
@@ -89,7 +89,7 @@ export class FloorPlan {
       const isGoal = site.x === guide?.place.x && site.z === guide.place.z
       pen.beginPath()
       pen.arc(across, down, isGoal ? 0.95 : 0.6, 0, TAU)
-      pen.fillStyle = pen.strokeStyle = GOAL
+      pen.fillStyle = pen.strokeStyle = this.goal
       if (isGoal) pen.fill()
       else pen.stroke()
     }

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { TAU } from '../../../../shared/common/math.ts'
 import { type Floor, FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { LIFT_PANEL, liftButtons, liftDoorOn, liftFloors } from '../../../../shared/objects/lift.ts'
-import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
+import { DOOR_HEIGHT, nameFloor } from '../../../../shared/map/shapes.ts'
 import type { LiftView } from '../../../../shared/game/state.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 import { mergeGeometries } from '../../engine/geometry.ts'
@@ -64,7 +64,7 @@ export class LiftPanels {
     context.fillRect(READOUT.x, READOUT.y, READOUT.width, READOUT.height)
     context.textAlign = 'center'
     context.textBaseline = 'middle'
-    if (powered) this.write(`${floor + 1}`, WIDTH / 2, READOUT.y + READOUT.height / 2, 92, '#ff5a2a')
+    if (powered) this.write(nameFloor(floor), WIDTH / 2, READOUT.y + READOUT.height / 2, 92, '#ff5a2a')
     for (const button of liftButtons) this.drawButton(button, powered && stops.includes(button.floor), open.includes(button.floor))
     this.drawRing(CALL_SIZE / 2, CALL.y + CALL_SIZE, stops.length > 0 ? '#ff5a2a' : '#8f8a7c')
     this.texture.needsUpdate = true
@@ -73,7 +73,7 @@ export class LiftPanels {
   private drawButton({ floor, right, up }: (typeof liftButtons)[number], isChosen: boolean, isOpen: boolean) {
     const [x, y] = [WIDTH / 2 + right * PIXELS_PER_METRE, HEIGHT / 2 - up * PIXELS_PER_METRE]
     this.drawRing(x, y, isChosen ? '#ff5a2a' : isOpen ? '#8f8a7c' : '#33363a')
-    this.write(`${floor + 1}`, x, y + 2, 34, isChosen ? '#ff8a5c' : isOpen ? '#d8d2c2' : '#44474b')
+    this.write(nameFloor(floor), x, y + 2, 34, isChosen ? '#ff8a5c' : isOpen ? '#d8d2c2' : '#44474b')
   }
 
   private drawRing(x: number, y: number, color: string) {

@@ -1,4 +1,5 @@
 import { roomAt } from '../../../shared/map/building.ts'
+import { nameFloor } from '../../../shared/map/shapes.ts'
 import { pick } from '../../../shared/common/rng.ts'
 import { isGadget } from '../../../shared/game/rules.ts'
 import { isInEarshot } from '../../../shared/player/shouts.ts'
@@ -38,7 +39,7 @@ function describeTouch({ outcome, line, player }: TouchEvent, { self, snapshot: 
   const lines = outcome === 'answeredPhone' && !place ? touches.strangeVoice : touchLines[outcome]
   if (player !== self || !lines) return null
   const text = lines[line % lines.length]
-  return { text: place ? fill(text, { room: place.name, floor: place.floor + 1 }) : text, seconds: 4.5, isCaption: true }
+  return { text: place ? fill(text, { room: place.name, floor: nameFloor(place.floor) }) : text, seconds: 4.5, isCaption: true }
 }
 
 function describeTrail(marks: Mark[]) {
@@ -57,7 +58,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
   pickup: ({ kind, player }, { self, snapshot }) => (kind === 'key' && player !== self ? { text: fill(toasts.keyOther, { name: nameOf(snapshot.players, player) }), seconds: 6 } : null),
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
-  card: (event) => (event.act === 'lost' ? { text: fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: event.floor + 1 }), seconds: 7 } : null),
+  card: (event) => (event.act === 'lost' ? { text: fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: nameFloor(event.floor) }), seconds: 7 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
   quota: () => ({ text: toasts.quota, seconds: 6 }),
   key: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.keyTurned, seconds: 6 }),

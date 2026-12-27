@@ -71,7 +71,7 @@ export class Actions {
 
   private perform(command: Command, situation: Situation) {
     const { session, snapshot, self, walker } = situation
-    if (command === 'jump' && self.status === 'active' && !self.held && self.seat === null) walker.jump()
+    if (command === 'jump' && self.status === 'active' && !self.held && !self.taken && self.seat === null) walker.jump()
     if (isShout(command)) session.act({ type: 'shout', call: command })
     if (isEmote(command)) session.act({ type: 'emote', emote: command })
     if (command === 'light' && !self.laden) this.light = !this.light

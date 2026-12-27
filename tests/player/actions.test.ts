@@ -16,13 +16,15 @@ function createScene() {
   const act = vi.fn()
   const dismiss = vi.fn(() => false)
   const pause = vi.fn()
+  const walker = new Walker(player.body)
+  vi.spyOn(walker, 'jump')
   const actions = new Actions(controls as unknown as Controls, { dismiss } as unknown as Hud, pause)
   const obey = (commands: Command[], change: { target?: Target | null; isPaused?: boolean; isAttacked?: boolean } = {}) => {
     queue.push(...commands)
     const snapshot = sim.snapshot()
-    actions.obey({ session: { act } as unknown as Session, snapshot, self: snapshot.players[0], walker: new Walker(player.body), target: null, isActive: true, isPaused: false, isAttacked: false, ...change })
+    actions.obey({ session: { act } as unknown as Session, snapshot, self: snapshot.players[0], walker, target: null, isActive: true, isPaused: false, isAttacked: false, ...change })
   }
-  return { actions, controls, act, dismiss, pause, obey }
+  return { actions, walker, player, controls, act, dismiss, pause, obey }
 }
 
 const door: Target = { kind: 'door', action: { type: 'door', id: 3 } } as Target
@@ -40,6 +42,16 @@ describe('what a player does with the keys', () => {
     controls.using = false
     obey([])
     expect(act).toHaveBeenLastCalledWith({ type: 'release' })
+  })
+
+  it('jumps, but not while somebody else moves the player', () => {
+    const { walker, player, obey } = createScene()
+    player.taken = 'dragged'
+    obey(['jump'])
+    expect(walker.jump).not.toHaveBeenCalled()
+    player.taken = null
+    obey(['jump'])
+    expect(walker.jump).toHaveBeenCalledOnce()
   })
 
   it('puts a note away before it touches anything', () => {

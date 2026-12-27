@@ -113,4 +113,12 @@ describe('the Surgeon', () => {
       expect(nearest).toBeGreaterThan(SURGEON.glimpseNearest)
     }
   })
+
+  it('shows himself on the floor of the player', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const { sim } = teamOf(1, seed, 3 + (seed % 3))
+      sim.surgeon.glimpse()
+      expect([undefined, sim.standing()[0]!.body.floor]).toContain(sim.surgeon.view()?.floor)
+    }
+  })
 })
