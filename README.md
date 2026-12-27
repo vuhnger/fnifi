@@ -10,7 +10,7 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 ## How to play
 
-Find bottles, carry up to six at a time to the machines they belong in, and leave through the main entrance when you have returned enough. There are four machines, one of them in the tower, and the screen shows where each bottle goes. The top of the screen always says what to do next, and an arrow points the way when there is one.
+Find bottles, carry up to six at a time to the machines they belong in, and leave through the main entrance when you have returned enough. There are four machines, one of them in the tower, and the screen shows where each bottle goes. The money from the bottles is shared, and the vending machines sell energy drinks, batteries and MacBooks for it. The top of the screen always says what to do next, and an arrow points the way when there is one.
 
 Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding a machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
 

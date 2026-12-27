@@ -60,6 +60,7 @@ export class Sounds {
   private forms: FormSounds | null = null
   private monster: SoundOptions = {}
   private isCrawling = false
+  private isStalking = false
   private wall = 0
   private surgeonWall = 0
   private ringing = 0
@@ -120,11 +121,12 @@ export class Sounds {
 
   step({ monster, isSurgeon, speed, ...spot }: Footfall) {
     if (isSurgeon) this.engine.play('monsterStep', { ...spot, gain: monsterStepGain(speed), occluded: this.surgeonWall })
-    else if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: monsterStepGain(speed), occluded: this.wall })
+    else if (monster) this.engine.play(this.isCrawling ? 'crawl' : 'monsterStep', { ...spot, gain: monsterStepGain(speed, this.isStalking), occluded: this.wall })
     else this.engine.play('footstep', { ...spot, gain: speed > 3.4 ? 0.9 : 0.5 })
   }
 
-  ownStep(crouched: boolean, sprinting: boolean) {
+  ownStep(crouched: boolean, sprinting: boolean, isWading: boolean) {
+    if (isWading) this.engine.play('wetClicks', { gain: crouched ? 0.15 : 0.6, rate: 1.1 + Math.random() * 0.3 })
     this.engine.play('footstep', { gain: crouched ? 0.12 : sprinting ? 0.75 : 0.36, rate: 0.94 + Math.random() * 0.12 })
     this.illusions?.ownStep()
   }
@@ -137,6 +139,7 @@ export class Sounds {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
+    this.isStalking = monster.state === 'stalk'
     this.monster = { ...at(monster, 1.6), occluded }
     this.scape?.update(dt, state)
     this.illusions?.update(dt, state, monster, occluded)

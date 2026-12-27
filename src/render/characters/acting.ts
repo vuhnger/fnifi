@@ -16,6 +16,7 @@ function chooseClip(state: MonsterState, isRiding: boolean, speed: number): Clip
   if (state === 'attack') return 'rage'
   if (state === 'stunned') return 'crouch'
   if (isStill(speed)) return state === 'search' || state === 'investigate' ? 'look' : 'idle'
+  if (state === 'bolt') return 'run'
   if (state === 'chase' || state === 'retreat') return speed < SPRINT_SPEED ? 'hunt' : 'run'
   return state === 'patrol' ? 'shamble' : 'walk'
 }

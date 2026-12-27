@@ -11,6 +11,7 @@ import type { SnapEvent } from '../player/camera.ts'
 import type { ShineEvent } from '../player/trail.ts'
 import type { Item, ItemKind, ThrownKind } from './rules.ts'
 import type { StashArea } from './stash.ts'
+import type { Condition } from './conditions.ts'
 import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { Question } from '../objectives/questions.ts'
@@ -28,7 +29,7 @@ export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'a
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[], player: string) => players.some(({ id, taken }) => id === player && taken === 'possessed')
-export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag'
+export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture'] as const
@@ -143,6 +144,7 @@ export type Snapshot = {
   elapsed: number
   quota: number
   stash: StashArea | null
+  condition: Condition | null
   deposited: number
   money: number
   powered: boolean
@@ -224,6 +226,7 @@ export type GameEvent =
   | { type: 'shutter'; down: boolean; floor: Floor; x: number; z: number }
   | { type: 'over'; phase: Phase }
   | { type: 'warp'; floor: Floor; x: number; z: number }
+  | { type: 'stalker'; act: 'bolted' | 'vanished'; floor: Floor; x: number; z: number }
   | { type: 'microwave'; state: 'started' | 'done' | 'returned' }
   | { type: 'print'; state: 'started' | 'done' }
   | { type: 'laptop'; state: 'placed' | 'calling' | 'smashed' | 'dead'; floor: Floor; x: number; z: number }
@@ -273,6 +276,7 @@ export type Action =
   | { type: 'shine'; yaw: number }
   | { type: 'place'; yaw: number }
   | { type: 'touch'; id: number }
+  | { type: 'buy'; machine: number; choice: number }
 
 export type Correction = { body: Body; asked: Body }
 

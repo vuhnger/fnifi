@@ -38,7 +38,8 @@ export type Target =
   | { kind: 'nest'; action: Action }
   | { kind: 'gate'; ready: GateReady; action: Action }
   | { kind: 'station'; planet: PlanetView; action: Extract<Action, { type: 'answer' }> }
-  | { kind: 'touch'; touch: TouchKind; action: Action }
+  | { kind: 'vending'; action: Extract<Action, { type: 'buy' }> }
+  | { kind: 'touch'; touch: Exclude<TouchKind, 'vending'>; action: Action }
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
@@ -151,7 +152,7 @@ function considerTouchables(consider: Consider, { floor }: View, { powered, answ
   for (const touchable of touchablesOn(floor)) {
     if (answering?.has(touchable.id) || !canAnswer(touchable, powered)) continue
     const { id, kind, x, y, z, radius } = touchable
-    consider({ floor, x, y: floor * FLOOR_HEIGHT + y, z }, radius, () => ({ kind: 'touch', touch: kind, action: { type: 'touch', id } }), { blocked: false })
+    consider({ floor, x, y: floor * FLOOR_HEIGHT + y, z }, radius, () => (kind === 'vending' ? { kind, action: { type: 'buy', machine: id, choice: 0 } } : { kind: 'touch', touch: kind, action: { type: 'touch', id } }), { blocked: false })
   }
 }
 

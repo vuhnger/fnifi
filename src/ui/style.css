@@ -231,6 +231,8 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .question pre:empty { display: none; }
 .question ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; }
 .question li { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; }
+.shop ol { grid-template-columns: 1fr; }
+.shop .unavailable { opacity: 0.4; }
 .question .answer { font-size: 0.85rem; opacity: 0.75; }
 .figure { grid-column: 2; height: min(94dvh, 52rem); margin-left: 3rem; align-self: end; }
 @media (max-width: 52rem) { .figure { display: none; } }

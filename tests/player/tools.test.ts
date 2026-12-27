@@ -126,7 +126,7 @@ describe('the gadgets in the building', () => {
     }
   })
 
-  it.each([1, 2, 3, 4, 5])('include twice as many energy drinks and MacBooks as cameras and UV lamps on night %i', (night) => {
+  it.each([1, 2, 3, 4, 5])('include as many energy drinks and MacBooks as cameras and UV lamps on night %i', (night) => {
     for (const size of [1, 3, 5]) {
       const sim = new Simulation(5)
       for (let i = 0; i < size; i++) sim.addPlayer(`p${i}`, `p${i}`)
@@ -134,7 +134,7 @@ describe('the gadgets in the building', () => {
       const count = (...kinds: GadgetKind[]) => sim.supplies.items.filter((item) => isGadget(item.kind) && kinds.includes(item.kind)).length
       const others = count('camera', 'uvLamp')
       expect(others).toBeGreaterThan(0)
-      expect([count('drink'), count('laptop')]).toEqual([others * 2, others * 2])
+      expect([count('drink'), count('laptop')]).toEqual([others, others])
     }
   })
 

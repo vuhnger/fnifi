@@ -71,7 +71,7 @@ export class Supplies {
   }
 
   lay(kind: ItemKind, spot: Place, note = 0) {
-    this.put(this.address(kind, spot), spot, note)
+    return this.put(this.address(kind, spot), spot, note)
   }
 
   layHome(kind: keyof typeof homes) {
@@ -126,8 +126,10 @@ export class Supplies {
   }
 
   private put(load: Load, { floor, x, y, z }: Place, note = 0) {
-    this.items.push({ id: this.nextItem++, ...load, floor, x, y, z, note })
+    const item: Item = { id: this.nextItem++, ...load, floor, x, y, z, note }
+    this.items.push(item)
     this.revision++
+    return item
   }
 
   private scatterGadgets(spots: Spot[]) {

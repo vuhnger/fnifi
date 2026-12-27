@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { props } from '../../../../shared/map/furniture/furniture.ts'
+import { goods } from '../../../../shared/game/rules.ts'
 import { TAU } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
@@ -14,7 +15,6 @@ const GLASS = { x: 26, y: 96, width: 316, height: 690 }
 const SHELVES = 6
 const SLOTS = 5
 const WRONG_SLOT = SLOTS + 3
-const PRICES = [18, 22, 24, 28, 32]
 const WRAPPERS = ['#8c1f1a', '#c08a1c', '#23467a', '#2f6b3a', '#6b2a5e', '#b3541e', '#d0c8b4', '#1f2a2c']
 const LEVEL = { on: 0.5, off: 0.012 }
 
@@ -113,7 +113,7 @@ function drawShelves(pen: Pen, rng: Rng) {
       pen.fillStyle = '#e4e1d2'
       pen.fillRect(x - 17, y - 21, 34, 14)
       pen.fillStyle = '#1b1b18'
-      pen.fillText(String(pick(rng, PRICES)), x, y - 10)
+      pen.fillText(String(pick(rng, goods).price), x, y - 10)
     }
   }
 }

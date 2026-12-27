@@ -2,7 +2,7 @@ import type { Floor } from '../map/building.ts'
 import { type PropModel, props } from '../map/furniture/furniture.ts'
 import { distance } from '../common/math.ts'
 import { type Rng, between, createRng, pick, shuffled } from '../common/rng.ts'
-import { ACTION_REACH, EYE_STANDING, type ItemKind, TOUCH, isBottle } from '../game/rules.ts'
+import { ACTION_REACH, EYE_STANDING, type ItemKind, TOUCH, goods, isBottle } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { Body } from '../map/world.ts'
 
@@ -30,7 +30,7 @@ const fittings = {
   serverRack: { kind: 'rack', height: 1.2, radius: 0.4 },
   keg: { kind: 'keg', height: 0.4, radius: 0.28 },
   phone: { kind: 'phone', height: 0.06, radius: 0.18 },
-  vendingMachine: { kind: 'vending', height: 1.1, radius: 0.5 },
+  vendingMachine: { kind: 'vending', height: 1.3, radius: 0.7 },
   handDryer: { kind: 'dryer', height: 0.16, radius: 0.22 },
 } as const satisfies Partial<Record<PropModel, Fitting>>
 
@@ -73,8 +73,7 @@ export const outcomes = {
   strangeVoice: { kind: 'phone', weight: 2, seconds: 6, noise: 2 },
   ringingPhone: { kind: 'phone', weight: 0, seconds: TOUCH.ringSeconds, noise: 0, isSpontaneous: true },
   answeredPhone: { kind: 'phone', weight: 0, seconds: 6, noise: 2 },
-  stuckSnack: { kind: 'vending', weight: 3, seconds: 4, noise: 7 },
-  vendedCan: { kind: 'vending', weight: 1, seconds: 4, noise: 9 },
+  vendedItem: { kind: 'vending', weight: 0, seconds: 3, noise: 16 },
   turningSpirals: { kind: 'vending', weight: 1, seconds: 6, noise: 5, isSpontaneous: true },
   roaringDryer: { kind: 'dryer', weight: 1, seconds: 7, noise: 13, isSpontaneous: true },
 } as const satisfies Record<string, Outcome>
@@ -86,7 +85,7 @@ const LINES = 5040
 const outcomeNames = Object.keys(outcomes) as TouchOutcome[]
 const planOf = (outcome: TouchOutcome): Outcome => outcomes[outcome]
 const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor', 'projector', 'rack', 'vending', 'dryer'])
-const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', vendedCan: 'stuckSnack', batteryFound: 'emptyDrawers' }
+const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', batteryFound: 'emptyDrawers' }
 
 const isFitting = (model: PropModel): model is keyof typeof fittings => model in fittings
 
@@ -125,8 +124,8 @@ export class Touches {
   }
 
   touch(player: Player, id: number) {
-    const touchable = byId.get(id)
-    if (!touchable || touchable.floor !== player.body.floor || distance(touchable, player.body) > ACTION_REACH) return
+    const touchable = this.reach(player, id)
+    if (!touchable) return
     const isRinging = this.ringing?.phone === touchable
     if (!isRinging && !this.isReady(touchable)) return
     if (isRinging) this.ringing = null
@@ -135,6 +134,14 @@ export class Touches {
     this.sim.noise(player.body, planOf(outcome).noise)
     if (outcome === 'clearWater') player.stench = Math.max(0, player.stench - TOUCH.washes)
     if (outcome === 'powder') this.blind(player)
+  }
+
+  buy(player: Player, id: number, choice: number) {
+    const machine = this.reach(player, id)
+    const good = goods[choice]
+    if (machine?.kind !== 'vending' || !good || !this.isReady(machine) || !this.sim.sell(player, good)) return
+    this.play(machine, 'vendedItem', player.id)
+    this.sim.noise(player.body, outcomes.vendedItem.noise)
   }
 
   update(dt: number) {
@@ -146,6 +153,11 @@ export class Touches {
     if (finale || monster.state === 'chase' || monster.state === 'attack') return
     const players = this.sim.standing()
     if (players.length > 0) this.stir(pick(this.rng, players).body)
+  }
+
+  private reach({ body }: Player, id: number) {
+    const touchable = byId.get(id)
+    return touchable && touchable.floor === body.floor && distance(touchable, body) <= ACTION_REACH ? touchable : null
   }
 
   private stir(body: Body) {

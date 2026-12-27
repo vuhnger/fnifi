@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { roomAt } from '../../shared/map/building.ts'
+import { isFlooded } from '../../shared/game/conditions.ts'
 import type { SnapEvent } from '../../shared/player/camera.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { TAU } from '../../shared/common/math.ts'
@@ -107,6 +108,7 @@ export class Game {
     door: ({ door, open, slam }) => this.view.building.doors.swing(door, open, slam),
     power: ({ on }) => this.setPower(on),
     warp: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
+    stalker: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
     radio: ({ digits }) => (this.actions.aired = digits),
     throw: (event) => {
       this.view.scares.throw(event)
@@ -312,6 +314,8 @@ export class Game {
     building.worsen(progress)
     this.worsening.reset(progress)
     building.arrange(snapshot.night, snapshot.players.length, snapshot.variant)
+    building.water.root.visible = snapshot.condition === 'flood'
+    this.view.stage.setFog(snapshot.condition === 'fog')
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
@@ -418,7 +422,7 @@ export class Game {
     if (!isActive || this.isSeated) return
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()
-    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting)
+    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
     if (walker.hasLanded) sounds.ownLanding()
   }
 

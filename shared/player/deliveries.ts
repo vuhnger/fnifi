@@ -1,7 +1,7 @@
 import { type Rng, shuffled } from '../common/rng.ts'
 import { type Floor, MACHINES, isMachineOn } from '../map/building.ts'
 import type { Body } from '../map/world.ts'
-import { type ItemKind, isBottle, isTowerSpot } from '../game/rules.ts'
+import { type Good, type ItemKind, hasRoom, isBottle, isTowerSpot } from '../game/rules.ts'
 import type { PlayerView } from '../game/state.ts'
 
 type Carrier = Pick<PlayerView, 'bag' | 'deliveries'>
@@ -40,6 +40,8 @@ export function stow({ bag, deliveries }: Carrier, { kind, machine }: Load) {
   bag.push(kind)
   if (machine !== null) deliveries.push(machine)
 }
+
+export const canBuy = ({ bag, battery }: Pick<PlayerView, 'bag' | 'battery'>, money: number, { kind, price }: Good) => money >= price && (kind === 'battery' ? battery < 1 : hasRoom(bag, kind))
 
 export function takeKind(bag: ItemKind[], kind: ItemKind): ItemKind | null {
   const index = bag.indexOf(kind)

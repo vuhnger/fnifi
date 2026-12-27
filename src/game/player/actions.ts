@@ -1,4 +1,5 @@
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { goods } from '../../../shared/game/rules.ts'
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { isEmote } from '../../../shared/player/emotes.ts'
 import { isShout } from '../../../shared/player/shouts.ts'
@@ -11,6 +12,8 @@ import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tool
 import type { Walker } from './walker.ts'
 
 type Situation = { session: Session; snapshot: Snapshot; self: PlayerView; walker: Walker; target: Target | null; isActive: boolean; isAttacked: boolean; isPaused: boolean }
+
+const numbered: ReadonlySet<Target['kind']> = new Set(['keypad', 'station', 'vending'])
 
 export class Actions {
   light = true
@@ -55,8 +58,9 @@ export class Actions {
     const { controls } = this
     if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
     if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
+    if (target?.kind === 'vending') this.buy(session, target, Number(controls.digits[0]))
     if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
-    if (target?.kind !== 'keypad' && target?.kind !== 'station') this.selectTool(tools[Number(controls.digits.at(-1)) - 1], self.bag)
+    if (!target || !numbered.has(target.kind)) this.selectTool(tools[Number(controls.digits.at(-1)) - 1], self.bag)
     controls.digits = ''
   }
 
@@ -67,6 +71,10 @@ export class Actions {
   private answer(session: Session, { planet: { question }, action }: Extract<Target, { kind: 'station' }>, digit: number) {
     if (!question || !(digit >= 1 && digit <= question.choices.length)) return
     session.act({ ...action, choice: digit - 1 })
+  }
+
+  private buy(session: Session, { action }: Extract<Target, { kind: 'vending' }>, digit: number) {
+    if (digit >= 1 && digit <= goods.length) session.act({ ...action, choice: digit - 1 })
   }
 
   private perform(command: Command, situation: Situation) {
@@ -93,7 +101,7 @@ export class Actions {
     }
     if (self.status === 'hidden') return session.act({ type: 'unhide' })
     if (self.seat !== null) return session.act({ type: 'rise' })
-    if (!target || target.kind === 'keypad' || target.kind === 'station' || (target.kind === 'site' && !target.usable) || (target.kind === 'locker' && target.isLaden)) return
+    if (!target || numbered.has(target.kind) || (target.kind === 'site' && !target.usable) || (target.kind === 'locker' && target.isLaden)) return
     session.act(target.action)
     this.isHolding = isHold(target)
   }

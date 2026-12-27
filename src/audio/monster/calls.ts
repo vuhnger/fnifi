@@ -43,7 +43,7 @@ const MIMIC_CHANCE = 0.25
 export function temperOf({ state, cling }: Pick<MonsterView, 'state' | 'cling'>): Temper | null {
   if (state === 'chase') return 'hunting'
   if (state === 'drag') return 'dragging'
-  if (state === 'absent' || state === 'attack' || state === 'stunned' || state === 'retreat') return null
+  if (state === 'absent' || state === 'attack' || state === 'stunned' || state === 'retreat' || state === 'stalk' || state === 'bolt') return null
   if (cling > 0) return 'stalking'
   return state === 'investigate' || state === 'search' ? 'searching' : 'roaming'
 }

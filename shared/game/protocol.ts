@@ -3,7 +3,7 @@ import { floors } from '../map/building.ts'
 import type { Change } from '../common/delta.ts'
 import { type LookPart, lookChoices, lookParts } from '../player/look.ts'
 import { STEPS_TOP } from '../map/pub.ts'
-import { JUMP_HEIGHT } from './rules.ts'
+import { JUMP_HEIGHT, goods } from './rules.ts'
 import { shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
@@ -62,6 +62,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('shine'), yaw: angle }),
   z.strictObject({ type: z.literal('place'), yaw: angle }),
   z.strictObject({ type: z.literal('touch'), id: identifier }),
+  z.strictObject({ type: z.literal('buy'), machine: identifier, choice: z.number().int().min(0).max(goods.length - 1) }),
 ])
 
 const input = z.strictObject({

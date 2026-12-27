@@ -18,6 +18,7 @@ export type { QualityName }
 const DUST_MOTES = 420
 const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
 const DARKNESS = 0.065
+const FOG = 0.17
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)
@@ -121,6 +122,11 @@ export class Stage {
 
   setAmbience(name: keyof typeof AMBIENCE) {
     this.scene.environmentIntensity = ambience.value = AMBIENCE[name]
+  }
+
+  setFog(isThick: boolean) {
+    this.fog.density = isThick ? FOG : DARKNESS
+    this.fog.color.setHex(isThick ? 0x262e2f : 0x060707)
   }
 
   wear({ effects, torch }: Build) {

@@ -69,6 +69,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
     case 'station': return describeStation(target)
+    case 'vending': return ''
   }
 }
 
@@ -84,6 +85,7 @@ export function canUse(target: Target) {
     case 'site': return target.usable
     case 'gate': return target.ready === 'enter' || target.ready === 'leave'
     case 'station':
+    case 'vending':
     case 'keypad': return false
     default: return true
   }

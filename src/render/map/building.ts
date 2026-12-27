@@ -37,6 +37,7 @@ import { RevolvingDoors } from './shell/revolving.ts'
 import { Scenery } from './scenery.ts'
 import { buildSigns } from './signs/signs.ts'
 import { scrawlOnPlates } from './signs/scrawls.ts'
+import { FloodWater } from './decor/floodWater.ts'
 import { SiftingDust } from './decor/siftingDust.ts'
 import type { Stage } from '../engine/stage.ts'
 import { addStrays } from './decor/strays.ts'
@@ -59,6 +60,7 @@ export class Building {
   readonly areas: Areas
   readonly machines = new MachineFaces()
   readonly breaker = new BreakerBox()
+  readonly water = new FloodWater()
   private readonly microwave = new MicrowaveOven()
   readonly printer = new DesktopPrinter()
   readonly lift = new LiftPanels()
@@ -107,7 +109,7 @@ export class Building {
     this.scenery.absorb(signs.group)
     this.scenery.absorb(this.landmarks.root)
     this.scenery.build()
-    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.printer.root, this.lift.root, this.dust.root)
+    this.root.add(this.scenery.root, createTowerShell(this.materials), this.roof.root, this.landmarks.root, this.memes.root, this.areas.root, this.entrances.root, this.lamps.root, this.outside.root, this.machines.root, this.breaker.root, this.microwave.root, this.printer.root, this.lift.root, this.dust.root, this.water.root)
     cutStatic([this.roof.root], 3)
     cutStatic([this.outside.root], 40)
     this.tune(quality)

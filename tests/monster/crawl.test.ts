@@ -181,7 +181,7 @@ function warps(size: number, seed: number, night: number, seconds: number, each:
 describe('warping', () => {
   it.each([4, 5])('lands out of sight, far from everyone and with a cooldown on night %i', { timeout: 120_000 }, (night) => {
     let count = 0
-    for (const seed of [1, 2, 3, 4]) {
+    for (let seed = 1; seed <= 10; seed++) {
       let last = -Infinity
       warps(2, seed, night, 360, (event, before, sim, time) => {
         count++
@@ -193,11 +193,11 @@ describe('warping', () => {
           expect(Math.hypot(event.x - player.body.x, event.z - player.body.z)).toBeGreaterThan(9)
           expect(gap(event, player.body) < 45 && sim.world.clear(event.floor, player.body, event, EYE_STANDING)).toBe(false)
         }
-        expect(time - last).toBeGreaterThan(night === 5 ? 27 : 44)
+        if (!['stalk', 'bolt'].includes(before.state)) expect(time - last).toBeGreaterThan(night === 5 ? 27 : 44)
         last = time
       })
     }
-    expect(count).toBeGreaterThan(4)
+    expect(count).toBeGreaterThan(10)
   })
 
   it('never happens while a player is looking straight at him, and does once they look away', () => {

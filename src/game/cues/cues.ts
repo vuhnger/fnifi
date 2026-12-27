@@ -15,7 +15,9 @@ type Ears = { self: string; monster: SoundOptions }
 
 export const FALSE_STEPS = { count: 7, seconds: 0.62 }
 
-export const monsterStepGain = (speed: number) => (speed > 3 ? 1.2 : 0.8)
+const STEALTH = 0.3
+
+export const monsterStepGain = (speed: number, isStalking = false) => (speed > 3 ? 1.2 : 0.8) * (isStalking ? STEALTH : 1)
 
 const scareCues: Record<ScareKind, (spot: Listener) => Cue[]> = {
   slam: () => [],
@@ -40,6 +42,11 @@ const laptopCues: Record<Extract<GameEvent, { type: 'laptop' }>['state'], (spot:
   calling: (spot) => [[pick(Math.random, ['mumble', 'shoutHelp', 'inhaledSpeech'] as const), { ...at(spot, 0.3), rate: 0.9 }]],
   smashed: (spot) => [['smash', at(spot, 0.2)]],
   dead: (spot) => [['powerDown', { ...at(spot, 0.3), gain: 0.3 }]],
+}
+
+const stalkerCues: Record<Extract<GameEvent, { type: 'stalker' }>['act'], (spot: Listener) => Cue[]> = {
+  bolted: (spot) => [['stingerCluster', { gain: 0.9 }], ['inhaledScream', { ...at(spot, 1.6), gain: 1.1, rate: 1.3 }], ['skitter', { ...at(spot, 0.2), gain: 1.2, rate: 1.4 }, 0.1]],
+  vanished: (spot) => [['stingerDrop', { gain: 0.9 }], ['inhaledSpeech', { ...at(spot, 1.6), gain: 1, rate: 0.7 }, 0.15]],
 }
 
 const siteCues: Record<Extract<GameEvent, { type: 'site' }>['state'], (spot: Listener) => Cue[]> = {
@@ -155,6 +162,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   objective: ({ state }) => [[objectiveSounds[state], { gain: 0.5 }]],
   gate: ({ state, player }, { self }) => (player === self ? [['liftDing', { gain: 0.5, rate: state === 'entered' ? 0.45 : 0.6 }], ['powerUp', { gain: 0.6, rate: 1.4 }]] : []),
   answer: ({ player, isRight, isLooted }, { self }) => (isLooted ? [['receipt', { gain: 0.6 }], ['liftDing', { gain: 0.5 }]] : player === self ? [[isRight ? 'depositBeep' : 'doorLocked', { gain: 0.7 }]] : []),
+  stalker: (event) => stalkerCues[event.act](event),
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
