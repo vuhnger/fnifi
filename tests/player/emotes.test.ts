@@ -187,16 +187,16 @@ describe('Emoter', () => {
   it('seated', () => {
     const figure = createFigure()
     const emoter = new Emoter()
-    const heightOf = (name: string) => figure.bone(name).getWorldPosition(new THREE.Vector3()).y
+    const boneHeight = (name: string) => figure.bone(name).getWorldPosition(new THREE.Vector3()).y
     const handAt = (time: number) => {
       emoter.perform(figure, { emote: 'row', since: 0 }, time)
       return figure.bone('L_Hand').getWorldPosition(new THREE.Vector3()).z
     }
     const [first, second] = rowPulls
     const reached = handAt(first.start)
-    expect(heightOf('')).toBeLessThan(0.2)
-    expect(heightOf('L_Calf')).toBeGreaterThan(heightOf(''))
-    expect(heightOf('L_Foot')).toBeGreaterThan(0)
+    expect(boneHeight('')).toBeLessThan(0.2)
+    expect(boneHeight('L_Calf')).toBeGreaterThan(boneHeight(''))
+    expect(boneHeight('L_Foot')).toBeGreaterThan(0)
     expect(handAt(first.end)).toBeLessThan(reached)
     expect(handAt(second.start)).toBeCloseTo(reached)
   })
