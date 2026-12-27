@@ -19,7 +19,7 @@ import { findTarget } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf, teamSizes } from '../support/team.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, teamsOn } from '../support/nights.ts'
 
 const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4 }
 const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['rounds', 'rollcall', 'lecture'].includes(kind))
@@ -111,7 +111,7 @@ describe('the far ends of the building', () => {
     }
   })
 
-  it.each(bottleNights.slice(1).flatMap((night) => [1, 3, 5].map((size) => ({ night, size }))))('one objective takes $size there on night $night', ({ night, size }) => {
+  it.each(teamsOn([1, 3, 5]).filter(({ night }) => night > 1))('one objective takes $size there on night $night', ({ night, size }) => {
     for (const seed of [1, 2, 3, 4]) {
       const { sim } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
@@ -199,7 +199,7 @@ describe('playing an objective', () => {
     }
   })
 
-  it.each(bottleNights.flatMap((night) => teamSizes.map((size) => ({ night, size }))))('pays in battery and a truce, not in bottles, on night $night with $size players', ({ night, size }) => {
+  it.each(teamsOn(teamSizes))('pays in battery and a truce, not in bottles, on night $night with $size players', ({ night, size }) => {
     const { sim } = teamOf(size, 1, night)
     expect(sim.objectives.launch('switches')).toBe(true)
     const players = sim.standing()

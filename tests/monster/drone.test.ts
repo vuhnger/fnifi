@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { doors } from '../../shared/map/building.ts'
 import { walkableLine } from '../../shared/map/grid.ts'
+import { hasDanger } from '../../shared/game/nights.ts'
 import { DRONE, NIGHT_SECONDS, SPEED } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
@@ -13,6 +14,7 @@ import { teamOf } from '../support/team.ts'
 const corridor = { floor: 0, x: 75, z: 15.4 } as const
 const elsewhere = { floor: 1, x: 53, z: 16 } as const
 const RIDE_IN = 5
+const FAR_AWAY = { floor: 0, x: 20, z: 8 } as const
 
 const actsIn = (events: GameEvent[]) => events.flatMap((event) => (event.type === 'drone' ? [event.act] : []))
 const downedIn = (sim: Simulation) => [...sim.players.values()].filter(({ status }) => status === 'downed')
@@ -22,7 +24,7 @@ function waiting(size = 2, night: number = firstWith('drone'), seed = 1) {
   const [player, ...others] = sim.standing()
   player.body = { ...corridor }
   for (const other of others) other.body = { ...elsewhere }
-  sim.monster.place({ floor: 0, x: 20, z: 8 }, false)
+  sim.monster.place(FAR_AWAY, false)
   sim.elapsed = DRONE.launchSeconds[1]
   Object.assign(sim.objectives, { plan: [] })
   sim.drain()
@@ -55,8 +57,8 @@ function until(sim: Simulation, isDone: () => boolean, each?: () => void) {
 describe('drone launch', () => {
   it.each(nights)('night %i', (night) => {
     const { sim } = waiting(2, night)
-    tick(sim, RIDE_IN)
-    expect(sim.drone.isFlying).toBe(night === firstWith('drone'))
+    tick(sim, RIDE_IN, () => sim.drone.isFlying || sim.monster.place(FAR_AWAY, false))
+    expect(sim.drone.isFlying).toBe(hasDanger(night, 'drone'))
   })
 
   it('replaces Pantemannen out of sight', () => {
@@ -88,7 +90,7 @@ describe('drone launch', () => {
     expect(actsIn(sim.drain()).filter((act) => act === 'blast')).toHaveLength(1)
     expect(sim.drone.isFlying).toBe(false)
     sim.startNight(firstWith('drone'))
-    sim.monster.place({ floor: 0, x: 20, z: 8 }, false)
+    sim.monster.place(FAR_AWAY, false)
     sim.elapsed = DRONE.launchSeconds[1]
     tick(sim, RIDE_IN)
     expect(sim.drone.isFlying).toBe(true)

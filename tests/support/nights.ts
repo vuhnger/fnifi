@@ -10,3 +10,5 @@ const firstOf = (kind: Foe) => nights.find((night) => nightOn(night).kind === ki
 export const FIGHT_NIGHT = firstOf('pantemannen')
 export const SURGEON_NIGHT = firstOf('surgeon')
 export const SHARED_NIGHT = firstOf('both')
+
+export const teamsOn = (sizes: readonly number[]) => bottleNights.flatMap((night) => (night < SHARED_NIGHT ? sizes : [sizes[night % sizes.length]]).map((size) => ({ night, size })))

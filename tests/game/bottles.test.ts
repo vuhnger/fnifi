@@ -3,13 +3,13 @@ import { isBottle, itemSpots } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { VIEW_CONE, isFacing } from '../../shared/oddities/oddityBehaviours.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
-import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
+import { FIGHT_NIGHT, teamsOn } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
 const bottlesIn = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind))
 
 describe('the bottles of a night', () => {
-  it.each(bottleNights.flatMap((night) => teamSizes.map((size) => ({ night, size }))))('come with him on night $night with $size players', ({ night, size }) => {
+  it.each(teamsOn(teamSizes))('come with him on night $night with $size players', ({ night, size }) => {
     const { sim } = teamOf(size, 3, night)
     sim.elapsed = sim.rules.arrival - 0.5
     tick(sim, 0.4)

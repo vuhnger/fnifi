@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { teamOf, teamSizes } from '../support/team.ts'
-import { bottleNights } from '../support/nights.ts'
+import { teamsOn } from '../support/nights.ts'
 
 const seeds = Array.from({ length: 20 }, (_, index) => index + 1)
-const matrix = teamSizes.flatMap((size) => bottleNights.map((night) => ({ size, night })))
+const matrix = teamsOn(teamSizes)
 
 describe('a hunted team', () => {
   it.each(matrix)('can win night $night as $size while playing the objectives', { timeout: 120_000 }, ({ night, size }) => {
