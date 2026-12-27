@@ -6,8 +6,9 @@ import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
 import { load, store } from './storage.ts'
 
-export type Settings = { name: string; look: Look; volume: number; sensitivity: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; night: number; bindings: Bindings }
+export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; night: number; bindings: Bindings }
 
+export const HUD_SIZES = { least: 0.8, most: 1.5 } as const
 const KEY = 'fnifi.settings'
 const within = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && value >= min && value <= max ? value : fallback)
 
@@ -25,6 +26,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     look: lookSchema.safeParse(saved.look && typeof saved.look === 'object' ? { ...seatLook(0), ...saved.look } : null).data ?? randomLook(),
     volume: within(saved.volume, 0, 1, 0.8),
     sensitivity: within(saved.sensitivity, 0.2, 3, 1),
+    hudSize: within(saved.hudSize, HUD_SIZES.least, HUD_SIZES.most, 1),
     quality: typeof quality === 'string' && isQuality(quality) ? quality : 'auto',
     frames: isFrameLimit(frames) ? frames : 60,
     calm: typeof calm === 'boolean' ? calm : defaults.calm,

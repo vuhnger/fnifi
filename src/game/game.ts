@@ -259,7 +259,7 @@ export class Game {
     if (!this.session || this.phase !== 'playing' || this.paused === on) return
     this.paused = on
     this.controls.enable(!on)
-    this.hud.show(!on)
+    this.hud.pause(on)
     this.onCurtain(on ? 'paused' : 'playing', this.session.snapshot)
   }
 

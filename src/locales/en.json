@@ -136,6 +136,7 @@
   "options": {
     "volume": "Volume",
     "sensitivity": "Look speed",
+    "hudSize": "HUD size",
     "quality": "Graphics",
     "frames": "Frame limit",
     "calm": "Less flashing and shaking",

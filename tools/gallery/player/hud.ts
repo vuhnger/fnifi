@@ -1,5 +1,6 @@
 import '@fontsource-variable/doto/index.css'
 import '@fontsource-variable/sometype-mono/index.css'
+import '@fontsource/reenie-beanie/index.css'
 import type { PlannedKind } from '../../../shared/game/state.ts'
 import { MACHINES } from '../../../shared/map/building.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
@@ -52,7 +53,7 @@ const world = new World()
 const guide = findGuide(self, goalsFor(snapshot, self, sim.worldState().items), world)
 const rescue = findRescue(self, snapshot.players, SELF, world)
 const turnTo = (way: Way | null) => (way ? turnTowards(self, self.yaw, way.ahead) : 0)
-const hud = new Hud(loadSettings())
+const hud = new Hud({ ...loadSettings(), hudSize: number('size', 1) })
 document.body.append(hud.root)
 hud.show(true)
 hud.update(0.1, {
