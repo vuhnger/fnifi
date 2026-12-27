@@ -36,6 +36,7 @@ export const DEPOSIT_SECONDS = 0.65
 export const MICROWAVE_SECONDS = 8
 export const MICROWAVE_LOAD_SECONDS = 1.2
 export const PRINT_SECONDS = 25
+export const MUFFLED = 0.8
 export const RAGE = { speed: 1.2, patience: 2 }
 export const THEFT = { bottles: 3, holdSeconds: 1.8, silenceSeconds: 2.5, speed: 4.9, stunSeconds: 1.5, limitSeconds: 120 } as const
 export const BATTERIES = { always: 2, perPlayer: 1 } as const
@@ -104,7 +105,7 @@ export const FAILURE_NOISE = 30
 export const OBJECTIVE_TRUCE_SECONDS = 60
 export const RING_SECONDS = 6
 export const AMBUSH = { fromNight: 2, firstSeconds: [60, 140], restSeconds: [220, 360], retrySeconds: 0.5, range: { nearest: 9, farthest: 16 }, cone: 0.4, pace: 1.5, behindDoor: 1.2, burstDistance: 6.5, startleSeconds: 0.7, patienceSeconds: 8, mostMenace: 0.7 } as const
-export const ROLL_CALL = { openSeconds: 2, nameSeconds: 3.8, names: { alone: 4, together: 8 }, noise: 20, restSeconds: 3, answerShare: 0.5, seatDistance: 2.2 } as const
+export const ROLL_CALL = { openSeconds: 2, nameSeconds: 3.8, names: { alone: 4, together: 8 }, noise: 25, restSeconds: 3, answerShare: 0.5, seatDistance: 2.2 } as const
 
 export const BEAM = { range: 11, angle: 0.32 }
 export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSeconds: 4, batteries: 3, cans: 6, minimumBattery: 0.5 }
@@ -175,8 +176,8 @@ export const SURGEON = {
   stunSeconds: 1.8,
   staggerSeconds: 0.7,
   disarmedSeconds: 3,
-  patienceSeconds: 16,
-  searchChance: 0.35,
+  patienceSeconds: 60,
+  searchChance: 0.1,
   leaveSeconds: 1,
   leaveLimit: 6,
   goneSeconds: [2, 5] as [number, number],

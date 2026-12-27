@@ -5,7 +5,7 @@ import { type PathCost, doorAt, isWalkable, nearestWalkable, walkableLine } from
 import { entryTo, isOpenOn, regionFrom } from '../map/nav.ts'
 import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT } from '../game/rules.ts'
+import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT, MUFFLED } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { doorstepOf } from '../player/hiding.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
@@ -169,6 +169,10 @@ export abstract class Walker {
 
   protected hasViewOf({ body, crouched }: Player) {
     return this.sim.world.clear(this.body.floor, this.body, body, crouched ? EYE_CROUCHED : EYE_STANDING)
+  }
+
+  protected loudness(source: Body, radius: number) {
+    return source.floor !== this.body.floor || this.sim.world.canTouch(this.body, source) ? radius : radius * MUFFLED
   }
 
   protected canTouch(player: Player) {

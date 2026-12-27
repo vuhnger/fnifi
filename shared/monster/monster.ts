@@ -38,6 +38,7 @@ const SATED_SECONDS = 30
 const SCENT_SECONDS = 2
 const REPATH_SECONDS = 0.3
 const MUTTER_SECONDS = [45, 90] as const
+const CHECK_SHARE = 0.5
 const DECOY_REACH = 24
 const COMPANY = 14
 const SEEKING = { pace: 0.8, repathSeconds: 1.5 }
@@ -213,7 +214,7 @@ export class Monster extends Walker {
     if (this.isEntranced || this.wanted || this.state === 'absent' || this.state === 'chase' || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'bolt') return
     if (this.state === 'stalk' && this.quarry && gap(this.quarry.player.body, source) < PRESENCE) return
     const away = distance(source, this.body)
-    const reach = radius * this.rules.hearing * (source.floor === this.body.floor ? 1 : HEARING_THROUGH_FLOOR)
+    const reach = this.loudness(source, radius) * this.rules.hearing * (source.floor === this.body.floor ? 1 : HEARING_THROUGH_FLOOR)
     if (away > reach) return
     if (this.state === 'investigate' && this.goal && gap(this.goal, source) < 4) return
     this.enter('investigate')
@@ -962,7 +963,7 @@ export class Monster extends Walker {
     if (this.harmless) return
     for (const player of this.sim.players.values()) {
       if (player.status !== 'hidden' || player.locker === null || !this.mayTake(player) || gap(this.body, lockers[player.locker]) > 1.8 || !this.canTouch(player)) continue
-      if (this.rng() < this.rules.lockerChance * 2.2) this.grab(player)
+      if (this.rng() < this.rules.lockerChance * CHECK_SHARE) this.grab(player)
     }
   }
 
