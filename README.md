@@ -1,6 +1,6 @@
 # Five Nights at Ifi
 
-A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed the bottle machine and get out before the man on the bicycle finds you. Play alone or with up to six others.
+A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over and the empties are still there. Collect enough of them each night, feed them to the bottle machines and get out before the man on the bicycle finds you. Play alone or with up to six others.
 
 **[Play it now](https://fnifi.vuhnger.dev)** on a computer with a keyboard and mouse. If it runs slowly, turn on hardware acceleration in the browser. The options also have lighter graphics and a setting for less flashing and shaking.
 
@@ -10,11 +10,11 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 ## How to play
 
-Find bottles, carry up to six at a time to the nearest of the four bottle machines, and leave through the main entrance when they have enough. The top of the screen always says what to do next, and an arrow points the way when there is one.
+Find bottles, carry up to six at a time to the machines they belong in, and leave through the main entrance when you have returned enough. There are four machines, one of them in the tower, and the screen shows where each bottle goes. The top of the screen always says what to do next, and an arrow points the way when there is one.
 
 Pantemannen arrives on his bicycle soon after you do. When you hear it, turn off the flashlight and get in a locker before he sees you. Running, jumping and feeding a machine make noise, and he follows noise. A thrown bottle sends him somewhere else, also when he has lost sight of you in a chase.
 
-Every bottle you return makes him angrier: faster, sharper and never far away. At six, after eight minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
+Every bottle you return makes him angrier: faster, sharper and never far away. At six, after nine minutes, he stops waiting and starts hunting. He finds you more often and comes faster the longer you stay, so lead him away with a bottle while the others get out.
 
 Friends on the same team can split up for tasks that charge the flashlights and keep him away for a minute, such as throwing power switches at opposite ends of the building or reading a door code over the radio. Hold E to help up someone who is down. If nobody gets there within a minute, they drop their bottles and wake up by the entrance a minute later, unless everyone else is gone too.
 
@@ -30,6 +30,7 @@ Friends on the same team can split up for tasks that charge the flashlights and 
 | Scroll or 1 to 5 | Change what you hold |
 | Z X V B | Call out to the others |
 | R | Read the code over the radio |
+| G | Hold, point and let go to make a gesture |
 
 You can change the keys in the menu.
 

@@ -24,10 +24,10 @@ Ordinary JavaScript conventions. Functions are verbs that say what they return o
 | --- | --- | --- |
 | `shared/` | All game rules, the building, navigation, monsters and the simulation. No DOM, no Three.js, no I/O. | nothing |
 | `server/` | Rooms, limits, static files and the socket. Runs `shared/` authoritatively for co-op. | `shared` |
-| `src/audio/` | Synthesised sound, and the screams and eating cut from `public/assets/voices.wav`. | `shared` |
-| `src/render/` | Turns snapshots into pictures. | `shared` |
-| `src/game/` | The client loop: input, session, prediction, and passing state to audio and render. | `shared`, `audio`, `render` |
-| `src/ui/` | Menus and HUD. | `shared`, `game`, `render` |
+| `src/audio/` | Synthesised sound, and the screams and eating cut from `public/assets/voices.wav`. | `shared`, `locales` |
+| `src/render/` | Turns snapshots into pictures. | `shared`, `locales` |
+| `src/game/` | The client loop: input, session, prediction, and passing state to audio and render. | `shared`, `locales`, `audio`, `render` |
+| `src/ui/` | Menus and HUD. | `shared`, `locales`, `game`, `render` |
 | `src/locales/` | Every text a player can read, one JSON file per language. | nothing |
 
 Inside those folders, files are grouped by what they are about, with the same names everywhere: `map` (the building, its rooms and what stands outside), `monster`, `player`, `objects` (what players can use), `objectives`, `oddities` (everything strange that is not the monster) and `game` (rules, state and the simulation). `engine` holds the machinery of sound and rendering, `characters` the bodies players and monsters share, `game/fear` what a frightened player imagines and `game/cues` which sound an event makes. `tests/` follows the same names. `src/ui/` is split into `hud` and `menu`. The files directly in `tools/` are the ones you run; what they share is in `tools/support/`, and the pages in `tools/gallery/` show one thing at a time. Put a new file in the folder it is about, never loose next to them.
