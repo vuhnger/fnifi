@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, distance } from '../../shared/common/math.ts'
-import { DEPTHS, FIGHT_NIGHT, NIGHT_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { DEPTHS, NIGHT_SECONDS } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { START, descents, isUnderground, thresholdAbove } from '../../shared/map/building.ts'

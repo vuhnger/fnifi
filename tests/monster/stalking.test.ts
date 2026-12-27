@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, distance } from '../../shared/common/math.ts'
-import { EYE_STANDING, STALK, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { EYE_STANDING, STALK } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { isWalkable } from '../../shared/map/grid.ts'

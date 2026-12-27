@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { MournerView } from '../../../shared/oddities/mourners.ts'
-import { MOURNERS } from '../../../shared/game/rules.ts'
+import { MOST_MOURNERS } from '../../../shared/game/nights.ts'
 import type { Assets } from '../engine/assets.ts'
 import { carveMourner } from './mournerFigure.ts'
 
@@ -17,7 +17,7 @@ export class MournerField {
     const { map, normalMap } = assets.surfaces.brushed_concrete
     const stone = new THREE.MeshStandardMaterial({ map, normalMap, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
     this.figures = POSES.map((reveal) => carveMourner(assets, reveal))
-    this.meshes = Array.from({ length: Math.max(...MOURNERS.perNight) + FALSE_STATUES }, () => new THREE.Mesh(this.figures[0], stone))
+    this.meshes = Array.from({ length: MOST_MOURNERS + FALSE_STATUES }, () => new THREE.Mesh(this.figures[0], stone))
     for (const mesh of this.meshes) this.root.add(Object.assign(mesh, { castShadow: true, receiveShadow: true, visible: false }))
   }
 

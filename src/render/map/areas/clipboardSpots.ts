@@ -1,5 +1,6 @@
 import type { AreaName } from '../../../../shared/map/areas.ts'
 import type { Floor } from '../../../../shared/map/building.ts'
+import { strings } from '../../../locales/strings.ts'
 
 type Spot = { area: AreaName; floor: Floor; x: number; z: number; nx: number; nz: number }
 
@@ -15,3 +16,11 @@ export const clipboardSpots: Spot[] = [
   { area: 'thirdFloor', floor: 2, x: 110.48, z: 14.4, nx: 0, nz: 1 },
   { area: 'basement', floor: -1, x: 96.64, z: 1.7, nx: 0, nz: 1 },
 ]
+
+const NIGHTS = strings.clipboards.canteen.nights.length
+
+export function sheetFor(index: number, night: number) {
+  const { area } = clipboardSpots[(index + Math.floor((night - 1) / NIGHTS)) % clipboardSpots.length]
+  const { title, hand, nights } = strings.clipboards[area]
+  return { title, hand, lines: nights[(night - 1) % NIGHTS] }
+}

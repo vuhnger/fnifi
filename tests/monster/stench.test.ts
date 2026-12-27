@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LAST_NIGHT, NIGHT_SECONDS, STENCH, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { LAST_NIGHT } from '../../shared/game/nights.ts'
+import { NIGHT_SECONDS, STENCH } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { roomsFor } from '../../shared/objectives/sites.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/map/bliss.ts'

@@ -23,7 +23,7 @@ import type { PlanetName } from '../map/universe.ts'
 import type { Body, Shutter } from '../map/world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
-export type Ending = 'home' | 'heir' | 'morning'
+export type Ending = 'home' | 'heir' | 'morning' | 'daylight'
 export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')

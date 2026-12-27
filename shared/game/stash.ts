@@ -1,6 +1,7 @@
 import { roomAt } from '../map/building.ts'
 import type { Spot } from '../map/furniture/furniture.ts'
 import { createRng, shuffled } from '../common/rng.ts'
+import { nightOn } from './nights.ts'
 import { SPARE_BOTTLES, isTowerSpot } from './rules.ts'
 
 const STASH_NIGHTS = [2, 3, 4, 5]
@@ -16,7 +17,7 @@ export type StashArea = keyof typeof stashAreas
 export function stashOn(seed: number, night: number, players: number): StashArea | null {
   if (players < 2) return null
   const [library, tower] = shuffled(createRng((seed ^ 0x7a3d70a1) >>> 0), STASH_NIGHTS)
-  return night === library ? 'library' : night === tower ? 'tower' : null
+  return night === library ? 'library' : night === tower ? 'tower' : nightOn(night).stash
 }
 
 export function chooseBottleSpots(area: StashArea | null, spots: readonly Spot[], quota: number): Spot[] {

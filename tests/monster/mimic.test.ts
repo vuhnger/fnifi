@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Mimic } from '../../shared/monster/mimic.ts'
 import { MIMIC, SHOUT } from '../../shared/game/rules.ts'
+import { firstWith } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
 import { strings } from '../../src/locales/strings.ts'
@@ -8,7 +9,7 @@ import { messageFor } from '../../src/ui/hud/messages.ts'
 
 const lair = { floor: 1, x: 40, z: 6 } as const
 
-function haunt({ night = MIMIC.fromNight as number, near = 15, far = SHOUT.reach + 10 } = {}) {
+function haunt({ night = firstWith('mimic'), near = 15, far = SHOUT.reach + 10 } = {}) {
   const sim = new Simulation(3)
   const ada = sim.addPlayer('a', 'Ada')!
   const bo = sim.addPlayer('b', 'Bo')!
@@ -41,7 +42,7 @@ describe('a borrowed voice', () => {
 
   it('is never heard on the first nights, by a team that stands together, by nobody or by somebody who sees him', () => {
     const seconds = MIMIC.restSeconds.most * 2
-    expect(haunt({ night: MIMIC.fromNight - 1 }).listen(seconds)).toEqual([])
+    expect(haunt({ night: firstWith('mimic') - 1 }).listen(seconds)).toEqual([])
     expect(haunt({ far: 12 }).listen(seconds)).toEqual([])
     expect(haunt({ near: SHOUT.reach + 5 }).listen(seconds)).toEqual([])
     expect(haunt({ near: MIMIC.nearest - 1 }).listen(seconds)).toEqual([])

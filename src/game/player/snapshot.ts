@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 import type { SnapEvent } from '../../../shared/player/camera.ts'
-import { SURGEON_NIGHT } from '../../../shared/game/rules.ts'
+import { nightOn } from '../../../shared/game/nights.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { bend } from '../../render/engine/displacement.ts'
@@ -36,7 +36,7 @@ export function takeSnapshot(view: View, world: World, night: number, snap: Snap
     return { floor: snap.floor, x: snap.x + Math.sin(yaw) * room, z: snap.z + Math.cos(yaw) * room }
   }
   const stand = (poses: Pose[]) => mourners.sync(poses.map((pose) => ({ ...spotAt(pose), yaw: pose.yaw + Math.PI, reveal: 1 })), eye)
-  const haunt = (pose: Pose, state: MonsterView['state'] = 'idle', isSurgeon = night === SURGEON_NIGHT) => {
+  const haunt = (pose: Pose, state: MonsterView['state'] = 'idle', isSurgeon = nightOn(night).kind === 'surgeon') => {
     const place = state === 'attack' ? { floor: snap.floor, x: snap.x + Math.sin(pose.yaw) * pose.away, z: snap.z + Math.cos(pose.yaw) * pose.away } : spotAt(pose)
     const him: MonsterView = { ...place, yaw: pose.yaw + Math.PI, speed: 0, state, riding: false, berserk: false, target: null, cling: 0, form: 'man' }
     if (isSurgeon) phantom.pose(0, him, actors.surgeon.body, eye)

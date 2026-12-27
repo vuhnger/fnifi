@@ -2,10 +2,10 @@ import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_
 import { lockers, props } from '../map/furniture/furniture.ts'
 import { distance, memoize, pointAhead } from '../common/math.ts'
 import { isWalkable } from '../map/grid.ts'
-import { distancesFrom, isOpenOn, regionFrom } from '../map/nav.ts'
+import { LAST_OPENING, distancesFrom, isOpenOn, regionFrom } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
-import { BREAKER, LAST_NIGHT, REACH } from '../game/rules.ts'
+import { BREAKER, REACH } from '../game/rules.ts'
 import type { SiteKind, SiteView } from '../game/state.ts'
 import { BLISS } from '../map/bliss.ts'
 import { isHighInTower } from '../map/tower.ts'
@@ -99,7 +99,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
 const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
 export const roomsFor = (kind: SiteKind, night: number, destination: Destination | null = null) =>
-  roomsOn(night).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room, night)))
+  roomsOn(Math.min(night, LAST_OPENING)).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room, night)))
 
 const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
 const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
@@ -118,8 +118,8 @@ const sealable = memoize((room: Room) => {
 
 export function* prepareSites() {
   for (const room of rooms) yield mountsIn(room)
-  for (let night = 1; night <= LAST_NIGHT; night++) yield roomsOn(night)
-  for (const room of roomsOn(LAST_NIGHT)) {
+  for (let night = 1; night <= LAST_OPENING; night++) yield roomsOn(night)
+  for (const room of roomsOn(LAST_OPENING)) {
     if (siteRooms.safe.includes(room.kind)) yield sealable(room)
     if (!Object.values(siteRooms).some((kinds) => kinds.includes(room.kind))) continue
     while (!distancesOf(room).settle(CELLS_PER_STEP)) yield room

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath } from '../../shared/map/nav.ts'
-import { KIDNAPPING, LECTURE, isBottleNight } from '../../shared/game/rules.ts'
+import { KIDNAPPING, LECTURE } from '../../shared/game/rules.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
@@ -11,7 +11,7 @@ import { hallsOn } from '../../shared/objectives/halls.ts'
 import { planFor } from '../../shared/objectives/plays.ts'
 import { carry } from '../support/bot.ts'
 import { attend, createLecture, look, reachStage, takeSeat, takeSeats } from '../support/hall.ts'
-import { bottleNights, nights } from '../support/nights.ts'
+import { bottleNights } from '../support/nights.ts'
 
 const viewOf = (sim: Simulation) => sim.snapshot('p0').objective!.lecture!
 const outcomeOf = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'objective' && event.state !== 'started' ? [event.state] : []))
@@ -20,7 +20,7 @@ const possessedIn = (sim: Simulation) => [...sim.players.values()].filter(({ tak
 
 describe('where and when', () => {
   it('has halls with a seat for everybody from the third night on', () => {
-    for (const night of nights.filter((each) => each >= LECTURE.fromNight && isBottleNight(each))) {
+    for (const night of bottleNights.filter((each) => each >= 3)) {
       const halls = hallsOn(night)
       expect(halls.length).toBeGreaterThan(2)
       for (const { floor, room, seats, outside, door } of halls) {

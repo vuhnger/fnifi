@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT } from '../../shared/map/building.ts'
-import { DISARM_BOTTLES, GLIMPSE, MAX_PLAYERS, SURGEON, SURGEON_NIGHT, weaponCount, weaponRules } from '../../shared/game/rules.ts'
+import { DISARM_BOTTLES, MAX_PLAYERS, SURGEON, weaponCount, weaponRules, GLIMPSE_AT } from '../../shared/game/rules.ts'
+import { firstWith, SURGEON_NIGHT } from '../support/nights.ts'
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
@@ -95,12 +96,12 @@ describe('the Surgeon', () => {
   })
 
   it('only watches from afar on the nights before, and never strikes', () => {
-    for (const { night, isSeen } of [{ night: GLIMPSE.fromNight - 1, isSeen: false }, { night: GLIMPSE.fromNight, isSeen: true }]) {
+    for (const { night, isSeen } of [{ night: firstWith('glimpse') - 1, isSeen: false }, { night: firstWith('glimpse'), isSeen: true }]) {
       const { sim } = teamOf(1, 3, night)
       const [player] = sim.standing()
       const states = new Set<string>()
       let nearest = Infinity
-      while (sim.phase === 'playing' && sim.elapsed < GLIMPSE.at + 30) {
+      while (sim.phase === 'playing' && sim.elapsed < GLIMPSE_AT + 30) {
         Object.assign(player, { status: 'active', bleed: 0 })
         sim.monster.state = 'absent'
         sim.update(0.1)

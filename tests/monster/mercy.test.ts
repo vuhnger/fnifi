@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { MACHINE, rooms } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { distancesFrom } from '../../shared/map/nav.ts'
-import { MERCY_SECONDS, FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
+import { MERCY_SECONDS, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
 import { carry } from '../support/bot.ts'
 
 function playing(names: string[], night = 1, seed = 7) {

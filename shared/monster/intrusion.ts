@@ -1,4 +1,5 @@
 import { distance } from '../common/math.ts'
+import { hasDanger } from '../game/nights.ts'
 import { INTRUSION } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { INWARD_YAW } from '../map/building.ts'
@@ -21,7 +22,7 @@ export class Intrusion {
 
   update(dt: number) {
     const { night, finale, monster } = this.sim
-    if (this.stage === 'done' || night < INTRUSION.fromNight || finale) return
+    if (this.stage === 'done' || !hasDanger(night, 'intrusion') || finale) return
     if (this.stage === 'waiting') return this.arrive()
     if (!monster.isPeering) return this.finish()
     this.left -= dt

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { INTRUSION, FIGHT_NIGHT, STENCH } from '../../shared/game/rules.ts'
+import { INTRUSION, STENCH } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/map/bliss.ts'
 import type { GameEvent } from '../../shared/game/state.ts'

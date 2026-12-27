@@ -2,7 +2,8 @@ import { EXIT, doors } from '../map/building.ts'
 import { bearing, closest, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/grid.ts'
 import { type Rng, between } from '../common/rng.ts'
-import { type ItemKind, GUARD_ROBOT, hasGuardRobot } from '../game/rules.ts'
+import { hasDanger } from '../game/nights.ts'
+import { type ItemKind, GUARD_ROBOT } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { EventOf, GuardRobotState, GuardRobotView } from '../game/state.ts'
 import { Bolt } from '../objects/bolt.ts'
@@ -79,7 +80,7 @@ export class GuardRobot extends Walker {
   private wait(dt: number) {
     const { night, finale, hasTruce } = this.sim
     this.timer -= dt
-    if (this.timer > 0 || finale || hasTruce || !hasGuardRobot(night)) return
+    if (this.timer > 0 || finale || hasTruce || !hasDanger(night, 'guardRobot')) return
     const start = this.hideout(GUARD_ROBOT.startDistance)
     if (!start) {
       this.timer = RETRY_SECONDS

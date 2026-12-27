@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EYE_STANDING, LAST_NIGHT, SURGEON, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { EYE_STANDING, SURGEON } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { isUnderground } from '../../shared/map/building.ts'
 import { isInBliss } from '../../shared/map/bliss.ts'
@@ -8,6 +8,7 @@ import { findPath, isOpenOn, pathLength } from '../../shared/map/nav.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
 import { inFrontOf } from '../../shared/player/hiding.ts'
 import { tick } from '../support/bot.ts'
+import { SHARED_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
 const seeds = Array.from({ length: 40 }, (_, index) => index + 1)
@@ -59,7 +60,7 @@ function shareFound(...[night, size, pursue, isSeen]: [number, number, Pursuit, 
 
 describe('a locker', { timeout: 120_000 }, () => {
   it.each<[string, number, number, Pursuit, number]>([
-    ['Pantemannen in a team', LAST_NIGHT - 1, 4, loses, 0.35],
+    ['Pantemannen in a team', SHARED_NIGHT - 1, 4, loses, 0.35],
     ['the Surgeon alone', SURGEON_NIGHT, 1, hunts, 0.5],
     ['the Surgeon in a team', SURGEON_NIGHT, 4, hunts, 0.4],
   ])('mostly keeps a player who hid unseen from %s', (_, night, size, pursue, most) => {

@@ -1,4 +1,4 @@
-import { lastKnownNight } from '../../../shared/game/rules.ts'
+import { LAST_NIGHT, lastKnownNight } from '../../../shared/game/nights.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import { pick } from '../../../shared/common/rng.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -28,22 +28,24 @@ export class ResultScreens {
   }
 
   won(snapshot: Snapshot, seat: OwnSeat) {
+    const total = lastKnownNight(snapshot.night)
     this.frame.print('won', verdict(fill(result.won, { night: snapshot.night })),
-      h('dl', {}, line(result.nightsLeft, String(lastKnownNight(snapshot.night) - snapshot.night)), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
+      h('dl', {}, ...(total ? [line(result.nightsLeft, String(total - snapshot.night))] : []), line(result.returned, String(snapshot.deposited)), line(result.payout, fill(result.money, { money: snapshot.money }))),
       h('p', {}, strings.nights[snapshot.night - 1].won),
       this.onward(snapshot, seat, fill(result.next, { night: snapshot.night + 1 })), row(result.giveUp, this.actions.quit))
   }
 
   lost(snapshot: Snapshot, seat: OwnSeat) {
+    const total = lastKnownNight(snapshot.night)
     this.frame.print('lost', verdict(result[snapshot.loss ?? 'caught']),
       h('p', {}, snapshot.loss === 'fainted' ? result.faintedLine : pick(Math.random, strings.caught)),
-      h('dl', {}, line(result.night, fill(result.outOf, { count: snapshot.night, total: lastKnownNight(snapshot.night) })), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
+      h('dl', {}, line(result.night, total ? fill(result.outOf, { count: snapshot.night, total }) : String(snapshot.night)), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }
 
   ending(snapshot: Snapshot, seat: OwnSeat) {
     const ending = strings.endings[snapshot.ending ?? 'heir']
-    this.frame.print(snapshot.ending === 'morning' ? 'ending' : 'ending false', verdict(ending.title), ...ending.lines.map((text) => h('p', {}, text)),
+    this.frame.print(snapshot.night === LAST_NIGHT ? 'ending' : 'ending false', verdict(ending.title), ...ending.lines.map((text) => h('p', {}, text)),
       h('dl', {}, line(result.payout, fill(result.money, { money: snapshot.money }))),
       seat.code !== null && this.onward(snapshot, seat, result.toRoom), row(result.toMenu, this.actions.quit))
   }

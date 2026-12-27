@@ -3,7 +3,8 @@ import { doors } from '../../shared/map/building.ts'
 import { Lookalike, corners } from '../../shared/oddities/lookalike.ts'
 import { bearing, distance } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
-import { LOOKALIKE, NIGHT_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { LOOKALIKE, NIGHT_SECONDS } from '../../shared/game/rules.ts'
+import { firstWith, SURGEON_NIGHT } from '../support/nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterState } from '../../shared/game/state.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
@@ -16,7 +17,7 @@ const faraway = { floor: 1, x: 92, z: 8 }
 
 type Scene = { night?: number; mate?: Body | null; state?: MonsterState; seed?: number }
 
-function gather({ night = LOOKALIKE.fromNight, mate = faraway, state = 'patrol', seed = 5 }: Scene = {}) {
+function gather({ night = firstWith('lookalike'), mate = faraway, state = 'patrol', seed = 5 }: Scene = {}) {
   const sim = new Simulation(3)
   const ada = sim.addPlayer('a', 'Ada')!
   const bo = mate && sim.addPlayer('b', 'Bo')!
@@ -69,7 +70,7 @@ describe('a teammate who is not there', () => {
   })
 
   it.each<[string, Scene]>([
-    ['on the first nights', { night: LOOKALIKE.fromNight - 1 }],
+    ['on the first nights', { night: firstWith('lookalike') - 1 }],
     ['alone', { mate: null }],
     ['beside the real one', { mate: { ...LOBBY, x: LOBBY.x + 3 } }],
     ['during a hunt', { state: 'chase' }],

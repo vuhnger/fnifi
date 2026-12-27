@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Floor, EXIT } from '../../shared/map/building.ts'
 import { LIFT, isInLift, liftDoorOn, liftFloors } from '../../shared/objects/lift.ts'
-import { SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from '../support/nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { createRng, pick } from '../../shared/common/rng.ts'
 import { tick } from '../support/bot.ts'

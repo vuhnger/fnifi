@@ -141,8 +141,8 @@ export class NetSession implements Session {
     this.listen()
   }
 
-  static async open(url: string, { name, look }: Pick<Settings, 'name' | 'look'>, code: string | null) {
-    return new NetSession(url, await connect(url, code ? { t: 'join', name, code, look } : { t: 'create', name, look }))
+  static async open(url: string, { name, look, night }: Pick<Settings, 'name' | 'look' | 'night'>, code: string | null) {
+    return new NetSession(url, await connect(url, code ? { t: 'join', name, code, look } : { t: 'create', name, look, night }))
   }
 
   static async resume(url: string, { code, token }: Seat) {

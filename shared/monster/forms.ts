@@ -1,5 +1,5 @@
 import { type Rng, between, pick } from '../common/rng.ts'
-import { isBottleNight } from '../game/rules.ts'
+import { nightOn } from '../game/nights.ts'
 import type { MonsterState } from '../game/state.ts'
 
 export const forms = ['man', 'spider', 'giant', 'dragger'] as const
@@ -20,13 +20,10 @@ export const gaits: Record<Form, Gait> = {
   dragger: { ...steady, climbs: false, pace: 1.12, reach: 0.85, burst: [0.3, 0.45], still: [0.12, 0.22] },
 }
 
-const fromNight: Record<Form, number> = { man: 1, spider: 2, giant: 3, dragger: 4 }
 const SHIFTING_STATES: readonly MonsterState[] = ['patrol', 'idle', 'search', 'retreat']
 const KEEP_SECONDS: Record<'man' | 'other', [number, number]> = { man: [75, 115], other: [40, 65] }
 export const ROAMING_HASTE = 1.3
 const HUNTING_STILLNESS = 0.45
-
-export const formsOn = (night: number) => (isBottleNight(night) ? forms.filter((form) => fromNight[form] <= night) : [])
 
 export class Shifter {
   form: Form = 'man'
@@ -48,7 +45,7 @@ export class Shifter {
 
   update(dt: number, night: number, state: MonsterState, isFinale: boolean, isUnseen: () => boolean) {
     this.left -= dt
-    const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : formsOn(night).filter((form) => form !== 'man')
+    const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : nightOn(night).forms.filter((form) => form !== 'man')
     if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
     this.form = pick(this.rng, others)
     if (this.form === 'spider') this.breed = pick(this.rng, breeds.filter((breed) => breed !== this.breed))

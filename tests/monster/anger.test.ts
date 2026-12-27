@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ANGER, enrage, nightRules, quotaFor } from '../../shared/game/rules.ts'
+import { quotaFor } from '../../shared/game/nights.ts'
+import { ANGER, enrage } from '../../shared/game/rules.ts'
+import { nightRules } from '../support/nights.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'

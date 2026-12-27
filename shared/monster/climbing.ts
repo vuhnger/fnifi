@@ -4,7 +4,6 @@ import type { Body } from '../map/world.ts'
 
 const UNCLINGABLE = ['void', 'stairs', 'canteen', 'shaft']
 
-export const CRAWL_NIGHT = 4
 
 export function clingable(body: Body) {
   if (stairAt(body.floor, body.x, body.z)) return false

@@ -5,7 +5,6 @@ import { Cameras } from '../player/camera.ts'
 import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
 import { Director } from './director.ts'
-import { startFight } from '../objectives/fight.ts'
 import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { lockers } from '../map/furniture/furniture.ts'
@@ -45,7 +44,7 @@ import {
   CUT_BLEED_SECONDS,
   DEPOSIT_SECONDS,
   FALSE_ENDING_SECONDS,
-  GLIMPSE,
+  GLIMPSE_AT,
   JUMP,
   LENIENT_RADIUS,
   MAX_PLAYERS,
@@ -55,9 +54,7 @@ import {
   MICROWAVE_LOAD_SECONDS,
   MOURNERS,
   MOVE_BURST,
-  FIGHT_NIGHT,
   LAST_BLEED_SECONDS,
-  LAST_NIGHT,
   NIGHT_SECONDS,
   REACH,
   REMAINS_AFTER_NIGHT,
@@ -65,30 +62,25 @@ import {
   REVIVE_SECONDS,
   SHELTER_SECONDS,
   SPEED,
-  SURGEON_NIGHT,
   THEFT,
   GUARD_ROBOT,
   FLOOD_NOISE,
   FOG_SIGHT,
   burstOf,
-  canWakeAgain,
   hasRoom,
   isBottle,
-  isBottleNight,
   isReturnable,
   liftBetween,
   pantValue,
-  quotaFor,
-  rulesFor,
   sackedIn,
 } from './rules.ts'
+import { LAST_NIGHT, hasDanger, isBottleNight, nightOn, quotaFor, rulesFor } from './nights.ts'
 import { type StashArea, stashOn } from './stash.ts'
 import { type Condition, conditionOn, isFlooded } from './conditions.ts'
 import { Shouting } from '../player/shouts.ts'
 import { FilamentPrinter } from '../objects/filamentPrinter.ts'
 import { Emoting } from '../player/emotes.ts'
-import { startLastNight } from '../objectives/lastNight.ts'
-import { startSixthNight } from '../objectives/sixthNight.ts'
+import { fights } from '../objectives/fights.ts'
 import { type Action, type Catcher, type Correction, type Ending, type GameEvent, type Hold, type Input, type LossReason, type Phase, type PlayerStatus, type PlayerView, type Snapshot, type WorldState, canDrink, isUnharmed } from './state.ts'
 import { ExitKey } from '../objects/exitKey.ts'
 import { Sacks } from '../objects/sacks.ts'
@@ -186,6 +178,7 @@ export class Simulation {
   finale: Finale | null = null
 
   private readonly seed: number
+  private readonly firstNight: number
   locks: readonly boolean[] = []
   private readonly rng: Rng
   oddities: Oddities | null = null
@@ -198,8 +191,9 @@ export class Simulation {
   private banked = 0
   private curtainIn = 0
 
-  constructor(seed: number) {
+  constructor(seed: number, firstNight = 1) {
     this.seed = seed
+    this.firstNight = firstNight
     this.rng = createRng(seed)
     this.supplies = new Supplies(this, this.rng, seed)
     this.monster = new Monster(this, this.rng, seed)
@@ -232,8 +226,8 @@ export class Simulation {
   }
 
   get exitOpen() {
-    if (!isBottleNight(this.night)) return this.finale?.opensExit ?? false
-    return this.deposited >= this.quota && (this.night === FIGHT_NIGHT ? this.lastBottle === 'done' : !this.exitKey.isLocked)
+    if (nightOn(this.night).kind !== 'bottles') return this.finale?.opensExit || this.lastBottle === 'done'
+    return this.deposited >= this.quota && !this.exitKey.isLocked
   }
 
   get hasTruce() {
@@ -378,8 +372,12 @@ export class Simulation {
     this.revision++
     this.traps.leaveRemains(this.night - REMAINS_AFTER_NIGHT, isBottleNight(this.night) ? this.supplies.freeSpots() : [])
     this.emit({ type: 'night', night: this.night })
-    if (this.night === SURGEON_NIGHT) this.finale = startSixthNight(this)
-    if (this.night === LAST_NIGHT) this.finale = startLastNight(this)
+    if (!isBottleNight(this.night)) this.openFight()
+  }
+
+  private openFight() {
+    const { kind } = nightOn(this.night)
+    if (kind !== 'bottles') this.finale = fights[kind](this)
   }
 
   toLobby() {
@@ -400,11 +398,10 @@ export class Simulation {
 
   proceed(id: string) {
     if (!this.players.get(id)?.host) return
-    if (this.phase === 'lobby') this.startNight(1)
+    if (this.phase === 'lobby') this.startNight(this.firstNight)
     else if (this.phase === 'lost') this.retry()
-    else if (this.phase === 'won') this.startNight(this.night + 1)
-    else if (this.phase === 'ending' && this.night === FIGHT_NIGHT) this.startNight(this.night + 1)
-    else if (this.phase === 'ending') this.toLobby()
+    else if (this.phase === 'ending' && this.night === LAST_NIGHT) this.toLobby()
+    else if (this.phase !== 'playing') this.startNight(this.night + 1)
   }
 
   private retry() {
@@ -413,7 +410,7 @@ export class Simulation {
     if (!isRematch) return
     this.layBottles()
     this.deposited = this.quota
-    this.finale = startFight(this)
+    this.openFight()
   }
 
   layBottles() {
@@ -558,15 +555,11 @@ export class Simulation {
 
   private leave(player: Player) {
     if (!isNear(player.body, EXIT, ACTION_REACH)) return
-    if (this.exitKey.turn(player)) return this.unlock()
+    if (this.exitKey.turn(player)) return this.openFight()
     if (!this.exitOpen) return
     player.status = 'left'
     this.emit({ type: 'left', player: player.id })
     this.settle()
-  }
-
-  private unlock() {
-    if (this.night === FIGHT_NIGHT) this.finale = startFight(this)
   }
 
   private bringHome(player: Player) {
@@ -719,8 +712,9 @@ export class Simulation {
     const fatal = alone && !spared && saved.length === 0
     player.bag = player.bag.filter((kind) => kind !== 'drink')
     player.status = 'downed'
-    const longest = this.night === LAST_NIGHT ? LAST_BLEED_SECONDS[this.players.size - 1] : BLEED_SECONDS
-    const [mercy, bleed] = by === 'surgeon' || this.night === SURGEON_NIGHT ? [OPERATION_MERCY_SECONDS, Math.min(CUT_BLEED_SECONDS, longest)] : [MERCY_SECONDS, longest]
+    const { kind } = nightOn(this.night)
+    const longest = kind === 'both' ? LAST_BLEED_SECONDS[this.players.size - 1] : BLEED_SECONDS
+    const [mercy, bleed] = by === 'surgeon' || kind === 'surgeon' ? [OPERATION_MERCY_SECONDS, Math.min(CUT_BLEED_SECONDS, longest)] : [MERCY_SECONDS, longest]
     player.bleed = spared ? mercy : bleed
     player.recovering = spared
     this.emit({ type: cause, player: player.id, fatal, ...(by && { by }) })
@@ -742,18 +736,19 @@ export class Simulation {
     const players = [...this.players.values()]
     if (players.some((player) => player.recovering || canDrink(player) || isExpectedBack(player))) return
     const escaped = players.some(hasEscaped)
-    if (escaped && this.night === LAST_NIGHT) return this.finish('morning')
-    this.conclude(escaped ? 'won' : 'lost', reason)
+    if (escaped) this.finish()
+    else this.conclude('lost', reason)
   }
 
-  private conclude(phase: 'won' | 'lost', reason: LossReason) {
+  private conclude(phase: 'won' | 'lost', reason: LossReason | null = null) {
     this.phase = phase
-    this.loss = phase === 'lost' ? reason : null
+    this.loss = reason
     if (phase === 'won') this.banked = this.money
     this.emit({ type: 'over', phase })
   }
 
-  private finish(ending: Ending) {
+  private finish(ending = nightOn(this.night).ending) {
+    if (!nightOn(this.night).ending) return this.conclude('won')
     this.lastBottle = 'done'
     this.ending = ending
     this.phase = 'ending'
@@ -861,11 +856,11 @@ export class Simulation {
     if (passed(this.rules.arrival) && this.monster.state === 'absent') this.monster.arrive()
     if (isBottleNight(this.night) && passed(NIGHT_SECONDS)) this.emit({ type: 'dawn' })
     if (this.elapsed >= (this.rules.blackouts[this.blackoutsPassed] ?? Infinity)) this.blackout()
-    if (this.night >= GLIMPSE.fromNight && passed(GLIMPSE.at)) this.surgeon.glimpse()
+    if (hasDanger(this.night, 'glimpse') && passed(GLIMPSE_AT)) this.surgeon.glimpse()
   }
 
   private breakEnding(dt: number) {
-    if (this.night !== FIGHT_NIGHT) return
+    if (this.night === LAST_NIGHT) return
     this.curtainIn -= dt
     if (this.curtainIn <= 0) this.startNight(this.night + 1)
   }
@@ -945,7 +940,7 @@ export class Simulation {
       if (!helped) player.bleed -= dt
       if (player.bleed <= 0 && player.recovering) this.recover(player)
       else if (player.bleed <= 0) this.bleedOut(player)
-    } else if (player.status === 'dead' && canWakeAgain(this.night)) {
+    } else if (player.status === 'dead' && isBottleNight(this.night)) {
       player.bleed -= dt
       if (player.bleed <= 0) this.respawn(player)
     }

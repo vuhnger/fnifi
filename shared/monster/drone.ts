@@ -1,6 +1,7 @@
 import { bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import type { PathCost } from '../map/grid.ts'
 import { between, pick } from '../common/rng.ts'
+import { hasDanger } from '../game/nights.ts'
 import { DRONE, JUMP_HEIGHT, NIGHT_SECONDS } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { DroneState, DroneView, EventOf } from '../game/state.ts'
@@ -76,7 +77,7 @@ export class Drone extends Walker {
 
   private wait(dt: number) {
     const { night, elapsed, finale, objectives, monster } = this.sim
-    if (this.hasFlown || night !== DRONE.night || elapsed < this.launchAt || elapsed >= NIGHT_SECONDS) return
+    if (this.hasFlown || !hasDanger(night, 'drone') || elapsed < this.launchAt || elapsed >= NIGHT_SECONDS) return
     this.retryIn -= dt
     if (this.retryIn > 0 || finale || objectives.current) return
     this.retryIn = DRONE.retrySeconds

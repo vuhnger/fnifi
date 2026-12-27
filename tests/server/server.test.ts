@@ -4,6 +4,7 @@ import { KeyedLimiter, TokenBucket, findVisitor } from '../../server/limits.ts'
 import { Rooms } from '../../server/rooms.ts'
 import { START } from '../../shared/map/building.ts'
 import { CLIP_LENGTH, parseClientMessage } from '../../shared/game/protocol.ts'
+import { LAST_NIGHT, quotaFor } from '../../shared/game/nights.ts'
 import { MAX_PLAYERS } from '../../shared/game/rules.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
@@ -19,6 +20,26 @@ afterEach(async () => {
 })
 
 describe('server', () => {
+  it('opens a room on the night its host asks for', async () => {
+    const { port } = await launch()
+    const ada = await connect(port)
+    ada.send({ t: 'create', name: 'Ada', night: 10 })
+    const { code } = await ada.next('joined')
+    const bo = await connect(port)
+    bo.send({ t: 'join', name: 'Bo', code })
+    await bo.next('joined')
+    ada.send({ t: 'proceed' })
+    const { snapshot } = await bo.next('snapshot', (message) => message.snapshot.phase === 'playing')
+    expect(snapshot).toMatchObject({ night: 10, quota: quotaFor(10, 2) })
+  })
+
+  it('refuses a night that does not exist, and any night from a guest', () => {
+    const create = (night: unknown) => parseClientMessage(JSON.stringify({ t: 'create', name: 'Ada', night }))
+    for (const night of [0, -1, 1.5, LAST_NIGHT + 1, '10', null, [10]]) expect(create(night), String(night)).toBeNull()
+    for (const night of [undefined, 1, LAST_NIGHT]) expect(create(night)).not.toBeNull()
+    expect(parseClientMessage(JSON.stringify({ t: 'join', name: 'Bo', code: 'ABCDEF', night: 2 }))).toBeNull()
+  })
+
   it('lets two players share a night and see each other move', async () => {
     const { port } = await launch()
     const ada = await connect(port)

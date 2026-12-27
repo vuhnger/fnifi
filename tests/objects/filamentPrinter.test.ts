@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { FILAMENT_PRINTER, MACHINE, MACHINES, PRINT_BED, START } from '../../shared/map/building.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { PRINT_SECONDS, SURGEON_NIGHT, isBottle } from '../../shared/game/rules.ts'
+import { PRINT_SECONDS, isBottle } from '../../shared/game/rules.ts'
 import { canReturn, stow } from '../../shared/player/deliveries.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, SURGEON_NIGHT } from '../support/nights.ts'
 import { tick } from '../support/bot.ts'
 import { LOBBY } from '../support/places.ts'
 

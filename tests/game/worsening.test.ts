@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { NIGHT_PARTS, progressOf, wrongnessOf } from '../../shared/oddities/distortion.ts'
-import { NIGHT_SECONDS, LAST_NIGHT } from '../../shared/game/rules.ts'
+import { WORST_NIGHT, progressOf, NIGHT_PARTS, wrongnessOf } from '../../shared/oddities/distortion.ts'
+import { NIGHT_SECONDS } from '../../shared/game/rules.ts'
 import { Worsening } from '../../src/game/fear/worsening.ts'
 
 const STEP = 0.05
@@ -27,7 +27,7 @@ describe('a building that gets worse while you are in it', () => {
   })
 
   it('never gets as bad as the night that follows', () => {
-    for (let night = 2; night < LAST_NIGHT; night++) {
+    for (let night = 2; night < WORST_NIGHT; night++) {
       const worst = progressOf(night, NIGHT_SECONDS * 3)
       expect(worst).toBe(night + 1 - 1 / NIGHT_PARTS)
       expect(wrongnessOf(worst)).toBeGreaterThan(wrongnessOf(night))

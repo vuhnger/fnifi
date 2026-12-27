@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BAIT, LAST_BLEED_SECONDS, LAST_NIGHT, RELEASE_SECONDS, RESPAWN_SECONDS } from '../../shared/game/rules.ts'
+import { BAIT, LAST_BLEED_SECONDS, RELEASE_SECONDS, RESPAWN_SECONDS } from '../../shared/game/rules.ts'
+import { SHARED_NIGHT } from '../support/nights.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { roomAt } from '../../shared/map/building.ts'
@@ -12,7 +13,7 @@ type StageName = (typeof finaleStages.both)[number]
 const AWAY = { floor: 1, x: 55, z: 6 } as const
 
 function open(stage: StageName, size = 1) {
-  const { sim, team } = teamOf(size, 1, LAST_NIGHT)
+  const { sim, team } = teamOf(size, 1, SHARED_NIGHT)
   while (stageOf(sim) !== stage) sim.finale!.next()
   sim.drain()
   return { sim, team, players: sim.standing() }
@@ -31,7 +32,7 @@ describe('the night they share', () => {
 
   it.each(cases)('can reach $outcome with $size', { timeout: 240_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {
-      const { sim, team } = teamOf(size, seed, LAST_NIGHT)
+      const { sim, team } = teamOf(size, seed, SHARED_NIGHT)
       if (outcome === 'lost') team.idle.add('p0')
       team.play(1500)
       return sim.phase === outcome
@@ -40,7 +41,7 @@ describe('the night they share', () => {
   })
 
   it('brings both of them, and nobody else', () => {
-    const { sim } = teamOf(1, 1, LAST_NIGHT)
+    const { sim } = teamOf(1, 1, SHARED_NIGHT)
     const present = new Set<string>()
     tick(sim, 240, () => {
       const [player] = sim.players.values()
@@ -55,9 +56,9 @@ describe('the night they share', () => {
     for (const player of sim.standing()) sim.capture(player, 'caught', 'surgeon')
     tick(sim, LAST_BLEED_SECONDS[2] + 10)
     for (const player of sim.standing()) sim.capture(player)
-    expect(sim.snapshot()).toMatchObject({ phase: 'lost', night: LAST_NIGHT })
+    expect(sim.snapshot()).toMatchObject({ phase: 'lost', night: SHARED_NIGHT })
     sim.proceed('p0')
-    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: LAST_NIGHT, traps: [], surgeon: null, monster: { state: 'absent' }, finale: { foe: 'both', stage: 0 } })
+    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: SHARED_NIGHT, traps: [], surgeon: null, monster: { state: 'absent' }, finale: { foe: 'both', stage: 0 } })
   })
 })
 

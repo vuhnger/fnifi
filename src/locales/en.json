@@ -141,6 +141,7 @@
     "frames": "Frame limit",
     "calm": "Less flashing and shaking",
     "captions": "Captions when he speaks",
+    "night": "Continue from night {night}",
     "card": "Graphics card",
     "noCard": "Not in use",
     "speed": "Frames per second",
@@ -459,7 +460,29 @@
     { "intro": "The last bottle is in here somewhere.", "won": "" },
     { "intro": "It is past six. The doors are still locked.", "won": "It was light when you got out. By four it was dark, and somebody was cycling." },
     { "intro": "The position has been filled. The new one is wearing the old one's coat.", "won": "You carried the bottles out. He had already counted you." },
-    { "intro": "Two on shift tonight. One collects, one mends.", "won": "" }
+    { "intro": "Two on shift tonight. One collects, one mends.", "won": "They left by different doors. Neither of them locked up." },
+    { "intro": "One more sheet on the shift plan. Nobody has signed it.", "won": "" },
+    { "intro": "You went home. You remember going home.", "won": "The bus driver asked if you worked there now." },
+    { "intro": "Somebody has put your name on the pigeonholes.", "won": "There was a receipt in your pocket. It was for yesterday." },
+    { "intro": "The visitors' book is full. All the names are in the same handwriting.", "won": "You found chalk on your coat." },
+    { "intro": "The canteen has laid on food for one.", "won": "You were not hungry. You had not been hungry for days." },
+    { "intro": "The clocks were put back an hour. Nobody said which hour.", "won": "You got home before you left." },
+    { "intro": "The floor was mopped from the outside in.", "won": "Your shoes would not dry." },
+    { "intro": "There is a new key on the hook. It is your front door key.", "won": "You changed the lock. The new key was on the same hook." },
+    { "intro": "The lift has been serviced. It is quieter than the stairs.", "won": "Someone held the door for you. You did not look back to thank them." },
+    { "intro": "There is one bottle left over. There always is.", "won": "One bottle less in the building. Nobody thanked you." },
+    { "intro": "All the posters have been straightened.", "won": "You straightened a picture at home without thinking." },
+    { "intro": "The radiators are warm in the rooms nobody uses.", "won": "You slept with the window open. It was closed when you woke." },
+    { "intro": "The surgery is closed. Please take a seat.", "won": "The scar is neat. You do not remember it." },
+    { "intro": "Somebody has been sweeping up the snow indoors.", "won": "It snowed all day, on one side of the street." },
+    { "intro": "The fans have been switched off. It is no quieter.", "won": "You heard the building from the tram." },
+    { "intro": "The count was right yesterday. That has never happened before.", "won": "Now it is wrong again. You felt relieved." },
+    { "intro": "Your coat was already hanging in the wardrobe.", "won": "It smelled of the basement. You wore it anyway." },
+    { "intro": "The exam timetable has one candidate.", "won": "You passed. Nobody told you what in." },
+    { "intro": "The instruments have been counted. So have the patients.", "won": "You kept your gloves on at breakfast." },
+    { "intro": "No bicycle tracks tonight. Only your own.", "won": "They led to your door and stopped." },
+    { "intro": "The lights are on in every window except the one you came in by.", "won": "Somebody waved from the third floor. You waved back." },
+    { "intro": "Everyone has come in to work.", "won": "" }
   ],
   "caught": [
     "He took the bottles. Then he took the rest.",
@@ -490,6 +513,14 @@
         "The front door gives, and the cold comes in. Behind you the lights go out one floor at a time.",
         "There is no operating room in this building. There never was.",
         "The police find a bicycle, a neat row of bottles and a pair of gloves. The gloves are still warm."
+      ]
+    },
+    "daylight": {
+      "title": "Daylight",
+      "lines": [
+        "The door opens and nothing follows you through it. Two coats hang in the wardrobe, both of them empty, both of them dry.",
+        "Every night is written up at the front desk. The count is right. It is signed by nobody.",
+        "It is January. The bus is on time. You buy a bottle of water and leave it on the seat."
       ]
     }
   },

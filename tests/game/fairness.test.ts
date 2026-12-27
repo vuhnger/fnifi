@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { START } from '../../shared/map/building.ts'
-import { BLEED_SECONDS, FIGHT_NIGHT, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, SURGEON_NIGHT, WARNING_SECONDS, isBottle, rulesFor, weaponRules } from '../../shared/game/rules.ts'
+import { rulesFor } from '../../shared/game/nights.ts'
+import { BLEED_SECONDS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, WARNING_SECONDS, isBottle, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { carry, tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { LOBBY } from '../support/places.ts'
 
 const beside = { ...LOBBY, x: LOBBY.x + 0.6 }

@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MACHINE, MACHINES } from '../../shared/map/building.ts'
 import { props } from '../../shared/map/furniture/furniture.ts'
 import { ROBOT_LINES } from '../../shared/oddities/oddity.ts'
-import { LAST_NIGHT, isTowerSpot } from '../../shared/game/rules.ts'
+import { LAST_NIGHT } from '../../shared/game/nights.ts'
+import { NOTE_COUNT, isTowerSpot } from '../../shared/game/rules.ts'
 import { finaleStages } from '../../shared/game/state.ts'
+import { WORST_NIGHT } from '../../shared/oddities/distortion.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
+import { clipboardSpots, sheetFor } from '../../src/render/map/areas/clipboardSpots.ts'
 import { labelled } from '../../src/render/map/signs/plateSpots.ts'
+import { nights } from '../support/nights.ts'
 
 const textsIn = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [])
 
@@ -17,6 +22,7 @@ describe('the texts', () => {
   it('have one entry per night and robot line', () => {
     expect(strings.nights).toHaveLength(LAST_NIGHT)
     expect(strings.robot.lines).toHaveLength(ROBOT_LINES)
+    expect(new Set(strings.nights.map(({ intro }) => intro)).size).toBe(LAST_NIGHT)
   })
 
   it('name every bottle machine by the floor it stands on, the canteen or the tower', () => {
@@ -28,8 +34,15 @@ describe('the texts', () => {
   })
 
   it('tell two notes and a new sheet on every clipboard each night', () => {
-    expect(strings.notes).toHaveLength(LAST_NIGHT * 2)
-    for (const { nights } of Object.values(strings.clipboards)) expect(nights).toHaveLength(LAST_NIGHT)
+    expect(strings.notes).toHaveLength(NOTE_COUNT)
+    const hung = nights.flatMap((night) => clipboardSpots.map((_, index) => `${index} ${sheetFor(index, night).lines.join(' ')}`))
+    expect(new Set(hung).size).toBe(LAST_NIGHT * clipboardSpots.length)
+    for (const { nights: sheets } of Object.values(strings.clipboards)) expect(sheets).toHaveLength(WORST_NIGHT)
+  })
+
+  it('never let on that anything follows the ninth night', () => {
+    const told = [...textsIn(strings), ...readFileSync('README.md', 'utf8').split('\n')]
+    expect(told.filter((text) => /\b(ten|tenth|thirty|thirtieth|[1-3]\d)(th|st|nd|rd)? nights?\b|\bnights? ([1-3]\d)\b/i.test(text))).toEqual([])
   })
 
   it('have one entry per stage of a finale', () => {

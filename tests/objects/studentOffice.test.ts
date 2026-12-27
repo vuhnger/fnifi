@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { CARD_DOOR, START, doors, roomAt } from '../../shared/map/building.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { BATTERIES, CARD, CAVA, SURGEON_NIGHT, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
+import { BATTERIES, CARD, CAVA, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { teamSizes } from '../support/team.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, SURGEON_NIGHT } from '../support/nights.ts'
 import { tick, walkTo, carry } from '../support/bot.ts'
 import { LOBBY } from '../support/places.ts'
 

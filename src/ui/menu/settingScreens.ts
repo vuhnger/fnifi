@@ -2,13 +2,15 @@ import { lookParts, withNext } from '../../../shared/player/look.ts'
 import { frameLimits } from '../../game/cadence.ts'
 import { type Bindings, type KeyAction, actions as keyActions, defaultBindings, isBindable, rebind } from '../../game/player/bindings.ts'
 import { HUD_SIZES, type Settings, saveSettings } from '../../game/session/settings.ts'
-import { strings } from '../../locales/strings.ts'
+import { fill, strings } from '../../locales/strings.ts'
 import { detectCard, qualityNames } from '../../render/engine/quality.ts'
 import { h } from '../dom.ts'
 import { describeKey } from '../keys.ts'
 import { type Frame, type MenuActions, escapeRow, line, row } from './frame.ts'
 
 const { controls, look: looks, menu, options } = strings
+
+const nameNight = (night: number) => fill(options.night, { night })
 
 export class SettingScreens {
   private readonly frame: Frame
@@ -66,6 +68,12 @@ export class SettingScreens {
         settings[key] = Number((event.target as HTMLInputElement).value)
         changed()
       } }))
+    const resume = settings.reached > 1 && h('label', { class: 'field' }, h('span', {}, nameNight(settings.night)), h('input', { type: 'range', min: 1, max: settings.reached, step: 1, value: settings.night, input: ({ target }) => {
+      const slide = target as HTMLInputElement
+      settings.night = Number(slide.value)
+      slide.previousElementSibling!.textContent = nameNight(settings.night)
+      saveSettings(settings)
+    } }))
     const check = (key: 'calm' | 'captions', label: string) =>
       h('label', { class: 'field' }, label, h('input', { type: 'checkbox', checked: settings[key], change: (event) => {
         settings[key] = (event.target as HTMLInputElement).checked
@@ -79,7 +87,7 @@ export class SettingScreens {
         } }), nameOf(value))))
     const quality = choose('quality', ['auto', ...qualityNames], (name) => options.qualities[name])
     const frames = choose('frames', frameLimits, String)
-    this.frame.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), slider('hudSize', options.hudSize, HUD_SIZES.least, HUD_SIZES.most), quality, frames, check('calm', options.calm), check('captions', options.captions),
+    this.frame.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), slider('hudSize', options.hudSize, HUD_SIZES.least, HUD_SIZES.most), quality, frames, check('calm', options.calm), check('captions', options.captions), resume,
       h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), escapeRow(menu.back, back))
   }
 

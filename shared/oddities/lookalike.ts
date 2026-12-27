@@ -5,6 +5,7 @@ import { isOpenOn } from '../map/nav.ts'
 import type { OddityPlayer } from './oddity.ts'
 import { LOOK_EVERY, isFacing } from './oddityBehaviours.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
+import { hasDanger } from '../game/nights.ts'
 import { BEAM, LOOKALIKE } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import type { Body } from '../map/world.ts'
@@ -69,7 +70,7 @@ export class Lookalike {
 
   private isCalm() {
     const { night, finale, hasTruce, monster, players } = this.sim
-    return night >= LOOKALIKE.fromNight && !finale && !hasTruce && calmStates.includes(monster.state) && ![...players.values()].some(({ status }) => status === 'downed')
+    return hasDanger(night, 'lookalike') && !finale && !hasTruce && calmStates.includes(monster.state) && ![...players.values()].some(({ status }) => status === 'downed')
   }
 
   private wait(dt: number, players: readonly OddityPlayer[]) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from '../../shared/common/math.ts'
-import { FIGHT_NIGHT, LAST_NIGHT, SACK, SURGEON_NIGHT, hasRoom, isBottle, pantValue } from '../../shared/game/rules.ts'
+import { SACK, hasRoom, isBottle, pantValue } from '../../shared/game/rules.ts'
+import { SHARED_NIGHT, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { MACHINES, START, isUnderground } from '../../shared/map/building.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
@@ -23,7 +24,7 @@ function play(night: number, seed = 4) {
 }
 
 describe('the sack of bottles', () => {
-  it.each([[1, 0], [2, 1], [3, 1], [FIGHT_NIGHT, 1], [SURGEON_NIGHT, 0], [SURGEON_NIGHT + 1, 1], [LAST_NIGHT, 0]])('on night %i hides %i', (night, count) => {
+  it.each([[1, 0], [2, 1], [3, 1], [FIGHT_NIGHT, 1], [SURGEON_NIGHT, 0], [SURGEON_NIGHT + 1, 1], [SHARED_NIGHT, 0]])('on night %i hides %i', (night, count) => {
     expect(play(night).sacks()).toHaveLength(count)
   })
 

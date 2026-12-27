@@ -1,5 +1,6 @@
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
-import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LAST_NIGHT, LOW_BATTERY } from '../../../shared/game/rules.ts'
+import { CONCUSSED_SECONDS, DAWN_HOUR, clockHours, LOW_BATTERY } from '../../../shared/game/rules.ts'
+import { isBottleNight, nightOn } from '../../../shared/game/nights.ts'
 import { type GameEvent, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import { roomById } from '../../../shared/map/building.ts'
@@ -56,7 +57,7 @@ export function describeCondition({ snapshot, self, spectating, isReconnecting }
   if (status === 'downed') return describeDowned({ snapshot, self }, helpKey, drinkKey)
   if (status === 'waiting') return spectating ? fill(hud.waitingWith, { name: spectating }) : hud.waiting
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
-  if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : snapshot.night === LAST_NIGHT ? hud.spectatingStage : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
+  if (spectating) return fill(isBottleNight(snapshot.night) ? hud.spectating : nightOn(snapshot.night).kind === 'both' ? hud.spectatingStage : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
 }
 
@@ -140,7 +141,7 @@ export class Hud {
   night({ night, quota, stash, condition, players }: Snapshot) {
     const keys = listFirstKeys(this.settings.bindings, players.length)
     this.card.replaceChildren(
-      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === FIGHT_NIGHT ? hud.goalLast : hud.goal, { quota }))] : []),
+      h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(nightOn(night).kind === 'pantemannen' ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(stash ? [h('p', {}, hud.stash[stash])] : []),
       ...(condition ? [h('p', {}, hud.condition[condition])] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))

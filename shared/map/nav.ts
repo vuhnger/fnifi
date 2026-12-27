@@ -143,6 +143,8 @@ export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => 
 
 const lockedOn = (night: number) => (door: number) => (passages[door].opensNight > night || door === CARD_DOOR.id ? Infinity : 0)
 
+export const LAST_OPENING = Math.max(...passages.map(({ opensNight }) => opensNight).filter(Number.isFinite))
+
 const openRoomsOn = memoize((night: number) => {
   const isReached = regionFrom(START, { doorPenalty: lockedOn(night) })
   const isOpen = (floor: Floor, area: Rect) => {
@@ -156,7 +158,7 @@ const openRoomsOn = memoize((night: number) => {
 
 export function isOpenOn(night: number, { floor, x, z }: Body) {
   const room = roomAt(floor, x, z)
-  return room !== null && openRoomsOn(night).has(room)
+  return room !== null && openRoomsOn(Math.min(night, LAST_OPENING)).has(room)
 }
 
 function trace(goal: number) {

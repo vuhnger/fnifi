@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, NEST } from '../../shared/map/building.ts'
-import { FALSE_ENDING_SECONDS, FIGHT_NIGHT, SURGEON_ARRIVAL, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { FALSE_ENDING_SECONDS, SURGEON_ARRIVAL } from '../../shared/game/rules.ts'
+import { FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
