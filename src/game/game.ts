@@ -422,7 +422,7 @@ export class Game {
     if (!isActive || this.isSeated) return
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()
-    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
+    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden, crouch: intent.crouch || self.emote?.emote === 'row' }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
     if (walker.hasLanded) sounds.ownLanding()
   }
 

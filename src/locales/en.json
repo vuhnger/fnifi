@@ -101,7 +101,7 @@
     "toMenu": "Main menu"
   },
   "shouts": { "come": "Come here!", "danger": "He is here!", "help": "Help me!", "quiet": "Shh!" },
-  "emotes": { "sixSeven": "Six seven", "ski": "Ski" },
+  "emotes": { "sixSeven": "Six seven", "ski": "Ski", "row": "Row" },
   "controls": {
     "actions": {
       "forward": "Walk forward",

@@ -4,7 +4,7 @@ import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { EMOTE, SPEED } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { PlayerStatus } from '../../shared/game/state.ts'
-import { type Emote, emotes } from '../../shared/player/emotes.ts'
+import { type Emote, emotes, rowPulls } from '../../shared/player/emotes.ts'
 import { World } from '../../shared/map/world.ts'
 import { type Intent, Walker } from '../../src/game/player/walker.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
@@ -43,6 +43,15 @@ describe('emote', () => {
     emote('ski')
     expect(noise).not.toHaveBeenCalled()
     expect(shown()?.emote).toBe('ski')
+  })
+
+  it('row', () => {
+    const { sim, emote, shown } = meet()
+    const noise = vi.spyOn(sim, 'noise')
+    emote('row')
+    expect(noise).toHaveBeenCalledWith(expect.objectContaining(place), EMOTE.noise.row)
+    expect(shown()).toEqual({ emote: 'row', since: sim.time })
+    expect(rowPulls.at(-1)!.end).toBeCloseTo(EMOTE.seconds.row)
   })
 
   it('expiry', () => {
@@ -101,6 +110,7 @@ describe('emote', () => {
     const event = { type: 'emote', player: 'b', emote: 'sixSeven', ...place } as const
     const ears = { self: 'a', monster: {} }
     expect(cuesFor(event, ears)).toEqual([['sixSeven', expect.objectContaining({ x: place.x, z: place.z })]])
+    expect(cuesFor({ ...event, emote: 'row' }, ears)).toEqual(rowPulls.map(({ start }) => ['shoutRow', expect.objectContaining({ x: place.x, z: place.z }), start]))
     expect(cuesFor({ ...event, emote: 'ski' }, ears)).toEqual([])
   })
 })
@@ -144,28 +154,51 @@ describe('Emoter', () => {
   const createFigure = () => {
     const root = new THREE.Group()
     const bones = new Map<string, THREE.Object3D>()
-    const chain = (names: string[], offset: THREE.Vector3) => names.reduce((parent, name) => {
+    const hips = new THREE.Object3D()
+    hips.position.y = 0.9
+    root.add(hips)
+    const chain = (names: string[], offset: THREE.Vector3, start: THREE.Object3D = root) => names.reduce((parent, name) => {
       const bone = new THREE.Object3D()
       bone.position.copy(offset)
       parent.add(bone)
       bones.set(name, bone)
       return bone
-    }, root as THREE.Object3D)
+    }, start)
     for (const [side, x] of [['L', 1], ['R', -1]] as const) {
       chain([`${side}_UpperArm`, `${side}_Forearm`, `${side}_Hand`], new THREE.Vector3(x * 0.2, 0.4, 0))
-      chain([`${side}_Foot`], new THREE.Vector3(x * 0.1, 0.05, 0))
+      const leg = new THREE.Object3D()
+      leg.position.set(x * 0.1, 0.42, 0)
+      hips.add(leg)
+      chain([`${side}_Thigh`, `${side}_Calf`, `${side}_Foot`], new THREE.Vector3(0, -0.42, 0), leg)
     }
     chain(['Spine1'], new THREE.Vector3(0, 1, 0))
-    return { root, bone: (name: string) => bones.get(name)!, tilt: () => {} } as unknown as Character
+    return { root, bone: (name: string) => (name ? bones.get(name)! : hips), tilt: () => {} } as unknown as Character
   }
   const gear = (figure: Character) => figure.root.children.filter((part) => part instanceof THREE.Mesh)
 
-  it.each<[Emote, number, number]>([['ski', 0.5, 4], ['ski', EMOTE.seconds.ski + 0.1, 0], ['sixSeven', 0.5, 0]])('%s at %s s', (emote, time, shown) => {
+  it.each<[Emote, number, number]>([['ski', 0.5, 4], ['ski', EMOTE.seconds.ski + 0.1, 0], ['sixSeven', 0.5, 0], ['row', 0.5, 0]])('%s at %s s', (emote, time, shown) => {
     const figure = createFigure()
     const emoter = new Emoter()
     emoter.perform(figure, { emote: 'ski', since: 0 }, 0.1)
     emoter.perform(figure, { emote, since: 0 }, time)
     expect(gear(figure).filter((part) => part.visible)).toHaveLength(shown)
+  })
+
+  it('seated', () => {
+    const figure = createFigure()
+    const emoter = new Emoter()
+    const heightOf = (name: string) => figure.bone(name).getWorldPosition(new THREE.Vector3()).y
+    const handAt = (time: number) => {
+      emoter.perform(figure, { emote: 'row', since: 0 }, time)
+      return figure.bone('L_Hand').getWorldPosition(new THREE.Vector3()).z
+    }
+    const [first, second] = rowPulls
+    const reached = handAt(first.start)
+    expect(heightOf('')).toBeLessThan(0.2)
+    expect(heightOf('L_Calf')).toBeGreaterThan(heightOf(''))
+    expect(heightOf('L_Foot')).toBeGreaterThan(0)
+    expect(handAt(first.end)).toBeLessThan(reached)
+    expect(handAt(second.start)).toBeCloseTo(reached)
   })
 
   it('stopped', () => {

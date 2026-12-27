@@ -51,8 +51,8 @@ async function pressKeys(page: Page, { keys, isEmote }: Expect) {
   for (const key of keys) await page.keyboard.down(key)
   if (!isEmote) return
   await page.evaluate(() => Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: document.getElementById('world') }))
-  await page.mouse.move(100, 100)
-  await page.mouse.move(300, 100)
+  await page.mouse.move(100, 260)
+  await page.mouse.move(200, 87)
   for (const key of keys) await page.keyboard.up(key)
 }
 
