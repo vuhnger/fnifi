@@ -3,6 +3,8 @@ import type { Floor } from '../../../../shared/map/building.ts'
 
 type Spot = { area: AreaName; floor: Floor; x: number; z: number; nx: number; nz: number }
 
+export const CLIPBOARD = { width: 0.34, height: 0.48, y: 1.56 }
+
 export const clipboardSpots: Spot[] = [
   { area: 'canteen', floor: 0, x: 123.2, z: 6.48, nx: 1, nz: 0 },
   { area: 'kitchen', floor: 0, x: 112.4, z: 7.6, nx: 0, nz: -1 },

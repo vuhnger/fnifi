@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, roomAt } from '../../../../shared/map/building.ts'
 import { type Prop, type PropModel, props } from '../../../../shared/map/furniture/furniture.ts'
-import { TAU } from '../../../../shared/common/math.ts'
+import { TAU, distance } from '../../../../shared/common/math.ts'
 import { createRng, pick } from '../../../../shared/common/rng.ts'
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
 import { createLeaf } from '../shell/doors.ts'
@@ -10,6 +10,7 @@ import type { LeafKind } from '../shell/leaves.ts'
 import type { Materials } from '../../engine/materials.ts'
 import type { Scenery } from '../scenery.ts'
 import { thin } from '../../engine/thin.ts'
+import { clipboardSpots } from '../areas/clipboardSpots.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 const SEED = 8404
@@ -26,7 +27,10 @@ const FIRST_NIGHTS = { walls: [2, 2.5, 3, 3.75, 4.25, 5], rooms: [2.5, 3, 3.75, 
 const ROOMY = new Set<Room['kind']>(['corridor', 'lounge', 'seminar', 'group', 'terminal', 'office', 'library', 'canteen', 'exam', 'lab', 'technical', 'archive', 'wardrobe'])
 const isRoomy = ({ room, length }: WallSpot) => ROOMY.has(room.kind) && length > 3.4
 
-export const strayDoorSpots = wallSpots(0.36, 0.8).filter(isRoomy)
+const coversClipboard = ({ floor, x, z, nx, nz }: WallSpot) =>
+  clipboardSpots.some((clipboard) => clipboard.floor === floor && clipboard.nx === nx && clipboard.nz === nz && distance(clipboard, { x, z }) < DOOR_WIDTH)
+
+export const strayDoorSpots = wallSpots(0.36, 0.8).filter((spot) => isRoomy(spot) && !coversClipboard(spot))
 
 const { DEG2RAD } = THREE.MathUtils
 const turned = (x: number, y: number, z: number) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x * DEG2RAD, y * DEG2RAD, z * DEG2RAD))
