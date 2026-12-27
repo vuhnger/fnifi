@@ -6,6 +6,7 @@ import { strings } from '../../../locales/strings.ts'
 import { Cloud } from '../../engine/cloud.ts'
 import { screenAt } from '../../map/monitors.ts'
 import { placement } from '../../map/props/props.ts'
+import { Cat } from '../cat/cat.ts'
 import { RewrittenBoard } from './board.ts'
 import { LitBurner } from './burner.ts'
 import { Fallen } from './fallen.ts'
@@ -43,12 +44,13 @@ export class TouchField {
   private readonly mouse = new Mouse()
   private readonly burner = new LitBurner()
   private readonly rack = new FailingRack()
+  private readonly cat = new Cat()
   private readonly fridges = new Fridges()
   private readonly ringing = new RingingPhone()
   private readonly vending = new VendingFronts()
   private readonly powder = new Cloud(POWDER)
   private readonly mist = new Cloud(MIST)
-  private readonly effects = [...this.pours, ...this.screens, ...this.boards, this.slide, this.page, this.fallen, this.mouse, this.burner, this.rack, this.fridges, this.ringing, this.vending, this.powder, this.mist]
+  private readonly effects = [...this.pours, ...this.screens, ...this.boards, this.slide, this.page, this.fallen, this.mouse, this.burner, this.rack, this.cat, this.fridges, this.ringing, this.vending, this.powder, this.mist]
   private readonly waits = new Map<number, number>()
   private readonly starts: Partial<Record<TouchOutcome, Start>> = {
     clearWater: this.pour('clearWater'),
@@ -69,6 +71,9 @@ export class TouchField {
     rattlingBin: (_, matrix, line) => this.mouse.start(matrix, line % 2 ? 1 : -1),
     litBurner: (_, matrix) => this.burner.start(matrix, outcomes.litBurner.seconds),
     failingRack: (_, matrix) => this.rack.start(matrix, outcomes.failingRack.seconds),
+    washedCat: () => this.cat.wash('washedCat'),
+    howlingCat: () => this.cat.wash('howlingCat'),
+    callingCat: () => this.cat.call('callingCat'),
     ringingPhone: (_, matrix) => this.ringing.start(matrix, outcomes.ringingPhone.seconds),
     answeredPhone: () => this.ringing.clear(),
     vendedItem: this.stirVending('vendedItem'),
@@ -76,7 +81,7 @@ export class TouchField {
   }
 
   constructor() {
-    this.root.add(...this.pours.map(({ root }) => root), ...[...this.screens, ...this.boards, this.slide, this.mouse, this.vending].map(({ mesh }) => mesh), ...[this.page, this.fallen, this.burner, this.rack, this.fridges, this.ringing].map(({ root }) => root), this.powder.points, this.mist.points)
+    this.root.add(...this.pours.map(({ root }) => root), ...[...this.screens, ...this.boards, this.slide, this.mouse, this.vending].map(({ mesh }) => mesh), ...[this.page, this.fallen, this.burner, this.rack, this.cat, this.fridges, this.ringing].map(({ root }) => root), this.powder.points, this.mist.points)
   }
 
   setPower(isOn: boolean) {

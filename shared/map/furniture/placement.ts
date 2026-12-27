@@ -62,6 +62,7 @@ export type PropModel =
   | 'washbasin'
   | 'hotTub'
   | 'steelCounter'
+  | 'potSink'
   | 'range'
   | 'kettle'
   | 'combiOven'
@@ -157,6 +158,7 @@ const SIZES: Record<PropModel, [width: number, depth: number, height: number, so
   washbasin: [0.6, 0.48, 0.9, true],
   hotTub: [2.2, 2.2, 0.85, true],
   steelCounter: [2.4, 0.7, 0.9, true],
+  potSink: [0.9, 0.7, 0.9, true],
   range: [1.2, 0.8, 0.9, true],
   kettle: [0.94, 0.9, 1.1, true],
   combiOven: [0.94, 0.85, 1.85, true],

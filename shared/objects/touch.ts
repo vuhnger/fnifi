@@ -27,6 +27,7 @@ const fittings = {
   longSofa: { kind: 'sofa', height: 0.4, radius: 0.6 },
   armChair: { kind: 'sofa', height: 0.4, radius: 0.4 },
   range: { kind: 'burner', height: 0.9, radius: 0.45 },
+  potSink: { kind: 'cat', height: 1, radius: 0.32 },
   serverRack: { kind: 'rack', height: 1.2, radius: 0.4 },
   keg: { kind: 'keg', height: 0.4, radius: 0.28 },
   phone: { kind: 'phone', height: 0.06, radius: 0.18 },
@@ -67,6 +68,9 @@ export const outcomes = {
   mouseInBox: { kind: 'box', weight: 1, seconds: 4, noise: 4, isSpontaneous: true },
   warmSeat: { kind: 'sofa', weight: 1, seconds: 3, noise: 1 },
   litBurner: { kind: 'burner', weight: 1, seconds: 16, noise: 2, isSpontaneous: true },
+  washedCat: { kind: 'cat', weight: 3, seconds: 5.5, noise: 6 },
+  howlingCat: { kind: 'cat', weight: 1, seconds: 5.5, noise: 14 },
+  callingCat: { kind: 'cat', weight: 0, seconds: 1.5, noise: 0, isSpontaneous: true },
   failingRack: { kind: 'rack', weight: 1, seconds: 12, noise: 4, isSpontaneous: true },
   hissingKeg: { kind: 'keg', weight: 1, seconds: 4, noise: 6, isSpontaneous: true },
   deadLine: { kind: 'phone', weight: 2, seconds: 3, noise: 1 },
@@ -77,6 +81,9 @@ export const outcomes = {
   turningSpirals: { kind: 'vending', weight: 1, seconds: 6, noise: 5, isSpontaneous: true },
   roaringDryer: { kind: 'dryer', weight: 1, seconds: 7, noise: 13, isSpontaneous: true },
 } as const satisfies Record<string, Outcome>
+
+export const catCalls = { washedCat: [0.9, 3.4], howlingCat: [0.5, 1.9, 3.5], callingCat: [0] } as const satisfies Partial<Record<keyof typeof outcomes, readonly number[]>>
+export type CatCall = keyof typeof catCalls
 
 export type TouchOutcome = keyof typeof outcomes
 export type TouchEvent = Body & { type: 'touch'; touch: number; outcome: TouchOutcome; line: number; player: string | null }

@@ -28,12 +28,12 @@ export class Pour {
   private left = 0
   private age = 0
 
-  constructor() {
-    const height = SPOUT.y - BASIN
+  constructor(spout = SPOUT, basin = BASIN) {
+    const height = spout.y - basin
     this.jet = new THREE.Mesh(merged([rod(0xffffff, at(0, 0, 0), at(0.001, -height * 0.5, 0.002), 0.0085, 0.006, 8), rod(0xffffff, at(0.001, -height * 0.5, 0.002), at(0, -height, 0), 0.006, 0.0075, 8)]), this.material)
-    this.jet.position.copy(SPOUT)
+    this.jet.position.copy(spout)
     this.pool = new THREE.Mesh(createPuddle(), this.material)
-    this.pool.position.set(0, BASIN, 0.01)
+    this.pool.position.set(0, basin, spout.z + 0.055)
     this.root.add(this.jet, this.pool)
     this.root.visible = false
   }

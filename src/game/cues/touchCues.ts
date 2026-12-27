@@ -1,7 +1,9 @@
-import type { TouchOutcome } from '../../../shared/objects/touch.ts'
+import { type CatCall, type TouchOutcome, catCalls } from '../../../shared/objects/touch.ts'
 import type { OneShotName } from '../../audio/engine/engine.ts'
 
 type Shot = [name: OneShotName, gain: number, rate?: number, wait?: number]
+
+const meows = (call: CatCall, gain: number, rate = 1) => catCalls[call].map((wait, index): Shot => ['meow', gain, rate * (1 - index * 0.06), wait])
 
 export const touchCues: Record<TouchOutcome, Shot[]> = {
   clearWater: [['tapRun', 0.5]],
@@ -33,6 +35,9 @@ export const touchCues: Record<TouchOutcome, Shot[]> = {
   mouseInBox: [['rummage', 0.3, 1.2], ['skitter', 0.5, 1.5, 0.2]],
   warmSeat: [['crinkle', 0.2, 0.5]],
   litBurner: [['ratchet', 0.25, 1.8], ['gasHiss', 0.4, 1.5, 0.3]],
+  washedCat: [['tapRun', 0.5], ...meows('washedCat', 0.7)],
+  howlingCat: [['tapRun', 0.5], ...meows('howlingCat', 1, 0.74)],
+  callingCat: meows('callingCat', 0.6),
   failingRack: [['powerDown', 0.35, 1.2], ['depositBeep', 0.4, 0.5, 2.6], ['depositBeep', 0.4, 0.5, 3.4]],
   hissingKeg: [['gasHiss', 0.6, 1.8], ['surfacing', 0.4, 1.3, 0.6]],
   deadLine: [['ratchet', 0.15, 2], ['lockerClose', 0.12, 2.2, 1.8]],

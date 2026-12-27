@@ -14,6 +14,7 @@ import { bikeBell, chain, freewheel } from '../monster/bike.ts'
 import { breaker, lampBuzz, powerDown, powerUp } from '../map/power.ts'
 import { bubbling } from '../map/bubbling.ts'
 import { microwaveDoor, microwaveHum, microwavePing } from '../objects/microwave.ts'
+import { meow } from '../objects/cat.ts'
 import { chairScrape, clatter, crawl, drag, scuttle } from '../objects/objects.ts'
 import { surfacing } from '../map/water.ts'
 import { squawk } from '../map/birds.ts'
@@ -45,7 +46,7 @@ const oneShots = {
   footstep, monsterStep, clink, crinkle, pickup, smash, roll, pipeKnock,
   clatter, chairScrape, drag, crawl, scuttle,
   doorCreak, doorSlam, doorLocked, lockerOpen, lockerClose, liftDing, liftDoors,
-  bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk,
+  bell, bikeBell, phone, depositMotor, depositBeep, receipt, breaker, powerDown, powerUp, printer, coffee, microwaveDoor, microwavePing, surfacing, squawk, meow,
   whisper, mumble, rage, cough, applause,
   wetClicks, inhaledSpeech, bleat, wrongHum,
   skitter, jointCrack, nailTaps, stridulation, chitter,
