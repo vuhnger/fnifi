@@ -1,6 +1,7 @@
 import { type Floor, FLOOR_HEIGHT, roomAt } from '../../../shared/map/building.ts'
 import { TAU } from '../../../shared/common/math.ts'
 import { between, createRng, type Rng } from '../../../shared/common/rng.ts'
+import { decayOf } from '../../../shared/oddities/distortion.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
 import type { AudioEngine } from '../engine/engine.ts'
 import type { SoundscapeState } from '../map/mood.ts'
@@ -18,7 +19,7 @@ const REST_AFTER_MONSTER = 20
 const FOLLOW_NIGHT = 2
 const STOPPED_SECONDS = 0.95
 
-const restBetween = (rng: Rng, night: number) => between(rng, 50, 95) / (0.75 + night * 0.25)
+const restBetween = (rng: Rng, night: number) => between(rng, 50, 95) / (0.75 + decayOf(night) * 0.25)
 
 export function layTrail(rng: Rng, { floor, x, z }: Pick<SoundscapeState, 'floor' | 'x' | 'z'>): Trail | null {
   for (let attempt = 0; attempt < 8; attempt++) {

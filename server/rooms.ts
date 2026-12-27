@@ -30,9 +30,9 @@ export class Room {
   private sentRevision = -1
   private idle = 0
 
-  constructor(code: string, seed: number) {
+  constructor(code: string, seed: number, firstNight?: number) {
     this.code = code
-    this.sim = new Simulation(seed)
+    this.sim = new Simulation(seed, firstNight)
   }
 
   get empty() {
@@ -165,12 +165,12 @@ export class Rooms {
     this.limit = limit
   }
 
-  create(): Room | null {
+  create(firstNight?: number): Room | null {
     if (this.rooms.size >= this.limit && !this.evictDeserted()) return null
     for (let attempt = 0; attempt < 20; attempt++) {
       const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
       if (this.rooms.has(code)) continue
-      const room = new Room(code, randomInt(2 ** 32))
+      const room = new Room(code, randomInt(2 ** 32), firstNight)
       this.rooms.set(code, room)
       return room
     }

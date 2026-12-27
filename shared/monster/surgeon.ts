@@ -1,6 +1,7 @@
 import { angleOff, bearing, distance } from '../common/math.ts'
 import { walkableLine } from '../map/grid.ts'
 import { between, pick } from '../common/rng.ts'
+import { nightOn } from '../game/nights.ts'
 import { CAVA, DRUG_SECONDS, SURGEON, TURNS, WOUND_SECONDS, type ThrownKind, weaponRules, weaponCount } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { type EventOf, type SurgeonState, type SurgeonView, type SurgeonWeapon, isUnharmed, surgeonWeapons } from '../game/state.ts'
@@ -53,7 +54,7 @@ export class Surgeon extends Walker {
   }
 
   rearm() {
-    this.weapons = Array.from({ length: weaponCount(this.sim.players.size) }, (_, i) => surgeonWeapons[i % surgeonWeapons.length])
+    this.weapons = Array.from({ length: weaponCount(this.sim.players.size) + nightOn(this.sim.night).extraRounds }, (_, i) => surgeonWeapons[i % surgeonWeapons.length])
     return this.weapons.length
   }
 

@@ -5,13 +5,14 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath, pathLength } from '../../shared/map/nav.ts'
 import { type SurgeonWeapon, type TrapKind, surgeonWeapons } from '../../shared/game/state.ts'
-import { DRONE, GUARD_ROBOT, weaponRules } from '../../shared/game/rules.ts'
+import { DRONE, weaponRules } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { createRng, shuffled } from '../../shared/common/rng.ts'
 import { bearing, distance } from '../../shared/common/math.ts'
 import { inFrontOf } from '../../shared/player/hiding.ts'
 import { type Body, canStand } from '../../shared/map/world.ts'
 import { LOBBY } from '../support/places.ts'
+import { firstWith } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
 type Pair = { from: Body; to: Body }
@@ -87,11 +88,11 @@ const attacks: [string, number, Attack][] = [
   ['Pantemannen on his bike', 5, seize('man', true)],
   ['the giant', 5, seize('giant', false)],
   ...surgeonWeapons.map((weapon): [string, number, Attack] => [`the Surgeon's ${weapon}`, 6, cut(weapon)]),
-  ['the drone', DRONE.night, (sim, player, from) => {
+  ['the drone', firstWith('drone'), (sim, player, from) => {
     Object.assign(sim.drone, { state: 'dive', body: from, target: player.id, yaw: bearing(from, player.body), battery: 9, since: DRONE.diveSeconds, unseen: 0 })
     sim.drone.update(STEP)
   }],
-  ['the guard robot', GUARD_ROBOT.fromNight, (sim, player, from) => {
+  ['the guard robot', firstWith('guardRobot'), (sim, player, from) => {
     Object.assign(sim.guardRobot, { state: 'approach', body: from, target: player.id, noticed: 5, shift: 60, lastSeen: { ...player.body } })
     ;(sim.guardRobot as unknown as { spared: Map<string, number> }).spared.clear()
     sim.guardRobot.update(STEP)

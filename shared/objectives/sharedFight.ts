@@ -5,6 +5,7 @@ import { closest, distance } from '../common/math.ts'
 import { pick } from '../common/rng.ts'
 import { launchers } from './plays.ts'
 import { BAIT, BEACON_SECONDS, LAST_ARRIVAL, RELEASE_SECONDS } from '../game/rules.ts'
+import { nightOn } from '../game/nights.ts'
 import type { Simulation } from '../game/simulation.ts'
 import type { MonsterState, PlannedKind } from '../game/state.ts'
 import { roomAt } from '../map/building.ts'
@@ -56,7 +57,7 @@ class BaitStage extends GoadStage {
 
   constructor(sim: Simulation) {
     super(sim)
-    this.rounds = BAIT.rounds[sim.players.size - 1]
+    this.rounds = BAIT.rounds[sim.players.size - 1] + nightOn(sim.night).extraRounds
   }
 
   update(dt: number) {
@@ -100,7 +101,7 @@ class LastEscapeStage extends EscapeStage {
   }
 }
 
-export function startLastNight(sim: Simulation) {
+export function startSharedFight(sim: Simulation) {
   sim.surgeon.comeIn(isAlone(sim) ? LAST_ARRIVAL.surgeon.alone : LAST_ARRIVAL.surgeon.together)
   const plan = [
     () => new DarkStage(sim),

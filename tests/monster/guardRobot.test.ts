@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { START, doors, rooms } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
 import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
-import { FIGHT_NIGHT, type ItemKind, SPEED, GUARD_ROBOT, isBottle, isBottleNight } from '../../shared/game/rules.ts'
+import { hasDanger } from '../../shared/game/nights.ts'
+import { type ItemKind, SPEED, GUARD_ROBOT, isBottle } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
 import { carry, tick, unlockEntrance } from '../support/bot.ts'
-import { nights } from '../support/nights.ts'
+import { firstWith, FIGHT_NIGHT, nights } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
-const NIGHT = GUARD_ROBOT.fromNight
+const NIGHT = firstWith('guardRobot')
 const GAMES = [1, 2, 3, 4, 5, 6]
 const SHARE = 3
 type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
@@ -41,7 +42,7 @@ describe('the guard robot', () => {
       let isSeen = false
       Object.assign(sim.guardRobot, { timer: 1 })
       tick(sim, 10, () => (isSeen ||= sim.guardRobot.view() !== null))
-      expect(isSeen, `night ${night}`).toBe(night >= NIGHT && isBottleNight(night))
+      expect(isSeen, `night ${night}`).toBe(hasDanger(night, 'guardRobot'))
     }
   })
 

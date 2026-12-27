@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, distance, pointAhead } from '../../shared/common/math.ts'
 import { AMBUSH, SPEED } from '../../shared/game/rules.ts'
+import { firstWith } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { type Door, doors, roomAt, sidesOf } from '../../shared/map/building.ts'
@@ -56,7 +57,7 @@ function meet(scene: ReturnType<typeof walkTowards>, reactionSeconds: number) {
 const hides = (night: number) => approaches.map((approach) => walkTowards(night, approach, AMBUSH.firstSeconds[1] + 5)).filter(({ sim }) => sim.monster.isPeering)
 
 describe('an ambush', () => {
-  const scenes = hides(AMBUSH.fromNight)
+  const scenes = hides(firstWith('ambush'))
 
   it('hides him behind a closed door the player walks towards, where nobody can see him', () => {
     expect(scenes.length).toBeGreaterThan(0)
@@ -75,7 +76,7 @@ describe('an ambush', () => {
   })
 
   it('gives up when nobody comes, and rests before the next', () => {
-    const { sim, ada } = walkTowards(AMBUSH.fromNight, scenes[0].door === approaches[0].door ? approaches[0] : approaches.find(({ door }) => door === scenes[0].door)!, AMBUSH.firstSeconds[1] + 5)
+    const { sim, ada } = walkTowards(firstWith('ambush'), scenes[0].door === approaches[0].door ? approaches[0] : approaches.find(({ door }) => door === scenes[0].door)!, AMBUSH.firstSeconds[1] + 5)
     for (let time = 0; time < AMBUSH.patienceSeconds + 1; time += STEP) sim.update(STEP)
     expect(sim.monster.isPeering).toBe(false)
     expect(ada.status).toBe('active')
@@ -102,6 +103,6 @@ describe('an ambush', () => {
   })
 
   it('leaves the first night alone', () => {
-    expect(hides(AMBUSH.fromNight - 1)).toHaveLength(0)
+    expect(hides(firstWith('ambush') - 1)).toHaveLength(0)
   })
 })

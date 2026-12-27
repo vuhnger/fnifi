@@ -5,7 +5,8 @@ import { launchLecture } from './lecture.ts'
 import { Objective, type Setting, type Site, limitFor } from './objective.ts'
 import { SPREAD, isSolo, isWithin, placeNear, placePair } from './placement.ts'
 import { pick, shuffled } from '../common/rng.ts'
-import { CARRY, isBottleNight } from '../game/rules.ts'
+import { nightOn } from '../game/nights.ts'
+import { CARRY } from '../game/rules.ts'
 import { launchRollCall } from './rollCall.ts'
 import { launchShutterDrop } from './shutterDrop.ts'
 import { type Destination, type Placement, walkBetween } from './sites.ts'
@@ -56,25 +57,21 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
 }
 
 const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall', 'lecture'])
+const keepsTogether = new Set<PlannedKind>(['rounds', 'rollcall', 'lecture'])
+
+const oneOf = <T>(rng: Setting['rng'], options: readonly T[]) => (options.length > 1 ? pick(rng, options) : options[0])
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
-  const one = (...kinds: PlannedKind[]) => pick(rng, kinds)
-  if (night === 1) return ['switches']
-  if (night === 2) return ['rounds', one('code', 'call')]
-  if (night === 3) return [one('call', 'switches', 'delivery'), one('vault', 'lecture')]
-  if (night === 4) {
-    const second = one('code', 'rounds', 'switches', 'delivery')
-    return ['lecture', second, second === 'rounds' ? one('shutter', 'vault', 'call') : one('shutter', 'vault', 'call', 'rollcall')]
+  const { errands, isShuffled } = nightOn(night)
+  const plan: PlannedKind[] = []
+  for (const [index, kinds] of errands.entries()) {
+    const mustSplit = index === errands.length - 1 && plan.every((kind) => keepsTogether.has(kind))
+    plan.push(oneOf(rng, mustSplit ? kinds.filter((kind) => !keepsTogether.has(kind)) : kinds))
   }
-  if (!isBottleNight(night)) return []
-  const plan = shuffled<PlannedKind>(rng, [one('switches', 'rounds', 'delivery'), one('vault', 'code', 'call', 'rollcall', 'lecture'), 'shutter'])
-  const opener = plan.find((kind) => !staysPut.has(kind))!
-  return [opener, ...plan.filter((kind) => kind !== opener)]
+  if (!isShuffled) return plan
+  const deck = shuffled(rng, plan)
+  const opener = deck.find((kind) => !staysPut.has(kind))!
+  return [opener, ...deck.filter((kind) => kind !== opener)]
 }
 
-export function destinationFor(rng: Setting['rng'], night: number): Destination | null {
-  if (night === 1 || !isBottleNight(night)) return null
-  if (night === 2) return 'tower'
-  if (night === 3) return 'libraryBasement'
-  return pick(rng, ['tower', 'libraryBasement'])
-}
+export const destinationFor = (rng: Setting['rng'], night: number): Destination | null => oneOf(rng, nightOn(night).destinations) ?? null

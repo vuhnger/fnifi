@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, START } from '../../shared/map/building.ts'
 import { findPath } from '../../shared/map/nav.ts'
-import { BAG_SIZE, EXIT_KEY, FIGHT_NIGHT, type ItemKind, hasRoom } from '../../shared/game/rules.ts'
+import { BAG_SIZE, type ItemKind, hasRoom } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { remoteDumpsters } from '../../shared/objects/dumpsters.ts'
 import { TUB_KEY } from '../../shared/objects/exitKey.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
 import { unlockEntrance } from '../support/bot.ts'
 import { teamOf } from '../support/team.ts'
 
+const FIRST_LOCKED = 3
 const LATE_NIGHT = 7
 
 function afterQuota(night: number, size = 1) {
@@ -33,7 +34,7 @@ function useExit(sim: Simulation, player: Player) {
 describe('the key to the main entrance', () => {
   it.each(bottleNights)('is needed on night %i only when it is late enough', (night) => {
     const { sim } = afterQuota(night)
-    const isNeeded = night >= EXIT_KEY.fromNight
+    const isNeeded = night >= FIRST_LOCKED
     expect(loose(sim)).toHaveLength(isNeeded ? 1 : 0)
     expect(sim.exitOpen).toBe(!isNeeded)
     expect(sim.finale).toBeNull()
@@ -51,7 +52,7 @@ describe('the key to the main entrance', () => {
     expect(player!.bag).toEqual(['key'])
   })
 
-  it.each([EXIT_KEY.fromNight, 4])('lies on a dumpster under Escape on night %i, never on the one with the sack', (night) => {
+  it.each([FIRST_LOCKED, 4])('lies on a dumpster under Escape on night %i, never on the one with the sack', (night) => {
     for (let seed = 1; seed < 12; seed++) {
       const { sim } = teamOf(1, seed, night)
       sim.layBottles()
@@ -134,7 +135,7 @@ describe('the key to the main entrance', () => {
   })
 
   it.each([1, 2, 3])('can be fetched from under Escape and brought home by a team of %i', (size) => {
-    const { sim, team } = teamOf(size, 1, EXIT_KEY.fromNight)
+    const { sim, team } = teamOf(size, 1, FIRST_LOCKED)
     sim.credit(sim.quota)
     team.play(300)
     expect(sim.phase).toBe('won')

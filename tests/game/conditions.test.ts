@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { conditionOn, isFlooded } from '../../shared/game/conditions.ts'
-import { FIGHT_NIGHT, FOG_SIGHT, LAST_NIGHT, SURGEON_NIGHT, rulesFor } from '../../shared/game/rules.ts'
+import { rulesFor } from '../../shared/game/nights.ts'
+import { FOG_SIGHT } from '../../shared/game/rules.ts'
+import { SHARED_NIGHT, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 
 const seeds = Array.from({ length: 60 }, (_, seed) => seed)
@@ -16,7 +18,7 @@ function play(condition: ReturnType<typeof conditionOn>) {
 describe('the condition of a night', () => {
   it('varies between games, and spares the first night and the fights', () => {
     expect(new Set(seeds.map((seed) => conditionOn(seed, 2)))).toEqual(new Set([null, 'fog', 'flood']))
-    for (const night of [1, FIGHT_NIGHT, SURGEON_NIGHT, LAST_NIGHT]) expect(seeds.map((seed) => conditionOn(seed, night)).every((condition) => condition === null)).toBe(true)
+    for (const night of [1, FIGHT_NIGHT, SURGEON_NIGHT, SHARED_NIGHT]) expect(seeds.map((seed) => conditionOn(seed, night)).every((condition) => condition === null)).toBe(true)
   })
 
   it('shortens his sight in fog and nothing else', () => {

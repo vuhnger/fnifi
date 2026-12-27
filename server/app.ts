@@ -127,7 +127,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
       if (!joins.take(address, Date.now())) return refuse('slow')
       if (message.t === 'return') return sit(rooms.find(message.code), (room) => room.resume(message.token, send, isBehind), 'unavailable')
       const join = (room: Room) => (room.full ? null : room.join(message.name, send, isBehind, message.look))
-      if (message.t === 'create') return sit(rooms.create(), join, 'busy')
+      if (message.t === 'create') return sit(rooms.create(message.night), join, 'busy')
       return sit(rooms.find(message.code), join, 'unavailable')
     }
 

@@ -1,5 +1,6 @@
 import { angleOff, bearing, closest, distance } from '../common/math.ts'
 import { type Rng, between } from '../common/rng.ts'
+import { hasDanger } from '../game/nights.ts'
 import { AMBUSH } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { BLISS_DOOR } from '../map/bliss.ts'
@@ -31,7 +32,7 @@ export class Ambush {
 
   update(dt: number) {
     const { night, finale, monster } = this.sim
-    if (night < AMBUSH.fromNight || finale || monster.state === 'absent') return
+    if (!hasDanger(night, 'ambush') || finale || monster.state === 'absent') return
     this.wait -= dt
     if (this.trap) this.lurk(this.trap)
     else if (this.wait <= 0) this.prepare()

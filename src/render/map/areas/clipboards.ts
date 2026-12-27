@@ -1,14 +1,12 @@
 import * as THREE from 'three'
-import type { AreaName } from '../../../../shared/map/areas.ts'
 import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { strings } from '../../../locales/strings.ts'
 import { canvasOf, textureOf } from '../../engine/canvas.ts'
 import { writeRows, writeText } from '../memes/pen.ts'
 import { HAND, MONO, typefaces } from '../../engine/fonts.ts'
 import { merged } from '../../engine/shapes.ts'
 import { plate } from '../signs/signs.ts'
-import { CLIPBOARD, clipboardSpots } from './clipboardSpots.ts'
+import { CLIPBOARD, clipboardSpots, sheetFor } from './clipboardSpots.ts'
 
 const WIDTH = 320
 const HEIGHT = 452
@@ -49,14 +47,14 @@ function drawClip(brush: CanvasRenderingContext2D) {
   brush.fill()
 }
 
-function drawBoard(brush: CanvasRenderingContext2D, { title, hand, nights }: (typeof strings.clipboards)[AreaName], night: number) {
+function drawBoard(brush: CanvasRenderingContext2D, { title, hand, lines }: ReturnType<typeof sheetFor>) {
   brush.fillStyle = WOOD
   brush.fillRect(0, 0, WIDTH, HEIGHT)
   brush.fillStyle = '#7a766b'
   brush.fillRect(14, 34, WIDTH - 28, HEIGHT - 48)
   drawClip(brush)
   writeText(brush, title, { ...TEXT, y: 72, height: 40 }, { size: 30, weight: 700 })
-  writeRows(brush, nights[night - 1], { ...TEXT, y: 118, height: 306 }, hand ? { size: 56, font: HAND, weight: 700, color: '#101830', leading: 0.8 } : { size: 30, font: MONO, leading: 1.1 })
+  writeRows(brush, lines, { ...TEXT, y: 118, height: 306 }, hand ? { size: 56, font: HAND, weight: 700, color: '#101830', leading: 0.8 } : { size: 30, font: MONO, leading: 1.1 })
 }
 
 export class Clipboards {
@@ -76,11 +74,11 @@ export class Clipboards {
 
   private draw(night: number) {
     const { context } = this.sheet
-    clipboardSpots.forEach(({ area }, index) => {
+    clipboardSpots.forEach((_, index) => {
       const [column, row] = cellOf(index)
       context.save()
       context.translate(column * WIDTH, row * HEIGHT)
-      drawBoard(context, strings.clipboards[area], night)
+      drawBoard(context, sheetFor(index, night))
       context.restore()
     })
     this.texture.needsUpdate = true

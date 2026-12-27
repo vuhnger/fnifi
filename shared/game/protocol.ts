@@ -3,6 +3,7 @@ import { floors } from '../map/building.ts'
 import type { Change } from '../common/delta.ts'
 import { type LookPart, lookChoices, lookParts } from '../player/look.ts'
 import { STEPS_TOP } from '../map/pub.ts'
+import { LAST_NIGHT } from './nights.ts'
 import { JUMP_HEIGHT, goods } from './rules.ts'
 import { type Lure, lures, shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
@@ -86,7 +87,7 @@ const option = (part: LookPart) => z.number().int().min(0).max(lookChoices[part]
 export const lookSchema = z.strictObject(Object.fromEntries(lookParts.map((part) => [part, option(part)])) as Record<LookPart, ReturnType<typeof option>>)
 
 const clientMessage = z.discriminatedUnion('t', [
-  z.strictObject({ t: z.literal('create'), name, look: lookSchema.optional() }),
+  z.strictObject({ t: z.literal('create'), name, look: lookSchema.optional(), night: z.int().min(1).max(LAST_NIGHT).optional() }),
   z.strictObject({ t: z.literal('join'), name, code, look: lookSchema.optional() }),
   z.strictObject({ t: z.literal('return'), code, token: z.uuid() }),
   z.strictObject({ t: z.literal('dress'), look: lookSchema }),

@@ -5,7 +5,7 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath } from '../../shared/map/nav.ts'
-import { BAG_SIZE, BREAKER, EXIT_KEY, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
@@ -71,7 +71,7 @@ describe('the next goal', () => {
   it('leads to the key, then to the entrance, and everybody else to meet it there', () => {
     const { snapshot, self, items } = firstNight()
     const key = { id: 999, kind: 'key' as const, ...TUB_KEY, note: 0, machine: null }
-    const done = { ...snapshot, night: EXIT_KEY.inTubFrom, deposited: snapshot.quota }
+    const done = { ...snapshot, night: 5, deposited: snapshot.quota }
     expect(goalsFor(done, { ...self, bag: ['can'], deliveries: [0] }, [...items, key])[0]).toEqual({ kind: 'key', places: [key] })
     const carrier = { ...self, id: 'z', bag: ['key' as const] }
     expect(goalsFor(done, carrier, items)[0]).toEqual({ kind: 'unlock', places: [EXIT] })

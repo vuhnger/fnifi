@@ -1,4 +1,5 @@
-import { LAST_NIGHT, TURNS } from '../game/rules.ts'
+import { nightOn } from '../game/nights.ts'
+import { TURNS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 
 type Hunter = 'monster' | 'surgeon'
@@ -16,7 +17,7 @@ export class Turns {
   }
 
   get isShared() {
-    return this.sim.night === LAST_NIGHT
+    return nightOn(this.sim.night).kind === 'both'
   }
 
   reset() {

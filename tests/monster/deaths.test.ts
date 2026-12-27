@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MERCY_SECONDS, OPERATION_MERCY_SECONDS, OPERATION_SECONDS, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { MERCY_SECONDS, OPERATION_MERCY_SECONDS, OPERATION_SECONDS } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { oneShotNames } from '../../src/audio/engine/synth.ts'

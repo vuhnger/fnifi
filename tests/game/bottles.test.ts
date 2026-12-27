@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { FIGHT_NIGHT, isBottle, itemSpots } from '../../shared/game/rules.ts'
+import { isBottle, itemSpots } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { VIEW_CONE, isFacing } from '../../shared/oddities/oddityBehaviours.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
 const bottlesIn = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind))

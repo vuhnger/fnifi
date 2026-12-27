@@ -6,6 +6,7 @@ import { type Pursuer, createPursuer, nextStep, strideTowards } from './pursuit.
 import type { Watcher } from './glimpse.ts'
 import { type Surroundings, VIEW_CONE, isFacing } from './oddityBehaviours.ts'
 import { createRng, shuffled } from '../common/rng.ts'
+import { nightOn } from '../game/nights.ts'
 import { MOURNERS } from '../game/rules.ts'
 import type { Body, World } from '../map/world.ts'
 
@@ -40,7 +41,7 @@ export class Mourners {
     const rng = createRng(seed * 17 + night * 7919)
     this.world = world
     this.mourners = [WEEPING_SPOT, ...shuffled(rng, PLACES)]
-      .slice(0, MOURNERS.perNight[night - 1])
+      .slice(0, nightOn(night).mourners)
       .map((place) => ({ ...createPursuer(place), yaw: rng() * TAU, reveal: 0, rest: 0 }))
   }
 

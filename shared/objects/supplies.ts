@@ -1,6 +1,7 @@
 import { TAU } from '../common/math.ts'
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
-import { type Item, type ItemKind, BATTERIES, SPARE_BOTTLES, bottleKinds, gadgetShelves, isBottle, isBottleNight, isTowerSpot, itemSpots } from '../game/rules.ts'
+import { type Item, type ItemKind, BATTERIES, NOTE_COUNT, SPARE_BOTTLES, bottleKinds, gadgetShelves, isBottle, isTowerSpot, itemSpots } from '../game/rules.ts'
+import { isBottleNight } from '../game/nights.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { chooseBottleSpots } from '../game/stash.ts'
 import { FLOOR_HEIGHT, MACHINE, SOCKS, heightAt } from '../map/building.ts'
@@ -16,6 +17,11 @@ type Place = Pick<Item, 'floor' | 'x' | 'y' | 'z'>
 const homes = {
   last: { floor: MACHINE.floor, x: MACHINE.x + Math.sin(MACHINE.yaw) * 1.3, y: 0, z: MACHINE.z + 0.3 },
   socks: SOCKS,
+}
+
+const notesOn = (night: number, found: readonly number[]) => {
+  const missing = Array.from({ length: NOTE_COUNT }, (_, index) => index + 1).filter((note) => !found.includes(note))
+  return night * 2 > NOTE_COUNT ? missing.slice(0, 2) : missing.filter((note) => Math.ceil(note / 2) === night)
 }
 
 export class Supplies {
@@ -45,7 +51,7 @@ export class Supplies {
     const free = spots.filter((spot) => !reserved.has(spot))
     let index = 0
     for (let i = 0; i < batteries; i++) this.lay('battery', free[index++])
-    for (const note of [night * 2 - 1, night * 2]) if (!notes.includes(note)) this.lay('note', free[index++], note)
+    for (const note of notesOn(night, notes)) this.lay('note', free[index++], note)
     if (isBottleNight(night)) this.layHome('socks')
     this.scatterGadgets(free.slice(index))
   }

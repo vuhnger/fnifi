@@ -1,5 +1,6 @@
 import { type Rng, between, createRng } from '../common/rng.ts'
-import { SACK, isBottleNight } from '../game/rules.ts'
+import { hasDanger } from '../game/nights.ts'
+import { SACK } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { isUnderground } from '../map/building.ts'
 import type { Body } from '../map/world.ts'
@@ -23,7 +24,7 @@ export class Sacks {
 
   stock(seed: number) {
     const { night } = this.sim
-    if (night < SACK.fromNight || !isBottleNight(night)) return
+    if (!hasDanger(night, 'sacks')) return
     this.rng = createRng(seed)
     this.hintIn = SACK.announceSeconds
     this.hide()

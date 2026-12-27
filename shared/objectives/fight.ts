@@ -2,6 +2,7 @@ import { launchCage } from './cage.ts'
 import { Finale, GoadStage, Stage, TaskStage } from './finale.ts'
 import { angleOff } from '../common/math.ts'
 import { launchers } from './plays.ts'
+import { nightOn } from '../game/nights.ts'
 import { BEAM, BURN, CAVA, EYE_STANDING } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Body, gap } from '../map/world.ts'
@@ -14,8 +15,11 @@ function isLitBy(sim: Simulation, player: Player, target: Body) {
 }
 
 class BurnStage extends GoadStage {
+  private readonly rounds: number
+
   constructor(sim: Simulation) {
     super(sim)
+    this.rounds = BURN.rounds + nightOn(sim.night).extraRounds
     sim.setPower(false)
     for (const player of sim.players.values()) player.battery = Math.max(player.battery, BURN.minimumBattery)
   }
@@ -31,13 +35,13 @@ class BurnStage extends GoadStage {
     const beams = standing.filter((player) => isLitBy(this.sim, player, monster.body)).length
     const isBurning = beams > 0 && beams >= Math.min(BURN.beams, standing.length)
     monster.dazzle(isBurning ? DRAG.full : beams > 0 ? DRAG.partial : 1)
-    return isBurning && this.burn(dt / (standing.length === 1 ? BURN.alone : BURN.together))
+    return isBurning && this.burn((dt * BURN.rounds) / this.rounds / (standing.length === 1 ? BURN.alone : BURN.together))
   }
 
   private burn(share: number) {
-    const before = Math.floor(this.progress * BURN.rounds)
+    const before = Math.floor(this.progress * this.rounds)
     this.progress = Math.min(1, this.progress + share)
-    if (Math.floor(this.progress * BURN.rounds) > before) this.sim.monster.recoil()
+    if (Math.floor(this.progress * this.rounds) > before) this.sim.monster.recoil()
     return this.progress === 1
   }
 

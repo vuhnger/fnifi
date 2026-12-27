@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../../shared/map/building.ts'
 import { distance } from '../../../shared/common/math.ts'
-import { LAST_NIGHT } from '../../../shared/game/rules.ts'
+import { WORST_NIGHT } from '../../../shared/oddities/distortion.ts'
 import { gather } from '../../../src/render/map/outside/gathering.ts'
 
-const nights = Array.from({ length: LAST_NIGHT }, (_, index) => gather(index + 1))
+const nights = Array.from({ length: WORST_NIGHT }, (_, index) => gather(index + 1))
 
 describe('the people in the snow', () => {
   it('stay away on the first night and gather in greater numbers every night after it', () => {

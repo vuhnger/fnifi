@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { START, roomAt } from '../../shared/map/building.ts'
-import { EXIT_KEY, type ItemKind } from '../../shared/game/rules.ts'
+import type { ItemKind } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { DOORSTEP } from '../../shared/map/bliss.ts'
 import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
@@ -98,7 +98,7 @@ describe('messages', () => {
 
   it('says when there are enough bottles and when the entrance is unlocked', () => {
     expect(hear({ type: 'quota' })?.text).toBe(toasts.quota)
-    expect(hear({ type: 'quota' }, 'a', { night: EXIT_KEY.fromNight })?.text).toBe(toasts.quota)
+    expect(hear({ type: 'quota' }, 'a', { night: 3 })?.text).toBe(toasts.quota)
     expect(hear({ type: 'key', player: 'a' })?.text).toBe(toasts.keyTurned)
   })
 

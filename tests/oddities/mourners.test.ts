@@ -4,6 +4,7 @@ import { bearing, distance } from '../../shared/common/math.ts'
 import { Mourners, WEEPING_SPOT } from '../../shared/oddities/mourners.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import type { OddityPlayer } from '../../shared/oddities/oddity.ts'
+import { nightOn } from '../../shared/game/nights.ts'
 import { MOURNERS } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { World } from '../../shared/map/world.ts'
@@ -23,7 +24,7 @@ describe('the mourners', () => {
     for (const seed of seeds) {
       for (const night of bottleNights) {
         const views = new Mourners(seed, night, new World()).view()
-        expect(views).toHaveLength(MOURNERS.perNight[night - 1])
+        expect(views).toHaveLength(nightOn(night).mourners)
         for (const view of views) {
           expect(roomAt(view.floor, view.x, view.z)?.id).toBe('archive')
           expect(isWalkable(view)).toBe(true)

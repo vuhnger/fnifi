@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { decayOf } from '../../../../shared/oddities/distortion.ts'
 import type { Watcher } from '../../../../shared/oddities/glimpse.ts'
 import { Arrangements } from './arrangements.ts'
 import { Clipboards } from './clipboards.ts'
@@ -34,8 +35,8 @@ export class Areas {
   }
 
   setNight(night: number, players: number, variant: number) {
-    this.arrangements.arrange(variant, night, players)
-    this.details.setNight(night, players)
+    this.arrangements.arrange(variant, decayOf(night), players)
+    this.details.setNight(decayOf(night), players)
     this.screens.cue.setNight()
     this.clipboards.setNight(night)
   }

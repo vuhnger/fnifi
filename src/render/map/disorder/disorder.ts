@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Room, WALL_THICKNESS } from '../../../../shared/map/building.ts'
-import { NIGHT_PARTS } from '../../../../shared/oddities/distortion.ts'
-import { LAST_NIGHT } from '../../../../shared/game/rules.ts'
+import { NIGHT_PARTS, WORST_NIGHT } from '../../../../shared/oddities/distortion.ts'
 import { type Rng, createRng, pick } from '../../../../shared/common/rng.ts'
 import type { Bit, Disorder } from './bits.ts'
 import { countDays, growHair, pinNotes, pinPages, pullCables, stabCutlery, walkUp } from './kinds.ts'
@@ -41,7 +40,7 @@ const disorders: Partial<Record<Room['kind'], Disorder[]>> = {
   corridor: [walkUp, pullCables, countDays, growHair],
 }
 
-const nightOf = (share: number) => FIRST_NIGHT + Math.floor(share * (LAST_NIGHT - FIRST_NIGHT + 1) * NIGHT_PARTS) / NIGHT_PARTS
+const nightOf = (share: number) => FIRST_NIGHT + Math.floor(share * (WORST_NIGHT - FIRST_NIGHT + 1) * NIGHT_PARTS) / NIGHT_PARTS
 
 function chooseSpots(rng: Rng) {
   const passages = wallSpots(ALONG.passage, 1).filter(({ room }) => room.kind === 'corridor' && rng() < PASSAGE_CHANCE)

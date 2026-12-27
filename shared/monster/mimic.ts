@@ -1,4 +1,5 @@
 import { distance } from '../common/math.ts'
+import { hasDanger } from '../game/nights.ts'
 import { MIMIC } from '../game/rules.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
 import { isInEarshot, lures } from '../player/shouts.ts'
@@ -21,7 +22,7 @@ export class Mimic {
 
   update(dt: number) {
     const { night, finale, monster, hasTruce } = this.sim
-    if (night < MIMIC.fromNight || finale || hasTruce || (monster.state !== 'patrol' && monster.state !== 'idle')) return
+    if (!hasDanger(night, 'mimic') || finale || hasTruce || (monster.state !== 'patrol' && monster.state !== 'idle')) return
     this.untilCall -= dt
     if (this.untilCall > 0) return
     const player = this.chooseVoice()

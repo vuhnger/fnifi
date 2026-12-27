@@ -1,5 +1,6 @@
 import { bearing, distance } from '../../../shared/common/math.ts'
 import { type Rng, between, pick, shuffled } from '../../../shared/common/rng.ts'
+import { hasMet } from '../../../shared/game/nights.ts'
 import { DRONE, EYE_STANDING, JUMP_HEIGHT, MOURNERS } from '../../../shared/game/rules.ts'
 import type { DroneState } from '../../../shared/game/state.ts'
 import { cellCenter, doorAt, isWalkable, nearestCell } from '../../../shared/map/grid.ts'
@@ -90,7 +91,7 @@ export class Visions {
     if (beholder.elapsed < from) return
     this.rest -= dt
     if (this.rest > 0) return
-    if (this.deck.length === 0) this.deck = shuffled(this.rng, kinds.filter((kind) => kind !== 'drone' || beholder.night >= DRONE.night))
+    if (this.deck.length === 0) this.deck = shuffled(this.rng, kinds.filter((kind) => kind !== 'drone' || hasMet(beholder.night, 'drone')))
     const isConjured = this.conjure[this.deck[0]](beholder)
     if (!isConjured && ++this.tries < TRIES) return
     this.tries = 0

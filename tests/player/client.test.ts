@@ -7,7 +7,8 @@ import { seatLook } from '../../shared/player/look.ts'
 import { distance } from '../../shared/common/math.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { BAG_SIZE, SPEED, STAMINA_SECONDS, nightRules } from '../../shared/game/rules.ts'
+import { BAG_SIZE, SPEED, STAMINA_SECONDS } from '../../shared/game/rules.ts'
+import { nightRules } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { PlayerView } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
@@ -375,8 +376,8 @@ describe('sessions', () => {
   it('lets two clients share a night over the network', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
     const url = `ws://127.0.0.1:${server.port}/ws`
-    const host = await NetSession.open(url, { name: 'A', look: seatLook(0) }, null)
-    const guest = await NetSession.open(url, { name: 'B', look: seatLook(1) }, host.code)
+    const host = await NetSession.open(url, { name: 'A', look: seatLook(0), night: 1 }, null)
+    const guest = await NetSession.open(url, { name: 'B', look: seatLook(1), night: 1 }, host.code)
     host.proceed()
     await expect.poll(() => guest.snapshot.phase).toBe('playing')
     const start = guest.snapshot.players.find((player) => player.id === guest.id)!
@@ -390,7 +391,7 @@ describe('sessions', () => {
 
   it('explains why joining failed', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
-    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0) }, 'ZZZZZZ')).rejects.toBe('unavailable')
-    await expect(NetSession.open('ws://127.0.0.1:1/ws', { name: 'A', look: seatLook(0) }, null)).rejects.toBe('offline')
+    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1 }, 'ZZZZZZ')).rejects.toBe('unavailable')
+    await expect(NetSession.open('ws://127.0.0.1:1/ws', { name: 'A', look: seatLook(0), night: 1 }, null)).rejects.toBe('offline')
   })
 })

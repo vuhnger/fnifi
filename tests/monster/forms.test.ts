@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { type Breed, type Form, ROAMING_HASTE, Shifter, breeds, forms, formsOn, gaits } from '../../shared/monster/forms.ts'
+import { type Breed, type Form, ROAMING_HASTE, Shifter, breeds, forms, gaits } from '../../shared/monster/forms.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { EYE_STANDING, SURGEON_NIGHT } from '../../shared/game/rules.ts'
+import { nightOn } from '../../shared/game/nights.ts'
+import { EYE_STANDING } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterView } from '../../shared/game/state.ts'
 import { WATCH_RANGE } from '../../shared/monster/walker.ts'
@@ -43,9 +45,9 @@ const become = (form: Form, night: number) => {
 
 describe('forms', () => {
   it('stay a man on the first night and leave the last night to the Surgeon', () => {
-    expect(formsOn(1)).toEqual(['man'])
-    expect(formsOn(2)).toContain('spider')
-    expect(formsOn(SURGEON_NIGHT)).toEqual([])
+    expect(nightOn(1).forms).toEqual(['man'])
+    expect(nightOn(2).forms).toContain('spider')
+    expect(nightOn(SURGEON_NIGHT).forms).toEqual([])
     lurk(3, 1, 300, (after) => expect(after.form).toBe('man'))
   })
 
@@ -177,7 +179,7 @@ describe('the spider', () => {
 
 describe('the giant', () => {
   it('comes from the third night and never climbs', { timeout: 60_000 }, () => {
-    expect(formsOn(2)).not.toContain('giant')
+    expect(nightOn(2).forms).not.toContain('giant')
     let seen = 0
     for (const seed of [1, 2, 3, 4]) {
       lurk(seed, 5, 400, ({ form, cling }) => {

@@ -5,7 +5,9 @@ import { findPath, isOpenOn } from '../../shared/map/nav.ts'
 import { bearing } from '../../shared/common/math.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SURGEON_NIGHT, TRAP, type Item, hasRoom, isBottle, isBottleNight, itemSpots, paceOf } from '../../shared/game/rules.ts'
+import { isBottleNight, nightOn } from '../../shared/game/nights.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, TRAP, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
+import { SURGEON_NIGHT } from './nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
@@ -139,7 +141,7 @@ export class Team {
     const demon = this.demon()
     if (demon) return demon
     const { night } = this.sim
-    const foes = [...(night === SURGEON_NIGHT ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
+    const foes = [...(nightOn(night).kind === 'surgeon' ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
     const urgency = ({ isPresent, isChasing, target, body }: Foe) => (isPresent ? 0 : 2000) + (isChasing ? 0 : 1000) + (target === player.id ? 0 : 500) + gap(body, player.body)
     return foes.sort((a, b) => urgency(a) - urgency(b))[0]
   }
@@ -280,7 +282,7 @@ export class Team {
     const { objective } = sim.snapshot(player.id)
     const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
     if (duty) return duty
-    if (sim.night === SURGEON_NIGHT) return this.gather(player)
+    if (nightOn(sim.night).kind === 'surgeon') return this.gather(player)
     if (objective?.kind === 'cage') return this.leaveCage(player, objective)
     if (this.stage() === 'bait' && player.bag.some(isBottle)) return { key: 'bait', at: sim.monster.body, near: 5, arrive: () => {} }
     if (!isBottleNight(sim.night)) return this.gather(player)

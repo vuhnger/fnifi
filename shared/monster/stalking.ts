@@ -1,6 +1,7 @@
 import { angleOff, closest } from '../common/math.ts'
 import { type Rng, between } from '../common/rng.ts'
-import { EYE_STANDING, STALK, isBottleNight } from '../game/rules.ts'
+import { hasDanger } from '../game/nights.ts'
+import { EYE_STANDING, STALK } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { gap } from '../map/world.ts'
 import { isCatchable } from './stench.ts'
@@ -26,7 +27,7 @@ export class Stalking {
   update(dt: number) {
     const { night, finale, monster, hasTruce } = this.sim
     if (this.prey) return this.shadow(dt, this.prey)
-    if (!isBottleNight(night) || finale || hasTruce || monster.state === 'absent') return
+    if (!hasDanger(night, 'stalker') || finale || hasTruce || monster.state === 'absent') return
     this.wait -= dt
     if (this.wait <= 0) this.begin()
   }

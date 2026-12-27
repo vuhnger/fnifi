@@ -1,12 +1,12 @@
 import { type Look, randomLook, seatLook } from '../../../shared/player/look.ts'
 import { NAME_LENGTH, lookSchema } from '../../../shared/game/protocol.ts'
-import { LAST_NIGHT } from '../../../shared/game/rules.ts'
+import { LAST_NIGHT } from '../../../shared/game/nights.ts'
 import { type QualityChoice, isQuality } from '../../render/engine/quality.ts'
 import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
 import { load, store } from './storage.ts'
 
-export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; night: number; bindings: Bindings }
+export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; night: number; reached: number; bindings: Bindings }
 
 export const HUD_SIZES = { least: 0.8, most: 1.5 } as const
 const KEY = 'fnifi.settings'
@@ -20,6 +20,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
   } catch {
     saved = {}
   }
+  const night = Math.round(within(saved.night, 1, LAST_NIGHT, 1))
   const { name, quality, frames, calm, captions, voice, hasSeenIntro } = saved
   return {
     name: typeof name === 'string' ? name.slice(0, NAME_LENGTH) : '',
@@ -33,9 +34,16 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     captions: typeof captions === 'boolean' ? captions : true,
     voice: typeof voice === 'boolean' ? voice : true,
     hasSeenIntro: hasSeenIntro === true,
-    night: Math.round(within(saved.night, 1, LAST_NIGHT, 1)),
+    night,
+    reached: Math.round(within(saved.reached, night, LAST_NIGHT, night)),
     bindings: parseBindings(saved.bindings),
   }
+}
+
+export function passNight(settings: Pick<Settings, 'night' | 'reached'>, night: number, isAlone: boolean) {
+  const next = night === LAST_NIGHT ? 1 : night + 1
+  settings.reached = Math.max(settings.reached, night, next)
+  settings.night = isAlone || night === LAST_NIGHT ? next : Math.max(settings.night, next)
 }
 
 export const loadSettings = () => parseSettings(load(KEY), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches })

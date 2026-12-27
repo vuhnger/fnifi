@@ -1,6 +1,7 @@
 import { distance } from '../../../shared/common/math.ts'
 import { pick } from '../../../shared/common/rng.ts'
-import { OPERATION_SECONDS, SURGEON_NIGHT } from '../../../shared/game/rules.ts'
+import { nightOn } from '../../../shared/game/nights.ts'
+import { OPERATION_SECONDS } from '../../../shared/game/rules.ts'
 import { type Catcher, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import type { Breed } from '../../../shared/monster/forms.ts'
 import type { World } from '../../../shared/map/world.ts'
@@ -21,7 +22,7 @@ type Scene = Pick<Snapshot, 'night' | 'monster'>
 const devourerOf = ({ monster: { form, breed } }: Scene, by?: Catcher) => (!by && form === 'spider' ? breed : undefined)
 
 export function attackSeconds(scene: Scene, by?: Catcher) {
-  if (by === 'surgeon' || scene.night === SURGEON_NIGHT) return OPERATION_SECONDS
+  if (by === 'surgeon' || nightOn(scene.night).kind === 'surgeon') return OPERATION_SECONDS
   return devourerOf(scene, by) ? DEVOUR_SECONDS : FACE_SECONDS
 }
 
