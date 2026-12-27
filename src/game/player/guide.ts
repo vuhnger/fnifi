@@ -11,12 +11,14 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'evade' | 'hide' | 'revive' | 'free' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'evade' | 'hide' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
 type Route = Progress & { place: Body }
-export type Guide = Route & { planet?: PlanetName; kind: GoalKind; room: string }
+export type Way = Route & { room: string }
+export type Guide = Way & { planet?: PlanetName; kind: GoalKind }
+export type Rescue = Way & { player: string }
 
 const FLOOR_PENALTY = 25
 const FARTHEST_AHEAD = 5
@@ -37,6 +39,8 @@ function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerVi
   if (carried) return [carried]
   return sites.filter((site) => isUsable(site, named, self.id) && (site.kind !== 'desk' || self.laden))
 }
+
+export const needsHelp = ({ status, held }: Pick<PlayerView, 'status' | 'held'>) => status === 'downed' || held
 
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
@@ -69,26 +73,22 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const returns = bottles + sackedIn(self.bag)
   const machines = machinesFor(self, snapshot.night)
   const missing = quota - deposited
-  const downed = players.filter(({ id, status }) => id !== self.id && status === 'downed')
-  const captives = players.filter(({ id, held }) => id !== self.id && held)
   const sites = objective ? sitesFor(objective, self) : []
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held, 'trapped', [self]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
     [possession !== null, 'objective', lockers],
-    [downed.length > 0, 'revive', downed],
-    [captives.length > 0, 'free', captives],
-    [self.bag.includes('last'), 'last', [NEST]],
-    [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
-    [!powered && finale === null, 'power', [BREAKER]],
     [true, 'objective', sites.filter(({ assigned }) => assigned === self.id)],
     [true, 'objective', sites],
+    [self.bag.includes('last'), 'last', [NEST]],
+    [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
+    [!powered && isIdle, 'power', [BREAKER]],
     [stage === 'light', 'stage', [monster]],
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
-    ...keyGoals(self, players, items),
+    ...(objective ? [] : keyGoals(self, players, items)),
     [isIdle && returns > 0 && isLoaded(self, returns, missing), 'deposit', machines],
     [isIdle && self.bag.includes('card'), 'office', [OFFICE_DOORSTEP]],
     [isIdle, 'collect', items.filter(({ kind }) => (missing > 0 ? isBottle(kind) : kind === 'last'))],
@@ -178,14 +178,27 @@ function keepRoute(from: Body, places: readonly Body[], world: World, { place, p
   return isUsablePath(from, path, world) ? { place, ...followPath(from, path) } : findRoute(from, place, world)[0]
 }
 
+function findWay(from: Body, places: readonly Body[], world: World, previous: Way | null): Way | null {
+  const kept = previous ? keepRoute(from, places, world, previous) : undefined
+  const limit = kept ? kept.distance - MIN_GAIN : Infinity
+  const nearest = places.filter((place) => separation(from, place) < limit).sort((a, b) => separation(from, a) - separation(from, b))
+  const routes = nearest.slice(0, CANDIDATES).flatMap((place) => findRoute(from, place, world)).filter(({ distance }) => distance < limit)
+  const route = routes.sort((a, b) => a.distance - b.distance)[0] ?? kept
+  return route ? { room: roomAt(route.place.floor, route.place.x, route.place.z)?.name ?? '', ...route } : null
+}
+
 export function findGuide(from: Body, goals: readonly Goal[], world: World, previous: Guide | null = null): Guide | null {
   for (const { kind, places } of goals) {
-    const kept = previous ? keepRoute(from, places, world, previous) : undefined
-    const limit = kept ? kept.distance - MIN_GAIN : Infinity
-    const nearest = places.filter((place) => separation(from, place) < limit).sort((a, b) => separation(from, a) - separation(from, b))
-    const routes = nearest.slice(0, CANDIDATES).flatMap((place) => findRoute(from, place, world)).filter(({ distance }) => distance < limit)
-    const route = routes.sort((a, b) => a.distance - b.distance)[0] ?? kept
-    if (route) return { kind, room: roomAt(route.place.floor, route.place.x, route.place.z)?.name ?? '', ...route }
+    const way = findWay(from, places, world, previous)
+    if (way) return { kind, ...way }
   }
   return null
+}
+
+export function findRescue(from: Body, players: readonly PlayerView[], self: string, world: World, previous: Rescue | null = null): Rescue | null {
+  const mates = players.filter((mate) => mate.id !== self && needsHelp(mate))
+  const way = findWay(from, mates, world, previous)
+  if (!way) return null
+  const [{ id }] = mates.sort((a, b) => separation(way.place, a) - separation(way.place, b))
+  return { ...way, player: id }
 }

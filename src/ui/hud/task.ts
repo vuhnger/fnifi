@@ -1,5 +1,5 @@
 import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
-import type { GoalKind, Guide } from '../../game/player/guide.ts'
+import type { GoalKind, Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
 import { describeLecture, shareOfLecture } from './lecture.ts'
@@ -16,8 +16,6 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
   trapped: ['trapped', 'danger'],
   hide: ['hide', 'danger'],
   evade: ['hide', 'danger'],
-  revive: ['revive', 'danger'],
-  free: ['trapped', 'danger'],
   leave: ['leave', 'goal'],
   key: ['key', 'goal'],
   unlock: ['key', 'goal'],
@@ -84,7 +82,7 @@ export function describeTask({ objective, finale, players, possession }: Pick<Sn
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
 }
 
-export function describeWay(guide: Guide, floor: number): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
+export function describeWay(guide: Way, floor: number): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
   const floors = Math.abs(guide.place.floor - floor)
   const isUp = guide.place.floor > floor
   const { up, down, farUp, farDown } = strings.guide

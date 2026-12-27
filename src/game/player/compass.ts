@@ -2,7 +2,7 @@ import { approach, wrapAngle } from '../../../shared/common/math.ts'
 import type { PlayerView, Snapshot, WorldState } from '../../../shared/game/state.ts'
 import { isInSpace } from '../../../shared/map/universe.ts'
 import { type Body, type World, isBeside } from '../../../shared/map/world.ts'
-import { type Guide, findGuide, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
+import { type Guide, type Rescue, type Way, findGuide, findRescue, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
 
 const GUIDE_SECONDS = 1
 const ARROW_RATE = 4
@@ -10,9 +10,18 @@ const ARROW_REST = 1.2
 
 type Bearings = { body: Body; world: World; self: PlayerView; items: WorldState['items']; imagine: () => Snapshot }
 
+const follow = <Found extends Way>(way: Found, body: Body): Found => ({ ...way, ...followPath(body, way.path) })
+
+function steer(arrow: number, body: Body, { place, ahead }: Way, dt: number) {
+  if (isBeside(body, place, ARROW_REST)) return arrow
+  return arrow + wrapAngle(turnTowards(body, 0, ahead) - arrow) * approach(dt, ARROW_RATE)
+}
+
 export class Compass {
   guide: Guide | null = null
   arrow = 0
+  rescue: Rescue | null = null
+  rescueArrow = 0
   private refreshIn = 0
 
   refresh() {
@@ -23,17 +32,24 @@ export class Compass {
     this.refreshIn -= dt
     if (!isActive || this.refreshIn <= 0) {
       this.refreshIn = isActive ? GUIDE_SECONDS : 0
-      this.guide = isActive ? this.choose(bearings) : null
+      if (isActive) this.choose(bearings)
+      else this.guide = this.rescue = null
     }
-    if (!this.guide) return
     const { body } = bearings
-    this.guide = { ...this.guide, ...followPath(body, this.guide.path) }
-    if (isBeside(body, this.guide.place, ARROW_REST)) return
-    this.arrow += wrapAngle(turnTowards(body, 0, this.guide.ahead) - this.arrow) * approach(dt, ARROW_RATE)
+    if (this.guide) {
+      this.guide = follow(this.guide, body)
+      this.arrow = steer(this.arrow, body, this.guide, dt)
+    }
+    if (this.rescue) {
+      this.rescue = follow(this.rescue, body)
+      this.rescueArrow = steer(this.rescueArrow, body, this.rescue, dt)
+    }
   }
 
   private choose({ body, world, self, items, imagine }: Bearings) {
     const snapshot = imagine()
-    return isInSpace(body) ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), world, this.guide)
+    const isAway = isInSpace(body)
+    this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), world, this.guide)
+    this.rescue = isAway ? null : findRescue(body, snapshot.players, self.id, world, this.rescue)
   }
 }

@@ -1,22 +1,24 @@
 import '@fontsource-variable/doto/index.css'
 import '@fontsource-variable/sometype-mono/index.css'
 import type { PlannedKind } from '../../../shared/game/state.ts'
+import { MACHINES } from '../../../shared/map/building.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { World } from '../../../shared/map/world.ts'
 import { standAt } from '../../../shared/objectives/sites.ts'
 import { EmoteWheel } from '../../../src/game/player/emoteWheel.ts'
-import { findGuide, goalsFor, turnTowards } from '../../../src/game/player/guide.ts'
+import { type Way, findGuide, findRescue, goalsFor, turnTowards } from '../../../src/game/player/guide.ts'
 import { loadSettings } from '../../../src/game/session/settings.ts'
 import { Hud } from '../../../src/ui/hud/hud.ts'
 
 const SELF = 'a'
 const NAMES = ['Ada', 'Bo', 'Cleo', 'Dina', 'Eli', 'Fay', 'Gus']
+const LONG_NAMES = ['Ada', 'Wilhelmina Moen', 'Cleo', 'Maximilian Dahl', 'Eli', 'Bartholomew Aas', 'Gus']
 const query = new URLSearchParams(location.hash.slice(1))
 const number = (name: string, fallback: number) => Number(query.get(name) ?? fallback)
 const kind = query.get('objective') as PlannedKind | null
 
 const sim = new Simulation(number('seed', 1))
-for (const name of NAMES.slice(0, number('players', 1))) sim.addPlayer(name[0].toLowerCase(), name)
+for (const name of (query.has('long') ? LONG_NAMES : NAMES).slice(0, number('players', 1))) sim.addPlayer(NAMES[sim.players.size][0].toLowerCase(), name)
 sim.startNight(number('night', 1))
 sim.monster.arrive = () => undefined
 sim.objectives.plan = []
@@ -37,16 +39,24 @@ for (const [id, index] of (query.get('hold') ?? '').split(',').filter(Boolean).m
 }
 if (query.has('left')) sim.objectives.current!.left = number('left', 0)
 
+for (const id of (query.get('downed') ?? '').split(',').filter(Boolean)) {
+  const player = sim.players.get(id)!
+  player.body = { ...MACHINES[1] }
+  sim.capture(player)
+}
+
 const snapshot = sim.snapshot(SELF)
 if (query.has('hunted')) Object.assign(snapshot.monster, { state: 'chase', target: SELF })
 const self = snapshot.players.find(({ id }) => id === SELF)!
 const world = new World()
 const guide = findGuide(self, goalsFor(snapshot, self, sim.worldState().items), world)
+const rescue = findRescue(self, snapshot.players, SELF, world)
+const turnTo = (way: Way | null) => (way ? turnTowards(self, self.yaw, way.ahead) : 0)
 const hud = new Hud(loadSettings())
 document.body.append(hud.root)
 hud.show(true)
 hud.update(0.1, {
-  world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: guide ? turnTowards(self, self.yaw, guide.ahead) : 0,
+  world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: turnTo(guide), rescue, rescueTurn: turnTo(rescue),
   digits: '', tool: 'bottle', emotes: new EmoteWheel(), relay: false, stamina: 1, attacked: false, spectating: null, isReconnecting: false,
 })
 await Promise.allSettled([...document.fonts].map((font) => font.load()))

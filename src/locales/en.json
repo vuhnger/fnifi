@@ -201,9 +201,7 @@
     "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
-    "revive": "Help your friend up",
     "trapped": "Hold {key} to get loose",
-    "free": "Free your friend",
     "leave": "Leave by the main entrance",
     "key": "Fetch the key to the main entrance",
     "unlock": "Unlock the main entrance",
