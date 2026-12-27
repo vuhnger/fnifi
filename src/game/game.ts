@@ -388,7 +388,7 @@ export class Game {
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, friend, drone, imagined].reduce(worstOf, threat)
+    const worst = [surgeon, friend, drone, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
