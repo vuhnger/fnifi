@@ -4,9 +4,9 @@ A horror game in the browser. The Christmas party at Ole-Johan Dahls hus is over
 
 **[Play it now](https://fnifi.vuhnger.dev)** on a computer with a keyboard and mouse. If it runs slowly, turn on hardware acceleration in the browser. The options also have lighter graphics and a setting for less flashing and shaking.
 
-[![Pantemannen in a dark corridor with his neck bent and his mouth torn open](pictures/pantemannen.jpg)](https://github.com/vuhnger/fnifi/releases/download/v0.25.0/five-nights-at-ifi.mp4)
+[![Pantemannen in a dark corridor with his neck bent and his mouth torn open](pictures/pantemannen.jpg)](https://github.com/vuhnger/fnifi/releases/download/v0.73.1/five-nights-at-ifi.mp4)
 
-[Watch the trailer](https://github.com/vuhnger/fnifi/releases/download/v0.25.0/five-nights-at-ifi.mp4), with headphones.
+[Watch the trailer](https://github.com/vuhnger/fnifi/releases/download/v0.73.1/five-nights-at-ifi.mp4), with headphones.
 
 ## How to play
 
