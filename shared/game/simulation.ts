@@ -2,7 +2,7 @@ import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
 import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, INWARD_YAW, MACHINES, NEST, START, doors } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
-import { canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
+import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
 import { Director } from './director.ts'
 import { startFight } from '../objectives/fight.ts'
@@ -10,6 +10,7 @@ import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { Ambush } from '../monster/ambush.ts'
+import { Stalking } from '../monster/stalking.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Invigilator } from '../monster/invigilator.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
@@ -33,6 +34,7 @@ import { Pond } from '../oddities/pond.ts'
 import { hasEscaped, isExpectedBack, isTakingPart, markAway, markBack, passHost, rejoin } from './presence.ts'
 import { type Rng, createRng } from '../common/rng.ts'
 import {
+  type Good,
   type Item,
   type ItemKind,
   ACTION_REACH,
@@ -67,6 +69,8 @@ import {
   SURGEON_NIGHT,
   THEFT,
   GUARD_ROBOT,
+  FLOOD_NOISE,
+  FOG_SIGHT,
   burstOf,
   canWakeAgain,
   hasRoom,
@@ -80,6 +84,7 @@ import {
   sackedIn,
 } from './rules.ts'
 import { type StashArea, stashOn } from './stash.ts'
+import { type Condition, conditionOn, isFlooded } from './conditions.ts'
 import { Shouting } from '../player/shouts.ts'
 import { FilamentPrinter } from '../objects/filamentPrinter.ts'
 import { Emoting } from '../player/emotes.ts'
@@ -152,6 +157,7 @@ export class Simulation {
   private readonly mishaps = new Mishaps(this)
   private readonly intrusion = new Intrusion(this)
   private readonly ambush: Ambush
+  private readonly stalking: Stalking
   private readonly mimic: Mimic
   private readonly lookalike: Lookalike
   readonly abduction: Abduction
@@ -171,6 +177,7 @@ export class Simulation {
   time = 0
   quota = 0
   stash: StashArea | null = null
+  condition: Condition | null = null
   deposited = 0
   money = 0
   powered = true
@@ -206,6 +213,7 @@ export class Simulation {
     this.guardRobot = new GuardRobot(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
     this.ambush = new Ambush(this, createRng((seed ^ 0x2c1b3c6d) >>> 0))
+    this.stalking = new Stalking(this, createRng((seed ^ 0x4e67c6a7) >>> 0))
     this.director = new Director(this, createRng(~seed))
     this.mimic = new Mimic(this, seed + 1)
     this.lookalike = new Lookalike(this, seed + 2)
@@ -218,7 +226,8 @@ export class Simulation {
   }
 
   get rules() {
-    return rulesFor(this.night, this.taking)
+    const rules = rulesFor(this.night, this.taking)
+    return this.condition === 'fog' ? { ...rules, sight: rules.sight * FOG_SIGHT } : rules
   }
 
   private get taking() {
@@ -332,6 +341,7 @@ export class Simulation {
     this.deposited = 0
     this.quota = quotaFor(this.night, this.players.size)
     this.stash = stashOn(this.seed, this.night, this.players.size)
+    this.condition = conditionOn(this.seed, this.night)
     this.powered = true
     this.blackoutsPassed = 0
     this.lastBottle = 'none'
@@ -344,6 +354,7 @@ export class Simulation {
     this.director.reset()
     this.intrusion.reset()
     this.ambush.reset()
+    this.stalking.reset()
     this.world.shutters = []
     this.locks = chooseLocks(this.seed, this.night)
     this.locks.forEach((isLocked, id) => {
@@ -376,6 +387,7 @@ export class Simulation {
 
   toLobby() {
     this.phase = 'lobby'
+    this.condition = null
     this.universe.forget()
     this.gather()
     this.clearThreats()
@@ -541,6 +553,8 @@ export class Simulation {
         return this.trail.shine(player, action.yaw)
       case 'touch':
         return this.touches.touch(player, action.id)
+      case 'buy':
+        return this.touches.buy(player, action.machine, action.choice)
       case 'emote':
         return this.emoting.start(player, action.emote)
     }
@@ -592,6 +606,12 @@ export class Simulation {
     this.emit({ type: 'pickup', player: player.id, kind: item.kind, note: item.note, machine: item.machine })
     if (isBottle(item.kind)) this.noise(player.body, 5)
     return true
+  }
+
+  sell(player: Player, good: Good) {
+    if (!canBuy(player, this.money, good)) return false
+    this.money -= good.price
+    return this.receive(player, this.supplies.lay(good.kind, { ...player.body, y: 0 }))
   }
 
   private useDoor(player: Player, id: number) {
@@ -818,6 +838,7 @@ export class Simulation {
     this.stench.update(dt)
     this.intrusion.update(dt)
     this.ambush.update(dt)
+    this.stalking.update(dt)
     this.lift.update(dt)
     this.monster.update(dt)
     this.abduction.update(dt)
@@ -975,12 +996,13 @@ export class Simulation {
     player.stride = 0
     if (player.status !== 'active' || this.time % STEP_SECONDS > dt) return
     const clink = player.bag.length * 0.7
-    if (this.isLaden(player) && player.speed > SPEED.crouch) this.noise(player.body, CARRY.noise.step + clink * 0.4)
+    const splash = isFlooded(this.condition, player.body) ? FLOOD_NOISE : 1
+    if (this.isLaden(player) && player.speed > SPEED.crouch) this.noise(player.body, (CARRY.noise.step + clink * 0.4) * splash)
     else if (player.speed > SPEED.walk + 0.7) {
       this.objectives.current?.disturb(player)
-      this.noise(player.body, 11 + clink)
+      this.noise(player.body, (11 + clink) * splash)
     }
-    else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, 3.5 + clink * 0.4)
+    else if (player.speed > SPEED.crouch + 0.4) this.noise(player.body, (3.5 + clink * 0.4) * splash)
   }
 
   private paceOf(player: Player, { kind, subject }: Hold) {
@@ -1054,6 +1076,7 @@ export class Simulation {
       elapsed: this.elapsed,
       quota: this.quota,
       stash: this.stash,
+      condition: this.condition,
       deposited: this.deposited,
       money: this.money,
       powered: this.powered,

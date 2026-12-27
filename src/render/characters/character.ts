@@ -85,7 +85,7 @@ export class Character {
   update(dt: number, speed = 0) {
     if (this.current) {
       const natural = naturalSpeed[this.current]
-      this.action(this.current).timeScale = natural ? clamp(speed / natural, 0.35, 2.2) * this.pace : 1
+      this.action(this.current).timeScale = natural ? clamp(speed / natural, 0.35, 3) * this.pace : 1
     }
     this.mixer.update(dt)
     if (this.mouth > 0) this.bone('MJaw').quaternion.copy(this.jawRest).multiply(lean.setFromAxisAngle(AHEAD, this.mouth * 0.75))

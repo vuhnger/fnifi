@@ -71,8 +71,7 @@ export class TouchField {
     failingRack: (_, matrix) => this.rack.start(matrix, outcomes.failingRack.seconds),
     ringingPhone: (_, matrix) => this.ringing.start(matrix, outcomes.ringingPhone.seconds),
     answeredPhone: () => this.ringing.clear(),
-    stuckSnack: this.stirVending('stuckSnack'),
-    vendedCan: this.stirVending('vendedCan'),
+    vendedItem: this.stirVending('vendedItem'),
     turningSpirals: this.stirVending('turningSpirals'),
   }
 

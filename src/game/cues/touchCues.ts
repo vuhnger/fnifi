@@ -39,8 +39,7 @@ export const touchCues: Record<TouchOutcome, Shot[]> = {
   strangeVoice: [['ratchet', 0.15, 2], ['whisper', 0.5, 0.9, 0.7]],
   ringingPhone: [['phone', 0.7, 1.12]],
   answeredPhone: [['ratchet', 0.15, 2], ['mumble', 0.35, 1.25, 0.6]],
-  stuckSnack: [['depositBeep', 0.4, 1.1], ['ratchet', 0.5, 0.6, 0.5]],
-  vendedCan: [['depositBeep', 0.4, 1.1], ['ratchet', 0.5, 0.6, 0.5], ['clatter', 0.5, 1.2, 1.9], ['clink', 0.5, 0.9, 2.1]],
+  vendedItem: [['depositBeep', 0.4, 1.1], ['ratchet', 0.6, 0.6, 0.3], ['clatter', 0.9, 1.2, 1.2]],
   turningSpirals: [['ratchet', 0.5, 0.5], ['ratchet', 0.5, 0.55, 1.4], ['ratchet', 0.5, 0.45, 2.9]],
   roaringDryer: [['powerUp', 0.3, 1.6], ['gasHiss', 0.9, 0.55, 0.2], ['tapRun', 0.5, 0.6, 0.4]],
 }

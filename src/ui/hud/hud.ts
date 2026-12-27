@@ -25,6 +25,7 @@ import { describeTask } from './task.ts'
 import { TaskCard } from './taskCard.ts'
 import { Print } from './print.ts'
 import { Toolbar } from './toolbar.ts'
+import { Shop } from './shop.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
 export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; emotes: EmoteWheel; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
@@ -79,6 +80,7 @@ export class Hud {
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
   private readonly question = new QuestionPanel()
+  private readonly shop = new Shop()
   private readonly battery = h('i')
   private readonly lungs = h('i')
   private readonly lungsBox: HTMLElement
@@ -114,7 +116,7 @@ export class Hud {
       this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
-      this.question.root, this.card, this.paper)
+      this.question.root, this.shop.root, this.card, this.paper)
     this.show(false)
   }
 
@@ -125,13 +127,14 @@ export class Hud {
     this.dismiss()
   }
 
-  night({ night, quota, stash, players }: Snapshot) {
+  night({ night, quota, stash, condition, players }: Snapshot) {
     const keys = listFirstKeys(this.settings.bindings, players.length)
     this.card.replaceChildren(
       h('h1', {}, fill(hud.night, { night })), h('p', {}, strings.nights[night - 1].intro), ...(quota > 0 ? [h('p', {}, fill(night === FIGHT_NIGHT ? hud.goalLast : hud.goal, { quota }))] : []),
       ...(stash ? [h('p', {}, hud.stash[stash])] : []),
+      ...(condition ? [h('p', {}, hud.condition[condition])] : []),
       ...(night === 1 ? [h('dl', {}, ...keys.flatMap(([key, use]) => [h('dt', {}, key), h('dd', {}, use)]))] : []))
-    this.flash(this.card, night === 1 ? 8 : stash ? 7 : 5)
+    this.flash(this.card, night === 1 ? 8 : stash || condition ? 7 : 5)
   }
 
   dismiss() {
@@ -175,6 +178,7 @@ export class Hud {
     this.deliveries.update(snapshot, self)
     text(this.view, self.taken === 'possessed' ? describeTrance(snapshot.possession, nameKey(bindings.use)) : describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
+    this.shop.update(state.target?.kind === 'vending', snapshot, self)
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state, dt)
     this.toolbar.update(self, state.tool, nameKey(bindings.throw))

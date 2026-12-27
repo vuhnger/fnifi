@@ -38,7 +38,7 @@ export const MICROWAVE_LOAD_SECONDS = 1.2
 export const PRINT_SECONDS = 25
 export const RAGE = { speed: 1.2, patience: 2 }
 export const THEFT = { bottles: 3, holdSeconds: 1.8, silenceSeconds: 2.5, speed: 4.9, stunSeconds: 1.5, limitSeconds: 120 } as const
-export const BATTERIES = { always: 4, perPlayer: 2 } as const
+export const BATTERIES = { always: 2, perPlayer: 1 } as const
 export const CARD = { announceSeconds: 15 } as const
 export const CAVA = { stunSeconds: 6, wounds: 3, slowdown: 0.08, burn: 0.12 } as const
 export const PARKING = { seconds: [35, 60], restSeconds: 100 } as const
@@ -110,6 +110,9 @@ export const BURN = { alone: 14, together: 28, beams: 2, rounds: 4, provokeSecon
 export const LURE_SECONDS = 45
 export const MOURNERS = { perNight: [2, 2, 3, 4, 5, 6, 7, 8], speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
+export const STALK = { firstSeconds: [35, 70], restSeconds: [60, 110], retrySeconds: 0.5, range: { nearest: 6, farthest: 26 }, distance: { first: 9, last: 2 }, creepSeconds: 28, strikeDistance: 2.6, seconds: 42, pace: 3.3, repathSeconds: 0.4, sight: { lit: 18, dark: 7 }, cone: 0.7, seenSeconds: 0.35, vanishChance: 0.5, bolt: 11, boltSeconds: 2.5, samples: 40, routes: 5, refuge: 30 } as const
+export const FOG_SIGHT = 0.7
+export const FLOOD_NOISE = 1.8
 export const COMPANY_SECONDS = 40
 export const SURGEON_ARRIVAL = 38
 export const DISARM_BOTTLES = 8
@@ -393,7 +396,7 @@ export const bottleKinds = ['bottle', 'can', 'large'] as const
 type BottleKind = (typeof bottleKinds)[number]
 export const gadgetKinds = ['drink', 'laptop', 'camera', 'uvLamp'] as const
 export type GadgetKind = (typeof gadgetKinds)[number]
-export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp'], ['drink'], ['laptop']]
+export const gadgetShelves: readonly (readonly GadgetKind[])[] = [['drink'], ['laptop'], ['camera', 'uvLamp']]
 export const itemKinds = [...bottleKinds, 'last', 'battery', 'note', 'socks', 'card', 'cava', 'printed', 'key', 'sack', ...gadgetKinds] as const
 export type ItemKind = (typeof itemKinds)[number]
 export type ThrownKind = 'bottle' | 'cava' | 'printed'
@@ -406,6 +409,9 @@ export const isGadget = (kind: ItemKind): kind is GadgetKind => (gadgetKinds as 
 export const takesRoom = (kind: ItemKind) => !isGadget(kind) && kind !== 'key'
 export const hasRoom = (bag: readonly ItemKind[], kind: ItemKind) => (takesRoom(kind) ? bag.filter(takesRoom).length < BAG_SIZE : !bag.includes(kind))
 
+
+export const goods = [{ kind: 'drink', price: 14 }, { kind: 'battery', price: 5 }, { kind: 'laptop', price: 10 }] as const satisfies readonly { kind: ItemKind; price: number }[]
+export type Good = (typeof goods)[number]
 
 export const isReturnable = (kind: ItemKind): kind is keyof typeof pantValue => kind in pantValue
 export const sackedIn = (bag: readonly ItemKind[]) => bag.filter((kind) => kind === 'sack').length * SACK.bottles

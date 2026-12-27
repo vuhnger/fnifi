@@ -8,7 +8,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/grid.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { type NightRules, AMBUSH, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
+import { type NightRules, AMBUSH, ANGER, COMPANY_SECONDS, DRAG, EYE_STANDING, FIGHT_NIGHT, LATE, PARKING, RAGE, STALK, THEFT, WARNING_SECONDS, enrage, isBottle, latenessAt } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { MonsterState, MonsterView } from '../game/state.ts'
 import { type Body, canRide, gap } from '../map/world.ts'
@@ -99,6 +99,7 @@ export class Monster extends Walker {
   private readonly shifter: Shifter
   private readonly crawler = new Crawler()
   private walkingLeft = 0
+  private quarry: { player: Player; distance: number } | null = null
   private isScaling = false
 
   constructor(sim: Simulation, rng: Rng, seed: number) {
@@ -111,7 +112,7 @@ export class Monster extends Walker {
   }
 
   protected get rushing() {
-    return this.state === 'chase' || this.lured !== null || this.wanted !== null
+    return this.state === 'chase' || this.state === 'bolt' || this.lured !== null || this.wanted !== null
   }
 
   private get isEntranced() {
@@ -209,7 +210,8 @@ export class Monster extends Walker {
   }
 
   hear(source: Body, radius: number) {
-    if (this.isEntranced || this.wanted || this.state === 'absent' || this.state === 'chase' || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat') return
+    if (this.isEntranced || this.wanted || this.state === 'absent' || this.state === 'chase' || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'bolt') return
+    if (this.state === 'stalk' && this.quarry && gap(this.quarry.player.body, source) < PRESENCE) return
     const away = distance(source, this.body)
     const reach = radius * this.rules.hearing * (source.floor === this.body.floor ? 1 : HEARING_THROUGH_FLOOR)
     if (away > reach) return
@@ -363,6 +365,56 @@ export class Monster extends Walker {
     this.isPeering = false
     this.alert(player)
     this.doorTimer = -AMBUSH.startleSeconds
+  }
+
+  tail(player: Player, distance: number) {
+    if (this.state !== 'stalk') {
+      this.dismount()
+      this.parkedLeft = Math.max(this.parkedLeft, STALK.seconds)
+      this.enter('stalk')
+      this.target = null
+      this.awareness.clear()
+      if (!this.travel(player.body)) {
+        this.retreat()
+        return false
+      }
+    }
+    this.quarry = { player, distance }
+    return true
+  }
+
+  freeze() {
+    this.quarry = null
+  }
+
+  bolt() {
+    this.enter('bolt')
+    this.parkedLeft = Math.max(this.parkedLeft, STALK.boltSeconds)
+    const away = (spot: Body) => this.playerDistance(spot) - gap(spot, this.body)
+    return this.openSpots(STALK.samples).sort((a, b) => away(b) - away(a)).slice(0, STALK.routes).some((spot) => this.strollTo(spot) && this.leadsAway())
+  }
+
+  disappear() {
+    const refuge = this.hideout(STALK.refuge)
+    if (refuge) this.warp(refuge)
+    else this.retreat()
+  }
+
+  private leadsAway() {
+    const before = this.playerDistance(this.body)
+    return this.path.slice(0, LOOK_AHEAD).every((node) => this.playerDistance(node) > before - 0.5)
+  }
+
+  private shadow(dt: number) {
+    if (!this.quarry) return
+    const { player: { body }, distance } = this.quarry
+    if (gap(this.body, body) < distance && this.hasLineTo(body, distance)) return void this.face(body, dt, FOOT.turn)
+    if (this.isRepathDue(dt, STALK.repathSeconds) && !this.travel(body)) return this.retreat()
+    this.follow(dt, STALK.pace)
+  }
+
+  private flee(dt: number) {
+    if (this.follow(dt, STALK.bolt) || this.stateTime > STALK.boltSeconds || this.isUnseenAt(this.body, this.present())) this.disappear()
   }
 
   isBikeWatched() {
@@ -708,7 +760,7 @@ export class Monster extends Walker {
   }
 
   private perceive(dt: number) {
-    if (this.isEntranced || this.slip > 0 || ['attack', 'stunned', 'retreat'].includes(this.state)) return
+    if (this.isEntranced || this.slip > 0 || ['attack', 'stunned', 'retreat', 'stalk', 'bolt'].includes(this.state)) return
     let best: Player | null = null
     for (const player of this.sim.players.values()) {
       if (this.notices(player, dt) && (!best || gap(this.body, player.body) < gap(this.body, best.body))) best = player
@@ -770,6 +822,10 @@ export class Monster extends Walker {
         return this.inspect(dt)
       case 'search':
         return this.search(dt)
+      case 'stalk':
+        return this.shadow(dt)
+      case 'bolt':
+        return this.flee(dt)
       case 'chase':
         return this.pursue(dt)
       case 'attack':
@@ -969,7 +1025,7 @@ export class Monster extends Walker {
   }
 
   private touch() {
-    if (this.harmless || this.isSilent || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'absent') return
+    if (this.harmless || this.isSilent || this.state === 'attack' || this.state === 'stunned' || this.state === 'retreat' || this.state === 'bolt' || this.state === 'absent') return
     for (const player of this.sim.players.values()) {
       if ((this.hunted && player !== this.hunted) || !this.reaches(player)) continue
       if (this.lured || (this.state === 'chase' && this.stateTime > WARNING_SECONDS)) return this.grab(player)
