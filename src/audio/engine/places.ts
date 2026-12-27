@@ -2,7 +2,8 @@ import { doors, FLOOR_HEIGHT, floors, walls } from '../../../shared/map/building
 import { lockers, type PropModel, props } from '../../../shared/map/furniture/furniture.ts'
 import { clamp, distance } from '../../../shared/common/math.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
-import { type Body, crosses, type Point } from '../../../shared/map/world.ts'
+import { crosses } from '../../../shared/map/collision.ts'
+import type { Body, Point } from '../../../shared/map/world.ts'
 import type { AudioEngine } from './engine.ts'
 import type { OneShotName } from './synth.ts'
 

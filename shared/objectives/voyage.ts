@@ -1,4 +1,5 @@
 import { START } from '../map/building.ts'
+import { refugeFrom } from '../game/refuge.ts'
 import { type Question, createQuestion } from './questions.ts'
 import { distance } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
@@ -13,7 +14,6 @@ export const WRONG_ANSWER_CHARGE = 0.1
 export const PANT_LOOT = 2
 const GATE_REST_SECONDS = 25
 const ANNOUNCE_SECONDS = 9
-const SAFE_DISTANCE = 16
 const THROTTLED_PACE = 0.88
 const SAVED_DRAIN = 0.5
 
@@ -120,7 +120,7 @@ export class Universe {
   }
 
   exit() {
-    return gap(this.sim.monster.body, GATE_FRONT) < SAFE_DISTANCE && this.sim.monster.state !== 'absent' ? START : GATE_FRONT
+    return refugeFrom(this.sim, GATE_FRONT)
   }
 
   private bringBack(player: Player) {

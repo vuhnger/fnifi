@@ -3,7 +3,8 @@ import { distance } from '../common/math.ts'
 import { type PathCost, isWalkable, walkableLine } from '../map/grid.ts'
 import { findPath, regionFrom } from '../map/nav.ts'
 import { type Rng, pick } from '../common/rng.ts'
-import { type Body, type Point, type Shutter, crosses } from '../map/world.ts'
+import { crosses } from '../map/collision.ts'
+import type { Body, Point, Shutter } from '../map/world.ts'
 
 const ROBOT_FLOORS = new Set<Room['kind']>(['corridor', 'lounge', 'canteen', 'wardrobe'])
 

@@ -9,6 +9,7 @@ import { shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { POND_FLOOR, SURFACE, isInPond } from '../map/pond.ts'
+import { REPLICA_FLOOR } from '../map/terminals.ts'
 import { SPACE_FLOOR } from '../map/universe.ts'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -53,6 +54,10 @@ const action = z.union([
   z.strictObject({ type: z.literal('hold'), kind: z.literal('objective'), site: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('trap'), trap: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('toy'), toy: identifier }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('card'), punch: identifier }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('deck') }),
+  z.strictObject({ type: z.enum(['teletype', 'console', 'descend']) }),
+  z.strictObject({ type: z.literal('command'), room: identifier, order: z.enum(['doors', 'lamp']) }),
   z.strictObject({ type: z.literal('code'), site: identifier, digits: z.string().regex(/^[0-9]{4}$/) }),
   z.strictObject({ type: z.literal('relay') }),
   z.strictObject({ type: z.literal('lower'), yaw: angle }),
@@ -77,7 +82,7 @@ const action = z.union([
 ])
 
 const input = z.strictObject({
-  floor: floor.or(z.literal([SPACE_FLOOR, POND_FLOOR])),
+  floor: floor.or(z.literal([SPACE_FLOOR, POND_FLOOR, REPLICA_FLOOR])),
   x: metres,
   z: metres,
   yaw: angle,

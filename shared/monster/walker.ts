@@ -9,6 +9,7 @@ import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT, MUFFLED, STALK } from '.
 import type { Player, Simulation } from '../game/simulation.ts'
 import { findDoorstep } from '../player/hiding.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
+import { TELETYPE_FRONT, isInReplica } from '../map/terminals.ts'
 import { GATE_FRONT, isInSpace } from '../map/universe.ts'
 import { type Body, canRide, gap } from '../map/world.ts'
 
@@ -144,7 +145,7 @@ export abstract class Walker {
   }
 
   protected travel(goal: Body) {
-    this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : isUnderground(goal) ? thresholdAbove(goal) : { ...goal }
+    this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : isInReplica(goal) ? TELETYPE_FRONT : isUnderground(goal) ? thresholdAbove(goal) : { ...goal }
     const path = findWay(this.body, this.goal, this.passage(3)) ?? []
     const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && entryTo(this.body) !== this.body
     this.path = isAlreadyClimbing ? path.slice(1) : path
