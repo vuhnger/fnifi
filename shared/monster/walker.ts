@@ -75,10 +75,10 @@ export abstract class Walker {
     return closest(this.sim.standing(), ({ body }) => travelCost(body, point))
   }
 
-  protected hideout(ideal: number): Body | null {
+  protected hideout(ideal: number, otherFloor = 20): Body | null {
     const reachable = regionFrom(this.body, this.passage(0))
     const players = this.present()
-    let best: { point: Body; score: number } | null = null
+    let best: { point: Body | null; score: number } = { point: null, score: Infinity }
     for (let sample = 0; sample < WARP_SAMPLES; sample++) {
       const point = this.randomSpot()
       if (!this.isOpen(point) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
@@ -86,10 +86,10 @@ export abstract class Walker {
       const nearest = this.nearestTo(point)
       if (!nearest) return null
       const ahead = Math.cos(bearing(nearest.body, point) - nearest.yaw)
-      const score = Math.abs(distance(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : 20) - ahead * 8
-      if (!best || score < best.score) best = { point, score }
+      const score = Math.abs(distance(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : otherFloor) - ahead * 8
+      if (score < best.score) best = { point, score }
     }
-    return best?.point ?? null
+    return best.point
   }
 
   protected playerDistance(from: Body) {

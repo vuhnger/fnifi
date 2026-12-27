@@ -176,8 +176,9 @@ describe('prompts', () => {
   })
 
   it('names the floor a lift button leads to, and offers the key only when the lift will go', () => {
-    const lift = (state: Extract<Target, { kind: 'lift' }>['state']): Target => ({ kind: 'lift', floor: 6, state, action: { type: 'lift', floor: 6 } })
+    const lift = (state: Extract<Target, { kind: 'lift' }>['state'], floor = 6): Target => ({ kind: 'lift', floor, state, action: { type: 'lift', floor } })
     expect(describeTarget(lift('ride'), empty)).toContain('7')
+    expect(describeTarget(lift('ride', -1), empty)).toContain('U1')
     expect((['call', 'ride', 'coming', 'locked', 'dark'] as const).filter((state) => canUse(lift(state)))).toEqual(['call', 'ride'])
   })
 

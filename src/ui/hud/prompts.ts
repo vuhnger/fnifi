@@ -1,5 +1,6 @@
 import { sackedIn } from '../../../shared/game/rules.ts'
 import type { PlayerView } from '../../../shared/game/state.ts'
+import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Target } from '../../game/player/targets.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { siteText } from './objectives.ts'
@@ -20,7 +21,7 @@ function describeDoor({ locked, open, card }: TargetOf<'door'>) {
 const describeLocker = ({ isLaden }: TargetOf<'locker'>) => (isLaden ? prompts.lockerLaden : prompts.lockerEnter)
 
 function describeLift({ floor, state }: TargetOf<'lift'>) {
-  return fill(prompts.lift[state], { floor: floor + 1 })
+  return fill(prompts.lift[state], { floor: nameFloor(floor) })
 }
 
 function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliveries }: Carrier) {

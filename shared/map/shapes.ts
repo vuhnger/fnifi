@@ -1,4 +1,5 @@
 export type Floor = number
+export const nameFloor = (floor: Floor) => (floor < 0 ? `U${-floor}` : String(floor + 1))
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
 export type RoomKind =
   | 'corridor'
