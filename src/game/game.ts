@@ -573,6 +573,8 @@ export class Game {
       body: walker.body,
       yaw: walker.yaw,
       turn: walker.yaw + compass.arrow,
+      rescue: compass.rescue,
+      rescueTurn: walker.yaw + compass.rescueArrow,
       digits: this.controls.digits,
       tool: actions.tool,
       emotes: this.controls.emotes,

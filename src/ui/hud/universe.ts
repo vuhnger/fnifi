@@ -2,7 +2,7 @@ import type { PlanetName } from '../../../shared/map/universe.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import { inputPairs } from '../../../shared/objectives/questions.ts'
 import type { GameEvent, PlanetView, PlayerView, QuestionView, Snapshot } from '../../../shared/game/state.ts'
-import type { Guide } from '../../game/player/guide.ts'
+import type { Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
 
@@ -36,7 +36,7 @@ export function describeTrace({ monster }: Pick<Snapshot, 'monster'>, { floor, x
   return fill(line, { distance: Math.round(Math.hypot(monster.x - x, monster.z - z)) })
 }
 
-export const nameGoal = ({ kind, planet, room }: Guide) => (planet ? planets[planet].name : kind === 'home' ? universe.gate.name : room)
+export const nameGoal = ({ kind, planet, room }: Way & Partial<Guide>) => (planet ? planets[planet].name : kind === 'home' ? universe.gate.name : room)
 
 export class QuestionPanel {
   private readonly heading = h('h2')

@@ -1,10 +1,10 @@
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { CONCUSSED_SECONDS, FIGHT_NIGHT, DAWN_HOUR, canWakeAgain, isBottleNight, clockHours, LAST_NIGHT, LOW_BATTERY } from '../../../shared/game/rules.ts'
-import { type GameEvent, type PlayerStatus, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
+import { type GameEvent, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import { roomById } from '../../../shared/map/building.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
-import type { Guide } from '../../game/player/guide.ts'
+import type { Guide, Rescue } from '../../game/player/guide.ts'
 import type { EmoteWheel } from '../../game/player/emoteWheel.ts'
 import { nameKey } from '../../game/player/bindings.ts'
 import type { Settings } from '../../game/session/settings.ts'
@@ -12,6 +12,7 @@ import type { Target } from '../../game/player/targets.ts'
 import type { Tool } from '../../game/player/tools.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, restart, text } from '../dom.ts'
+import { Crew } from './crew.ts'
 import { EmotePicker } from './emotePicker.ts'
 import { FloorPlan } from './floorPlan.ts'
 import { HoldMeter } from './holdMeter.ts'
@@ -28,11 +29,10 @@ import { Toolbar } from './toolbar.ts'
 import { Shop } from './shop.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
-export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; digits: string; tool: Tool; emotes: EmoteWheel; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
+export type HudState = { world: World; snapshot: Snapshot; self: PlayerView; target: Target | null; guide: Guide | null; body: Body; yaw: number; turn: number; rescue: Rescue | null; rescueTurn: number; digits: string; tool: Tool; emotes: EmoteWheel; relay: boolean; stamina: number; attacked: boolean; spectating: string | null; isReconnecting: boolean }
 type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: Pick<Snapshot, 'night' | 'players'>; self: Pick<PlayerView, 'id' | 'status' | 'bleed' | 'recovering' | 'bag'> }
 
 const { hud, prompts } = strings
-const mates: Partial<Record<PlayerStatus, string>> = { downed: hud.needsHelp, dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
 const WAKING_SECONDS = 3
 
 function formatClock({ night, elapsed }: Snapshot) {
@@ -57,11 +57,6 @@ export function describeCondition({ snapshot, self, spectating, isReconnecting }
   if (status === 'left') return spectating ? fill(hud.outWith, { name: spectating }) : hud.out
   if (spectating) return fill(canWakeAgain(snapshot.night) ? hud.spectating : snapshot.night === LAST_NIGHT ? hud.spectatingStage : hud.spectatingLast, { name: spectating, seconds: Math.ceil(bleed) })
   return status === 'dead' ? hud.gone : ''
-}
-
-function describeMate({ name, status }: PlayerView) {
-  const text = mates[status]
-  return text ? fill(text, { name }) : name
 }
 
 const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
@@ -95,14 +90,13 @@ export class Hud {
   private readonly toast = h('p', { class: 'toast', role: 'status' })
   private readonly task = new TaskCard()
   private readonly plan = new FloorPlan()
-  private readonly crew = h('ul', { class: 'crew' })
+  private readonly crew = new Crew()
   private readonly card = h('div', { class: 'night' })
   private readonly paper = h('article', { class: 'note' })
   private readonly radio: HTMLElement
   private readonly radioKey = h('kbd')
   private readonly view = h('p', { class: 'spectating' })
   private readonly timers = new Map<HTMLElement, number>()
-  private crewKey = ''
   private reading = false
 
   constructor(settings: Settings) {
@@ -112,7 +106,7 @@ export class Hud {
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew),
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew.root),
       this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
       h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
       this.plan.root, this.print.root, this.lids,
@@ -186,7 +180,7 @@ export class Hud {
     this.updatePrompt(state)
     this.emotes.update(state.emotes)
     this.task.update(describeTask(snapshot, self.id, state.guide), state, nameKey(bindings.use))
-    this.updateCrew(snapshot, self.id)
+    this.crew.update(state)
     for (const [element, left] of this.timers) {
       if (left > dt) this.timers.set(element, left - dt)
       else this.flash(element, 0)
@@ -217,14 +211,6 @@ export class Hud {
     this.key.hidden = !isHidden && self.seat === null && (!target || !canUse(target))
     text(this.label, isTyping ? `${label}  ${digits.padEnd(CODE_DIGITS, '_')}` : label)
     this.dot.classList.toggle('near', target !== null)
-  }
-
-  private updateCrew({ players }: Snapshot, self: string) {
-    const others = players.filter(({ id, status }) => id !== self && status !== 'left')
-    const key = others.map(({ id, status }) => id + status).join()
-    if (key === this.crewKey) return
-    this.crewKey = key
-    this.crew.replaceChildren(...others.map((mate) => h('li', { class: mate.status }, describeMate(mate))))
   }
 
   private showNote(index: number) {
