@@ -8,14 +8,12 @@ import { writeRows, writeText } from '../memes/pen.ts'
 import { HAND, MONO, typefaces } from '../../engine/fonts.ts'
 import { merged } from '../../engine/shapes.ts'
 import { plate } from '../signs/signs.ts'
-import { clipboardSpots } from './clipboardSpots.ts'
+import { CLIPBOARD, clipboardSpots } from './clipboardSpots.ts'
 
 const WIDTH = 320
 const HEIGHT = 452
 const COLUMNS = 4
 const ROWS = 2
-const TALL = 0.48
-const EYE_LEVEL = 1.56
 const PROUD = WALL_THICKNESS / 2 + 0.012
 const TEXT = { x: 24, width: WIDTH - 48 }
 const WOOD = '#33201a'
@@ -25,9 +23,9 @@ const cellOf = (index: number) => [index % COLUMNS, Math.floor(index / COLUMNS)]
 function createBoards() {
   return merged(clipboardSpots.map(({ floor, x, z, nx, nz }, index) => {
     const [column, row] = cellOf(index)
-    return plate((TALL * WIDTH) / HEIGHT, TALL, [column / COLUMNS, row / ROWS, 1 / COLUMNS, 1 / ROWS])
+    return plate(CLIPBOARD.width, CLIPBOARD.height, [column / COLUMNS, row / ROWS, 1 / COLUMNS, 1 / ROWS])
       .rotateY(Math.atan2(nx, nz))
-      .translate(x + nx * PROUD, floor * FLOOR_HEIGHT + EYE_LEVEL, z + nz * PROUD)
+      .translate(x + nx * PROUD, floor * FLOOR_HEIGHT + CLIPBOARD.y, z + nz * PROUD)
   }))
 }
 
