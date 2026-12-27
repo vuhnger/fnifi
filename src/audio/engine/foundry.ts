@@ -10,7 +10,6 @@ export class Foundry {
   private readonly deliver: (finished: Finished) => void
   private worker: Worker | null = null
   private current: Job | null = null
-  private timer = 0
 
   constructor(deliver: (finished: Finished) => void) {
     this.deliver = deliver
@@ -33,14 +32,6 @@ export class Foundry {
     if (urgent.length === 0) return
     const others = this.waiting.filter((job) => job.name !== name)
     this.waiting.splice(0, this.waiting.length, ...urgent, ...others)
-  }
-
-  dispose() {
-    this.waiting.length = 0
-    this.current = null
-    this.worker?.terminate()
-    this.worker = null
-    clearTimeout(this.timer)
   }
 
   private abandonWorker() {
@@ -67,6 +58,6 @@ export class Foundry {
     const job = this.waiting.shift()!
     this.current = job
     if (this.worker) this.worker.postMessage(job)
-    else this.timer = window.setTimeout(() => void this.renderHere(job), IDLE_GAP_MS)
+    else window.setTimeout(() => void this.renderHere(job), IDLE_GAP_MS)
   }
 }

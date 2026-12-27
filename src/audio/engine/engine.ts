@@ -64,10 +64,6 @@ export class AudioEngine {
     return this.context.resume()
   }
 
-  suspend() {
-    return this.context.suspend()
-  }
-
   prepare(): Promise<void> {
     this.preparation ??= new Promise((resolve) => {
       this.finishPreparation = resolve
@@ -168,14 +164,6 @@ export class AudioEngine {
       legacy.setOrientation(...ahead, ...above)
     }
     if (currentTime - this.rebalancedAt > REBALANCE_SECONDS) this.rebalance()
-  }
-
-  dispose() {
-    this.foundry.dispose()
-    this.loops.clear()
-    this.playing = []
-    this.buffers.clear()
-    return this.context.close()
   }
 
   private silence(names: readonly BusName[], seconds: number) {
