@@ -116,6 +116,7 @@ const menu = new Menu(settings, {
   portray: (canvas, look, framing) => portraits?.draw(canvas, look, framing),
   apply: ({ volume, quality, frames }) => {
     sounds.engine.setVolume(volume)
+    hud.fit()
     game?.retune({ quality, frames })
   },
   countFrames: () => Math.round(game?.view.framesPerSecond ?? 0),

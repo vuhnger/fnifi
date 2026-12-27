@@ -25,6 +25,7 @@ import { DeliveryList } from './deliveries.ts'
 import { describeTask } from './task.ts'
 import { TaskCard } from './taskCard.ts'
 import { Print } from './print.ts'
+import { hudScale } from './scale.ts'
 import { Toolbar } from './toolbar.ts'
 import { Shop } from './shop.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
@@ -107,15 +108,30 @@ export class Hud {
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew.root),
-      this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.caption, this.view, this.toolbar.root, this.emotes.root,
-      h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-      this.plan.root, this.print.root, this.lids,
-      this.question.root, this.shop.root, this.card, this.paper)
+      this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.emotes.root,
+      h('div', { class: 'bottom' },
+        h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
+        h('div', { class: 'centre' }, this.caption, this.question.root, this.shop.root, this.view, this.toolbar.root),
+        h('div', { class: 'corner' }, this.print.root, this.plan.root)),
+      this.lids,
+      this.card, this.paper)
     this.show(false)
+    this.fit()
+    addEventListener('resize', () => this.fit())
+  }
+
+  fit() {
+    this.root.style.setProperty('--scale', hudScale(innerWidth, innerHeight, this.settings.hudSize).toFixed(3))
+  }
+
+  pause(on: boolean) {
+    this.show(!on)
+    this.root.classList.toggle('paused', on)
   }
 
   show(on: boolean) {
     this.root.hidden = !on
+    this.root.classList.remove('paused')
     if (on) return
     for (const element of [this.caption, this.toast, this.card]) this.flash(element, 0)
     this.dismiss()

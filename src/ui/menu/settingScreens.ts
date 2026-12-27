@@ -1,7 +1,7 @@
 import { lookParts, withNext } from '../../../shared/player/look.ts'
 import { frameLimits } from '../../game/cadence.ts'
 import { type Bindings, type KeyAction, actions as keyActions, defaultBindings, isBindable, rebind } from '../../game/player/bindings.ts'
-import { type Settings, saveSettings } from '../../game/session/settings.ts'
+import { HUD_SIZES, type Settings, saveSettings } from '../../game/session/settings.ts'
 import { strings } from '../../locales/strings.ts'
 import { detectCard, qualityNames } from '../../render/engine/quality.ts'
 import { h } from '../dom.ts'
@@ -61,7 +61,7 @@ export class SettingScreens {
       saveSettings(settings)
       this.actions.apply(settings)
     }
-    const slider = (key: 'volume' | 'sensitivity', label: string, min: number, max: number) =>
+    const slider = (key: 'volume' | 'sensitivity' | 'hudSize', label: string, min: number, max: number) =>
       h('label', { class: 'field' }, label, h('input', { type: 'range', min, max, step: 0.05, value: settings[key], input: (event) => {
         settings[key] = Number((event.target as HTMLInputElement).value)
         changed()
@@ -79,7 +79,7 @@ export class SettingScreens {
         } }), nameOf(value))))
     const quality = choose('quality', ['auto', ...qualityNames], (name) => options.qualities[name])
     const frames = choose('frames', frameLimits, String)
-    this.frame.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), quality, frames, check('calm', options.calm), check('captions', options.captions),
+    this.frame.print('options', h('h1', {}, menu.options), slider('volume', options.volume, 0, 1), slider('sensitivity', options.sensitivity, 0.2, 3), slider('hudSize', options.hudSize, HUD_SIZES.least, HUD_SIZES.most), quality, frames, check('calm', options.calm), check('captions', options.captions),
       h('dl', {}, line(options.card, detectCard() ?? options.noCard), this.speed()), escapeRow(menu.back, back))
   }
 
