@@ -213,7 +213,7 @@ export class Depths {
   }
 
   private reaches(figure: Figure, { body }: Player) {
-    return figure.floor === body.floor && distance(figure, body) < DEPTHS.reach
+    return distance(figure, body) < DEPTHS.reach && this.sim.world.canTouch(figure, body)
   }
 
   private take(player: Player, haunt: Haunt, figure: Figure) {

@@ -857,7 +857,7 @@ export class Monster extends Walker {
   private fetch(dt: number, spot: Body, thief: Player | null, repathSeconds: number) {
     if (this.isRepathDue(dt, repathSeconds)) this.travel(spot)
     this.follow(dt, this.chaseSpeed)
-    if (thief?.status === 'hidden' && gap(this.body, spot) < 1.8) this.seize(thief)
+    if (thief?.status === 'hidden' && gap(this.body, spot) < 1.8 && this.canTouch(thief)) this.seize(thief)
   }
 
   private patrolGoals(): Body[] {
@@ -961,7 +961,7 @@ export class Monster extends Walker {
   private checkLocker() {
     if (this.harmless) return
     for (const player of this.sim.players.values()) {
-      if (player.status !== 'hidden' || player.locker === null || !this.mayTake(player) || gap(this.body, lockers[player.locker]) > 1.8) continue
+      if (player.status !== 'hidden' || player.locker === null || !this.mayTake(player) || gap(this.body, lockers[player.locker]) > 1.8 || !this.canTouch(player)) continue
       if (this.rng() < this.rules.lockerChance * 2.2) this.grab(player)
     }
   }
@@ -973,7 +973,9 @@ export class Monster extends Walker {
 
   private openLocker(locker: (typeof lockers)[number], player: Player, dt: number) {
     if (!this.goal) this.travel(inFrontOf(locker))
-    if (this.follow(dt, this.rules.walk * 1.4) || gap(this.body, locker) < 1.2) this.seize(player)
+    const hasArrived = this.follow(dt, this.rules.walk * 1.4)
+    if ((hasArrived || gap(this.body, locker) < 1.2) && this.canTouch(player)) this.seize(player)
+    else if (hasArrived) this.beginSearch(this.body)
   }
 
   private pursue(dt: number) {
@@ -1034,7 +1036,7 @@ export class Monster extends Walker {
   }
 
   private reaches(player: Player) {
-    if (player.status !== 'active' || !this.mayTake(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot * gaits[this.form].reach)) return false
+    if (player.status !== 'active' || !this.mayTake(player) || gap(this.body, player.body) > (this.riding ? CATCH.bike : CATCH.foot * gaits[this.form].reach) || !this.canTouch(player)) return false
     return this.state === 'chase' ? this.sim.world.clear(this.body.floor, this.body, player.body, EYE_STANDING) : this.sees(player)
   }
 

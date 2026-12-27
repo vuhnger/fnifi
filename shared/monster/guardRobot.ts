@@ -188,7 +188,7 @@ export class GuardRobot extends Walker {
   private approach(dt: number) {
     const player = this.sim.players.get(this.target ?? '')
     const isInSight = player !== undefined && this.sees(player)
-    if (isInSight && gap(player.body, this.body) < GUARD_ROBOT.reach) return this.take(player)
+    if (isInSight && gap(player.body, this.body) < GUARD_ROBOT.reach && this.canTouch(player)) return this.take(player)
     if (this.unseen > GUARD_ROBOT.loseSeconds || !this.lastSeen || this.isOffDuty) return this.stand('search', GUARD_ROBOT.searchSeconds)
     if (this.isRepathDue(dt, REPATH_SECONDS)) this.travel(this.lastSeen)
     const pace = GUARD_ROBOT.approach * this.ease.pace

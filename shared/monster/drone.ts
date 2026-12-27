@@ -177,7 +177,7 @@ export class Drone extends Walker {
 
   private nearestVictim() {
     const isExposed = (player: Player) => !isSafe(player) && (player.status === 'active' || (player.id === this.target && this.unseen === 0))
-    const reached = this.sim.standing().filter((player) => isExposed(player) && this.hasLineTo(player.body, DRONE.blast))
+    const reached = this.sim.standing().filter((player) => isExposed(player) && this.hasLineTo(player.body, DRONE.blast) && this.canTouch(player))
     return closest(reached, ({ body }) => gap(body, this.body))
   }
 

@@ -3,9 +3,9 @@ import { bearing, distance, pointAhead } from '../../shared/common/math.ts'
 import { AMBUSH, SPEED } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
-import { doors, sidesOf } from '../../shared/map/building.ts'
+import { type Door, doors, roomAt, sidesOf } from '../../shared/map/building.ts'
 import { isWalkable, walkableLine } from '../../shared/map/grid.ts'
-import { gap } from '../../shared/map/world.ts'
+import { type Body, gap } from '../../shared/map/world.ts'
 import { Monster } from '../../shared/monster/monster.ts'
 
 const STEP = 0.05
@@ -85,6 +85,20 @@ describe('an ambush', () => {
       sim.update(STEP)
       expect(sim.monster.isPeering).toBe(false)
     }
+  })
+
+  it('waits for a player in the next room to come to the door', () => {
+    const { sim, ada } = scenes.at(-1)!
+    const { door } = (sim as unknown as { ambush: { trap: { door: Door } } }).ambush.trap
+    const roomOf = ({ floor, x, z }: Body) => roomAt(floor, x, z)!.id
+    const offsets = Array.from({ length: 21 }, (_, index) => (index - 10) * 0.5)
+    const near = offsets.flatMap((dx) => offsets.map((dz) => ({ floor: door.floor, x: door.x + dx, z: door.z + dz }))).filter(isWalkable)
+    const beside = near.filter((spot) => gap(spot, door) < AMBUSH.burstDistance - 0.5 && !door.rooms.includes(roomOf(spot)))
+    expect(beside.length).toBeGreaterThan(0)
+    ada.body = beside[0]
+    sim.update(STEP)
+    expect(sim.monster.isPeering).toBe(true)
+    expect(sim.monster.state).not.toBe('chase')
   })
 
   it('leaves the first night alone', () => {

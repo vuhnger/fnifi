@@ -9,7 +9,7 @@ import { isOpenOn } from '../map/nav.ts'
 import { type Body, gap } from '../map/world.ts'
 import { isCatchable } from './stench.ts'
 
-type Trap = { door: Door; hideout: Body }
+type Trap = { door: Door; doorstep: Body; hideout: Body }
 
 const usable = doors.filter(({ id, kind, needsCard }) => kind !== 'lift' && !needsCard && id !== BLISS_DOOR.id && !descents.includes(id))
 
@@ -37,15 +37,15 @@ export class Ambush {
     else if (this.wait <= 0) this.prepare()
   }
 
-  private lurk({ door }: Trap) {
-    const { monster } = this.sim
+  private lurk({ door, doorstep, hideout }: Trap) {
+    const { monster, world } = this.sim
     if (!monster.isPeering) return this.finish()
-    const prey = this.prey().find(({ body }) => gap(body, door) < AMBUSH.burstDistance)
+    const prey = this.prey().find(({ body }) => gap(body, door) < AMBUSH.burstDistance && [doorstep, hideout].some((spot) => world.canTouch(body, spot)))
     if (prey) {
       this.sim.setDoor(door.id, true, true)
       monster.burst(prey)
       this.finish()
-    } else if (this.wait <= 0 || this.sim.world.doorOpen[door.id]) {
+    } else if (this.wait <= 0 || world.doorOpen[door.id]) {
       monster.retreat()
       this.finish()
     }
@@ -80,7 +80,7 @@ export class Ambush {
     const traps = ahead.flatMap((door) => {
       const [doorstep, hideout] = sidesOf(door, AMBUSH.behindDoor).sort((a, b) => distance(a, body) - distance(b, body))
       const isHidden = isWalkable(hideout) && isOpenOn(night, hideout) && monster.isUnseenAt(hideout, this.sim.standing())
-      return isHidden && walkableLine(body.floor, body, doorstep) ? [{ door, hideout }] : []
+      return isHidden && walkableLine(body.floor, body, doorstep) ? [{ door, doorstep, hideout }] : []
     })
     return closest(traps, ({ door }) => angleOff(body, yaw, door)) ?? null
   }
