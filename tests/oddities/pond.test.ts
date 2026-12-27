@@ -1,15 +1,18 @@
+import { MathUtils } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { OddityEvent, OddityPlayer } from '../../shared/oddities/oddity.ts'
 import { EAST, NORTH, WEST, distance } from '../../shared/common/math.ts'
 import { Pond, pondSpots } from '../../shared/oddities/pond.ts'
-import { POND } from '../../shared/game/rules.ts'
+import { EYE_STANDING, POND } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { World } from '../../shared/map/world.ts'
-import { site } from '../../src/render/map/outside/site.ts'
+import { WATER_LEVEL, site } from '../../src/render/map/outside/site.ts'
 
+const { lerp } = MathUtils
 const STEP = 0.05
 const SOUTH = 0
 const WINDOW = { floor: 0, x: 130, z: 4 } as const
+const GLASS_VIEW = 3
 const STEPS = { floor: -1, x: 117.3, z: -6.6 } as const
 const places = [
   { place: 'the canteen', window: WINDOW, spots: [0, 1, 2, 3], toward: NORTH, away: SOUTH },
@@ -40,6 +43,12 @@ const isInWater = (x: number, z: number) =>
 describe('the pond outside the canteen and Escape', () => {
   it('has all its places in the water', () => {
     expect(pondSpots.every(({ x, z }) => isInWater(x, z))).toBe(true)
+  })
+
+  it.each(places[0].spots)('shows place %i above the bank to a player by the canteen window', (spot) => {
+    const { x, z } = pondSpots[spot]
+    const bank = Array.from({ length: 200 }, (_, index) => index / 200).filter((share) => !isInWater(lerp(WINDOW.x, x, share), lerp(GLASS_VIEW, z, share)))
+    expect(lerp(EYE_STANDING, WATER_LEVEL, Math.max(...bank))).toBeGreaterThan(0)
   })
 
   it.each(places)('comes nearer and nearer to the glass of $place', ({ window, spots }) => {
