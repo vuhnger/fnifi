@@ -1,7 +1,7 @@
 import { type Door, type Floor, WALL_THICKNESS, doors, rooms } from '../map/building.ts'
 import { distance } from '../common/math.ts'
-import type { Simulation } from '../game/simulation.ts'
-import type { LiftView } from '../game/state.ts'
+import type { Player, Simulation } from '../game/simulation.ts'
+import type { LiftView, PlayerStatus } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 
 const DWELL_SECONDS = 2.5
@@ -9,6 +9,7 @@ const DOOR_SECONDS = 1.2
 const FLOOR_SECONDS = 1.1
 const DOORWAY = 0.45
 const ARRIVAL_NOISE = 12
+const GONE = new Set<PlayerStatus>(['dead', 'left', 'away'])
 
 const cabs = rooms.filter(({ kind }) => kind === 'lift')
 const [{ x0, x1, z0, z1 }] = cabs[0].rects
@@ -69,18 +70,23 @@ export class Lift {
   private leave(door: Door) {
     this.clock = 0
     if (!this.sim.powered) this.stops = []
-    else if (!this.people().some((body) => body.floor === this.floor && distance(body, door) < DOORWAY)) this.sim.setDoor(door.id, false, false)
+    else if (!this.people(this.players().filter(({ status }) => !GONE.has(status))).some((body) => body.floor === this.floor && distance(body, door) < DOORWAY)) this.sim.setDoor(door.id, false, false)
   }
 
   private arrive(goal: Floor) {
-    for (const body of [...this.people(), ...this.sim.supplies.items]) if (body.floor === this.floor && isInLift(body)) body.floor = goal
+    for (const body of [...this.people(this.players()), ...this.sim.supplies.items]) if (body.floor === this.floor && isInLift(body)) body.floor = goal
     this.floor = goal
     this.clock = -DWELL_SECONDS
     this.stops.shift()
+    this.sim.setDoor(liftDoorOn(goal)!.id, true, false)
     this.sim.noise({ floor: goal, ...LIFT }, ARRIVAL_NOISE)
   }
 
-  private people() {
-    return [...this.sim.players.values(), this.sim.monster, this.sim.surgeon, this.sim.guardRobot, this.sim.possession].map(({ body }) => body)
+  private players() {
+    return [...this.sim.players.values()]
+  }
+
+  private people(players: Player[]) {
+    return [...players, this.sim.monster, this.sim.surgeon, this.sim.guardRobot, this.sim.possession].map(({ body }) => body)
   }
 }

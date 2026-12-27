@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { type Floor, EXIT } from '../../shared/map/building.ts'
-import { LIFT, isInLift, liftDoorOn } from '../../shared/objects/lift.ts'
+import { LIFT, isInLift, liftDoorOn, liftFloors } from '../../shared/objects/lift.ts'
 import { SURGEON_NIGHT } from '../../shared/game/rules.ts'
-import { Simulation } from '../../shared/game/simulation.ts'
+import { type Player, Simulation } from '../../shared/game/simulation.ts'
+import { createRng, pick } from '../../shared/common/rng.ts'
 import { tick } from '../support/bot.ts'
 
 const LOCKED_FLOOR: Floor = 9
+const FULL_RIDE_SECONDS = 12
+const WAIT_SECONDS = 240
 const door = (floor: Floor) => liftDoorOn(floor)!
 const landing = (floor: Floor) => ({ floor, x: door(floor).x + 0.9, z: door(floor).z })
 const cab = (floor: Floor) => ({ floor, x: LIFT.x, z: LIFT.z })
@@ -19,6 +22,32 @@ function visit(night = 3, floor: Floor = 0) {
   ada.body = cab(floor)
   sim.drain()
   return { sim, ada, isOpen: (at: Floor) => sim.world.doorOpen[door(at).id] }
+}
+
+type Visit = ReturnType<typeof visit>
+
+function presses(seconds: number, press: (scene: Visit, floor: Floor) => void) {
+  const rng = createRng(1)
+  let left = 0
+  return (scene: Visit) => {
+    left -= 0.05
+    if (left > 0) return
+    left = seconds
+    press(scene, pick(rng, liftFloors))
+  }
+}
+
+function longestShut(scene: Visit, each: (scene: Visit) => void) {
+  const { sim, ada, isOpen } = scene
+  let [shut, longest] = [0, 0]
+  tick(sim, WAIT_SECONDS, () => {
+    sim.elapsed = 1
+    ada.status = 'active'
+    each(scene)
+    shut = isOpen(ada.body.floor) ? 0 : shut + 0.05
+    longest = Math.max(longest, shut)
+  })
+  return longest
 }
 
 describe('the lift', () => {
@@ -127,5 +156,42 @@ describe('the lift', () => {
     }
     ada.body = { floor: 0, x: EXIT.x, z: EXIT.z }
     expect(sim.traps.busiestSpot()).toBeNull()
+  })
+
+  it.each<[string, (scene: Visit) => void]>([
+    ['one press a second', presses(1, ({ sim }, floor) => sim.act('a', { type: 'lift', floor }))],
+    ['a press in every step', presses(0, ({ sim }, floor) => sim.act('a', { type: 'lift', floor }))],
+    ['calls from every landing', presses(0.2, ({ sim }, floor) => sim.lift.send(floor))],
+    ['presses and power cuts', presses(1, ({ sim }, floor) => {
+      sim.act('a', { type: 'lift', floor })
+      sim.setPower(floor % 3 > 0)
+    })],
+    ['a monster in pursuit', ({ sim, ada }) => {
+      if (sim.monster.state === 'absent') sim.monster.place(landing(6), false)
+      ada.sheltered = 1
+      sim.monster.hear(ada.body, 500)
+      sim.act('a', { type: 'lift', floor: ada.body.floor === 0 ? 9 : 0 })
+    }],
+  ])('lets a passenger out within one full ride during %s', { timeout: 60_000 }, (_, each) => {
+    const scene = visit(5)
+    expect(longestShut(scene, each)).toBeLessThan(FULL_RIDE_SECONDS)
+    expect(isInLift(scene.ada.body)).toBe(true)
+  })
+
+  it('opens at every floor on its list', () => {
+    const { sim, ada, isOpen } = visit(5)
+    for (const floor of [2, 5, 9]) sim.act('a', { type: 'lift', floor })
+    const opened = new Set<Floor>()
+    tick(sim, 40, () => isOpen(ada.body.floor) && opened.add(ada.body.floor))
+    expect([...opened]).toEqual([0, 2, 5, 9])
+  })
+
+  it.each<Player['status']>(['dead', 'left', 'away'])('leaves although a player who is %s was last in its doorway', (status) => {
+    const { sim } = visit()
+    const bo = sim.addPlayer('b', 'Bo')!
+    Object.assign(bo, { status, bleed: 60, body: { floor: 0, x: door(0).x, z: door(0).z } })
+    sim.act('a', { type: 'lift', floor: 3 })
+    tick(sim, 9)
+    expect(sim.lift.view()).toEqual({ floor: 3, stops: [] })
   })
 })
