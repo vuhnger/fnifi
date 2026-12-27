@@ -27,6 +27,12 @@ const SCREAM_HUSH_SECONDS = 1.2
 const silencing: ReadonlySet<SoundName> = new Set(screamNames)
 const first: SoundName[] = ['footstep', 'hvac', 'dread', 'heartbeat', 'pickup', 'clink', 'crinkle', 'lampBuzz', 'wind', 'breathing', 'doorCreak', 'doorLocked', 'monsterStep', 'freewheel', 'chain', 'chase', 'stingerCluster', 'scream']
 
+function createBuffer(samples: Float32Array<ArrayBuffer>, sampleRate: number) {
+  const buffer = new AudioBuffer({ length: samples.length, sampleRate, numberOfChannels: 1 })
+  buffer.copyToChannel(samples, 0)
+  return buffer
+}
+
 export class AudioEngine {
   private readonly context = new AudioContext({ latencyHint: 'balanced' })
   private readonly master: GainNode
@@ -107,6 +113,10 @@ export class AudioEngine {
     this.lastVariant.set(name, variant)
     if (silencing.has(name)) this.silence(['ambience', 'score'], SCREAM_HUSH_SECONDS)
     this.start({ ...sound, rate: sound.rate * (0.97 + Math.random() * 0.06) }, ready[variant], null)
+  }
+
+  playClip(name: OneShotName, samples: Float32Array<ArrayBuffer>, sampleRate: number, options: SoundOptions) {
+    this.start(this.describe(name, options), createBuffer(samples, sampleRate), null)
   }
 
   loop(name: LoopName, options: SoundOptions = {}): LoopHandle {
@@ -238,9 +248,7 @@ export class AudioEngine {
   }
 
   private store({ job, samples }: Finished) {
-    const buffer = new AudioBuffer({ length: samples.length, sampleRate: job.rate, numberOfChannels: 1 })
-    buffer.copyToChannel(samples, 0)
-    this.buffers.set(job.name, [...(this.buffers.get(job.name) ?? []), buffer])
+    this.buffers.set(job.name, [...(this.buffers.get(job.name) ?? []), createBuffer(samples, job.rate)])
     this.outstanding--
     if (this.outstanding === 0) this.finishPreparation()
   }

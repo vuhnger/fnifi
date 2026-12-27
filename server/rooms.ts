@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { diff, settle } from '../shared/common/delta.ts'
 import type { Look } from '../shared/player/look.ts'
+import type { Lure } from '../shared/player/shouts.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/game/protocol.ts'
 import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/game/rules.ts'
 import { Simulation } from '../shared/game/simulation.ts'
@@ -107,6 +108,10 @@ export class Room {
   act(id: string, action: Action) {
     this.idle = 0
     this.sim.act(id, action)
+  }
+
+  passClip(player: string, call: Lure, clip: string) {
+    for (const [id, member] of this.members) if (id !== player && !member.isBehind()) member.send?.({ t: 'clip', player, call, clip })
   }
 
   proceed(id: string) {

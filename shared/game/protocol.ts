@@ -4,7 +4,7 @@ import type { Change } from '../common/delta.ts'
 import { type LookPart, lookChoices, lookParts } from '../player/look.ts'
 import { STEPS_TOP } from '../map/pub.ts'
 import { JUMP_HEIGHT, goods } from './rules.ts'
-import { shouts } from '../player/shouts.ts'
+import { type Lure, lures, shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from '../map/universe.ts'
@@ -17,6 +17,9 @@ export const TICK_RATE = 30
 export const SNAPSHOT_RATE = 20
 export const INPUT_RATE = 20
 export const REPLACED = 4001
+export const CLIP_SECONDS = 2
+export const CLIP_RATE = 12000
+export const CLIP_LENGTH = 4 * Math.ceil((CLIP_SECONDS * CLIP_RATE) / 3)
 
 const angle = z.number().finite().min(-1000).max(1000)
 const identifier = z.number().int().min(0).max(1e9)
@@ -89,6 +92,7 @@ const clientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('dress'), look: lookSchema }),
   z.strictObject({ t: z.literal('input'), input, corrections: identifier }),
   z.strictObject({ t: z.literal('act'), action }),
+  z.strictObject({ t: z.literal('clip'), call: z.enum(lures), clip: z.base64().length(CLIP_LENGTH) }),
   z.strictObject({ t: z.literal('proceed') }),
   z.strictObject({ t: z.literal('leave') }),
 ])
@@ -101,6 +105,7 @@ export type ServerMessage =
   | { t: 'refused'; reason: JoinFailure }
   | { t: 'snapshot'; change?: Change; events: GameEvent[] }
   | { t: 'world'; world: WorldState }
+  | { t: 'clip'; player: string; call: Lure; clip: string }
   | ({ t: 'correct' } & Correction)
 
 export function parseClientMessage(raw: string) {

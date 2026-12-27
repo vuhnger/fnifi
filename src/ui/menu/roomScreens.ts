@@ -3,7 +3,7 @@ import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
 import { type Settings, saveSettings } from '../../game/session/settings.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h } from '../dom.ts'
-import { type Frame, type MenuActions, type OwnSeat, createStep, escapeRow, row, warnAboutCard } from './frame.ts'
+import { type Frame, type MenuActions, type OwnSeat, createStep, createVoiceRow, escapeRow, row, warnAboutCard } from './frame.ts'
 import { cleanCode, copyInvite, inviteAddress } from './invite.ts'
 
 const { look: looks, menu, room } = strings
@@ -58,7 +58,7 @@ export class RoomScreens {
   lobby(snapshot: Snapshot, seat: OwnSeat) {
     if (this.frame.root.dataset.screen === 'look') return
     const { players } = snapshot
-    const key = JSON.stringify(players.map(({ id, name, host, status, look }) => [id, name, host, status, look]))
+    const key = JSON.stringify([this.settings.voice, ...players.map(({ id, name, host, status, look }) => [id, name, host, status, look])])
     if (key === this.seatKey) return
     this.seatKey = key
     const host = players.find((player) => player.host)
@@ -68,6 +68,7 @@ export class RoomScreens {
       seat.code && this.copier(seat.code),
       h('ol', {}, ...players.map((player) => h('li', { class: player.id === seat.id ? 'self' : '' }, this.face(player), player.status === 'away' ? fill(strings.hud.isAway, { name: player.name }) : player.name))),
       createStep(host, seat.id, room.start, this.actions.proceed),
+      createVoiceRow(this.settings, this.actions),
       row(looks.title, () => this.dress(() => {
         this.frame.root.dataset.screen = this.seatKey = ''
       })),

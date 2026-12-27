@@ -11,9 +11,11 @@ import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY } from '../../
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World } from '../../shared/map/world.ts'
+import { type Shout, isLure } from '../../shared/player/shouts.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
+import { Microphone } from '../audio/player/microphone.ts'
 import type { Assets } from '../render/engine/assets.ts'
 import { beamLength, exposureReach } from '../render/player/beam.ts'
 import { type GraphicsChoice, View } from '../render/view.ts'
@@ -34,7 +36,7 @@ import { Gaze } from './player/gaze.ts'
 import { Head, watchedPlayer } from './player/head.ts'
 import { canRelay } from './session/relay.ts'
 import type { Session } from './session/session.ts'
-import type { Settings } from './session/settings.ts'
+import { type Settings, saveSettings } from './session/settings.ts'
 import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
@@ -76,6 +78,7 @@ export class Game {
   private readonly attack: Attack
   private readonly compass = new Compass()
   session: Session | null = null
+  private readonly microphone = new Microphone()
   private readonly sounds: Sounds
   private readonly hud: Hud
   private readonly settings: Settings
@@ -123,7 +126,10 @@ export class Game {
       const seconds = BLACKOUTS[act]
       if (seconds && player === this.session?.id) this.disturbLamps(floor, x, z, seconds)
     },
-    shout: ({ player, call }) => this.view.actors.shout(player, call),
+    shout: ({ player, call }) => {
+      this.view.actors.shout(player, call)
+      if (player === this.session?.id) void this.recordShout(call)
+    },
     touch: (event) => this.view.touches.play(event),
     mishap: (event) => this.view.mishaps.play(event),
     shine: ({ marks }) => this.view.trail.play(marks),
@@ -193,6 +199,20 @@ export class Game {
     this.view.seat(session.code === null ? 0 : MAX_PLAYERS - 1)
     await this.view.warm()
     this.sounds.begin(Math.floor(Math.random() * 1e9))
+    if (session.code !== null && this.settings.voice) void this.lendVoice(true)
+  }
+
+  async lendVoice(isLent: boolean) {
+    if (!isLent) this.microphone.close()
+    this.settings.voice = isLent && await this.microphone.open()
+    saveSettings(this.settings)
+  }
+
+  private async recordShout(call: Shout) {
+    const { session } = this
+    if (!isLure(call)) return
+    const clip = await this.microphone.record()
+    if (clip) session?.sendClip(call, clip)
   }
 
   showIntro(screen: Screen) {
@@ -219,6 +239,7 @@ export class Game {
 
   quit() {
     this.endIntro()
+    this.microphone.close()
     this.session?.leave()
     this.session = null
     this.phase = null
@@ -261,7 +282,7 @@ export class Game {
     if (snapshot.phase !== this.phase || (snapshot.phase === 'playing' && snapshot.night !== this.night)) this.enter(snapshot, self)
     this.absorb(session)
     for (const event of session.drain()) {
-      this.sounds.hear(event, session.id)
+      this.sounds.hear(event, session.id, session.clips)
       this.hud.hear(event, session.id, snapshot)
       handleEvent(this.reactions, event, snapshot)
     }

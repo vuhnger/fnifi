@@ -1,11 +1,13 @@
 import type { Browser, Page } from 'playwright'
 import type { Rooms } from '../../server/rooms.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
+import type { Sounds } from '../../src/game/cues/sounds.ts'
 import type { NetSession } from '../../src/game/session/session.ts'
 import { readInvite } from '../../src/ui/menu/invite.ts'
 import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
 
 type Probe = { fnifi: { session: NetSession; view: { stage: { render(): void } } } }
+type Ears = { fnifi: { phase: string | null; sounds: Sounds }; played: number }
 type Line = { fnifi: { session: { socket: WebSocket; isReconnecting: boolean } } }
 
 const STEP_MS = 30_000
@@ -40,6 +42,31 @@ const waitForFriend = (page: Page, status: string) => page.waitForFunction((want
   return session.snapshot.phase === 'playing' && session.snapshot.players.some((player) => player.id !== session.id && player.status === wanted)
 }, status, { timeout: STEP_MS })
 
+async function checkVoice(page: Page) {
+  const row = page.getByRole('button', { name: strings.room.voice.title })
+  await row.filter({ hasText: strings.room.voice.on }).waitFor({ timeout: STEP_MS })
+}
+
+async function borrowVoice(host: Page, friend: Page, sim: Simulation) {
+  const { id: player } = await seen(host)
+  await host.waitForFunction(() => (window as unknown as Ears).fnifi.phase === 'playing', null, { timeout: STEP_MS })
+  await host.keyboard.press('KeyZ')
+  await friend.waitForFunction((id) => (window as unknown as Probe).fnifi.session.clips.find(id, 'come') !== null, player, { timeout: STEP_MS })
+  await friend.evaluate(() => {
+    const ears = window as unknown as Ears
+    const { engine } = ears.fnifi.sounds
+    const play = engine.playClip.bind(engine)
+    ears.played = 0
+    engine.playClip = (name, samples, ...rest) => {
+      play(name, samples, ...rest)
+      ears.played = Math.max(...samples)
+    }
+  })
+  const { floor, x, z } = sim.snapshot(player).players[0]
+  sim.emit({ type: 'mimic', player, call: 'come', floor, x, z })
+  await friend.waitForFunction(() => (window as unknown as Ears).played > 0.5, null, { timeout: STEP_MS })
+}
+
 export async function playWithFriend(browser: Browser, rooms: Rooms, base: string) {
   let step = 'open the game'
   try {
@@ -52,9 +79,14 @@ export async function playWithFriend(browser: Browser, rooms: Rooms, base: strin
     await friend.getByText(strings.menu.software).waitFor({ timeout: STEP_MS })
     await joinRoom(friend, 'Bo')
     await host.getByRole('listitem').filter({ hasText: 'Bo' }).waitFor({ timeout: STEP_MS })
+    step = 'lend a voice'
+    await checkVoice(host)
     step = 'start the night'
     await host.getByRole('button', { name: strings.room.start }).click()
     await Promise.all([waitForFriend(host, 'active'), waitForFriend(friend, 'active')])
+    step = 'hear a borrowed voice'
+    const { sim } = rooms.find(readInvite(new URL(host.url()).search)!)!
+    await borrowVoice(host, friend, sim)
     const before = await seen(friend)
     step = 'come back after a reload'
     await friend.goto('about:blank')
@@ -73,7 +105,7 @@ export async function playWithFriend(browser: Browser, rooms: Rooms, base: strin
     }, lost, { timeout: STEP_MS })
     await waitForFriend(host, 'active')
     step = 'try again after the host gave up'
-    loseNight(rooms.find(readInvite(new URL(host.url()).search)!)!.sim)
+    loseNight(sim)
     await host.getByRole('button', { name: strings.result.giveUp }).click({ timeout: STEP_MS })
     await friend.getByRole('button', { name: strings.result.retry }).click({ timeout: STEP_MS })
     await friend.waitForFunction(() => (window as unknown as Probe).fnifi.session.snapshot.phase === 'playing', null, { timeout: STEP_MS })

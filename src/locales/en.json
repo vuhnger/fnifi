@@ -66,6 +66,12 @@
     "waiting": "Waiting for {name} to start",
     "host": "the host",
     "leave": "Leave the room",
+    "voice": {
+      "title": "Let the game hear your voice",
+      "on": "On",
+      "off": "Off",
+      "blocked": "The browser blocks the microphone"
+    },
     "player": "You",
     "someone": "Someone",
     "says": "{name}: {words}",
