@@ -104,8 +104,4 @@ export class Head {
     const turn = approach(dt, SEIZED.turn)
     camera.rotation.set(camera.rotation.x + (pitch - camera.rotation.x) * turn, camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * turn, this.roll, 'YXZ')
   }
-
-  shake(camera: THREE.Camera, strength: number) {
-    camera.rotation.z = (Math.random() - 0.5) * 0.05 * strength
-  }
 }

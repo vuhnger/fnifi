@@ -129,8 +129,6 @@ export type PrinterView = { stage: 'dark' | 'empty' | 'printing' | 'done'; left:
 
 export type LaptopView = Body & { id: number; yaw: number; left: number }
 
-export type ObjectiveTally = { completed: number; failed: number; planned: number }
-
 export type LiftView = { floor: Floor; stops: Floor[] }
 
 export type QuestionView = Omit<Question, 'answer'> & { id: number }
@@ -155,7 +153,6 @@ export type Snapshot = {
   loss: LossReason | null
   ending: Ending | null
   objective: ObjectiveView | null
-  objectives: ObjectiveTally
   oddities: OddityView[]
   mourners: MournerView[]
   lookalike: LookalikeView | null

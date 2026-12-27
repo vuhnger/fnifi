@@ -5,7 +5,7 @@ import { FAILURE_NOISE, OBJECTIVE_TRUCE_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { cutPreparations } from './shutters.ts'
 import { type Destination, prepareSites } from './sites.ts'
-import type { Action, EventOf, PlannedKind, ObjectiveTally, ObjectiveView } from '../game/state.ts'
+import type { Action, EventOf, PlannedKind, ObjectiveView } from '../game/state.ts'
 
 export const FIRST_CALM: [number, number] = [40, 55]
 const CALM: [number, number] = [50, 75]
@@ -30,7 +30,7 @@ export class Objectives {
   current: Objective | null = null
   plan: PlannedKind[] = []
   destination: Destination | null = null
-  tally: ObjectiveTally = { completed: 0, failed: 0, planned: 0 }
+  tally = { completed: 0, failed: 0, planned: 0 }
   private readonly sim: Simulation
   private readonly rng: Rng
   private calm = 0

@@ -350,8 +350,7 @@ export class Game {
     const perceived = { ...moment, snapshot: this.hallucination.picture(snapshot, self.id) }
     this.head.vertigo = this.hallucination.vertigo
     if (!this.attack.isOn) this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
-    else if (!this.attack.isSeized) this.head.shake(camera, this.view.scares.shake)
-    else if (snapshot.possession) this.head.face(dt, camera, snapshot.possession)
+    else if (this.attack.isSeized && snapshot.possession) this.head.face(dt, camera, snapshot.possession)
     ears.copy(camera.position)
     this.stare(moment)
     this.view.footage.aim(camera, film)

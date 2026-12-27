@@ -17,7 +17,6 @@ export class Controls {
   private readonly surface: HTMLElement
   private readonly settings: Settings
   private readonly keyboard = document.createElement('textarea')
-  private readonly abort = new AbortController()
   private queue: Command[] = []
   private turn = { x: 0, y: 0 }
   private wheel = 0
@@ -30,16 +29,15 @@ export class Controls {
     this.keyboard.tabIndex = -1
     this.keyboard.setAttribute('aria-hidden', 'true')
     document.body.append(this.keyboard)
-    const { signal } = this.abort
-    addEventListener('keydown', this.press, { signal })
+    addEventListener('keydown', this.press)
     addEventListener('keyup', (event) => {
       const key = readKey(event)
       this.held.delete(key)
       if (key === settings.bindings.use) this.using = false
       if (key === settings.bindings.emote) this.pickEmote()
-    }, { signal })
-    addEventListener('blur', () => this.reset(), { signal })
-    surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
+    })
+    addEventListener('blur', () => this.reset())
+    surface.addEventListener('contextmenu', (event) => event.preventDefault())
     surface.addEventListener('mousedown', (event) => {
       if (!this.enabled) return
       this.listen(event)
@@ -47,18 +45,18 @@ export class Controls {
       if (this.emotes.pointer) return this.pickEmote()
       if (event.button === 0) this.use()
       if (event.button === 2) this.queue.push('throw')
-    }, { signal })
-    addEventListener('mouseup', (event) => event.button === 0 && (this.using = false), { signal })
+    })
+    addEventListener('mouseup', (event) => event.button === 0 && (this.using = false))
     addEventListener('mousemove', (event) => {
       if (!this.locked || Math.abs(event.movementX) > 400) return
       if (this.emotes.pointer) return this.emotes.move(event.movementX, event.movementY)
       this.turn.x += event.movementX * RADIANS_PER_PIXEL
       this.turn.y += event.movementY * RADIANS_PER_PIXEL
-    }, { signal })
-    surface.addEventListener('wheel', (event) => this.locked && this.scroll(event), { signal, passive: true })
+    })
+    surface.addEventListener('wheel', (event) => this.locked && this.scroll(event), { passive: true })
     document.addEventListener('pointerlockchange', () => {
       if (this.enabled && !this.locked) this.queue.push('pause')
-    }, { signal })
+    })
   }
 
   get locked() {
@@ -130,12 +128,6 @@ export class Controls {
 
   private isHeld(action: KeyAction, arrow = '') {
     return this.held.has(this.settings.bindings[action]) || this.held.has(arrow)
-  }
-
-  dispose() {
-    this.abort.abort()
-    this.keyboard.remove()
-    if (this.locked) document.exitPointerLock()
   }
 
   private reset() {

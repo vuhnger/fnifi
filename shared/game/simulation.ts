@@ -1064,7 +1064,6 @@ export class Simulation {
       loss: this.loss,
       ending: this.ending,
       objective: this.phase === 'playing' ? this.objectives.view(viewer) : null,
-      objectives: { ...this.objectives.tally },
       oddities: this.odditiesNear(viewer),
       mourners: this.mourners?.view() ?? [],
       lookalike: this.phase === 'playing' ? this.lookalike.view() : null,

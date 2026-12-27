@@ -26,7 +26,6 @@ const BLAST_ROOM = 1.5
 
 export class Scares {
   readonly root = new THREE.Group()
-  shake = 0
   private readonly effects = new Effects()
   private readonly ghost: Pantemannen
   private readonly surgeon: Surgeon
@@ -88,7 +87,6 @@ export class Scares {
 
   private readonly finish = () => {
     this.facing = 0
-    this.shake = 0
     this.faceLight.intensity = 0
     this.faceLight.distance = FACE_LIGHT_REACH
     this.darkness.visible = false
