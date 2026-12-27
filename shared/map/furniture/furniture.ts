@@ -87,7 +87,7 @@ function groupRoom(room: Room, area: Rect, rng: Rng) {
     place(room, 'diningChair', center.x + (turned ? across : along), center.z - 0.1 + (turned ? along : across), (turned ? (across > 0 ? -Math.PI / 2 : Math.PI / 2) : across > 0 ? Math.PI : 0) + between(rng, -0.4, 0.4))
   spot(room, center.x + 0.1, center.z, 0.74)
   spot(room, area.x0 + 0.5, area.z0 + 0.5)
-  place(room, 'screen', center.x, area.z0 + 0.13, 0, 0.8)
+  if (!place(room, 'screen', center.x, area.z0 + 0.13, 0, 0.8)) place(room, 'screen', area.x1 - 0.13, center.z, -Math.PI / 2, 0.8)
 }
 
 function longTable(room: Room, rng: Rng, chair: PropModel, x: number, z: number, missing: number) {

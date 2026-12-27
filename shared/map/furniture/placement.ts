@@ -1,5 +1,6 @@
 import { type Floor, type Rect, type Room, type Stair, passages, roomAt, servesFloor, stairMouth, stairs, walls, lengthOf } from '../building.ts'
 import { TABLE_HEIGHT } from '../pub.ts'
+import { DOOR_HEIGHT } from '../shapes.ts'
 
 export type PropModel =
   | 'seminarTable'
@@ -207,16 +208,19 @@ function stairLanding(stair: Stair, floor: Floor): Rect {
   return { x0: Math.min(rect.x0, mouth.x), x1: Math.max(rect.x1, mouth.x), z0: Math.min(rect.z0, mouth.z), z1: Math.max(rect.z1, mouth.z) }
 }
 
-function blocksDoor(floor: Floor, area: Rect) {
-  const nearDoor = doorways.some((door) => {
-    const reach = door.width / 2 + 0.15
-    const zone = door.alongX
-      ? { x0: door.x - reach, x1: door.x + reach, z0: door.z - 1.25, z1: door.z + 1.25 }
-      : { x0: door.x - 1.25, x1: door.x + 1.25, z0: door.z - reach, z1: door.z + reach }
-    return door.floor === floor && overlaps(area, zone, 0)
+function isAtDoorway(floor: Floor, area: Rect, margin: number, reach: number) {
+  return doorways.some((door) => {
+    const along = door.width / 2 + margin
+    const [halfX, halfZ] = door.alongX ? [along, reach] : [reach, along]
+    return door.floor === floor && overlaps(area, { x0: door.x - halfX, x1: door.x + halfX, z0: door.z - halfZ, z1: door.z + halfZ }, 0)
   })
-  return nearDoor || stairs.some((stair) => servesFloor(stair, floor) && overlaps(area, stairLanding(stair, floor), 0.1))
 }
+
+const isAtStairs = (floor: Floor, area: Rect) => stairs.some((stair) => servesFloor(stair, floor) && overlaps(area, stairLanding(stair, floor), 0.1))
+
+const blocksWay = (floor: Floor, area: Rect) => isAtDoorway(floor, area, 0.15, 1.25) || isAtStairs(floor, area)
+
+const coversDoorway = (floor: Floor, area: Rect, y: number, height: number) => height > 0 && y < DOOR_HEIGHT && isAtDoorway(floor, area, 0, 0.25)
 
 const holds = (room: Room, x: number, z: number) => roomAt(room.floor, x, z)?.id === room.id
 
@@ -231,7 +235,7 @@ export const backed = (floor: Floor, x: number, z: number) =>
 export function place(room: Room, model: PropModel, x: number, z: number, yaw = 0, y = 0, area = footprint(model, x, z, yaw), height = SIZES[model][2]): boolean {
   const solid = SIZES[model][3]
   if (!holds(room, x, z)) return false
-  if (y === 0 && blocksDoor(room.floor, area)) return false
+  if (y === 0 ? blocksWay(room.floor, area) : coversDoorway(room.floor, area, y, height)) return false
   if (y === 0 && solid) {
     if (!fits(room, area)) return false
     if (props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false

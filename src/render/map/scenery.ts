@@ -27,6 +27,8 @@ function findViewers(floor: Floor, from: number, to: number): Floor[] {
   return [floor, ...(isOpenAbove(floor) ? [floor + 1] : []), ...(isOpenAbove(floor - 1) ? [floor - 1] : [])]
 }
 
+const canDrawAcross = ({ canMove, shownBy, fromNight, material }: Piece) => !canMove && !shownBy && !fromNight && !material.transparent
+
 const canFuse = ({ canMove, shownBy, geometry }: Piece) => !canMove && !shownBy && geometry.attributes.position.count <= MAX_FUSED_VERTICES
 
 function fuse(pieces: Piece[]) {
@@ -57,7 +59,7 @@ function measure(pieces: Piece[]): [instances: number, vertices: number, indices
 
 function createBatch(members: Piece[]) {
   const { material } = members[0]!
-  const fixed = members.filter(({ canMove }) => !canMove && !material.transparent).sort(comparePlaces)
+  const fixed = members.filter(canDrawAcross).sort(comparePlaces)
   const pieces = [...fixed, ...members.filter((piece) => !fixed.includes(piece))]
   const batch = new THREE.BatchedMesh(...measure(pieces), material)
   const ids = new Map<THREE.BufferGeometry, number>()
