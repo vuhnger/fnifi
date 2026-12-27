@@ -90,7 +90,7 @@ const takes: Partial<Record<string, Take>> = {
     },
   },
   pond: {
-    view: 'floor=0&x=130&z=3.4&yaw=3.107&pitch=-0.32&pond=2&beam=0&fill=0.4',
+    view: 'floor=0&x=130&z=2.4&yaw=3.107&pitch=-0.27&pond=3&beam=0&fill=0.4',
     fov: 22,
     prepare: () => (time) => ({ ahead: time * 0.12, dread: smoothstep(time, 1.5, 4), tilt: 0.2 * (1 - smoothstep(time, 0.8, 2.6)) }),
   },
