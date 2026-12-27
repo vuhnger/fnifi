@@ -2,14 +2,17 @@ import { type IncomingMessage, type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type RawData, type WebSocket, WebSocketServer } from 'ws'
 import { MAX_PLAYERS } from '../shared/game/rules.ts'
-import { type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/game/protocol.ts'
+import { CLIP_LENGTH, type ClientMessage, type JoinFailure, REPLACED, type ServerMessage, parseClientMessage } from '../shared/game/protocol.ts'
 import { KeyedLimiter, TokenBucket, findVisitor } from './limits.ts'
 import { type Room, Rooms, contain, tickSeconds } from './rooms.ts'
 import { serveStatic } from './static.ts'
 
 export type Options = { host: string; port: number; root: string; trustedProxy: string; origins: string[]; maxRooms?: number }
 
-const MAX_PAYLOAD = 2048
+const MAX_COMMAND = 2048
+const MAX_PAYLOAD = CLIP_LENGTH + MAX_COMMAND
+const CLIP_BURST = 4
+const CLIPS_PER_SECOND = 0.5
 const MAX_CONNECTIONS = 400
 const MAX_PER_ADDRESS = MAX_PLAYERS * 2 + 2
 const JOIN_BURST = MAX_PLAYERS * 4
@@ -22,9 +25,10 @@ const JOIN_DEADLINE_MS = 10 * 60_000
 
 type Seat = { room: Room; id: string }
 
-function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' | 'input' | 'act' | 'proceed' }>) {
+function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' | 'input' | 'act' | 'clip' | 'proceed' }>) {
   if (message.t === 'input') room.input(id, message.input, message.corrections)
   else if (message.t === 'act') room.act(id, message.action)
+  else if (message.t === 'clip') room.passClip(id, message.call, message.clip)
   else if (message.t === 'dress') room.dress(id, message.look)
   else room.proceed(id)
 }
@@ -89,6 +93,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
     connections.set(address, (connections.get(address) ?? 0) + 1)
     alive.add(client)
     const messages = new TokenBucket(90, 45, Date.now())
+    const clips = new TokenBucket(CLIP_BURST, CLIPS_PER_SECOND, Date.now())
     let seat: Seat | null = null
     let dropped = 0
     const deadline = setTimeout(() => {
@@ -140,7 +145,9 @@ export async function startServer(options: Options): Promise<{ port: number; roo
         if (++dropped > 200) client.close(1008)
         return
       }
-      const message = binary ? null : parseClientMessage(data.toString())
+      const text = data.toString()
+      if (text.length > MAX_COMMAND && !clips.take(Date.now())) return
+      const message = binary ? null : parseClientMessage(text)
       if (!message) return client.close(1008)
       if (message.t === 'leave') stand(({ room, id }) => rooms.leave(room, id))
       else if (message.t === 'create' || message.t === 'join' || message.t === 'return') enter(message)

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { KeyedLimiter, TokenBucket, findVisitor } from '../../server/limits.ts'
 import { Rooms } from '../../server/rooms.ts'
 import { START } from '../../shared/map/building.ts'
-import { parseClientMessage } from '../../shared/game/protocol.ts'
+import { CLIP_LENGTH, parseClientMessage } from '../../shared/game/protocol.ts'
 import { MAX_PLAYERS } from '../../shared/game/rules.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
@@ -102,6 +102,62 @@ describe('server', () => {
     await Promise.all(Array.from({ length: MAX_PLAYERS * 2 + 2 }, () => connect(port, greedy)))
     await expect(connect(port, { 'x-forwarded-for': '203.0.113.10, 198.51.100.1' })).rejects.toThrow('503')
     await connect(port, { 'x-forwarded-for': '198.51.100.1, 198.51.100.2' })
+  })
+
+  describe('voice clips', () => {
+    const clip = 'A'.repeat(CLIP_LENGTH)
+
+    async function gather() {
+      const { port } = await launch()
+      const [ada, bo, eve] = await Promise.all([connect(port), connect(port), connect(port)])
+      ada.send({ t: 'create', name: 'Ada' })
+      const { code, id } = await ada.next('joined')
+      bo.send({ t: 'join', name: 'Bo', code })
+      eve.send({ t: 'create', name: 'Eve' })
+      await Promise.all([bo.next('joined'), eve.next('joined')])
+      const receivedClips = ({ inbox }: typeof ada) => inbox.filter(({ t }) => t === 'clip')
+      return { ada, bo, eve, id, port, receivedClips }
+    }
+
+    it('reach the others in the room and nobody else', async () => {
+      const { ada, bo, eve, id, receivedClips } = await gather()
+      ada.send({ t: 'clip', call: 'help', clip })
+      expect(await bo.next('clip')).toMatchObject({ player: id, call: 'help', clip })
+      await Promise.all([ada.next('snapshot'), eve.next('snapshot')])
+      expect([...receivedClips(ada), ...receivedClips(eve)]).toEqual([])
+    })
+
+    it('are dropped when they come too fast, without losing the player', async () => {
+      const { ada, bo, receivedClips } = await gather()
+      for (let i = 0; i < 20; i++) ada.send({ t: 'clip', call: 'come', clip })
+      ada.send({ t: 'proceed' })
+      await bo.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
+      expect(receivedClips(bo).length).toBeGreaterThan(0)
+      expect(receivedClips(bo).length).toBeLessThanOrEqual(5)
+    })
+
+    it('go nowhere from somebody without a seat', async () => {
+      const { bo, port, receivedClips } = await gather()
+      const stranger = await connect(port)
+      stranger.send({ t: 'clip', call: 'come', clip })
+      stranger.send({ t: 'join', name: 'Mallory', code: 'ZZZZZZ' })
+      await stranger.next('refused')
+      expect(receivedClips(bo)).toEqual([])
+    })
+
+    it.each([
+      ['too short', { call: 'come', clip: clip.slice(4) }, 1008],
+      ['too long', { call: 'come', clip: `${clip}AAAA` }, 1008],
+      ['far too long', { call: 'come', clip: clip.repeat(2) }, 1009],
+      ['not base64', { call: 'come', clip: '!'.repeat(CLIP_LENGTH) }, 1008],
+      ['another shout', { call: 'danger', clip }, 1008],
+      ['in the name of somebody else', { call: 'come', clip, player: 'b' }, 1008],
+    ])('hang up when they are %s', async (_, message, reason) => {
+      const { ada } = await gather()
+      const closed = new Promise((resolve) => ada.socket.once('close', resolve))
+      ada.socket.send(JSON.stringify({ t: 'clip', ...message }))
+      expect(await closed).toBe(reason)
+    })
   })
 
   it('hangs up on malformed messages and foreign origins', async () => {

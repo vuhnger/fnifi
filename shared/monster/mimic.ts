@@ -1,10 +1,8 @@
 import { distance } from '../common/math.ts'
 import { MIMIC } from '../game/rules.ts'
 import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { isInEarshot } from '../player/shouts.ts'
+import { isInEarshot, lures } from '../player/shouts.ts'
 import type { Simulation } from '../game/simulation.ts'
-
-const lures = ['come', 'help'] as const
 
 export class Mimic {
   private readonly rng: Rng

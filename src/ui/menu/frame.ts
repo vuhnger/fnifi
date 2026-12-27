@@ -16,6 +16,7 @@ export type MenuActions = {
   proceed(): void
   resume(): void
   quit(): void
+  lendVoice(isLent: boolean): Promise<void>
   dress(look: Look): void
   portray(canvas: HTMLCanvasElement, look: Look, framing: Framing): void
   apply(settings: Settings): void
@@ -37,6 +38,17 @@ export const warnAboutCard = () => !detectCard() && h('p', { class: 'stamp', rol
 
 export const createStep = (host: PlayerView | undefined, self: string, label: string, proceed: () => void) =>
   host?.id === self ? row(label, proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host }))
+
+export function createVoiceRow(settings: Settings, actions: MenuActions) {
+  const describe = () => (settings.voice ? room.voice.on : room.voice.off)
+  const button = row(room.voice.title, () => {
+    const isLent = !settings.voice
+    void actions.lendVoice(isLent).then(() => {
+      button.lastChild!.textContent = isLent && !settings.voice ? room.voice.blocked : describe()
+    })
+  }, describe())
+  return button
+}
 
 export class Frame {
   readonly root = h('main', { class: 'menu' })

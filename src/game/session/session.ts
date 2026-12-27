@@ -1,9 +1,11 @@
 import { patch } from '../../../shared/common/delta.ts'
 import type { Look } from '../../../shared/player/look.ts'
+import type { Lure } from '../../../shared/player/shouts.ts'
 import { INPUT_RATE, type ClientMessage, REPLACED, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../../../shared/game/protocol.ts'
 import { RETURN_SECONDS } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import type { Action, Correction, GameEvent, Input, Snapshot, WorldState } from '../../../shared/game/state.ts'
+import { Clips } from './clips.ts'
 import { type Connection, connect } from './connection.ts'
 import type { Seat } from './seat.ts'
 import type { Settings } from './settings.ts'
@@ -16,7 +18,9 @@ export interface Session {
   readonly isReconnecting: boolean
   readonly snapshot: Snapshot
   readonly world: WorldState
+  readonly clips: Clips
   input(input: Input): void
+  sendClip(call: Lure, clip: string): void
   act(action: Action): void
   dress(look: Look): void
   proceed(): void
@@ -37,6 +41,7 @@ export class LocalSession implements Session {
   readonly delay = TICK
   readonly closed = false
   readonly isReconnecting = false
+  readonly clips = new Clips()
   snapshot: Snapshot
   world: WorldState
   readonly sim: Simulation
@@ -70,6 +75,8 @@ export class LocalSession implements Session {
     this.sim.proceed(this.id)
     this.publish()
   }
+
+  sendClip() {}
 
   leave() {
     this.sim.removePlayer(this.id)
@@ -107,6 +114,7 @@ export class NetSession implements Session {
   readonly code: string
   readonly token: string
   readonly delay = 1 / SNAPSHOT_RATE
+  readonly clips = new Clips()
   closed = false
   isReconnecting = false
   snapshot: Snapshot
@@ -156,6 +164,10 @@ export class NetSession implements Session {
 
   proceed() {
     this.send({ t: 'proceed' })
+  }
+
+  sendClip(call: Lure, clip: string) {
+    this.send({ t: 'clip', call, clip })
   }
 
   leave() {
@@ -246,6 +258,7 @@ export class NetSession implements Session {
       this.snapshot = patch(this.snapshot, message.change)
       this.events.push(...message.events)
     } else if (message.t === 'world') this.world = message.world
+    else if (message.t === 'clip') this.clips.keep(message.player, message.call, message.clip)
     else if (message.t === 'correct') this.corrected = message
   }
 }

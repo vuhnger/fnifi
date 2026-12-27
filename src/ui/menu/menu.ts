@@ -4,7 +4,7 @@ import type { Curtain } from '../../game/game.ts'
 import type { Settings } from '../../game/session/settings.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h } from '../dom.ts'
-import { Frame, type MenuActions, type OwnSeat, escapeRow, row, warnAboutCard } from './frame.ts'
+import { Frame, type MenuActions, type OwnSeat, createVoiceRow, escapeRow, row, warnAboutCard } from './frame.ts'
 import { inviteAddress, readInvite } from './invite.ts'
 import { ResultScreens } from './resultScreens.ts'
 import { RoomScreens } from './roomScreens.ts'
@@ -95,6 +95,7 @@ export class Menu {
       h('nav', {},
         escapeRow(paused.resume, this.actions.resume),
         seat.notes.length > 0 && row(paused.notes, () => this.found(seat.notes, back), String(seat.notes.length)),
+        seat.code !== null && createVoiceRow(this.settings, this.actions),
         row(menu.controls, () => this.settingScreens.controls(back)),
         row(menu.options, () => this.settingScreens.options(back)),
         row(paused.quit, this.actions.quit)))

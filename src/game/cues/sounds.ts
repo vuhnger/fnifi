@@ -1,4 +1,5 @@
 import { FILAMENT_PRINTER, MICROWAVE } from '../../../shared/map/building.ts'
+import { CLIP_RATE } from '../../../shared/game/protocol.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../../shared/game/state.ts'
 import { Soundscape, type SoundscapeState } from '../../audio/map/ambience.ts'
@@ -22,16 +23,19 @@ import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { PossessedSounds } from '../../audio/monster/possessed.ts'
 import { GuardRobotSounds } from '../../audio/monster/guardRobot.ts'
 import { LectureSounds } from '../../audio/objectives/lecture.ts'
+import { decodeClip } from '../../audio/player/clips.ts'
 import { Crying } from '../../audio/oddities/crying.ts'
 import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
+import type { Clips } from '../session/clips.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
 import { blastSounds, devouringSounds, deathSounds, hushingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 const BLAST_HUSH_SECONDS = 2.5
+const CLIP_SPEED = 0.94
 
 export class Sounds {
   readonly engine: AudioEngine
@@ -206,7 +210,9 @@ export class Sounds {
     this.shots.add(scream, { gain: 1.1 }, wait)
   }
 
-  hear(event: GameEvent, self: string) {
+  hear(event: GameEvent, self: string, clips?: Clips) {
+    const clip = event.type === 'mimic' && clips?.find(event.player, event.call)
+    if (clip) return this.engine.playClip('shoutCome', decodeClip(clip), CLIP_RATE, { ...at(event, 1.6), rate: CLIP_SPEED })
     for (const cue of cuesFor(event, { self, monster: this.monster })) this.shots.add(...cue)
     if (event.type === 'chase') this.ring()
     else if (event.type === 'drone' && event.act === 'blast') this.engine.hush(BLAST_HUSH_SECONDS)

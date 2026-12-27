@@ -46,7 +46,7 @@ Run `pnpm check` before every push, and `pnpm playtest` when you touch input, mo
 
 - Realistic but wrong. Never cartoony, never a mask.
 - The player must always know what to do next, and when a night is won.
-- Never spoil or explain a threat or a surprise in text. No message says that something is coming, what it is, how it works or how to survive it: the player finds out by meeting it. Text is for the goal, the names of things that can be used, the state of teammates and short lines that only set the mood.
+- Never spoil or explain a threat or a surprise in text. No message says that something is coming, what it is, how it works or how to survive it: the player finds out by meeting it. Text is for the goal, the names of things that can be used, the state of teammates and short lines that only set the mood. This includes menus, settings and permission requests: name the switch and never hint at what the game does with it.
 - Solo is winnable. Co-op needs people to split up and talk.
 - It has to run smoothly in a bad browser on a bad laptop.
 - All text in English, from `src/locales/`.
