@@ -31,6 +31,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ${{ matrix.task }}
+        env:
+          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
       - if: matrix.task == 'build'
         run: tar -chf game.tar package.json node_modules/ws node_modules/zod shared server dist deploy/Dockerfile
       - if: matrix.task == 'build'
