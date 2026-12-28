@@ -26,3 +26,13 @@ export function weighVertices({ skeleton, geometry }: THREE.SkinnedMesh, top: TH
   return Array.from({ length: skinIndex.count }, (_, vertex) =>
     [0, 1, 2, 3].reduce((sum, slot) => sum + (isBelow[skinIndex.getComponent(vertex, slot)] ? skinWeight.getComponent(vertex, slot) : 0), 0))
 }
+
+export function cornersWithin(geometry: THREE.BufferGeometry, weights: readonly number[]) {
+  const { array } = geometry.index!
+  const kept: number[] = []
+  for (let i = 0; i < array.length; i += 3) {
+    const corners = [array[i]!, array[i + 1]!, array[i + 2]!]
+    if (corners.every((vertex) => weights[vertex]! > 0.5)) kept.push(...corners)
+  }
+  return kept
+}

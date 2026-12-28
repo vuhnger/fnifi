@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { createGeometry, createSmoothGeometry } from '../engine/geometry.ts'
 import { at } from '../engine/shapes.ts'
-import { bakeSkin, weighVertices } from './bake.ts'
+import { bakeSkin, cornersWithin, weighVertices } from './bake.ts'
 import type { Character } from './character.ts'
 import type { Side } from './limb.ts'
 
@@ -12,10 +12,9 @@ export const SIDES = ['L', 'R'] as const
 export const steps = (from: number, to: number, count: number, bias = 1) => Array.from({ length: count + 1 }, (_, index) => lerp(from, to, (index / count) ** bias))
 
 function keepOnly(geometry: THREE.BufferGeometry, weights: number[]) {
-  const { array } = geometry.index!
   const { position, normal } = geometry.attributes
   const moved = new Map<number, number>()
-  const [positions, normals, uvs, indices]: number[][] = [[], [], [], []]
+  const [positions, normals, uvs]: number[][] = [[], [], []]
   const move = (vertex: number) => {
     if (!moved.has(vertex)) {
       moved.set(vertex, moved.size)
@@ -25,10 +24,7 @@ function keepOnly(geometry: THREE.BufferGeometry, weights: number[]) {
     }
     return moved.get(vertex)!
   }
-  for (let i = 0; i < array.length; i += 3) {
-    const corners = [array[i]!, array[i + 1]!, array[i + 2]!]
-    if (corners.every((vertex) => weights[vertex]! > 0.5)) indices.push(...corners.map(move))
-  }
+  const indices = cornersWithin(geometry, weights).map(move)
   return createGeometry({ positions, normals, uvs, indices })
 }
 

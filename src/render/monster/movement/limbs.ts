@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Character } from '../../characters/character.ts'
 import type { Side } from '../../characters/limb.ts'
 import { AHEAD, UP } from '../../engine/geometry.ts'
-import { type Curl, curlFingers, measureCurls, measurePalm } from '../fingers.ts'
+import { type Curl, curlFingers, measureCurls, measurePalm } from '../../characters/fingers.ts'
 import type { Step } from './footwork.ts'
 
 const { clamp } = THREE.MathUtils
