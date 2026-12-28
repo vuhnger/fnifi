@@ -5,6 +5,7 @@ import { Friend } from '../../src/render/player/friend.ts'
 import type { Assets } from '../../src/render/engine/assets.ts'
 
 vi.mock('../../src/render/player/wearer.ts', () => ({ Wearer: class { root = Object.assign(new THREE.Group(), { name: 'figure' }); play() {} update() {} castShadows() {} } }))
+vi.mock('../../src/render/characters/grip.ts', () => ({ Grip: class {} }))
 vi.mock('../../src/render/player/label.ts', () => ({ createLabel: () => Object.assign(new THREE.Sprite(), { name: 'label' }) }))
 
 function meet(isWatched: boolean) {

@@ -159,6 +159,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   ],
   struck: ({ player }, { self, monster }) => [['doorSlam', { ...(player === self ? {} : monster), gain: 0.9, rate: 0.55 }], ...(player === self ? [['powerDown', { gain: 0.8, rate: 0.6 }] satisfies Cue] : [])],
   woke: ({ player }, { self }) => (player === self ? [['microwavePing', { gain: 0.12, rate: 2.6 }], ['microwavePing', { gain: 0.08, rate: 2.62 }, 0.9], ['inhaledSpeech', { gain: 0.5, rate: 0.8 }, 1.2]] : []),
+  seated: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 1 }], ['chairScrape', { gain: 0.9, rate: 0.7 }], ['clink', { gain: 0.6, rate: 0.8 }, 0.7]] : [['chairScrape', { gain: 0.4, rate: 0.7 }]]),
   fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],

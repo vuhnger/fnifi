@@ -46,6 +46,7 @@ describe('after six', () => {
     tick(sim, 3)
     expect(sim.phase).toBe('playing')
     expect(sim.drain().filter((event) => event.type === 'dawn')).toHaveLength(1)
+    sim.objectives.plan = []
     sim.credit(sim.quota - sim.deposited)
     walkTo(sim, ada.id, EXIT, 4)
     sim.act(ada.id, { type: 'exit' })

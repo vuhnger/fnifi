@@ -2,13 +2,14 @@ import { EXIT, MACHINES, NEST, descents, doors, isUnderground, stairAt, stairMou
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../shared/map/grid.ts'
 import { findPath, isOpenOn } from '../../shared/map/nav.ts'
-import { bearing } from '../../shared/common/math.ts'
+import { bearing, closest } from '../../shared/common/math.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { isBottleNight, nightOn } from '../../shared/game/nights.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, TRAP, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SPEED, TRAP, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
 import { SURGEON_NIGHT } from './nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
+import { PUB, pubSwitches } from '../../shared/objectives/pubPlaces.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canBeHelped, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
@@ -26,6 +27,7 @@ const DARK_SECONDS = 9
 const GUARD_ROBOT_GAP = 12
 const GUARD_ROBOT_CLOSE = 5
 const THROW_RANGE = 6
+const CORNERED = 1.3
 const SEARCH_STRIDE = 37
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
@@ -355,8 +357,20 @@ export class Team {
     return { key: `site${register.id}`, at: standAt(register), near: 0.5, arrive }
   }
 
+  private lightPub(player: Player, { sites, pub }: ObjectiveView): Goal {
+    const measureRoom = (spot: Body) => Math.min(...pub!.risen.map((riser) => gap(riser, spot)))
+    const free = sites.filter((site) => site.state !== 'done' && (site.holder ?? player.id) === player.id && measureRoom(standAt(site)) > CORNERED)
+    const site = closest(free, (entry) => gap(entry, player.body))
+    const refuge = standAt(closest(pubSwitches, (entry) => -measureRoom(entry))!)
+    const arrive = () => {
+      if (site && player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: site.id })
+    }
+    return { key: site ? `site${site.id}` : `refuge${refuge.x}`, at: site ? standAt(site) : refuge, near: 0.5, arrive }
+  }
+
   private duty(player: Player, objective: ObjectiveView): Goal | null {
     if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
+    if (objective.pub?.stage === 'guests' && inRoom(player.body, PUB)) return this.lightPub(player, objective)
     const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective) ?? this.lockFor(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {
@@ -448,6 +462,10 @@ export class Team {
     if (walk.stalled === 0) walk.last = player.body
   }
 
+  private isWatched({ body }: Player) {
+    return this.viewObjective()?.pub?.isWatching === true && inRoom(body, PUB)
+  }
+
   private stride(player: Player, target: Body) {
     const { sim } = this
     const dx = target.x - player.body.x
@@ -455,10 +473,12 @@ export class Team {
     const distance = Math.hypot(dx, dz)
     if (distance < 1e-3) return
     const isLaden = this.isLaden(player)
-    const step = Math.min(distance, (!isLaden && (this.hunted(player, player.body) || this.isCornered(player)) ? RUN : WALK) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
+    const crouched = this.isWatched(player)
+    const pace = !isLaden && (this.hunted(player, player.body) || this.isCornered(player)) ? RUN : WALK
+    const step = Math.min(distance, (crouched ? SPEED.crouch : pace) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / distance) * step, (dz / distance) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
-    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.guardRobot.view() !== null && !this.isDark(player) })
+    sim.applyInput(player.id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: sim.guardRobot.view() !== null && !this.isDark(player) })
   }
 }
 

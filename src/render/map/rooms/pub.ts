@@ -228,7 +228,7 @@ function addPrints(batch: PubBatch) {
   const sheets: [x: number, y: number, z: number, height: number, fit: [number, number, number, number]][] = [
     [112.78, 1.52, NORTH, 0.42, art.posters[0]], [113.08, 1.18, NORTH, 0.42, art.posters[1]], [112.8, 0.98, NORTH, 0.42, art.posters[2]], [113.1, 1.68, NORTH, 0.297, art.papers[0]],
     [107.95, 1.3, NORTH, 0.594, art.posters[1]], [108.4, 1.45, NORTH, 0.297, art.papers[1]],
-    [105.2, 1.5, PIER.z1, 0.297, art.papers[0]], [105.9, 1.35, PIER.z1, 0.42, art.posters[2]],
+    [105.55, 1.62, PIER.z1, 0.297, art.papers[0]], [105.9, 1.35, PIER.z1, 0.42, art.posters[2]],
   ]
   for (const [x, y, z, height, fit] of sheets) batch.sheet('print', x, y, x + height * 0.7, y + height, z + 0.005, fit)
   for (const [x, y, wide] of [[112.72, 2.2, 0.2], [113.0, 2.32, 0.09], [108.2, 2.3, 0.16]]) batch.block('frame', x, y, NORTH, x + wide, y + 0.05, NORTH + 0.003)
@@ -403,6 +403,8 @@ export class Pub {
   private readonly head = new THREE.Group()
   private readonly dj: Dj
   private readonly lit: THREE.Object3D[]
+  private isPowered = true
+  isClosed = false
 
   constructor(materials: Materials, cast: Cast) {
     this.dj = new Dj(cast)
@@ -419,8 +421,19 @@ export class Pub {
   }
 
   setPower(on: boolean) {
-    for (const object of this.lit) object.visible = on
-    this.dj.setPower(on)
+    this.isPowered = on
+    this.light()
+  }
+
+  close(isClosed: boolean) {
+    this.isClosed = isClosed
+    this.light()
+  }
+
+  private light() {
+    const isLit = this.isPowered && !this.isClosed
+    for (const object of this.lit) object.visible = isLit
+    this.dj.setPower(isLit)
   }
 
   update(time: number, eye: THREE.Vector3) {

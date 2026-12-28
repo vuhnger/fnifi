@@ -165,6 +165,10 @@ export abstract class Objective {
     return null
   }
 
+  protected get pub(): ObjectiveView['pub'] {
+    return null
+  }
+
   protected get named(): string | null {
     return null
   }
@@ -298,6 +302,7 @@ export abstract class Objective {
       code: this.codeFor(viewer),
       roll: this.roll,
       lecture: this.lecture,
+      pub: this.pub,
       sites: this.sites.map((site) => ({
         id: site.id,
         kind: site.kind,

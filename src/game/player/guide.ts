@@ -2,8 +2,8 @@ import { EXIT, MACHINES, NEST, descents, isMachineOn, isUnderground, roomAt } fr
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
-import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
-import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
+import { hasRoom, BEERS, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
+import { type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
@@ -32,8 +32,8 @@ const MIN_GAIN = 8
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && (state !== 'engaged' || assigned === self) && (named ?? assigned ?? self) === self && (holder ?? self) === self
 
-function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
-  if (lecture && self.seat !== null) return []
+function sitesFor({ roll, lecture, pub, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+  if ((lecture && self.seat !== null) || (pub && hasDrunkUp(pub, self.id))) return []
   if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
   const carried = self.laden ? undefined : sites.find(isCarriedLoad)
   if (carried) return [carried]
@@ -41,6 +41,8 @@ function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerVi
 }
 
 export const needsHelp = (mate: Pick<PlayerView, 'status' | 'held'>, night: number) => canBeHelped(mate, night) || mate.held
+
+const hasDrunkUp = ({ stage, beers }: PubView, self: string) => stage === 'drink' && beers[self] === BEERS.each
 
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 

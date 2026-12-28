@@ -14,6 +14,8 @@ const HAULED = { pitch: 0.62 }
 const MOVED = { ease: 11, turn: 5 }
 const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62, ski: 2.4 }
 const SKI_GRIP = 2
+const GRIP = { going: 11, stopping: 14 }
+const TIPSY = { grip: 4.5, veer: 0.34 }
 type Gait = keyof typeof STRIDE
 const SKI_INTENT: Intent = { forward: 1, strafe: 0, sprint: false, crouch: false }
 
@@ -25,6 +27,7 @@ export class Walker {
   crouched = false
   sprinting = false
   isSkiing = false
+  tipsy = 0
   speed = 0
   height = 0
   hasLanded = false
@@ -36,6 +39,7 @@ export class Walker {
   private rise = 0
   private landing = 0
   private rested = 0
+  private veered = 0
 
   constructor(body: Body) {
     this.body = { ...body }
@@ -112,9 +116,12 @@ export class Walker {
   private steer(dt: number, { forward, strafe }: Intent, pace: number) {
     const length = Math.hypot(forward, strafe)
     const scale = pace / Math.max(1, length)
-    const sin = Math.sin(this.yaw)
-    const cos = Math.cos(this.yaw)
-    const grip = approach(dt, this.isSkiing ? SKI_GRIP : length ? 11 : 14)
+    this.veered += dt
+    const heading = this.yaw + Math.sin(this.veered * 1.3) * Math.sin(this.veered * 0.41 + 1) * TIPSY.veer * this.tipsy
+    const sin = Math.sin(heading)
+    const cos = Math.cos(heading)
+    const firm = length ? GRIP.going : GRIP.stopping
+    const grip = approach(dt, this.isSkiing ? SKI_GRIP : firm + (TIPSY.grip - firm) * this.tipsy)
     this.vx += ((sin * forward - cos * strafe) * scale - this.vx) * grip
     this.vz += ((cos * forward + sin * strafe) * scale - this.vz) * grip
   }

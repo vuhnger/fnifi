@@ -14,6 +14,7 @@ const LATE_NIGHT = 7
 
 function afterQuota(night: number, size = 1) {
   const { sim } = teamOf(size, 1, night)
+  sim.objectives.plan = []
   sim.credit(sim.quota)
   return { sim, players: sim.standing() }
 }

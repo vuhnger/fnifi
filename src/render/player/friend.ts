@@ -6,6 +6,7 @@ import { strings } from '../../locales/strings.ts'
 import { type Pose, Track, follow } from '../engine/track.ts'
 import type { Assets } from '../engine/assets.ts'
 import { type Footfall, Stride, VISIBLE_DISTANCE, gaitOf, lay, place, seat, stepLengthAt } from '../characters/motion.ts'
+import { Grip } from '../characters/grip.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Emoter } from './emotes.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
@@ -36,6 +37,7 @@ export class Friend {
   private readonly emoter = new Emoter()
   private readonly assets: Assets
   private character: Wearer | null = null
+  private grip: Grip | null = null
   private plate: Label | null = null
   private called: Label | null = null
   private calledFor = 0
@@ -82,6 +84,7 @@ export class Friend {
     this.character?.dispose()
     if (this.plate) removeLabel(this.plate)
     this.character = new Wearer(this.assets, view.look)
+    this.grip = new Grip(this.character)
     this.plate = createLabel(view.name)
     this.root.add(this.character.root, this.plate)
   }
@@ -121,6 +124,12 @@ export class Friend {
     if (view.seat === null || lying) character.play(lying || isGliding(view) ? 'idle' : gaitOf(speed, view.crouched))
     else seat(character)
     character.castShadows(view.seat === null)
+  }
+
+  sip(share: number, glass: THREE.Matrix4) {
+    if (!this.character?.root.visible || !this.grip) return false
+    this.grip.hold(this.grip.sipAt(share), glass)
+    return true
   }
 
   private act(character: Wearer, view: PlayerView, dt: number, speed: number, time: number) {

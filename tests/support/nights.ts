@@ -11,6 +11,7 @@ const findNight = (kind: Foe) => findNights(kind)[0]
 export const FIGHT_NIGHT = findNight('pantemannen')
 export const SURGEON_NIGHT = findNight('surgeon')
 export const SHARED_NIGHT = findNight('both')
+export const PUB_NIGHT = nights.find((night) => nightOn(night).errands.flat().includes('beers'))!
 
 type Sizes = readonly number[]
 export const earlyNights = bottleNights.filter((night) => night < SHARED_NIGHT)

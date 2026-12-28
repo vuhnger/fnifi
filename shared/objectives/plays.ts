@@ -1,3 +1,4 @@
+import { launchBeers } from './beers.ts'
 import { launchCall } from './call.ts'
 import { launchCode } from './code.ts'
 import { Delivery } from './delivery.ts'
@@ -10,8 +11,7 @@ import { CARRY } from '../game/rules.ts'
 import { launchRollCall } from './rollCall.ts'
 import { launchShutterDrop } from './shutterDrop.ts'
 import { type Destination, type Placement, walkBetween } from './sites.ts'
-import type { PlannedKind, SiteKind } from '../game/state.ts'
-
+import type { ObjectiveKind, PlannedKind, SiteKind } from '../game/state.ts'
 
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
 
@@ -54,12 +54,16 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
     return sites && new Delivery(setting, sites)
   },
   rollcall: launchRollCall,
+  beers: launchBeers,
 }
 
 const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall', 'lecture'])
-const keepsTogether = new Set<PlannedKind>(['rounds', 'rollcall', 'lecture'])
+const keepsTogether = new Set<PlannedKind>(['rounds', 'rollcall', 'lecture', 'beers'])
 
 const choose = <T>(rng: Setting['rng'], options: readonly T[]) => (options.length > 1 ? pick(rng, options) : options[0])
+
+export const required = new Set<ObjectiveKind>(['beers'])
+export const certain = new Set<ObjectiveKind>(['lecture', ...required])
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   const { errands, isShuffled } = nightOn(night)

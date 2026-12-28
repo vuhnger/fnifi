@@ -1,4 +1,4 @@
-import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
+import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type PubView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
 import { isTowerSpot } from '../../../shared/game/rules.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Body } from '../../../shared/map/world.ts'
@@ -7,6 +7,7 @@ import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
 import { describeLecture, shareOfLecture } from './lecture.ts'
 import { describeStep } from './objectives.ts'
+import { countBeers, describePub } from './pub.ts'
 import { nameGoal } from './universe.ts'
 
 type Tone = 'calm' | 'goal' | 'danger'
@@ -66,6 +67,13 @@ function describeAudience({ left, limit, sites }: ObjectiveView, lecture: Lectur
   return createTask(lecture.stage === 'hunt' ? 'hide' : 'seat', text, isWatching ? 'goal' : 'danger', shareOfLecture(lecture, players, possession))
 }
 
+function describeEvening({ sites }: ObjectiveView, pub: PubView, players: readonly PlayerView[], self: string): Task {
+  const places: Place[] = pub.stage === 'drink'
+    ? countBeers(pub, self).map((isEmpty) => ({ icon: 'glass', state: isEmpty ? 'done' : 'open', share: 0, isOwn: false }))
+    : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site.holder === self }))
+  return { ...createTask(pub.stage === 'guests' ? 'switch' : 'glass', describePub(pub, players, self), 'goal'), places }
+}
+
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, left: null, places: [], isOrdered: false })
 
 const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
@@ -80,6 +88,7 @@ export function describeTask({ objective, finale, players, possession }: Pick<Sn
   if (isPossessed(players, self)) return null
   if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
+  if (objective?.pub) return objective.pub.stage === 'dark' ? null : describeEvening(objective, objective.pub, players, self)
   if (objective) return describeObjective(objective, players, self, guide)
   if (finale) return describeFinale(finale, players)
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null

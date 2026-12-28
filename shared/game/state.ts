@@ -35,10 +35,10 @@ export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[]
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
 
-export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture'] as const
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat' | 'glass'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -66,6 +66,7 @@ export type PlayerView = Body & {
   taken: 'dragged' | 'out' | 'possessed' | null
   seat: number | null
   concussed: number
+  drunk: number
   stench: number
   hold: (Hold & { pace: number; isShared: boolean }) | null
   emote: EmoteView | null
@@ -98,11 +99,18 @@ export type ObjectiveView = {
   code: string | null
   roll: RollView | null
   lecture: LectureView | null
+  pub: PubView | null
   sites: SiteView[]
 }
 
 export type LectureStage = 'gather' | 'watch' | 'cut' | 'hunt'
 export type LectureView = { stage: LectureStage; floor: Floor; room: string; shown: number; missing: string[]; victim: string | null }
+
+export type PubStage = 'drink' | 'lull' | 'dark' | 'guests'
+export type RiserView = Body & { seat: number; yaw: number; speed: number }
+export type PubView = { stage: PubStage; beers: Record<string, number>; missing: string[]; guests: number[]; isWatching: boolean; risen: RiserView[] }
+
+export const isPubClosed = (pub: PubView | null | undefined) => (pub?.stage ?? 'drink') !== 'drink'
 
 export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
@@ -214,7 +222,7 @@ export type GameEvent =
   | { type: 'escaped' }
   | { type: 'locker'; player: string; locker: number; entered: boolean }
   | { type: 'caught'; player: string; fatal: boolean; by?: Catcher }
-  | { type: 'dragged' | 'struck' | 'woke'; player: string }
+  | { type: 'dragged' | 'struck' | 'woke' | 'seated'; player: string }
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }

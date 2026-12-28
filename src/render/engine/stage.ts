@@ -19,6 +19,7 @@ const DUST_MOTES = 420
 const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
 const DARKNESS = 0.065
 const FOG = 0.17
+const SOFT = { most: 0.35, steps: 3 }
 
 function cookie() {
   const { canvas, context } = canvasOf(256, 256)
@@ -86,12 +87,14 @@ export class Stage {
   private readonly drawn = new WeakSet<object>()
   private time = 0
   private scale = 1
+  private sharpness = 1
   beam = 0
   throw = 12
   private iris = 210
   dread = 0
   beat = 0
   focus = 0
+  daze = 0
 
   constructor(canvas: HTMLCanvasElement, assets: Assets, name: QualityName) {
     this.quality = qualities[name]
@@ -248,7 +251,7 @@ export class Stage {
 
   resize() {
     const { innerWidth: width, innerHeight: height } = window
-    this.renderer.setPixelRatio(pixelRatioFor(this.quality, width, height, devicePixelRatio) * this.scale)
+    this.renderer.setPixelRatio(pixelRatioFor(this.quality, width, height, devicePixelRatio) * Math.min(this.scale, this.sharpness))
     if (this.effects && this.composer) this.composer.setSize(width, height)
     else this.renderer.setSize(width, height)
     this.camera.aspect = width / height
@@ -264,7 +267,15 @@ export class Stage {
     if (!this.effects) this.renderer.domElement.style.filter = plainLook(this.beat)
   }
 
+  private soften() {
+    const sharpness = 1 - (SOFT.most * Math.ceil(this.daze * SOFT.steps)) / SOFT.steps
+    if (sharpness === this.sharpness) return
+    this.sharpness = sharpness
+    this.resize()
+  }
+
   render(dt: number) {
+    this.soften()
     this.time += dt
     this.renderer.info.reset()
     this.camera.updateMatrixWorld()
@@ -281,7 +292,7 @@ export class Stage {
     this.dust.uniforms.beam.value = this.beam
     this.vignette.darkness = 0.78 + this.dread * 0.25 + this.beat * 0.3
     this.noise.blendMode.opacity.value = 0.13 + this.dread * 0.25
-    this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035 + this.beat * 0.012)
+    this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035 + this.beat * 0.012 + this.daze * 0.014)
     this.grade.dread = this.dread
     this.grade.beat = this.beat
     this.squeeze()

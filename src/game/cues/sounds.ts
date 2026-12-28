@@ -2,7 +2,7 @@ import { isTowerSpot } from '../../../shared/game/rules.ts'
 import { FILAMENT_PRINTER, MACHINES, MICROWAVE, isMachineOn } from '../../../shared/map/building.ts'
 import { CLIP_RATE } from '../../../shared/game/protocol.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
-import type { GameEvent, PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { type GameEvent, type PlayerView, type Snapshot, isPubClosed } from '../../../shared/game/state.ts'
 import { Soundscape, type SoundscapeState } from '../../audio/map/ambience.ts'
 import { AreaSounds } from '../../audio/map/areas.ts'
 import { BikeSounds } from '../../audio/monster/bike.ts'
@@ -24,6 +24,7 @@ import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { PossessedSounds } from '../../audio/monster/possessed.ts'
 import { GuardRobotSounds } from '../../audio/monster/guardRobot.ts'
 import { LectureSounds } from '../../audio/objectives/lecture.ts'
+import { PubSounds } from '../../audio/objectives/pub.ts'
 import { decodeClip } from '../../audio/player/clips.ts'
 import { Crying } from '../../audio/oddities/crying.ts'
 import { Weeping } from '../../audio/oddities/weeping.ts'
@@ -60,6 +61,7 @@ export class Sounds {
   private guardRobot: GuardRobotSounds | null = null
   private possessed: PossessedSounds | null = null
   private lecture: LectureSounds | null = null
+  private pub: PubSounds | null = null
   private weeping: Weeping | null = null
   private crying: Crying | null = null
   private forms: FormSounds | null = null
@@ -101,6 +103,7 @@ export class Sounds {
     this.guardRobot = new GuardRobotSounds(this.engine, seed)
     this.possessed = new PossessedSounds(this.engine, seed)
     this.lecture = new LectureSounds(this.engine, seed)
+    this.pub = new PubSounds(this.engine, seed)
     this.weeping = new Weeping(this.engine, seed)
     this.crying = new Crying(this.engine, seed)
     this.forms = new FormSounds(this.engine, seed)
@@ -123,7 +126,7 @@ export class Sounds {
     this.weeping?.end()
     this.crying?.end()
     this.bike.end()
-    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.guardRobot = this.possessed = this.lecture = this.weeping = this.crying = this.forms = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.guardRobot = this.possessed = this.lecture = this.pub = this.weeping = this.crying = this.forms = null
   }
 
   step({ monster, isSurgeon, speed, ...spot }: Footfall) {
@@ -158,13 +161,14 @@ export class Sounds {
     this.microwave.update(microwave.stage === 'running' && state.powered, state)
     this.printer.update(printer.stage === 'printing', state)
     for (const { machine, hum } of this.machines) hum.update(state.powered && isMachineOn(state.night, machine) && Math.abs(machine.floor - state.floor) <= 1, state)
-    this.dj.update(elapsed, state.powered, state)
+    this.dj.update(elapsed, state.powered && !isPubClosed(objective?.pub), state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.follower?.update(dt, { follower, chill }, state)
     this.guardRobot?.update(dt, guardRobot, state)
     this.drone.update(drone, state)
     this.possessed?.update(dt, possession, state, state.isPossessed)
     this.lecture?.update(dt, objective?.lecture ?? null, state)
+    this.pub?.update(dt, objective, state)
     this.weeping?.update(dt, state, monster)
     this.crying?.update(dt, state, monster)
     this.forms?.update(dt, monster, occluded)

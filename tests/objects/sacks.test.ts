@@ -65,6 +65,7 @@ describe('the sack of bottles', () => {
 
   it('opens the exit once when it takes the count past the quota', () => {
     const { sim, ada, feed } = play(2)
+    sim.objectives.plan = []
     sim.deposited = sim.quota - 1
     carry(ada, ['sack', 'bottle'], 0)
     feed()

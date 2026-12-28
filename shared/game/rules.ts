@@ -277,6 +277,34 @@ export const LECTURE = {
   lookAwaySeconds: 1.2,
   cone: { yaw: 0.8, pitch: 0.6 },
 }
+export const BEERS = { each: 3, seconds: 2.4, refillSeconds: 1.2, patienceSeconds: 60, drunkSeconds: 50 } as const
+export const DRUNK_SECONDS = BEERS.each * BEERS.drunkSeconds
+export const measureDrunkenness = ({ drunk }: { drunk: number }) => Math.min(1, drunk / DRUNK_SECONDS)
+export const GUESTS = {
+  share: 0.72,
+  switches: { alone: 3, together: 5 },
+  switchSeconds: 3,
+  lullSeconds: [3, 6],
+  darkSeconds: [2, 3],
+  reliefSeconds: [3, 5],
+  watchSeconds: [3.5, 6],
+  drinkSeconds: [2.4, 3.4],
+  graceSeconds: 0.7,
+  riseSeconds: [1.5, 3.5],
+  secondRiseSeconds: [8, 14],
+  secondFrom: 3,
+  noticedSpeed: 0.6,
+  drift: 0.7,
+  pace: 3.4,
+  haste: 1.3,
+  restSeconds: 5,
+  reach: 0.9,
+  room: 1.1,
+  seatedDistance: 4,
+  doorway: 2,
+  riseDistance: [3, 8],
+  strikes: 3,
+} as const
 export const KIDNAPPING = { doorAt: 1.4, enterAt: 2, walkSeconds: 4, grabSeconds: 1, haulSeconds: 3.4, restSeconds: 0.9, armLength: 1 }
 export const POSSESSION = {
   seconds: 55,
