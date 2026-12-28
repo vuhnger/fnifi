@@ -56,6 +56,6 @@ export const plateSpots: PlateSpot[] = labelled.flatMap(({ door, inner, name }) 
   if (!place) return []
   const { along, y, width } = place
   const [nx, nz] = alongX ? [0, facing] : [facing, 0]
-  if (y === ABOVE_HEIGHT && hasWaySign(door, nx, nz)) return []
+  if (!along && hasWaySign(door, nx, nz)) return []
   return [{ inner, name, floor, x: x + (alongX ? along : facing * PROUD), y, z: z + (alongX ? facing * PROUD : along), nx, nz, width }]
 })
