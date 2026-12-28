@@ -10,6 +10,7 @@ const BUDGETS = {
 } satisfies Record<string, Census>
 
 const LOAD_TIMEOUT_MS = 100_000
+const PAGES_AT_ONCE = 4
 
 function skipPixels() {
   for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'texImage2D', 'texSubImage2D', 'generateMipmap', 'readPixels', 'blitFramebuffer', 'clear'] as const) {
@@ -67,7 +68,11 @@ try {
   const qualities = Object.keys(BUDGETS) as (keyof typeof BUDGETS)[]
   const files = [...new Set(Object.values(VIEWS).map((path) => path.split('#')[0]))]
   const results: Awaited<ReturnType<typeof countViews>> = []
-  for (const quality of qualities) results.push(...(await Promise.all(files.map((file) => countViews(browser, base, quality, file)))).flat())
+  const waiting = qualities.flatMap((quality) => files.map((file) => ({ quality, file })))
+  const countNext = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) results.push(...await countViews(browser, base, next.quality, next.file))
+  }
+  await Promise.all(Array.from({ length: PAGES_AT_ONCE }, countNext))
   for (const { line } of results) console.log(line)
   if (results.some(({ isOver }) => isOver)) process.exitCode = 1
 } finally {
