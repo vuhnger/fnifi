@@ -2,7 +2,9 @@ import { type Rng, pick, shuffled } from '../common/rng.ts'
 
 const CORRIDOR = 0
 const BAND = 3
-const MOST_COLUMNS = 12
+const MOST_BANDS = 3
+export const MOST_COLUMNS = 12
+export const MOST_ROWS = MOST_BANDS * BAND + 1
 const DEEPER = 3
 
 type Span = { from: number; width: number }
@@ -45,7 +47,7 @@ function divideBand(rng: Rng, columns: number, level: number): Span[] {
 
 function layRooms(rng: Rng, level: number): Plan {
   const columns = Math.min(MOST_COLUMNS, 9 + Math.floor((level - 1) / 2))
-  const bands = level < DEEPER ? 2 : 3
+  const bands = level < DEEPER ? 2 : MOST_BANDS
   const rows = bands * BAND + 1
   const cells = Array.from({ length: rows * columns }, () => CORRIDOR)
   const rooms: PlanRoom[] = []

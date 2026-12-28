@@ -17,6 +17,7 @@ import { Footage } from './objectives/footage.ts'
 import { Lecturer } from './objectives/lecturer.ts'
 import { LectureScreen } from './objectives/lectureScreen.ts'
 import { PubScene } from './objectives/pubScene.ts'
+import { ReplicaScene } from './map/replica/replicaScene.ts'
 import { Scares } from './monster/scares.ts'
 import { Sites } from './map/sites.ts'
 import { PondDepths } from './map/pond/pond.ts'
@@ -44,6 +45,7 @@ export class View {
   readonly sites = new Sites()
   readonly space = new Space()
   readonly pond: PondDepths
+  readonly replica: ReplicaScene
   readonly scares: Scares
   readonly oddities: OddityField
   readonly traps = new Traps()
@@ -91,6 +93,7 @@ export class View {
     this.build = buildOf(quality)
     this.building = new Building(assets, quality, this.stage.torch)
     this.pond = new PondDepths(assets, this.building.materials, quality.look)
+    this.replica = new ReplicaScene(assets)
     this.items = new Items(this.prototypes, quality.view)
     this.scares = new Scares(assets, this.prototypes, this.building)
     this.oddities = new OddityField(assets, this.building.root)
@@ -102,7 +105,7 @@ export class View {
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.pub.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.breath.root, this.space.root, this.pond.root, this.pond.hatch, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.pub.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.breath.root, this.space.root, this.pond.root, this.pond.hatch, this.replica.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }
@@ -186,6 +189,7 @@ export class View {
     this.stage.wear(build)
     this.building.wear(build)
     this.pond.wear(build.look)
+    this.replica.wear(build.look)
   }
 
   private compile(effects?: boolean) {
