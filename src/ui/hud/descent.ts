@@ -4,7 +4,7 @@ import { nameFloor } from '../../../shared/map/shapes.ts'
 import { deepestLevel } from '../../game/session/depth.ts'
 import type { Target } from '../../game/player/targets.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { nameOf } from './names.ts'
+import { findName } from './names.ts'
 import type { Task } from './task.ts'
 
 type DescentEvent = Extract<GameEvent, { type: 'descent' }>
@@ -32,7 +32,7 @@ export function describeDescentEvent({ act, player }: DescentEvent, { self, snap
   if (act === 'doors' || act === 'lamp') return null
   if (act === 'found') return { text: fill(toasts.found, { floor: nameFloor(TELETYPE.floor) }), seconds: 7 }
   const { own, other } = toasts[act]
-  const text = player === self ? own : fill(other, { name: nameOf(snapshot.players, player) })
+  const text = player === self ? own : fill(other, { name: findName(snapshot.players, player) })
   return text ? { text, seconds: 5 } : null
 }
 

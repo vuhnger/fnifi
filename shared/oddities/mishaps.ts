@@ -1,5 +1,5 @@
 import { type Wall, doors, stairAt, walls } from '../map/building.ts'
-import { wrongnessOf } from './distortion.ts'
+import { getWrongness } from './distortion.ts'
 import { props } from '../map/furniture/furniture.ts'
 import { angleOff, bearing, clamp, distance, pointAhead } from '../common/math.ts'
 import { clingable } from '../monster/climbing.ts'
@@ -60,7 +60,7 @@ export class Mishaps {
     const kind = this.draw()
     const viewer = pick(this.rng, viewers)
     const site = this.finders[mishapPlans[kind].finds](viewer)
-    this.wait = site ? between(this.rng, ...MISHAPS.restSeconds) / (1 + wrongnessOf(this.sim.night)) : MISHAPS.retrySeconds
+    this.wait = site ? between(this.rng, ...MISHAPS.restSeconds) / (1 + getWrongness(this.sim.night)) : MISHAPS.retrySeconds
     if (site) this.sim.emit({ type: 'mishap', kind, floor: viewer.floor, ...site })
   }
 

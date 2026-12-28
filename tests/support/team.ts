@@ -10,7 +10,7 @@ import { Grading } from '../../shared/objectives/grading.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { isBottleNight, nightOn } from '../../shared/game/nights.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, GRADING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SPEED, TRAP, VISIT, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, GRADING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SPEED, TRAP, VISIT, type Item, hasRoom, isBottle, itemSpots, getPace } from '../../shared/game/rules.ts'
 import { roomAt } from '../../shared/map/building.ts'
 import { type Figure, readPack } from '../../shared/monster/pack.ts'
 import { fights } from '../../shared/objectives/fights.ts'
@@ -157,7 +157,7 @@ export class Team {
     if (this.handleTrap(player)) return
     const refuge = this.stage() === 'disarm' ? null : this.refuge(player)
     if (refuge && this.isLaden(player)) this.sim.act(player.id, { type: 'lower', yaw: player.yaw })
-    const goal = refuge ?? this.avoidGuardRobot(player) ?? this.goalFor(player)
+    const goal = refuge ?? this.avoidGuardRobot(player) ?? this.pickGoal(player)
     if (goal) this.pursue(player, goal)
   }
 
@@ -376,7 +376,7 @@ export class Team {
     if (player.hold?.kind !== kind) this.sim.act(player.id, { type: 'hold', kind })
   }
 
-  private goalFor(player: Player): Goal | null {
+  private pickGoal(player: Player): Goal | null {
     const { sim } = this
     const captive = sim.standing().find((other) => other.held && other !== player)
     if (captive) return { key: `free${captive.id}`, at: captive.body, near: 1.2, arrive: () => {} }
@@ -476,7 +476,7 @@ export class Team {
     return { key: site ? `site${site.id}` : `refuge${refuge.x}`, at: site ? standAt(site) : refuge, near: 0.5, arrive }
   }
 
-  private handIn(player: Player, { sites, assignment }: ObjectiveView): Goal | null {
+  private createHandInGoal(player: Player, { sites, assignment }: ObjectiveView): Goal | null {
     const { current } = this.sim.objectives
     if (!assignment || !(current instanceof Coursework) || assignment.stage === 'hunt') return null
     if (assignment.stage === 'board') {
@@ -498,7 +498,7 @@ export class Team {
     if (!grades || !(current instanceof Grading)) return null
     if (grades.called === player.id) this.answerGrade(player, current)
     if (grades.called) return { key: 'still', at: player.body, near: 1, arrive: () => {} }
-    const own = current.book.gradeOf(player)
+    const own = current.book.getGrade(player)
     const spot = marks.find(({ grade }) => grade === own) ?? marks[Number(player.id.slice(1)) % marks.length]
     const canSign = grades.isOpen && grades.missing.length === 0 && protocol.state === 'idle' && player === this.ableToHelp()[0]
     const arrive = () => {
@@ -508,15 +508,15 @@ export class Team {
   }
 
   private answerGrade(player: Player, { book, examiner }: Grading) {
-    if (examiner.call!.left < GRADING.answerSeconds - ANSWER_DELAY) this.sim.act(player.id, { type: 'reply', choice: gradeLetters.indexOf(book.gradeOf(player)!) })
+    if (examiner.call!.left < GRADING.answerSeconds - ANSWER_DELAY) this.sim.act(player.id, { type: 'reply', choice: gradeLetters.indexOf(book.getGrade(player)!) })
   }
 
   private duty(player: Player, objective: ObjectiveView): Goal | null {
     if (objective.grades) return this.sitExam(player, objective)
     if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
     if (objective.pub?.stage === 'guests' && inRoom(player.body, PUB)) return this.lightPub(player, objective)
-    if (objective.assignment && objective.assignment.stage !== 'search') return this.handIn(player, objective)
-    const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective) ?? this.lockFor(player, objective)
+    if (objective.assignment && objective.assignment.stage !== 'search') return this.createHandInGoal(player, objective)
+    const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective) ?? this.findLock(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {
       if (isLocked(site, objective)) {
@@ -539,7 +539,7 @@ export class Team {
     return this.porter(able, `site${load.id}`, load) === player ? load : undefined
   }
 
-  private lockFor(player: Player, objective: ObjectiveView) {
+  private findLock(player: Player, objective: ObjectiveView) {
     const site = objective.sites.find((entry) => isLocked(entry, objective))
     return site && this.ableToHelp().sort((a, b) => gap(a.body, site) - gap(b.body, site))[0] === player ? site : undefined
   }
@@ -628,7 +628,7 @@ export class Team {
     const isLaden = this.isLaden(player)
     const crouched = this.isCrouching(player)
     const pace = !isLaden && (this.hunted(player, player.body) || this.isCornered(player)) ? RUN : WALK
-    const step = Math.min(distance, (crouched ? SPEED.crouch : pace) * paceOf({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
+    const step = Math.min(distance, (crouched ? SPEED.crouch : pace) * getPace({ held: player.held, wounded: player.wounded > 0, drugged: player.drugged > 0, laden: isLaden }) * STEP)
     const next = sim.world.move(player.body, (dx / (distance || 1)) * step, (dz / (distance || 1)) * step, PLAYER_RADIUS)
     const isAtWire = sim.traps.view().some((trap) => trap.kind === 'wire' && trap.state === 'armed' && !isOverlooked(trap.id, player.id) && gap(trap, player.body) < TRAP.wireHalfWidth)
     sim.applyInput(player.id, { ...next, yaw: aim ?? Math.atan2(dx, dz), pitch: 0, crouched, height: isAtWire ? TRAP.wireHeight * 1.5 : jumpOnto(player.body, next), light: aim !== null || this.lit.has(player.id) || (sim.guardRobot.view() !== null && !this.isDark(player)) })
@@ -636,12 +636,12 @@ export class Team {
 }
 
 export function teamAgainst(foe: keyof typeof finaleStages, size: number, seed: number) {
-  const { sim, team } = teamOf(size, seed, CLASS_NIGHT)
+  const { sim, team } = createTeam(size, seed, CLASS_NIGHT)
   sim.finale = fights[foe](sim)
   return { sim, team }
 }
 
-export function teamOf(size: number, seed: number, night: number) {
+export function createTeam(size: number, seed: number, night: number) {
   const sim = new Simulation(seed)
   for (let index = 0; index < size; index++) sim.addPlayer(`p${index}`, `P${index}`)
   sim.startNight(night)

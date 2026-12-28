@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import { props } from '../../../../shared/map/furniture/furniture.ts'
 import { MEME_WALL } from '../../../../shared/map/furniture/memes.ts'
 import { strings } from '../../../locales/strings.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { type Area, type Pen, INK, fillArea, fillDisc, stainPaper, strokePath, writeRows, writeText } from '../memes/pen.ts'
 import { HAND } from '../../engine/fonts.ts'
-import { at, levelOf, merged, painted, rod, slab } from '../../engine/shapes.ts'
+import { at, getFloorLevel, merged, painted, rod, slab } from '../../engine/shapes.ts'
 import { placement } from '../props/props.ts'
 import { plate } from '../signs/signs.ts'
 
@@ -23,7 +23,7 @@ const LAMP_TILT = 0.7
 const SHADES = [STEEL, CABLE, CORD, SOCKETS, ...FLAGS]
 
 const labelArea = (index: number): Area => ({ x: 320 + (index % 2) * 350, y: 300 + Math.floor(index / 2) * 230, ...LABEL })
-const plateOf = (width: number, height: number, area: Area) => plate(width, height, [area.x / SHEET, area.y / SHEET, area.width / SHEET, area.height / SHEET])
+const createPlate = (width: number, height: number, area: Area) => plate(width, height, [area.x / SHEET, area.y / SHEET, area.width / SHEET, area.height / SHEET])
 const drawAt = (pen: Pen, { x, y }: Area, draw: () => void) => {
   pen.save()
   pen.translate(x, y)
@@ -59,13 +59,13 @@ function drawLabel(pen: Pen, [name, line]: string[], index: number) {
 }
 
 function drawPrints() {
-  const { canvas, context } = canvasOf(SHEET, SHEET)
+  const { canvas, context } = createCanvas(SHEET, SHEET)
   const { banner, stand, cupboards } = strings.societies
   drawAt(context, BANNER, () => drawBanner(context, banner))
   drawAt(context, STAND, () => drawStand(context, stand))
   cupboards.forEach((lines, index) => drawAt(context, labelArea(index), () => drawLabel(context, lines, index)))
   SHADES.forEach((shade, index) => fillArea(context, new THREE.Color(shade).getStyle(), { x: SWATCH.x + index * SWATCH.size, y: SWATCH.y, width: SWATCH.size, height: SWATCH.size }))
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 function dyeFromSheet(geometry: THREE.BufferGeometry) {
@@ -94,10 +94,10 @@ function createBanner() {
   return cloth.rotateY(Math.PI).translate(141.9, 2.62, 9.1)
 }
 
-const createStandCloth = () => plateOf(0.85, 1.98, STAND).rotateY(-Math.PI / 2).translate(143.2, 1.07, 7.15)
+const createStandCloth = () => createPlate(0.85, 1.98, STAND).rotateY(-Math.PI / 2).translate(143.2, 1.07, 7.15)
 
 const createLabels = (cabinets: THREE.Matrix4[]) =>
-  cabinets.map((cabinet, index) => plateOf(0.34, 0.22, labelArea(index)).rotateZ([0.05, -0.03, -0.06, 0.02][index]).translate([-0.2, 0.12, 0.18, -0.1][index], 0.66, 0.275).applyMatrix4(cabinet))
+  cabinets.map((cabinet, index) => createPlate(0.34, 0.22, labelArea(index)).rotateZ([0.05, -0.03, -0.06, 0.02][index]).translate([-0.2, 0.12, 0.18, -0.1][index], 0.66, 0.275).applyMatrix4(cabinet))
 
 const createStandFrame = () => [slab(STEEL, 143.12, 0, 6.7, 143.32, 0.08, 7.6), slab(STEEL, 143.19, 2.05, 6.71, 143.23, 2.09, 7.59), rod(STEEL, at(143.25, 0.05, 7.15), at(143.22, 2.06, 7.15), 0.01)]
 
@@ -137,7 +137,7 @@ function fix(geometry: THREE.BufferGeometry, material: THREE.Material) {
 
 export function buildForeningskontor() {
   const group = new THREE.Group()
-  const level = levelOf(MEME_WALL.floor)
+  const level = getFloorLevel(MEME_WALL.floor)
   const cabinets = props.filter(({ model, room }) => model === 'cabinet' && room === 'foreningskontoret').map((prop) => placement(prop).premultiply(new THREE.Matrix4().makeTranslation(0, -level, 0)))
   group.position.y = level
   const material = new THREE.MeshStandardMaterial({ map: drawPrints(), roughness: 0.8 })

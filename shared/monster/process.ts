@@ -62,7 +62,7 @@ export class Process {
   }
 
   private chooseTarget(prey: readonly Player[], replica: Replica) {
-    const measureReach = ({ body }: Player) => replica.lengthTo(this.at, body)
+    const measureReach = ({ body }: Player) => replica.measureLength(this.at, body)
     const wanted = this.wake === 'sprint' ? prey.filter(({ speed }) => speed > DESCENT.sprintSpeed) : prey
     return wanted.map((player) => ({ player, length: measureReach(player) })).filter(({ length }) => length < Infinity).sort((a, b) => a.length - b.length)[0]?.player ?? null
   }

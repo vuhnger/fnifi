@@ -1,7 +1,7 @@
 import { type Floor, type Rect, type Room, roomAt, rooms } from '../map/building.ts'
 import { distance } from '../common/math.ts'
 import { type PathCost, isWalkable, walkableLine } from '../map/grid.ts'
-import { findPath, regionFrom } from '../map/nav.ts'
+import { findPath, createRegion } from '../map/nav.ts'
 import { type Rng, pick } from '../common/rng.ts'
 import { crosses } from '../map/collision.ts'
 import type { Body, Point, Shutter } from '../map/world.ts'
@@ -23,10 +23,10 @@ const rolling: PathCost = { doorPenalty: () => Infinity, stairs: false }
 
 const connected = aisles.reduce<Body[][]>((groups, body) => {
   if (groups.some((group) => group.includes(body))) return groups
-  return [...groups, aisles.filter(regionFrom(body, rolling))]
+  return [...groups, aisles.filter(createRegion(body, rolling))]
 }, [])
 
-function aislesReachableFrom(from: Body): Body[] {
+function findReachableAisles(from: Body): Body[] {
   const nearest = (group: Body[]) => Math.min(...group.filter((body) => body.floor === from.floor && distance(body, from) < 6 && walkableLine(from.floor, from, body)).map((body) => distance(body, from)))
   return connected.reduce<{ group: Body[]; away: number }>((best, group) => {
     const away = nearest(group)
@@ -63,7 +63,7 @@ function routeBetween(from: Body, to: Body, shutters: readonly Shutter[]): Body[
 }
 
 export function planRobotRoute(rng: Rng, shutters: readonly Shutter[], from: Body, near: Body | null): Body[] | null {
-  const reachable = aislesReachableFrom(from).filter((body) => distance(body, from) > 7 && distance(body, from) < 34)
+  const reachable = findReachableAisles(from).filter((body) => distance(body, from) > 7 && distance(body, from) < 34)
   if (reachable.length === 0) return null
   const options = Array.from({ length: 8 }, () => pick(rng, reachable))
   if (near) options.sort((a, b) => Math.abs(distance(a, near) - 7) - Math.abs(distance(b, near) - 7))

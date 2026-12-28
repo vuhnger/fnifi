@@ -3,13 +3,13 @@ import { MACHINES, START } from '../../shared/map/building.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { type Foe, type PlayerView, type Snapshot, finaleStages, objectiveKinds } from '../../shared/game/state.ts'
 import { World } from '../../shared/map/world.ts'
-import { findGuide, findRescue, goalsFor } from '../../src/game/player/guide.ts'
+import { findGuide, findRescue, listGoals } from '../../src/game/player/guide.ts'
 import { strings } from '../../src/locales/strings.ts'
 import { describeMate } from '../../src/ui/hud/crew.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
 import { FIGHT_NIGHT, LECTURER_NIGHT, POND_NIGHT, SHARED_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { runUntil } from '../support/run.ts'
-import { teamAgainst, teamOf } from '../support/team.ts'
+import { teamAgainst, createTeam } from '../support/team.ts'
 
 const SELF = 'p0'
 const troubles = { downed: { status: 'downed' }, trapped: { held: true } } as const
@@ -18,12 +18,12 @@ const change = (snapshot: Snapshot, player: string, changed: Partial<PlayerView>
 
 function show(sim: Simulation, snapshot: Snapshot) {
   const self = snapshot.players.find(({ id }) => id === SELF)!
-  const guide = findGuide(self, goalsFor(snapshot, self, sim.worldState().items), sim.world)
+  const guide = findGuide(self, listGoals(snapshot, self, sim.worldState().items), sim.world)
   return { goal: guide?.kind, place: guide?.place, task: describeTask(snapshot, SELF, guide) }
 }
 
 function launchObjective(kind: (typeof objectiveKinds)[number]) {
-  const { sim } = teamOf(3, 1, 4)
+  const { sim } = createTeam(3, 1, 4)
   sim.layBottles()
   sim.monster.arrive = () => undefined
   sim.objectives.plan = []
@@ -33,7 +33,7 @@ function launchObjective(kind: (typeof objectiveKinds)[number]) {
 }
 
 function openFinale(foe: Foe, stage: number) {
-  const { sim } = foe === 'visit' || foe === 'crowd' || foe === 'toddler' ? teamAgainst(foe, 3, 1) : teamOf(3, 1, { pantemannen: FIGHT_NIGHT, surgeon: SURGEON_NIGHT, both: SHARED_NIGHT, pond: POND_NIGHT, lecturer: LECTURER_NIGHT }[foe])
+  const { sim } = foe === 'visit' || foe === 'crowd' || foe === 'toddler' ? teamAgainst(foe, 3, 1) : createTeam(3, 1, { pantemannen: FIGHT_NIGHT, surgeon: SURGEON_NIGHT, both: SHARED_NIGHT, pond: POND_NIGHT, lecturer: LECTURER_NIGHT }[foe])
   const { finale } = sim.snapshot(SELF)
   const view = { foe, stage, stages: finaleStages[foe].length, progress: 0, vulnerable: true, scene: null }
   if (finale) while (sim.finale!.view().stage < stage) sim.finale!.next()
@@ -60,7 +60,7 @@ describe('the objective while a teammate needs help', () => {
   })
 
   it('stays when there are only bottles to find, and when the entrance is open', () => {
-    const { sim } = teamOf(3, 1, 1)
+    const { sim } = createTeam(3, 1, 1)
     sim.layBottles()
     const snapshot = change(sim.snapshot(SELF), 'p1', troubles.downed)
     expect(show(sim, snapshot).goal).toBe('collect')
@@ -83,7 +83,7 @@ describe('the objective while a teammate needs help', () => {
 })
 
 describe('the way to a teammate', () => {
-  const { sim } = teamOf(4, 1, 1)
+  const { sim } = createTeam(4, 1, 1)
   const [near, far] = [{ ...START, x: START.x - 4 }, MACHINES[1]]
   const { players } = sim.snapshot(SELF)
   const place = (id: string, changed: Partial<PlayerView>): PlayerView => ({ ...players.find((player) => player.id === id)!, ...changed })

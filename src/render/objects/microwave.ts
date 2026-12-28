@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, MICROWAVE } from '../../../shared/map/building.ts'
 import type { MicrowaveView } from '../../../shared/game/state.ts'
 import { strings } from '../../locales/strings.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { type Part, mergeByMaterial } from '../engine/geometry.ts'
 import { Readout } from './readout.ts'
 import { createSocks } from './socks.ts'
@@ -24,17 +24,17 @@ const PLATE_SPEED = 0.63
 export const microwaveGlow = { floor: MICROWAVE.floor, x: MICROWAVE.x, y: MICROWAVE.y + 0.12, z: MICROWAVE.z + 0.65, color: 0xffb765, strength: 0.35 }
 
 function screenMesh() {
-  const { canvas, context } = canvasOf(512, 320)
+  const { canvas, context } = createCanvas(512, 320)
   context.fillStyle = 'rgba(8, 9, 10, 0.94)'
   context.fillRect(0, 0, 512, 320)
   context.globalCompositeOperation = 'destination-out'
   context.fillStyle = 'rgba(0, 0, 0, 0.75)'
   for (let y = 26; y < 300; y += 7) for (let x = 26 + (y % 2) * 3.5; x < 490; x += 7) context.fillRect(x, y, 4.4, 4.4)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 function notice() {
-  const { canvas, context } = canvasOf(420, 297)
+  const { canvas, context } = createCanvas(420, 297)
   context.fillStyle = '#ddd8c8'
   context.fillRect(0, 0, 420, 297)
   context.fillStyle = 'rgba(190, 170, 110, 0.55)'
@@ -45,7 +45,7 @@ function notice() {
     context.font = `${index === 0 ? 74 : 44}px "Reenie Beanie", "Comic Sans MS", cursive`
     context.fillText(line, 210, 100 + index * 58, 390)
   })
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 function casing(lining: THREE.Material) {

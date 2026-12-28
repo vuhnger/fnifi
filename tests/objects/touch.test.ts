@@ -20,13 +20,13 @@ function startAt(kind: TouchKind) {
   const touch = () => {
     stand()
     sim.act('a', { type: 'touch', id: touchable.id })
-    return touchesIn(sim)
+    return listTouches(sim)
   }
   return { sim, player, touchable, touch }
 }
 
-const touchesIn = (sim: Simulation) => sim.drain().filter((event): event is TouchEvent => event.type === 'touch')
-const bottlesIn = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind)).length + [...sim.players.values()].reduce((sum, { bag }) => sum + bag.filter(isBottle).length, 0)
+const listTouches = (sim: Simulation) => sim.drain().filter((event): event is TouchEvent => event.type === 'touch')
+const countBottles = (sim: Simulation) => sim.supplies.items.filter(({ kind }) => isBottle(kind)).length + [...sim.players.values()].reduce((sum, { bag }) => sum + bag.filter(isBottle).length, 0)
 
 describe('touching the building', () => {
   it('answers once until the thing has calmed down', () => {
@@ -41,7 +41,7 @@ describe('touching the building', () => {
     const { sim, player, touchable } = startAt('bin')
     player.body = { ...player.body, x: touchable.x + 4 }
     sim.act('a', { type: 'touch', id: touchable.id })
-    expect(touchesIn(sim)).toEqual([])
+    expect(listTouches(sim)).toEqual([])
   })
 
   it('leaves printers and screens dead without power', () => {
@@ -68,7 +68,7 @@ describe('touching the building', () => {
 
   it('moves a bottle from far away instead of making a new one, and only a few each night', () => {
     const { sim, touch } = startAt('bin')
-    const bottles = bottlesIn(sim)
+    const bottles = countBottles(sim)
     let found = 0
     for (let turn = 0; turn < 60; turn++) {
       const [event] = touch()
@@ -76,7 +76,7 @@ describe('touching the building', () => {
       sim.time += 60
     }
     expect(found).toBe(TOUCH.findsPerNight)
-    expect(bottlesIn(sim)).toBe(bottles)
+    expect(countBottles(sim)).toBe(bottles)
   })
 
   it('rinses off some of the smell with clean water', () => {
@@ -111,7 +111,7 @@ describe('a ringing phone', () => {
       for (let second = 0; second < NIGHT_SECONDS; second++) {
         sim.time++
         touches.update(1)
-        if (!touchesIn(sim).some(({ outcome, touch }) => outcome === 'ringingPhone' && touch === touchable.id)) continue
+        if (!listTouches(sim).some(({ outcome, touch }) => outcome === 'ringingPhone' && touch === touchable.id)) continue
         player.body = near
         return { sim, touchable, touches, player }
       }
@@ -122,10 +122,10 @@ describe('a ringing phone', () => {
   it('is answered at once by whoever picks it up, and then stays quiet', () => {
     const { sim, touchable, touches, player } = ringAt()
     touches.touch(player, touchable.id)
-    expect(touchesIn(sim)).toMatchObject([{ outcome: 'answeredPhone', player: 'a' }])
+    expect(listTouches(sim)).toMatchObject([{ outcome: 'answeredPhone', player: 'a' }])
     sim.time += TOUCH.ringSeconds * 2
     touches.update(0)
-    expect(touchesIn(sim)).toEqual([])
+    expect(listTouches(sim)).toEqual([])
   })
 
   it('calls him to the phone when nobody answers', () => {
@@ -150,7 +150,7 @@ describe('the building on its own', () => {
         sim.time++
         touches.update(1)
       }
-      const stirred = touchesIn(sim)
+      const stirred = listTouches(sim)
       expect(stirred.length).toBeGreaterThanOrEqual(3)
       for (const event of stirred) {
         expect(event).toMatchObject({ player: null, floor: touchable.floor })

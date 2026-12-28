@@ -8,7 +8,7 @@ import { World } from '../../shared/map/world.ts'
 import { swimmerSpot } from '../../shared/player/swimming.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { carry } from '../support/bot.ts'
-import { createCrew, dive, inputFor, put } from '../support/divers.ts'
+import { createCrew, dive, createInput, put } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 
 const DEEP = { x: ENTRY.x, y: 14, z: ENTRY.z - 6 }
@@ -52,17 +52,17 @@ describe('swimming', () => {
     ['outside', { x: DEEP.x - 60, y: DEEP.y, z: DEEP.z }],
   ])('refuses a leap %s', (_, asked) => {
     const { sim, player } = swimmer()
-    expect(sim.applyInput(player.id, inputFor(player, asked))).toMatchObject({ body: { floor: POND_FLOOR, height: DEEP.y } })
+    expect(sim.applyInput(player.id, createInput(player, asked))).toMatchObject({ body: { floor: POND_FLOOR, height: DEEP.y } })
     expect(swimmerSpot(player)).toEqual(DEEP)
   })
 
   it('refuses another floor from below, and the pond from the building', () => {
     const { sim, player } = swimmer()
-    expect(sim.applyInput(player.id, { ...inputFor(player, DEEP), floor: 0, x: EXIT.x, z: EXIT.z, height: 0 })).not.toBeNull()
+    expect(sim.applyInput(player.id, { ...createInput(player, DEEP), floor: 0, x: EXIT.x, z: EXIT.z, height: 0 })).not.toBeNull()
     expect(isInPond(player.body)).toBe(true)
     const { sim: dry, player: walker } = createCrew(1, 1, false)
     const before = { ...walker.body }
-    expect(dry.applyInput(walker.id, { ...inputFor(walker, DEEP), floor: POND_FLOOR })).not.toBeNull()
+    expect(dry.applyInput(walker.id, { ...createInput(walker, DEEP), floor: POND_FLOOR })).not.toBeNull()
     expect(walker.body).toEqual(before)
   })
 
@@ -71,7 +71,7 @@ describe('swimming', () => {
     const [north] = pondRooms
     put(sim, player, { x: north.x0 + 1, y: north.y0 + 1, z: north.z0 + 1 })
     for (let step = 0; step < 60; step++) {
-      sim.applyInput(player.id, inputFor(player, { ...swimmerSpot(player), x: player.body.x - 0.2 }))
+      sim.applyInput(player.id, createInput(player, { ...swimmerSpot(player), x: player.body.x - 0.2 }))
       sim.update(0.1)
     }
     expect(player.body.x).toBeGreaterThan(north.x0)
@@ -83,7 +83,7 @@ describe('swimming', () => {
     sim.diving.pull = pull
     let time = 0
     for (; time < 30 && player.height < SURFACE - 1; time += 0.05) {
-      sim.applyInput(player.id, inputFor(player, { ...swimmerSpot(player), y: player.height + 0.35 }))
+      sim.applyInput(player.id, createInput(player, { ...swimmerSpot(player), y: player.height + 0.35 }))
       sim.diving.pull = pull
       sim.update(0.05)
       player.air = 1
@@ -100,7 +100,7 @@ describe('swimming', () => {
       const { yaw, pitch, ...intent } = paths[Math.floor(frame / 480)]
       Object.assign(walker, { yaw, pitch })
       walker.step(1 / 60, { ...intent, sprint: frame % 300 < 150, crouch: false }, world)
-      if (frame % 3 === 0) expect(sim.applyInput(player.id, inputFor(player, { x: walker.body.x, y: walker.height, z: walker.body.z }))).toBeNull()
+      if (frame % 3 === 0) expect(sim.applyInput(player.id, createInput(player, { x: walker.body.x, y: walker.height, z: walker.body.z }))).toBeNull()
       sim.update(1 / 60)
       player.air = 1
     }

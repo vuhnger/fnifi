@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { START, doors, rooms } from '../../shared/map/building.ts'
 import { distance } from '../../shared/common/math.ts'
-import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { hasDanger } from '../../shared/game/nights.ts'
 import { type ItemKind, SPEED, GUARD_ROBOT, isBottle } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
 import { carry, tick, unlockEntrance } from '../support/bot.ts'
-import { firstWith, FIGHT_NIGHT, nights } from '../support/nights.ts'
-import { teamOf } from '../support/team.ts'
+import { findFirstNight, FIGHT_NIGHT, nights } from '../support/nights.ts'
+import { createTeam } from '../support/team.ts'
 
 const hall = { floor: 0, x: 92, z: 8 }
-const NIGHT = firstWith('guardRobot')
+const NIGHT = findFirstNight('guardRobot')
 const GAMES = [1, 2, 3, 4, 5, 6]
 const SHARE = 3
 type Act = Extract<GameEvent, { type: 'guardRobot' }>['act']
 
-const actsIn = (events: GameEvent[]): Act[] => events.flatMap((event) => (event.type === 'guardRobot' ? [event.act] : []))
-const bottlesIn = (sim: Simulation) => [...sim.supplies.items.map(({ kind }) => kind), ...[...sim.players.values()].flatMap(({ bag }) => bag)].filter(isBottle).length
+const listActs = (events: GameEvent[]): Act[] => events.flatMap((event) => (event.type === 'guardRobot' ? [event.act] : []))
+const countBottles = (sim: Simulation) => [...sim.supplies.items.map(({ kind }) => kind), ...[...sim.players.values()].flatMap(({ bag }) => bag)].filter(isBottle).length
 
 function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as ItemKind[] } = {}) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   sim.monster.arrive = () => undefined
   sim.supplies.items = []
   for (const other of sim.standing().slice(1)) Object.assign(other, { light: false, body: { ...START, floor: 1, x: 53, z: 16 } })
@@ -36,7 +36,7 @@ function meeting({ size = 2, night = NIGHT, distance: away = 8, bag = [] as Item
 describe('the guard robot', () => {
   it('walks from the third night on, and never on a night without bottles', { timeout: 60_000 }, () => {
     for (const night of nights) {
-      const { sim } = teamOf(2, 5, night)
+      const { sim } = createTeam(2, 5, night)
       sim.monster.arrive = () => undefined
       for (const player of sim.standing()) player.light = false
       let isSeen = false
@@ -49,12 +49,12 @@ describe('the guard robot', () => {
   it('comes for a lit flashlight, but not for a dark player or a noise', () => {
     const lit = meeting()
     tick(lit.sim, 1.5)
-    expect(actsIn(lit.sim.drain())).toEqual(['spotted'])
+    expect(listActs(lit.sim.drain())).toEqual(['spotted'])
     expect(lit.guardRobot.view()).toMatchObject({ state: 'approach', target: lit.player.id })
     const dark = meeting()
     dark.player.light = false
     tick(dark.sim, 5, () => dark.sim.noise(dark.player.body, 30))
-    expect(actsIn(dark.sim.drain())).toEqual([])
+    expect(listActs(dark.sim.drain())).toEqual([])
     expect(dark.guardRobot.state).toBe('round')
   })
 
@@ -86,10 +86,10 @@ describe('the guard robot', () => {
     expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'guardRobot', act: 'taken', player: player.id, count: 3 }))
     carry(player, ['bottle'])
     tick(sim, GUARD_ROBOT.spareSeconds - 10)
-    expect(actsIn(sim.drain())).not.toContain('taken')
+    expect(listActs(sim.drain())).not.toContain('taken')
     Object.assign(guardRobot, { body: { ...player.body, x: player.body.x - 3 }, state: 'round', timer: 60, shift: 300 })
     tick(sim, 14)
-    expect(actsIn(sim.drain())).toContain('taken')
+    expect(listActs(sim.drain())).toContain('taken')
   })
 
   it('shows which bottles it takes from whom, reads them and rolls on', () => {
@@ -127,11 +127,11 @@ describe('the doors it locks', () => {
 
   it.each(GAMES)('never cut anyone off, game %i', { timeout: 60_000 }, (seed) => {
     const night = NIGHT + (seed % 3)
-    const { sim } = teamOf(2, seed * 7919, night)
+    const { sim } = createTeam(2, seed * 7919, night)
     const everywhere = places(night)
     const reached = () => {
       const { doorLocked, shutters } = sim.world
-      const isReached = regionFrom(START, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0), shutters })
+      const isReached = createRegion(START, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0), shutters })
       return everywhere.map(isReached)
     }
     const before = [...sim.world.doorLocked]
@@ -153,7 +153,7 @@ describe('the doors it locks', () => {
   })
 
   it('give way to an objective that locks doors of its own, and come back as they were', () => {
-    const { sim } = teamOf(2, 3, NIGHT)
+    const { sim } = createTeam(2, 3, NIGHT)
     const { bolt } = sim.guardRobot
     const [mine, other] = doors.filter(({ id }) => bolt.fits(id)).map(({ id }) => id)
     bolt.lock(mine!)
@@ -179,14 +179,14 @@ describe('a whole night with the guard robot', () => {
   it('takes bottles from a team and loses none of them', { timeout: 120_000 }, () => {
     const acts = new Set<Act>()
     for (let seed = 1; seed <= 4 && !acts.has('taken'); seed++) {
-      const { sim, team } = teamOf(3, seed, NIGHT)
+      const { sim, team } = createTeam(3, seed, NIGHT)
       sim.monster.arrive = () => undefined
       sim.quota = 60
-      const smallest = bottlesIn(sim)
-      const hasVanished = () => bottlesIn(sim) + sim.deposited < smallest
-      team.play(300, () => hasVanished() || actsIn(team.events).includes('taken'))
+      const smallest = countBottles(sim)
+      const hasVanished = () => countBottles(sim) + sim.deposited < smallest
+      team.play(300, () => hasVanished() || listActs(team.events).includes('taken'))
       expect(hasVanished(), `game ${seed}`).toBe(false)
-      for (const act of actsIn(team.events)) acts.add(act)
+      for (const act of listActs(team.events)) acts.add(act)
     }
     expect([...acts]).toEqual(expect.arrayContaining(['arrived', 'spotted', 'taken']))
   })

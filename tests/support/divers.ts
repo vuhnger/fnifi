@@ -37,7 +37,7 @@ export function dive(sim: Simulation, player: Player) {
 
 export const currentStage = (sim: Simulation): PondStage => finaleStages.pond[sim.finale!.view().stage]
 
-export function skipTo(sim: Simulation, stage: PondStage) {
+export function skipStages(sim: Simulation, stage: PondStage) {
   while (currentStage(sim) !== stage) sim.finale!.next()
 }
 
@@ -46,7 +46,7 @@ export function put(sim: Simulation, player: Player, at: WaterPoint) {
   player.allowance = SWIM.burst
 }
 
-export const inputFor = (player: Player, at: WaterPoint, look: Look = player, light = true) => ({ floor: player.body.floor, x: at.x, z: at.z, height: at.y, yaw: look.yaw, pitch: look.pitch, crouched: false, light })
+export const createInput = (player: Player, at: WaterPoint, look: Look = player, light = true) => ({ floor: player.body.floor, x: at.x, z: at.z, height: at.y, yaw: look.yaw, pitch: look.pitch, crouched: false, light })
 
 export class Divers {
   readonly events: GameEvent[] = []
@@ -102,10 +102,10 @@ export class Divers {
     const yaw = player.yaw + Math.max(-TURN * STEP, Math.min(TURN * STEP, wrapAngle(look.yaw - player.yaw)))
     const pitch = player.pitch + Math.max(-TURN * STEP, Math.min(TURN * STEP, look.pitch - player.pitch))
     const shake = () => (this.rng() - 0.5) * 2 * AIM_ERROR
-    this.sim.applyInput(player.id, inputFor(player, at, { yaw: yaw + shake(), pitch: pitch + shake() }, light))
+    this.sim.applyInput(player.id, createInput(player, at, { yaw: yaw + shake(), pitch: pitch + shake() }, light))
   }
 
-  private swimTo(player: Player, at: WaterPoint, goal: WaterPoint, isHurried = false) {
+  private swimStroke(player: Player, at: WaterPoint, goal: WaterPoint, isHurried = false) {
     const [next] = findRoute(at, goal)
     const { pull } = this.sim.diving
     const pace = (isHurried ? SWIM.sprint : SWIM.cruise) * 0.92
@@ -120,7 +120,7 @@ export class Divers {
     if (haven) {
       const isDry = span(at, haven) < 0.5 && !this.isFresh(haven)
       if (player.air > 0.92 || (isDry && player.air > 0.4) || currentStage(this.sim) === 'surface') this.breaks.delete(player.id)
-      else this.swimTo(player, at, haven, player.air < 0.12)
+      else this.swimStroke(player, at, haven, player.air < 0.12)
       return this.breaks.has(player.id)
     }
     const places = [...pockets.filter((_, index) => this.sim.diving.isFull(index)).map((pocket) => ({ ...pocket, y: pocket.y - SWIM.radius })), { x: ENTRY.x, y: SURFACE, z: ENTRY.z }]
@@ -141,7 +141,7 @@ export class Divers {
     const nearest = downed && this.able().sort((a, b) => span(swimmerSpot(a), swimmerSpot(downed)) - span(swimmerSpot(b), swimmerSpot(downed)))[0]
     if (downed && nearest === player) {
       if (span(at, swimmerSpot(downed)) < 2) this.hold(player, { type: 'hold', kind: 'revive', player: downed.id })
-      else this.swimTo(player, at, swimmerSpot(downed), true)
+      else this.swimStroke(player, at, swimmerSpot(downed), true)
       return true
     }
     const breathless = others.find((other) => other.status === 'active' && other.air < 0.25 && player.air > 0.55 && span(at, swimmerSpot(other)) < 1.8)
@@ -158,7 +158,7 @@ export class Divers {
   }
 
   private dive(player: Player, at: WaterPoint) {
-    this.swimTo(player, at, { x: ENTRY.x, y: SURFACE, z: ENTRY.z })
+    this.swimStroke(player, at, { x: ENTRY.x, y: SURFACE, z: ENTRY.z })
   }
 
   private valves(player: Player, at: WaterPoint) {
@@ -169,7 +169,7 @@ export class Divers {
     const id = own ?? left.sort((a, b) => valveCost(a) - valveCost(b))[0]
     if (id === undefined) return
     if (span(at, valveSpots[id]) < 1.5) this.hold(player, { type: 'hold', kind: 'valve', valve: id })
-    else this.swimTo(player, at, valveSpots[id])
+    else this.swimStroke(player, at, valveSpots[id])
   }
 
   private grips(player: Player, at: WaterPoint) {
@@ -177,11 +177,11 @@ export class Divers {
     const index = this.able().indexOf(player)
     const grip = gripSpots[left[this.sim.players.size === 1 ? 0 : index % left.length]]
     if (span(at, grip) < Math.min(SHINE_FROM, GRIP.range) && isClearWater(at, grip)) this.turn(player, at, lookAt(at, grip))
-    else this.swimTo(player, at, { x: grip.x + Math.sin(grip.yaw) * 4, y: grip.y, z: grip.z + Math.cos(grip.yaw) * 4 })
+    else this.swimStroke(player, at, { x: grip.x + Math.sin(grip.yaw) * 4, y: grip.y, z: grip.z + Math.cos(grip.yaw) * 4 })
   }
 
   private surface(player: Player, at: WaterPoint) {
     if (at.y > SURFACE - 1.2 && span(at, { ...ENTRY, y: SURFACE }) < 2.5) this.sim.act(player.id, { type: 'dive' })
-    else this.swimTo(player, at, { x: ENTRY.x, y: SURFACE, z: ENTRY.z }, true)
+    else this.swimStroke(player, at, { x: ENTRY.x, y: SURFACE, z: ENTRY.z }, true)
   }
 }

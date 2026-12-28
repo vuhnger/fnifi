@@ -22,7 +22,7 @@ import { Space } from '../../src/render/map/space/space.ts'
 import { Traps } from '../../src/render/objects/traps.ts'
 import { createViewer } from '../gallery/viewer.ts'
 import { cues } from './cues.ts'
-import { type ShotName, startOf } from './shots.ts'
+import { type ShotName, getStart } from './shots.ts'
 import { WEST, EAST } from '../../shared/common/math.ts'
 
 type Viewer = Awaited<ReturnType<typeof createViewer>>
@@ -52,7 +52,7 @@ function summon({ assets, stage }: Viewer, x: number, z: number, yaw: number, fl
   return monster
 }
 
-function lookFrom({ stage }: Viewer, monster: Creature, dt: number, speed = 0) {
+function updateView({ stage }: Viewer, monster: Creature, dt: number, speed = 0) {
   monster.watch(stage.camera.position)
   monster.update(dt, speed)
   stage.throw = exposureReach(stage.throw, monster.distanceAhead(stage.camera))
@@ -143,7 +143,7 @@ const takes: Partial<Record<string, Take>> = {
         monster.root.position.x = CORRIDOR.x - (step === 1 ? 8 : 3.6)
         monster.glint(1)
         monster.play('idle', 0)
-        lookFrom(viewer, monster, dt)
+        updateView(viewer, monster, dt)
         const sweep = Math.sin(Math.min(time, 2.3) * 2.4) * 0.3 * (1 - smoothstep(time, 1.6, 2.3))
         return { turn: sweep, side: -0.7, beam: isDark ? 0 : flutter(time), shake: step, isBlack: time > 6.1, dread: 0.3 + step * 0.15 }
       }
@@ -162,7 +162,7 @@ const takes: Partial<Record<string, Take>> = {
         monster.mouth = 1
         monster.glint(1)
         monster.play('run', 0)
-        lookFrom(viewer, monster, dt, FLIGHT.speed)
+        updateView(viewer, monster, dt, FLIGHT.speed)
         return { ahead: FLIGHT.speed * time, rise: Math.abs(Math.sin(time * 9)) * 0.07, turn: back * -3.08, tilt: back * -0.06, beam: Math.max(back, flutter(time)), shake: 3, dread: 0.7, isBlack: time > 5.8 }
       }
     },
@@ -180,7 +180,7 @@ const takes: Partial<Record<string, Take>> = {
         monster.glint(1)
         monster.mouth = smoothstep(time, 2, 2.6)
         monster.play('idle', 0)
-        lookFrom(viewer, monster, dt, speed)
+        updateView(viewer, monster, dt, speed)
         return { tilt: lerp(-0.42, 0.24, smoothstep(time, 0.5, 1.6)) + smoothstep(time, 2.2, 3.4) * 0.3, ahead: -Math.max(0, time - 2.1) * 0.5, shake: time < 2.1 ? 0.6 : 2.5, dread: 0.8 }
       }
     },
@@ -195,7 +195,7 @@ const takes: Partial<Record<string, Take>> = {
         if (time % 0.5 < dt) viewer.building.lamps.disturb(1, 93, 15.4, 0.4)
         monster.root.position.x -= 1.4 * dt
         monster.glint(1)
-        lookFrom(viewer, monster, dt, 1.4)
+        updateView(viewer, monster, dt, 1.4)
         return { ahead: -time * 0.5, shake: 2, dread: 0.9 }
       }
     },
@@ -221,7 +221,7 @@ const takes: Partial<Record<string, Take>> = {
       return (_time, dt) => {
         monster.root.position.x += 2.4 * dt
         monster.glint(1)
-        lookFrom(viewer, monster, dt, 2.4)
+        updateView(viewer, monster, dt, 2.4)
         return { shake: 2, dread: 0.8 }
       }
     },
@@ -264,7 +264,7 @@ const takes: Partial<Record<string, Take>> = {
         monster.mouth = 1
         monster.glint(1)
         monster.play('run', 0)
-        lookFrom(viewer, monster, dt, 6)
+        updateView(viewer, monster, dt, 6)
         actors.update(time ? dt : SETTLING_SECONDS, { ...snapshot, time: snapshot.time + time, players }, 'Ada', stage.camera.position, 0, false)
         return { ahead: -time * 3.2, shake: 2.5, dread: 0.5 }
       }
@@ -300,7 +300,7 @@ const takes: Partial<Record<string, Take>> = {
         bike.shine(1)
         monster.play('sit', 0)
         monster.glint(1)
-        lookFrom(viewer, monster, dt, 6.5)
+        updateView(viewer, monster, dt, 6.5)
         monster.ride(bike)
         bike.lamp.getWorldPosition(lamp.position)
         lamp.target.position.copy(lamp.position).add(new THREE.Vector3(6, -0.6, 0))
@@ -317,7 +317,7 @@ const takes: Partial<Record<string, Take>> = {
       return (time, dt) => {
         monster.glint(1)
         monster.play('idle', 0)
-        lookFrom(viewer, monster, dt)
+        updateView(viewer, monster, dt)
         return { ahead: time * 0.3, rise: 0.12, shake: 2, dread: 1 }
       }
     },
@@ -361,7 +361,7 @@ export async function stageTake(name: ShotName) {
     holdCamera(camera, mount, time, move)
     stage.beam = move.beam ?? beam
     stage.dread = move.dread ?? 0
-    stage.beat = beatAt(startOf(name) + time)
+    stage.beat = beatAt(getStart(name) + time)
     building.update(dt, floor, camera.position)
     if (!isShown || time === 0) stage.snap()
     if (time === 0) stage.render(0)

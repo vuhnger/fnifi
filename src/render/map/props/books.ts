@@ -1,5 +1,5 @@
 import { createRng } from '../../../../shared/common/rng.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import type { Quad } from './builder.ts'
 
 const COVERS = ['#4a1916', '#1c2a3e', '#22352a', '#3f2f1d', '#17181b', '#57503f', '#6d6552', '#33363a', '#5a3a1a', '#2f2338']
@@ -15,7 +15,7 @@ const TOP_HEIGHT = 0.2
 const DEPTH = 0.24
 
 export function createBookSpines() {
-  const { canvas, context } = canvasOf(SIZE, SIZE)
+  const { canvas, context } = createCanvas(SIZE, SIZE)
   const random = createRng(41)
   const pick = (colors: string[]) => colors[Math.floor(random() * colors.length)]
   const drawBook = (x: number, bottom: number, wide: number) => {
@@ -47,7 +47,7 @@ export function createBookSpines() {
       x += wide + (random() < 0.07 ? 30 + random() * 70 : 0.5)
     }
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function shelveBooks(quad: Quad, y: number, side: number, shelf: number) {

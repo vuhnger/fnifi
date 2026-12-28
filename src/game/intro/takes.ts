@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Floor, MACHINE } from '../../../shared/map/building.ts'
 import { EAST, NORTH, WEST } from '../../../shared/common/math.ts'
-import { quotaFor } from '../../../shared/game/nights.ts'
+import { getQuota } from '../../../shared/game/nights.ts'
 import { EYE_STANDING, type Item } from '../../../shared/game/rules.ts'
 import type { MonsterView } from '../../../shared/game/state.ts'
 import type { Move as CameraMove } from '../../render/engine/handheld.ts'
@@ -17,7 +17,7 @@ export type Take = { x: number; z: number; yaw: number; fov: number; pitch?: num
 
 const GROUND: Floor = 0
 const SOUTH = 0
-const QUOTA = quotaFor(1, 1)
+const QUOTA = getQuota(1, 1)
 const litter = [['bottle', 0.7, 0.25], ['can', 1.5, -0.2], ['large', 2.4, 0.3], ['can', 2.7, 0.05], ['bottle', 3.6, -0.3]] as const
 const { smoothstep } = THREE.MathUtils
 

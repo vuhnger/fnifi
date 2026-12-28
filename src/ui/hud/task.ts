@@ -57,7 +57,7 @@ function describeStage(stage: (typeof strings.finale)[Foe][number], players: rea
   return stage.text
 }
 
-function stateOf({ state }: SiteView): Place['state'] {
+function getPlaceState({ state }: SiteView): Place['state'] {
   if (state === 'done') return 'done'
   return state === 'engaged' ? 'busy' : 'open'
 }
@@ -68,13 +68,13 @@ const listNames = ({ index, total }: RollView): Place[] =>
 function describeObjective(objective: ObjectiveView, players: readonly PlayerView[], self: string, guide: Guide | null): Task {
   const { kind, left, limit, roll, sites } = objective
   const { icon, text, site: own } = describeStep(objective, players, self, guide)
-  const places: Place[] = roll?.isOpen ? listNames(roll) : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site === own }))
+  const places: Place[] = roll?.isOpen ? listNames(roll) : sites.map((site) => ({ icon: site.kind, state: getPlaceState(site), share: site.progress, isOwn: site === own }))
   return { icon, text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, left, places: places.length > 1 ? places : [], isOrdered: kind === 'delivery' }
 }
 
 function describeAudience({ left, limit, sites }: ObjectiveView, lecture: LectureView, players: readonly PlayerView[], self: string, possession: PossessionView | null): Task {
   const text = describeLecture(lecture, players, self, possession)
-  if (lecture.stage === 'gather') return { icon: 'seat', text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, left, places: sites.length > 1 ? sites.map((site) => ({ icon: 'seat', state: stateOf(site), share: site.progress, isOwn: site.holder === self })) : [], isOrdered: false }
+  if (lecture.stage === 'gather') return { icon: 'seat', text, tone: left < HURRY_SECONDS ? 'danger' : 'goal', share: left / limit, left, places: sites.length > 1 ? sites.map((site) => ({ icon: 'seat', state: getPlaceState(site), share: site.progress, isOwn: site.holder === self })) : [], isOrdered: false }
   const isWatching = lecture.stage === 'watch' && !lecture.missing.includes(self)
   return createTask(lecture.stage === 'hunt' ? 'hide' : 'seat', text, isWatching ? 'goal' : 'danger', shareOfLecture(lecture, players, possession))
 }
@@ -82,7 +82,7 @@ function describeAudience({ left, limit, sites }: ObjectiveView, lecture: Lectur
 function describeEvening({ sites }: ObjectiveView, pub: PubView, players: readonly PlayerView[], self: string): Task {
   const places: Place[] = pub.stage === 'drink'
     ? countBeers(pub, self).map((isEmpty) => ({ icon: 'glass', state: isEmpty ? 'done' : 'open', share: 0, isOwn: false }))
-    : sites.map((site) => ({ icon: site.kind, state: stateOf(site), share: site.progress, isOwn: site.holder === self }))
+    : sites.map((site) => ({ icon: site.kind, state: getPlaceState(site), share: site.progress, isOwn: site.holder === self }))
   return { ...createTask(pub.stage === 'guests' ? 'switch' : 'glass', describePub(pub, players, self), 'goal'), places }
 }
 
@@ -94,7 +94,7 @@ function describeCoursework({ left, limit, sites }: ObjectiveView, assignment: A
   const icon = stage === 'search' && isFull ? 'tray' : assignmentIcons[stage]
   if (stage === 'hunt') return createTask(icon, text, 'danger')
   if (stage === 'board') return { ...createTask(icon, text, called === self ? 'danger' : 'goal'), left: assignment.left }
-  const places = pages.map(({ holder }, index): Place => ({ icon: 'page', state: stateOf(sites[index]), share: sites[index].progress, isOwn: holder === self }))
+  const places = pages.map(({ holder }, index): Place => ({ icon: 'page', state: getPlaceState(sites[index]), share: sites[index].progress, isOwn: holder === self }))
   return { ...createTask(icon, text, left < HURRY_SECONDS ? 'danger' : 'goal', left / limit), left, places }
 }
 

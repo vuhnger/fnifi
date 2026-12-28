@@ -123,7 +123,7 @@ export type Variant = keyof typeof shapes
 
 export const variants = Object.keys(shapes) as Variant[]
 
-export function variantFor(night: number, visit: number): Variant {
+export function pickVariant(night: number, visit: number): Variant {
   if (night <= 1) return visit % 3 === 2 ? 'grin' : 'stare'
   const known = variants.slice(0, Math.min(variants.length, night + 1))
   return known[(visit * (known.length - 1) + night) % known.length]

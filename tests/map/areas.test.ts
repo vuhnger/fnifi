@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { areaAt, areaOf } from '../../shared/map/areas.ts'
+import { areaAt, findArea } from '../../shared/map/areas.ts'
 import { rooms } from '../../shared/map/building.ts'
 import { Glimpse, isLookingAt } from '../../shared/oddities/glimpse.ts'
 import { AreaSounds } from '../../src/audio/map/areas.ts'
 import type { LoopName } from '../../src/audio/engine/synth.ts'
-import { swayOf, toneOf } from '../../src/render/map/light/tones.ts'
+import { getSway, createTone } from '../../src/render/map/light/tones.ts'
 import { placeLamps } from '../../src/render/map/light/lampLayout.ts'
 
 const DT = 0.1
@@ -33,21 +33,21 @@ describe('areas', () => {
   })
 
   it('has a room in the building for every area', () => {
-    const found = new Set(rooms.map(areaOf))
+    const found = new Set(rooms.map(findArea))
     for (const area of ['canteen', 'kitchen', 'computers', 'seminars', 'bridge', 'library', 'thirdFloor', 'basement'] as const) expect(found).toContain(area)
   })
 
   it('gives every area a light of its own', () => {
     const lit = [...new Set(placeLamps().map(({ area }) => area))]
     expect(lit).toHaveLength(11)
-    expect(new Set(lit.map((area) => toneOf(area).color)).size).toBe(11)
+    expect(new Set(lit.map((area) => createTone(area).color)).size).toBe(11)
   })
 
   it('never sways a lamp above its full strength or below darkness', () => {
     for (const spot of placeLamps()) {
       for (let time = 0; time < 40; time += 0.37) {
-        expect(swayOf(spot, time)).toBeGreaterThanOrEqual(0)
-        expect(swayOf(spot, time)).toBeLessThanOrEqual(1.0001)
+        expect(getSway(spot, time)).toBeGreaterThanOrEqual(0)
+        expect(getSway(spot, time)).toBeLessThanOrEqual(1.0001)
       }
     }
   })

@@ -4,7 +4,7 @@ import { towerMachineOn } from '../../../../shared/game/rules.ts'
 import type { Body } from '../../../../shared/map/world.ts'
 import { TAU, distance } from '../../../../shared/common/math.ts'
 import { strings } from '../../../locales/strings.ts'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 
 const ARROWS = ['ahead', 'left', 'right', 'none'] as const
 type Arrow = (typeof ARROWS)[number]
@@ -42,7 +42,7 @@ export const waySpots: WaySpot[] = [
 
 export const hasWaySign = (door: Body, nx: number, nz: number) => waySpots.some((spot) => spot.floor === door.floor && spot.nx === nx && spot.nz === nz && distance(spot, door) < WALL_THICKNESS)
 
-export const cellOf = (arrow: Arrow): [number, number, number, number] => [0, ARROWS.indexOf(arrow) / ARROWS.length, 1, 1 / ARROWS.length]
+export const getCell = (arrow: Arrow): [number, number, number, number] => [0, ARROWS.indexOf(arrow) / ARROWS.length, 1, 1 / ARROWS.length]
 
 function drawArrow(context: CanvasRenderingContext2D, turn: number) {
   context.save()
@@ -74,7 +74,7 @@ function drawMachine(context: CanvasRenderingContext2D, floor: Floor, x: number)
 }
 
 export function createWayPicture() {
-  const { context, texture } = drawingOf(CELL.width, CELL.height * ARROWS.length)
+  const { context, texture } = createDrawing(CELL.width, CELL.height * ARROWS.length)
   return {
     texture,
     setNight(night: number) {

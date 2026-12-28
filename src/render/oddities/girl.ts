@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { Body } from '../../../shared/map/world.ts'
-import { SIDES, carveBody, drapeSleeve, pointsOf, steps } from '../characters/carve.ts'
+import { SIDES, carveBody, drapeSleeve, listPoints, steps } from '../characters/carve.ts'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
 import { mergeInPlace } from '../engine/geometry.ts'
@@ -78,7 +78,7 @@ function carveGirl(cast: Cast) {
     heights: steps(neck.y - 0.01, HEM, GOWN.rows), axis, ease: 0.012, columns: GOWN.columns, isFront: true, pleats: 19,
     opening: () => Math.PI, depth: (y) => lerp(0.045, 0.006, smoothstep(y, HEM, neck.y)), flare: (y) => 0.05 * smoothstep(neck.y - 0.12 - y, 0, 0.8),
   })
-  const skull = measureSkull(skins.flatMap(pointsOf), eye.y)
+  const skull = measureSkull(skins.flatMap(listPoints), eye.y)
   const bare = { skull, eyes: [eye, find('REye')], collar: neck.y - 0.005, wrist: find('L_Hand').y + 0.015 }
   const nape = new THREE.CylinderGeometry(0.036, 0.044, head.y - neck.y + 0.06, 14).translate(...neck.clone().lerp(head, 0.5).toArray())
   const shoulders = SIDES.map((side) => new THREE.SphereGeometry(SHOULDER, 16, 12).translate(...find(`${side}_UpperArm`).toArray()))
@@ -89,7 +89,7 @@ function carveGirl(cast: Cast) {
     ...combHair(skull, (point) => clearGown(point, gown, axis)),
   ]
   const color = new THREE.Color()
-  const colors = layers.flatMap(({ geometry, base }) => pointsOf(geometry).flatMap((point) => [...(base === SKIN ? shadeBare(point, bare, color) : shade(point, base, color))]))
+  const colors = layers.flatMap(({ geometry, base }) => listPoints(geometry).flatMap((point) => [...(base === SKIN ? shadeBare(point, bare, color) : shade(point, base, color))]))
   return mergeInPlace(layers.map(({ geometry }) => geometry)).setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
 }
 

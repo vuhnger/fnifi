@@ -28,7 +28,7 @@ function keepOnly(geometry: THREE.BufferGeometry, weights: number[]) {
   return createGeometry({ positions, normals, uvs, indices })
 }
 
-export const pointsOf = ({ attributes: { position } }: THREE.BufferGeometry) => Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i))
+export const listPoints = ({ attributes: { position } }: THREE.BufferGeometry) => Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i))
 
 export function carveBody(character: Character, bare: string[]) {
   const skins: THREE.BufferGeometry[] = []
@@ -40,7 +40,7 @@ export function carveBody(character: Character, bare: string[]) {
     const arms = SIDES.map((side) => weighVertices(object, character.bone(`${side}_UpperArm`)))
     const shown = bare.map((name) => weighVertices(object, character.bone(name)))
     skins.push(keepOnly(baked, shown[0]!.map((_, vertex) => Math.max(...shown.map((weights) => weights[vertex]!)))))
-    pointsOf(baked).forEach((point, vertex) => {
+    listPoints(baked).forEach((point, vertex) => {
       if (forearms.some((weights) => weights[vertex]! > 0.5)) return
       bust.push(point)
       if ([...arms, shown[0]!].every((weights) => weights[vertex]! < 0.5)) torso.push(point)

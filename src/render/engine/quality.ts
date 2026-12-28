@@ -126,10 +126,10 @@ export class Pacer {
   }
 }
 
-export const pixelRatioFor = ({ ratio, megapixels }: Quality, width: number, height: number, screenRatio: number) =>
+export const getPixelRatio = ({ ratio, megapixels }: Quality, width: number, height: number, screenRatio: number) =>
   Math.min(screenRatio, ratio, Math.sqrt((megapixels * 1e6) / (width * height)))
 
 export type Build = Pick<Quality, 'look' | 'lamps' | 'shadows' | 'effects'> & { torch: boolean }
 
-export const buildOf = ({ look, lamps, shadows, effects, torch }: Quality): Build => ({ look, lamps, shadows, effects, torch: torch > 0 })
+export const getBuild = ({ look, lamps, shadows, effects, torch }: Quality): Build => ({ look, lamps, shadows, effects, torch: torch > 0 })
 export const sameBuild = (a: Build, b: Build) => (Object.keys(a) as (keyof Build)[]).every((key) => a[key] === b[key])

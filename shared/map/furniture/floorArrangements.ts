@@ -38,7 +38,7 @@ const AMOUNT = { least: 7, perNight: 2 }
 
 const openings = [...doors, ...breaches]
 
-function placesIn(room: Room): Body[] {
+function listFreePlaces(room: Room): Body[] {
   const { floor } = room
   const furniture = props.flatMap((prop) => (prop.floor === floor && prop.collider ? [prop.collider] : []))
   const isFree = (place: Body) =>
@@ -55,7 +55,7 @@ function placesIn(room: Room): Body[] {
     .filter(isFree)
 }
 
-const free = rooms.filter((room) => ROOMS.has(room.kind) && !isSolid(room)).map(placesIn).filter((places) => places.length > 0)
+const free = rooms.filter((room) => ROOMS.has(room.kind) && !isSolid(room)).map(listFreePlaces).filter((places) => places.length > 0)
 
 export function planFloorArrangements(variant: number, night: number): Arrangement<FloorKind>[] {
   const rng = createRng(variant ^ SEED)
@@ -85,7 +85,7 @@ class Startled {
   }
 }
 
-export const lastStepOf = (kind: FloorKind) => reactions[kind].last
+export const getLastStep = (kind: FloorKind) => reactions[kind].last
 
 export function startle(place: Body & { kind: FloorKind }) {
   const { last, interval } = reactions[place.kind]

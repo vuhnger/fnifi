@@ -85,7 +85,7 @@ export class Examiner {
 
   reply(player: Player, choice: number) {
     if (player !== this.call?.player) return
-    const isRight = grades[choice] === this.book.gradeOf(player)
+    const isRight = grades[choice] === this.book.getGrade(player)
     this.sim.emit({ type: 'reply', player: player.id, isRight })
     if (!isRight) return this.chase(player)
     this.release()

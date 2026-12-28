@@ -8,7 +8,7 @@ const isLetter = (character: string) => /^\p{L}/u.test(character)
 const isDigit = (character: string) => /^\p{N}/u.test(character)
 const isUpper = (character: string) => character !== character.toLowerCase()
 
-function withCaseOf(character: string, model: string) {
+function matchCase(character: string, model: string) {
   const cased = isUpper(model) ? character.toUpperCase() : character.toLowerCase()
   return cased.length === character.length ? cased : character
 }
@@ -17,7 +17,7 @@ function* swapNeighbours(characters: readonly string[], isKind: (character: stri
   const places = characters.slice(1).map((_, index) => index)
   for (const i of [...places.slice(1).reverse(), ...places.slice(0, 1)]) {
     const [left, right] = [characters[i], characters[i + 1]]
-    if (isKind(left) && isKind(right) && fold(left) !== fold(right)) yield characters.with(i, withCaseOf(right, left)).with(i + 1, withCaseOf(left, right)).join('')
+    if (isKind(left) && isKind(right) && fold(left) !== fold(right)) yield characters.with(i, matchCase(right, left)).with(i + 1, matchCase(left, right)).join('')
   }
 }
 
@@ -34,7 +34,7 @@ const digitsLike = (digit: string) => (/^\d$/.test(digit) ? Array.from({ length:
 function* changeOne(characters: readonly string[], isKind: (character: string) => boolean, similarTo: (character: string) => string[]) {
   for (let i = characters.length - 1; i >= 0; i--) {
     if (!isKind(characters[i])) continue
-    for (const other of similarTo(characters[i])) if (isKind(other)) yield characters.with(i, withCaseOf(other, characters[i])).join('')
+    for (const other of similarTo(characters[i])) if (isKind(other)) yield characters.with(i, matchCase(other, characters[i])).join('')
   }
 }
 

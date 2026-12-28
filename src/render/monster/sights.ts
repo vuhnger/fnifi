@@ -68,7 +68,7 @@ export class Sights {
     this.building.lamps.disturb(Math.floor((y + 0.1) / FLOOR_HEIGHT), x, z, seconds)
   }
 
-  private distanceTo(eye: THREE.Vector3) {
+  private measureDistance(eye: THREE.Vector3) {
     return distance(this.ghost.root.position, eye)
   }
 
@@ -88,7 +88,7 @@ export class Sights {
     this.ghost.glint(0.6)
     let seen = 0
     this.effects.add(14, (dt) => {
-      const gap = this.distanceTo(camera.position)
+      const gap = this.measureDistance(camera.position)
       this.ghost.watch(camera.position)
       this.ghost.update(dt)
       if (this.ghost.isInView(camera)) seen += dt
@@ -105,7 +105,7 @@ export class Sights {
     let travelled = 0
     this.effects.add(14, (dt) => {
       if (this.ghost.isInView(camera)) seen += dt
-      const isFleeing = seen > 0.8 || this.distanceTo(camera.position) < 3.5
+      const isFleeing = seen > 0.8 || this.measureDistance(camera.position) < 3.5
       const speed = isFleeing ? FLIGHT_SPEED : 0
       travelled += speed * dt
       this.ghost.root.position.set(x - Math.sin(yaw) * travelled, heightAt(floor, x, z), z - Math.cos(yaw) * travelled)
@@ -128,7 +128,7 @@ export class Sights {
       root.position.addScaledVector(toward.normalize(), dt * 9)
       this.ghost.watch(eye)
       this.ghost.update(dt, 9)
-      return this.distanceTo(eye) < ESCAPE
+      return this.measureDistance(eye) < ESCAPE
     }, this.hide)
   }
 

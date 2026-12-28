@@ -124,10 +124,10 @@ export class Lookalike {
   private isFree(spot: Body, witness: OddityPlayer, players: readonly OddityPlayer[]) {
     const { nearest, farthest } = LOOKALIKE.range
     if (!isNear(spot, witness, farthest) || !isOpenOn(this.sim.night, spot) || !this.sim.world.clear(spot.floor, witness, spot, 1.5)) return false
-    return !players.some((player) => isNear(spot, player, nearest) || this.isSeenBy(player, spot))
+    return !players.some((player) => isNear(spot, player, nearest) || this.isInView(player, spot))
   }
 
-  private isSeenBy(player: OddityPlayer, spot: Body) {
+  private isInView(player: OddityPlayer, spot: Body) {
     return isFacing(this.sim.world, player, spot, Infinity, VIEW_CONE)
   }
 
@@ -144,7 +144,7 @@ export class Lookalike {
     this.untilLook -= dt
     if (this.untilLook > 0) return
     this.untilLook = LOOK_EVERY
-    const isSeen = players.some((player) => this.isSeenBy(player, figure))
+    const isSeen = players.some((player) => this.isInView(player, figure))
     figure.isSeen ||= isSeen
     figure.unseen = isSeen ? 0 : figure.unseen + LOOK_EVERY
     this.react(figure, players)

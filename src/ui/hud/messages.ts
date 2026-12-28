@@ -11,7 +11,7 @@ import type { Mark } from '../../../shared/player/trail.ts'
 import { type EventHandlers, handleEvent } from '../../game/cues/events.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { describeDescentEvent } from './descent.ts'
-import { nameOf } from './names.ts'
+import { findName } from './names.ts'
 import { describeAnswer } from './universe.ts'
 
 type Audience = { self: string; snapshot: Pick<Snapshot, 'night' | 'players' | 'finale' | 'monster'> }
@@ -30,7 +30,7 @@ const hasFainted = (id: string, { players }: Audience['snapshot']) => (players.f
 
 const readCall = (event: Pick<Extract<GameEvent, { type: 'shout' }>, 'player' | 'call' | 'floor' | 'x' | 'z'>, audience: Audience): Message | null => {
   if (!canHear(event, audience)) return null
-  return { text: fill(room.says, { name: nameOf(audience.snapshot.players, event.player), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
+  return { text: fill(room.says, { name: findName(audience.snapshot.players, event.player), words: shouts[event.call] }), seconds: 2.5, isCaption: true }
 }
 
 const touchLines: Partial<Record<TouchOutcome, string[]>> = touches
@@ -51,13 +51,13 @@ function describeTrail(marks: Mark[]) {
 function describePossession({ act, player }: Extract<GameEvent, { type: 'possession' }>, { self, snapshot }: Audience): Message | null {
   if (act !== 'over') return null
   if (player === null) return { text: toasts.possession.overAlone, seconds: 7 }
-  return { text: player === self ? toasts.possession.overSelf : fill(toasts.possession.over, { name: nameOf(snapshot.players, player) }), seconds: 7 }
+  return { text: player === self ? toasts.possession.overSelf : fill(toasts.possession.over, { name: findName(snapshot.players, player) }), seconds: 7 }
 }
 
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }, audience) => (canHear(audience.snapshot.monster, audience) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null),
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
-  pickup: ({ kind, player }, { self, snapshot }) => (kind === 'key' && player !== self ? { text: fill(toasts.keyOther, { name: nameOf(snapshot.players, player) }), seconds: 6 } : null),
+  pickup: ({ kind, player }, { self, snapshot }) => (kind === 'key' && player !== self ? { text: fill(toasts.keyOther, { name: findName(snapshot.players, player) }), seconds: 6 } : null),
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   card: (event) => (event.act === 'lost' ? { text: fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: nameFloor(event.floor) }), seconds: 7 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
@@ -65,13 +65,13 @@ const messages: EventHandlers<Audience, Message | null> = {
   key: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.keyTurned, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 4 }),
   stage: ({ foe, stage }) => ({ text: finale[foe][stage].started, seconds: 7 }),
-  trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 } : null),
-  guardRobot: ({ act, player }, { self, snapshot }) => (act === 'taken' && player && player !== self ? { text: fill(toasts.robbedByRobot, { name: nameOf(snapshot.players, player) }), seconds: 5 } : null),
+  trap: ({ act, kind, player }, audience) => (act === 'sprung' && player ? { text: player === audience.self ? toasts.sprung[kind] : fill(toasts.caught, { name: findName(audience.snapshot.players, player) }), seconds: 5 } : null),
+  guardRobot: ({ act, player }, { self, snapshot }) => (act === 'taken' && player && player !== self ? { text: fill(toasts.robbedByRobot, { name: findName(snapshot.players, player) }), seconds: 5 } : null),
   possession: describePossession,
   returned: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.returned, seconds: 6 }),
   power: ({ on }, { snapshot }) => (snapshot.finale ? null : { text: on ? toasts.powerOn : toasts.powerOff, seconds: 5 }),
-  caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 }),
-  dragged: ({ player }, audience) => (player === audience.self ? null : { text: fill(toasts.dragged, { name: nameOf(audience.snapshot.players, player) }), seconds: 6 }),
+  caught: ({ player, fatal }, audience) => (player === audience.self ? null : { text: fill(fatal ? toasts.fatal : toasts.downed, { name: findName(audience.snapshot.players, player) }), seconds: 5 }),
+  dragged: ({ player }, audience) => (player === audience.self ? null : { text: fill(toasts.dragged, { name: findName(audience.snapshot.players, player) }), seconds: 6 }),
   woke: ({ player }, { self }) => (player === self ? { text: toasts.woke, seconds: 7 } : null),
   cough: (event, { self }) => (event.player === self && isInBliss(event) ? { text: toasts.reeks, seconds: 3 } : null),
   shout: (event, audience) => (event.player === audience.self ? null : readCall(event, audience)),
@@ -79,18 +79,18 @@ const messages: EventHandlers<Audience, Message | null> = {
   sack: ({ act }) => (act === 'hinted' ? { text: toasts.sacks, seconds: 9 } : null),
   haunt: (event, audience) => (event.act === 'call' && event.player === audience.self ? readCall({ ...event, player: event.as }, audience) : null),
   fainted: ({ player, fatal }, audience) => {
-    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 }
+    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: findName(audience.snapshot.players, player) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }
   },
   drowned: ({ player, fatal }, audience) => {
-    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.drownedOther, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 }
+    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.drownedOther, { name: findName(audience.snapshot.players, player) }), seconds: 5 }
     return fatal ? null : { text: toasts.drowned, seconds: 5 }
   },
-  air: ({ player, to }, audience) => (to === audience.self ? { text: fill(toasts.air, { name: nameOf(audience.snapshot.players, player) }), seconds: 4 } : null),
+  air: ({ player, to }, audience) => (to === audience.self ? { text: fill(toasts.air, { name: findName(audience.snapshot.players, player) }), seconds: 4 } : null),
   revived: ({ player, spared }, { self, snapshot }) => (player === self && spared ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
   mourner: ({ player }, { self }) => (player === self ? { text: toasts.mourner, seconds: 6 } : null),
-  radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(audience.snapshot.players, player), digits: [...digits].join(' ') }), seconds: 7 }),
-  left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(audience.snapshot.players, player) }), seconds: 4 }),
+  radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: findName(audience.snapshot.players, player), digits: [...digits].join(' ') }), seconds: 7 }),
+  left: ({ player }, audience) => ({ text: fill(toasts.left, { name: findName(audience.snapshot.players, player) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => ((state === 'found' || state === 'moved') && (player === null || player === self) ? { text: universe.gate[state], seconds: 7 } : null),
   descent: describeDescentEvent,
   answer: (event, { self }) => describeAnswer(event, self),
@@ -105,4 +105,4 @@ const messages: EventHandlers<Audience, Message | null> = {
   },
 }
 
-export const messageFor = (event: GameEvent, audience: Audience) => handleEvent(messages, event, audience) ?? null
+export const getMessage = (event: GameEvent, audience: Audience) => handleEvent(messages, event, audience) ?? null

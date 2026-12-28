@@ -5,7 +5,7 @@ import type { Watcher } from '../../../../shared/oddities/glimpse.ts'
 import { bearing, distance } from '../../../../shared/common/math.ts'
 import { Restless } from '../../../../shared/map/furniture/restless.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
-import { levelOf, merged } from '../../engine/shapes.ts'
+import { getFloorLevel, merged } from '../../engine/shapes.ts'
 import { boots, glasses, nest, paperHands, pencils, teeth } from './arrangements/belongings.ts'
 import { floorScenes, lights } from './arrangements/floor.ts'
 import { cake, lunch, meal, mugs } from './arrangements/food.ts'
@@ -42,7 +42,7 @@ export class Arrangements {
     this.root.clear()
     this.placed = planned(variant, night).map(({ place, state, scene, light }) => {
       const [mesh, lit] = [new THREE.Mesh(undefined, this.material), new THREE.Mesh(undefined, glowing.warm)]
-      mesh.position.set(place.x, levelOf(place.floor) + place.y, place.z)
+      mesh.position.set(place.x, getFloorLevel(place.floor) + place.y, place.z)
       mesh.receiveShadow = true
       mesh.visible = lit.visible = false
       mesh.add(lit)

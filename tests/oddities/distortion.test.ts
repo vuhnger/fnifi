@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT, floors } from '../../shared/map/building.ts'
-import { WORST_NIGHT, wrongnessOf } from '../../shared/oddities/distortion.ts'
+import { WORST_NIGHT, getWrongness } from '../../shared/oddities/distortion.ts'
 import { Groans, swellAt } from '../../src/audio/monster/groans.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
 import { cutAtKnots } from '../../src/render/map/cut.ts'
@@ -21,14 +21,14 @@ afterEach(() => bend(0, 0, false))
 
 describe('how wrong a night is', () => {
   it('leaves the first night alone and grows every night after it', () => {
-    const amounts = nights.map(wrongnessOf)
+    const amounts = nights.map(getWrongness)
     expect(amounts[0]).toBe(0)
     amounts.slice(1).forEach((amount, index) => expect(amount).toBeGreaterThan(amounts[index]! + 0.1))
   })
 
   it('bends the building further every night', () => {
     const means = nights.map((night) => {
-      bend(wrongnessOf(night), 0, false)
+      bend(getWrongness(night), 0, false)
       return meanShift()
     })
     expect(means[0]).toBe(0)
@@ -45,7 +45,7 @@ describe('the bent building', () => {
 
   it('never folds, even in the middle of a swell on the last night', () => {
     for (const swell of [-1, 1]) {
-      bend(wrongnessOf(WORST_NIGHT), 3, false, swell)
+      bend(getWrongness(WORST_NIGHT), 3, false, swell)
       for (const place of places) {
         for (const step of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]) {
           const kept = shiftAt(place.clone().add(step)).sub(shiftAt(place)).dot(step) + 1
@@ -88,7 +88,7 @@ describe('the eye', () => {
 
 describe('cutting', () => {
   const wall = () => new THREE.BoxGeometry(60, 3.2, 0.2).translate(50, 1.6, 9)
-  const areaOf = ({ index, attributes: { position } }: THREE.BufferGeometry) => {
+  const getArea = ({ index, attributes: { position } }: THREE.BufferGeometry) => {
     const triangle = new THREE.Triangle()
     let area = 0
     for (let first = 0; first < index!.count; first += 3) area += triangle.setFromAttributeAndIndices(position!, index!.getX(first), index!.getX(first + 1), index!.getX(first + 2)).getArea()
@@ -99,7 +99,7 @@ describe('cutting', () => {
     const whole = wall()
     const cut = cutAtKnots(whole, 2)
     expect(cut.index!.count).toBeGreaterThan(whole.index!.count)
-    expect(areaOf(cut)).toBeCloseTo(areaOf(whole), 2)
+    expect(getArea(cut)).toBeCloseTo(getArea(whole), 2)
     expect(Object.keys(cut.attributes)).toEqual(Object.keys(whole.attributes))
     for (const { count } of Object.values(cut.attributes)) expect(count).toBe(cut.attributes.position!.count)
   })

@@ -1,5 +1,5 @@
-import { Objective, PACE, type Setting, type Site, limitFor } from './objective.ts'
-import { type Placement, ahead, standAt, walkBetween, walkFrom } from './sites.ts'
+import { Objective, PACE, type Setting, type Site, getTimeLimit } from './objective.ts'
+import { type Placement, ahead, standAt, walkBetween, measureWalk } from './sites.ts'
 import { clamp, distance } from '../common/math.ts'
 import { CARRY } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
@@ -24,7 +24,7 @@ export class Delivery extends Objective {
 
   constructor(setting: Setting, sites: readonly Placement[]) {
     const way = walkBetween(sites[0], sites[1])
-    super(setting, sites, [CARRY.liftSeconds, CARRY.connectSeconds], limitFor(setting.sim, sites) - CARRY.haste + (way / PACE) * (1 / CARRY.pace - 1))
+    super(setting, sites, [CARRY.liftSeconds, CARRY.connectSeconds], getTimeLimit(setting.sim, sites) - CARRY.haste + (way / PACE) * (1 / CARRY.pace - 1))
     this.way = way
     this.rest = CARRY.fromWall.map((gap) => ahead(sites[0], gap)).find(canRest) ?? standAt(sites[0])
     this.moveTo(this.rest, sites[0].yaw)
@@ -71,7 +71,7 @@ export class Delivery extends Objective {
   }
 
   get completion() {
-    return clamp(1 - walkFrom(this.sites[1], this.load) / this.way, 0, 1)
+    return clamp(1 - measureWalk(this.sites[1], this.load) / this.way, 0, 1)
   }
 
   protected advance() {

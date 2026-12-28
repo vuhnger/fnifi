@@ -1,7 +1,7 @@
 import { type Door, type Room, type Wall, WALL_THICKNESS, doors, roomAt, roomById, walls } from '../../../../shared/map/building.ts'
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
 import { strings } from '../../../locales/strings.ts'
-import { leafKindOf } from '../shell/leaves.ts'
+import { getLeafKind } from '../shell/leaves.ts'
 import { hasWaySign } from './wayfinding.ts'
 
 type PlateSpot = { inner: Room; name: string; floor: Door['floor']; x: number; y: number; z: number; nx: number; nz: number; width: number }
@@ -24,7 +24,7 @@ export const labelled = doors.flatMap((door) => {
   return [{ door, inner, name: (strings.plates as Record<string, string>)[inner.id] ?? inner.name }]
 })
 
-function spanOf({ x1, z1, x2, z2 }: Wall, alongX: boolean) {
+function getSpan({ x1, z1, x2, z2 }: Wall, alongX: boolean) {
   const [a, b, across1, across2] = alongX ? [x1, x2, z1, z2] : [z1, z2, x1, x2]
   return { from: Math.min(a, b), to: Math.max(a, b), low: Math.min(across1, across2), high: Math.max(across1, across2) }
 }
@@ -33,15 +33,15 @@ function lengthBeside({ floor, x, z, alongX, width }: Door, side: number, facing
   const [along, across] = alongX ? [x, z] : [z, x]
   const edge = along + (side * width) / 2
   const front = across + facing * WALL_THICKNESS
-  const spans = walls.filter((wall) => wall.floor === floor).map((wall) => spanOf(wall, alongX))
+  const spans = walls.filter((wall) => wall.floor === floor).map((wall) => getSpan(wall, alongX))
   const own = spans.find(({ from, to, low, high }) => low === high && Math.abs(low - across) < 0.01 && from < edge + side * 0.05 && to > edge + side * 0.05)
   if (!own) return 0
   const corners = spans.filter(({ from, to, low, high }) => from === to && low < front && high > front).map(({ from }) => (from - edge) * side - WALL_THICKNESS / 2)
   return Math.min(side > 0 ? own.to - edge : edge - own.from, ...corners.filter((length) => length > -WALL_THICKNESS))
 }
 
-function placeFor(door: Door, facing: number) {
-  const hasLettering = leafKindOf(door) === 'auditorium'
+function findPlace(door: Door, facing: number) {
+  const hasLettering = getLeafKind(door) === 'auditorium'
   const margin = hasLettering ? PORTAL_MARGIN : DOOR_MARGIN
   const besides = [1, -1].map((side) => ({ side, width: Math.min(WIDTH, lengthBeside(door, side, facing) - margin - CORNER_MARGIN) }))
   const beside = besides.find(({ width }) => width === WIDTH) ?? (door.kind === 'lift' ? besides[0] : undefined)
@@ -52,7 +52,7 @@ function placeFor(door: Door, facing: number) {
 export const plateSpots: PlateSpot[] = labelled.flatMap(({ door, inner, name }) => {
   const { floor, x, z, alongX } = door
   const facing = roomAt(floor, x + (alongX ? 0 : WALL_THICKNESS), z + (alongX ? WALL_THICKNESS : 0))?.id === inner.id ? -1 : 1
-  const place = placeFor(door, facing)
+  const place = findPlace(door, facing)
   if (!place) return []
   const { along, y, width } = place
   const [nx, nz] = alongX ? [0, facing] : [facing, 0]

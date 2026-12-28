@@ -3,7 +3,7 @@ import { LECTURE } from '../../../shared/game/rules.ts'
 import { type LectureView, type MonsterView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import { heightAt } from '../../../shared/map/building.ts'
 import { bearing, distance } from '../../../shared/common/math.ts'
-import { type Hall, hallIn } from '../../../shared/objectives/halls.ts'
+import { type Hall, findHall } from '../../../shared/objectives/halls.ts'
 import { type TakeName, takeNames } from '../../render/objectives/lecturer.ts'
 import { slideAt } from '../../render/objectives/performance.ts'
 import { drawSlide } from '../../render/objectives/slides.ts'
@@ -34,7 +34,7 @@ export class Projection {
   update(dt: number, { objective, players, monster }: Snapshot, time: number, isCalm: boolean) {
     const lecture = objective?.lecture ?? null
     const isShowing = lecture !== null && lecture.stage !== 'hunt'
-    const hall = isShowing ? (hallIn(lecture.floor, lecture.room) ?? null) : null
+    const hall = isShowing ? (findHall(lecture.floor, lecture.room) ?? null) : null
     this.view.lectureScreen.hang(hall)
     if (!lecture || !hall) {
       this.room = null
@@ -43,7 +43,7 @@ export class Projection {
     this.film(dt)
     if (lecture.stage === 'watch' && slideAt(lecture.shown) === ROOM_SLIDE) this.room ??= this.photographRoom(hall, monster)
     const isPaused = lecture.stage === 'watch' && lecture.missing.length > 0
-    this.view.lectureScreen.shine(LIT, time, isCalm ? CLEAN : this.tearOf(lecture, isPaused))
+    this.view.lectureScreen.shine(LIT, time, isCalm ? CLEAN : this.getTear(lecture, isPaused))
     this.untilFrame -= dt
     if (this.untilFrame > 0) return
     this.untilFrame = FRAME_SECONDS
@@ -51,7 +51,7 @@ export class Projection {
     this.view.lectureScreen.draw((context) => drawSlide(context, { shown: lecture.shown, names, isPaused }, { takes: this.takes, room: this.room }))
   }
 
-  private tearOf({ shown }: LectureView, isPaused: boolean) {
+  private getTear({ shown }: LectureView, isPaused: boolean) {
     return isPaused ? 0.5 : CLEAN + (shown / LECTURE.seconds) ** 2 * 0.5
   }
 

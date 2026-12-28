@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { Lamps } from '../../src/render/map/light/lamps.ts'
 import { Finish } from '../../src/render/engine/look.ts'
-import { Pacer, buildOf, gradeMachine, lowerQuality, nameCard, pixelRatioFor, qualities, sameBuild } from '../../src/render/engine/quality.ts'
+import { Pacer, getBuild, gradeMachine, lowerQuality, nameCard, getPixelRatio, qualities, sameBuild } from '../../src/render/engine/quality.ts'
 
 const run = (pacer: Pacer, seconds: number, frame: number) => {
   let changes = 0
@@ -82,9 +82,9 @@ describe('Pacer', () => {
 
 describe('pixels', () => {
   it('fills a small screen at the picked sharpness and never more than the budget on a big one', () => {
-    expect(pixelRatioFor(qualities.high, 1280, 720, 2)).toBe(1.5)
-    expect(pixelRatioFor(qualities.high, 1920, 1080, 1)).toBe(1)
-    for (const quality of Object.values(qualities)) expect(3840 * 2160 * pixelRatioFor(quality, 3840, 2160, 2) ** 2).toBeCloseTo(quality.megapixels * 1e6)
+    expect(getPixelRatio(qualities.high, 1280, 720, 2)).toBe(1.5)
+    expect(getPixelRatio(qualities.high, 1920, 1080, 1)).toBe(1)
+    for (const quality of Object.values(qualities)) expect(3840 * 2160 * getPixelRatio(quality, 3840, 2160, 2) ** 2).toBeCloseTo(quality.megapixels * 1e6)
   })
 
   it('stays sharp on a fast screen as long as the game is smooth', () => {
@@ -210,8 +210,8 @@ describe('switching tier', () => {
   })
 
   it('recompiles only when lights or materials differ', () => {
-    const high = buildOf(qualities.high)
-    expect(sameBuild(high, buildOf({ ...qualities.high, view: 10, ratio: 0.5, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
-    for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { look: 'flat' as const }, { torch: 0 }]) expect(sameBuild(high, buildOf({ ...qualities.high, ...change }))).toBe(false)
+    const high = getBuild(qualities.high)
+    expect(sameBuild(high, getBuild({ ...qualities.high, view: 10, ratio: 0.5, clutter: 3, occlusion: false, torch: 256 }))).toBe(true)
+    for (const change of [{ lamps: 1 }, { shadows: false }, { effects: false }, { look: 'flat' as const }, { torch: 0 }]) expect(sameBuild(high, getBuild({ ...qualities.high, ...change }))).toBe(false)
   })
 })

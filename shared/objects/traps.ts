@@ -130,14 +130,14 @@ export class Traps {
   }
 
   begin(player: Player, id: number) {
-    if (this.workable(player, id) && (!player.held || this.heldBy(player)?.id === id)) player.hold = { kind: 'trap', progress: 0, subject: `${id}` }
+    if (this.workable(player, id) && (!player.held || this.findHoldingTrap(player)?.id === id)) player.hold = { kind: 'trap', progress: 0, subject: `${id}` }
   }
 
-  private heldBy(player: Player) {
+  private findHoldingTrap(player: Player) {
     return this.list.find((trap) => trap.held === player.id)
   }
 
-  secondsFor(player: Player, id: number) {
+  getSeconds(player: Player, id: number) {
     const trap = this.list.find((entry) => entry.id === id)
     if (!trap?.held) return TRAP.disarmSeconds
     return trap.held === player.id ? TRAP.struggleSeconds : TRAP.freeSeconds

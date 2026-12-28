@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINE, MICROWAVE, SOCKS } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { distancesFrom } from '../../shared/map/nav.ts'
+import { measureDistances } from '../../shared/map/nav.ts'
 import { MICROWAVE_LOAD_SECONDS, MICROWAVE_SECONDS } from '../../shared/game/rules.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { stow } from '../../shared/player/deliveries.ts'
@@ -38,7 +38,7 @@ function summon(sim: Simulation, player: Player) {
 }
 
 const away = (player: Player, body: Body) => { player.body = { ...player.body, ...body } }
-const gapTo = (sim: Simulation, at: Body) => Math.hypot(sim.monster.body.x - at.x, sim.monster.body.z - at.z)
+const measureGap = (sim: Simulation, at: Body) => Math.hypot(sim.monster.body.x - at.x, sim.monster.body.z - at.z)
 
 describe('the socks', () => {
   it('lie within reach of the microwave every night, one pair', () => {
@@ -106,7 +106,7 @@ describe('the microwave', () => {
     sim.drain()
     const seconds = runUntil(sim, 90, () => !sim.microwave.view().wanted)
     expect(seconds).toBeLessThan(60)
-    expect(gapTo(sim, MICROWAVE)).toBeLessThan(3)
+    expect(measureGap(sim, MICROWAVE)).toBeLessThan(3)
     expect(sim.microwave.view().stage).toBe('empty')
     expect(sim.drain()).toContainEqual({ type: 'microwave', state: 'returned' })
     expect(sim.monster.state).toBe('retreat')
@@ -120,7 +120,7 @@ describe('the microwave', () => {
     for (let time = 0; time < 10; time += 0.05) {
       const before = { ...sim.monster.body }
       sim.update(0.05)
-      if (before.floor === sim.monster.body.floor) fastest = Math.max(fastest, gapTo(sim, before) / 0.05)
+      if (before.floor === sim.monster.body.floor) fastest = Math.max(fastest, measureGap(sim, before) / 0.05)
     }
     expect(fastest).toBeGreaterThan(sim.rules.ride * 1.15)
   })
@@ -132,10 +132,10 @@ describe('the microwave', () => {
     expect(ada.bag).toEqual(['socks'])
     away(ada, { floor: 0, x: LOBBY.x, z: LOBBY.z })
     away(bob, { floor: 1, x: LOBBY.x, z: LOBBY.z })
-    const before = distancesFrom(sim.monster.body).to(ada.body)
+    const before = measureDistances(sim.monster.body).to(ada.body)
     runUntil(sim, 3)
     expect(sim.microwave.view().wanted).toBe(true)
-    expect(distancesFrom(sim.monster.body).to(ada.body)).toBeLessThan(before - 6)
+    expect(measureDistances(sim.monster.body).to(ada.body)).toBeLessThan(before - 6)
   })
 
   it('is satisfied when he catches whoever carries them', () => {

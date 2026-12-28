@@ -25,7 +25,7 @@ class Cutter {
     this.sizes = Object.fromEntries(attributes.map(([name, { itemSize }]) => [name, itemSize]))
   }
 
-  heightOf(vertex: number, { normal, spacing }: Plane) {
+  getHeight(vertex: number, { normal, spacing }: Plane) {
     return this.point.fromArray(this.values.position!, vertex * 3).dot(normal) / spacing
   }
 
@@ -46,7 +46,7 @@ class Cutter {
     const [below, above]: [number[], number[]] = [[], []]
     shape.forEach((vertex, index) => {
       const next = shape[(index + 1) % shape.length]!
-      const [from, to] = [this.heightOf(vertex, plane) - level, this.heightOf(next, plane) - level]
+      const [from, to] = [this.getHeight(vertex, plane) - level, this.getHeight(next, plane) - level]
       if (from <= TOLERANCE) below.push(vertex)
       if (from >= -TOLERANCE) above.push(vertex)
       if (Math.min(from, to) >= -TOLERANCE || Math.max(from, to) <= TOLERANCE) return
@@ -104,7 +104,7 @@ export function cutAtKnots(geometry: THREE.BufferGeometry, longest: number) {
     }
     let shapes = [[index.getX(first), index.getX(first + 1), index.getX(first + 2)]]
     PLANES.forEach((plane, family) => {
-      const heights = shapes.flat().map((vertex) => cutter.heightOf(vertex, plane))
+      const heights = shapes.flat().map((vertex) => cutter.getHeight(vertex, plane))
       const [low, high] = [Math.max(plane.range[0] / plane.spacing - 1, Math.min(...heights)), Math.min(plane.range[1] / plane.spacing + 1, Math.max(...heights))]
       if ((high - low) * plane.spacing < longest) return
       for (let level = Math.ceil(low + TOLERANCE); level < high - TOLERANCE; level++) {

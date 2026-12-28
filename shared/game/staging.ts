@@ -70,7 +70,7 @@ const stageLocker: Stage = (player) => {
 
 const within = (value: number, from: number, to: number) => clamp(value, Math.min(from, to) + 0.5, Math.max(from, to) - 0.5)
 
-function outsideOf({ x1, z1, x2, z2 }: Wall, { body, yaw }: Player, { world }: Simulation): Point | null {
+function findSpotOutside({ x1, z1, x2, z2 }: Wall, { body, yaw }: Player, { world }: Simulation): Point | null {
   const isHorizontal = z1 === z2
   const pane = isHorizontal ? { x: within(body.x, x1, x2), z: z1 } : { x: x1, z: within(body.z, z1, z2) }
   const [dx, dz] = [pane.x - body.x, pane.z - body.z]
@@ -84,7 +84,7 @@ function outsideOf({ x1, z1, x2, z2 }: Wall, { body, yaw }: Player, { world }: S
 const stageWindow: Stage = (player, sim) => {
   if (player.body.floor !== 0) return null
   for (const wall of facades) {
-    const spot = outsideOf(wall, player, sim)
+    const spot = findSpotOutside(wall, player, sim)
     if (spot) return facing(player, spot)
   }
   return null

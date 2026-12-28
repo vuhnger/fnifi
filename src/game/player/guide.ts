@@ -2,14 +2,14 @@ import { EXIT, MACHINES, NEST, descents, isMachineOn, isUnderground, roomAt } fr
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
-import { hasRoom, BEERS, BREAKER, type Item, PLAYER_RADIUS, isBottle, sackedIn } from '../../../shared/game/rules.ts'
+import { hasRoom, BEERS, BREAKER, type Item, PLAYER_RADIUS, isBottle, getSackSpace } from '../../../shared/game/rules.ts'
 import { type AssignmentView, type GradesView, type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import { POND_EDGE } from '../../../shared/map/pond.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
-import { huntersOf } from '../fear/threat.ts'
+import { listHunters } from '../fear/threat.ts'
 import { scenePlaces } from './figures.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
@@ -34,16 +34,16 @@ const MIN_GAIN = 8
 const isUsable = ({ state, assigned, holder }: SiteView, named: string | null, self: string) =>
   state !== 'done' && (state !== 'engaged' || assigned === self) && (named ?? assigned ?? self) === self && (holder ?? self) === self
 
-function placesToHandIn({ stage, isFull }: AssignmentView, sites: readonly SiteView[]) {
+function listHandInSites({ stage, isFull }: AssignmentView, sites: readonly SiteView[]) {
   if (stage === 'search') return sites.filter(({ kind, state }) => (isFull ? kind === 'tray' : kind === 'page' && state !== 'done'))
   return stage === 'gather' ? sites.filter(({ kind }) => kind === 'tray') : []
 }
 
 const placesToSign = ({ isOpen, missing, called }: GradesView, sites: readonly SiteView[]) => (called || (isOpen && missing.length > 0) ? [] : sites)
 
-function sitesFor({ roll, lecture, pub, assignment, grades, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+function listUsableSites({ roll, lecture, pub, assignment, grades, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
   if (grades) return placesToSign(grades, sites)
-  if (assignment) return placesToHandIn(assignment, sites)
+  if (assignment) return listHandInSites(assignment, sites)
   if ((lecture && self.seat !== null) || (pub && hasDrunkUp(pub, self.id))) return []
   if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
   const carried = self.laden ? undefined : sites.find(isCarriedLoad)
@@ -55,15 +55,15 @@ export const needsHelp = (mate: Pick<PlayerView, 'status' | 'held'>, night: numb
 
 const hasDrunkUp = ({ stage, beers }: PubView, self: string) => stage === 'drink' && beers[self] === BEERS.each
 
-const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
+const isFacedOff = (stage: ReturnType<typeof getStage>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
-const stageOf = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
+const getStage = ({ finale }: Snapshot) => (finale ? finaleStages[finale.foe][finale.stage] : null)
 
 const hasKey = ({ bag }: PlayerView) => bag.includes('key')
 
 const hasSack = ({ bag }: PlayerView) => bag.includes('sack')
 
-const machinesFor = (self: PlayerView, night: number) => (hasSack(self) ? MACHINES.filter((machine) => isMachineOn(night, machine)) : self.deliveries.map((machine) => MACHINES[machine]))
+const listMachines = (self: PlayerView, night: number) => (hasSack(self) ? MACHINES.filter((machine) => isMachineOn(night, machine)) : self.deliveries.map((machine) => MACHINES[machine]))
 
 const isLoaded = (self: PlayerView, returns: number, missing: number) => hasSack(self) || !hasRoom(self.bag, 'bottle') || (missing > 0 && returns >= missing)
 
@@ -78,20 +78,20 @@ const examPlaces = ({ assignment }: ObjectiveView, self: PlayerView): readonly B
   return assignment?.stage === 'board' && assignment.called === self.id ? [assignment] : []
 }
 
-export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
+export function listGoals(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
   const { monster, surgeon, drone, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
-  const stage = stageOf(snapshot)
+  const stage = getStage(snapshot)
   const refuge = drone ? 'evade' : 'hide'
   const bottles = self.bag.filter(isBottle).length
   const isBaiting = stage === 'bait'
-  const hunters = isFacedOff(stage) ? [] : huntersOf(snapshot, self.id).filter((foe) => !isBaiting || bottles === 0 || foe === surgeon)
+  const hunters = isFacedOff(stage) ? [] : listHunters(snapshot, self.id).filter((foe) => !isBaiting || bottles === 0 || foe === surgeon)
   const isFleeing = hunters.length > 0
   const isWithinReach = (locker: Body) => hunters.every((foe) => separation(self, locker) < separation(foe, locker))
   const isIdle = objective === null && finale === null
-  const returns = bottles + sackedIn(self.bag)
-  const machines = machinesFor(self, snapshot.night)
+  const returns = bottles + getSackSpace(self.bag)
+  const machines = listMachines(self, snapshot.night)
   const missing = quota - deposited
-  const [sites, examined] = objective ? [sitesFor(objective, self), examPlaces(objective, self)] : [[], []]
+  const [sites, examined] = objective ? [listUsableSites(objective, self), examPlaces(objective, self)] : [[], []]
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held && self.clung === 0, 'trapped', [self]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],

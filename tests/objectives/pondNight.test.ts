@@ -3,8 +3,8 @@ import { GRIP, LURKER, MAW, MAX_PLAYERS, MERCY_SECONDS, SWIM, VALVE } from '../.
 import { finaleStages } from '../../shared/game/state.ts'
 import { LAIR, POND_EDGE, SURFACE, gripSpots, isInPond, pockets, span, valveSpots } from '../../shared/map/pond.ts'
 import { swimmerSpot } from '../../shared/player/swimming.ts'
-import { walkTo } from '../support/bot.ts'
-import { Divers, createCrew, dive, inputFor, put, skipTo, currentStage } from '../support/divers.ts'
+import { walkPath } from '../support/bot.ts'
+import { Divers, createCrew, dive, createInput, put, skipStages, currentStage } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 import { teamSizes } from '../support/team.ts'
 
@@ -14,7 +14,7 @@ const underwater = stages.filter((stage) => stage !== 'dive')
 
 function grasped(size: number) {
   const { sim, players } = createCrew(size)
-  skipTo(sim, 'valves')
+  skipStages(sim, 'valves')
   const [prey] = players
   const { lurker } = sim.diving
   put(sim, prey, MIDDLE)
@@ -33,7 +33,7 @@ function grasped(size: number) {
 describe('the night in the pond', () => {
   it('can be reached on foot from the entrance', () => {
     const { sim, player } = createCrew(1, 1, false)
-    expect(walkTo(sim, player.id, { floor: POND_EDGE.floor, x: POND_EDGE.x - 0.6, z: POND_EDGE.z }, 3)).toBe(true)
+    expect(walkPath(sim, player.id, { floor: POND_EDGE.floor, x: POND_EDGE.x - 0.6, z: POND_EDGE.z }, 3)).toBe(true)
     sim.act(player.id, { type: 'dive' })
     expect(isInPond(player.body)).toBe(true)
   })
@@ -47,16 +47,16 @@ describe('the night in the pond', () => {
 
   it.each(teamSizes)('has work for each of %i', (size) => {
     const { sim } = createCrew(size)
-    skipTo(sim, 'valves')
+    skipStages(sim, 'valves')
     expect(new Set(sim.diving.valves.map(({ id }) => id)).size).toBe(VALVE.counts[size - 1])
-    skipTo(sim, 'grips')
+    skipStages(sim, 'grips')
     expect(new Set(sim.diving.grips.map(({ id }) => id)).size).toBe(GRIP.counts[size - 1])
     expect(GRIP.counts[size - 1]).toBeGreaterThanOrEqual(Math.min(size, MAX_PLAYERS))
   })
 
   it('is over for a team that has climbed out, and for the one who did not', () => {
     const { sim, players } = createCrew(3)
-    skipTo(sim, 'surface')
+    skipStages(sim, 'surface')
     for (const player of players.slice(0, 2)) {
       put(sim, player, { ...MIDDLE, z: 236, y: SURFACE - 0.2 })
       sim.act(player.id, { type: 'dive' })
@@ -86,7 +86,7 @@ describe('every stage of it', () => {
 
   it.each(underwater)('lets a lone diver wake where there is air in %s, once', (stage) => {
     const { sim, player } = createCrew(1)
-    skipTo(sim, stage)
+    skipStages(sim, stage)
     put(sim, player, { x: 215, y: 8, z: 232 })
     sim.capture(player, 'drowned')
     expect(player).toMatchObject({ status: 'downed', recovering: true })
@@ -122,7 +122,7 @@ describe('what lives there', () => {
       const at = swimmerSpot(helper)
       helper.air = prey.air = 1
       const { x, y, z } = lurker.at
-      sim.applyInput(helper.id, inputFor(helper, at, { yaw: Math.atan2(x - at.x, z - at.z), pitch: Math.atan2(y - at.y, Math.hypot(x - at.x, z - at.z)) }))
+      sim.applyInput(helper.id, createInput(helper, at, { yaw: Math.atan2(x - at.x, z - at.z), pitch: Math.atan2(y - at.y, Math.hypot(x - at.x, z - at.z)) }))
       return !prey.held
     })
     expect(prey).toMatchObject({ held: false, status: 'active' })
@@ -153,7 +153,7 @@ describe('what lives there', () => {
   it('cannot move a held diver by their own input', () => {
     const { sim, prey } = grasped(1)
     const at = swimmerSpot(prey)
-    expect(sim.applyInput(prey.id, inputFor(prey, { ...at, y: at.y + 0.8 }))).not.toBeNull()
+    expect(sim.applyInput(prey.id, createInput(prey, { ...at, y: at.y + 0.8 }))).not.toBeNull()
     expect(swimmerSpot(prey)).toEqual(at)
     sim.act(prey.id, { type: 'dive' })
     expect(isInPond(prey.body)).toBe(true)
@@ -169,7 +169,7 @@ describe('what lives there', () => {
 describe('the way up', () => {
   it('sinks back before it can shut anyone in', () => {
     const { sim, players } = createCrew(2)
-    skipTo(sim, 'surface')
+    skipStages(sim, 'surface')
     for (const player of players) put(sim, player, { ...pockets[2], y: pockets[2].y - SWIM.radius })
     let highest = -Infinity
     const time = runUntil(sim, 120, () => {
@@ -183,7 +183,7 @@ describe('the way up', () => {
   it('is a race that a sprinting diver wins from every valve', () => {
     for (const [id, valve] of valveSpots.entries()) {
       const { sim, player } = createCrew(1)
-      skipTo(sim, 'surface')
+      skipStages(sim, 'surface')
       put(sim, player, { ...valve, y: valve.y - 0.5 })
       const crew = new Divers(sim, id + 1).play(120)
       expect(sim.phase, `valve ${id}`).toBe('won')
@@ -193,7 +193,7 @@ describe('the way up', () => {
 
   it('has hands that hold on again when they are left alone', () => {
     const { sim } = createCrew(1)
-    skipTo(sim, 'grips')
+    skipStages(sim, 'grips')
     const [grip] = sim.diving.grips
     const { player } = { player: sim.players.get('p0')! }
     const spot = gripSpots[grip.id]
@@ -201,7 +201,7 @@ describe('the way up', () => {
     put(sim, player, from)
     runUntil(sim, 12, () => {
       player.air = 1
-      sim.applyInput(player.id, inputFor(player, from, { yaw: spot.yaw + Math.PI, pitch: 0 }))
+      sim.applyInput(player.id, createInput(player, from, { yaw: spot.yaw + Math.PI, pitch: 0 }))
       return grip.isLoose
     })
     expect(grip.isLoose).toBe(true)

@@ -22,7 +22,7 @@ function uncover(geometry: THREE.BufferGeometry, { x0, z0, x1, z1 }: Rect) {
   geometry.setIndex(indices)
 }
 
-function coverWith(sheet: Rect, parts: CorpsePart[], material: THREE.MeshStandardMaterial): CorpsePart {
+function createCover(sheet: Rect, parts: CorpsePart[], material: THREE.MeshStandardMaterial): CorpsePart {
   const cloth = drapeSheet(parts.map(({ geometry }) => geometry), sheet, VICTIM_FLOOR * FLOOR_HEIGHT)
   for (const { geometry } of parts) uncover(geometry, sheet)
   return { geometry: cloth, material }
@@ -33,7 +33,7 @@ export function addMassacre(scenery: Scenery, cast: Cast) {
   const linen = new THREE.MeshStandardMaterial({ map: shroud(), roughness: 0.92 })
   victims.forEach(({ character, pose, x, z, yaw, sheet }, index) => {
     const parts = morgue.layOut(character, pose, new THREE.Vector3(x, VICTIM_FLOOR * FLOOR_HEIGHT, z), yaw, index + 1)
-    const visible = sheet ? [...parts, coverWith(sheet, parts, linen)] : parts
+    const visible = sheet ? [...parts, createCover(sheet, parts, linen)] : parts
     for (const { geometry, material } of visible.filter((part) => part.geometry.index!.count > 0)) {
       scenery.add(geometry, material, IN_PLACE, { floor: VICTIM_FLOOR, kind: 'detail', receivesShadow: true })
       scenery.addShadow(createShadowGeometry(geometry, SHADOW_TOLERANCE), IN_PLACE, VICTIM_FLOOR)

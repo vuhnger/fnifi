@@ -10,15 +10,15 @@ import type { OneShotName } from './synth.ts'
 export type Listener = Point & { floor: number }
 export type Sound = readonly [name: OneShotName, gain: number, rate: number]
 
-const propsOf = (...models: PropModel[]) => props.filter(({ model }) => models.includes(model))
+const listProps = (...models: PropModel[]) => props.filter(({ model }) => models.includes(model))
 
 const places = {
   door: doors,
   wall: walls.filter(({ kind }) => kind === 'plaster').map(({ floor, x1, z1, x2, z2 }) => ({ floor, x: (x1 + x2) / 2, z: (z1 + z2) / 2 })),
-  chair: propsOf('chair', 'diningChair', 'shellChair', 'barStool'),
-  table: propsOf('seminarTable', 'longTable', 'roundTable', 'barTable', 'pubTable', 'officeDesk', 'bin'),
-  shelf: propsOf('bookshelf', 'stack', 'cabinet', 'kitchenCounter', 'servingCounter', 'steelCounter', 'officeDesk', 'box', 'whiteboard', 'printer'),
-  heavy: [...propsOf('box', 'cabinet', 'oakBench', 'sofa', 'longTable', 'trashbag'), ...lockers],
+  chair: listProps('chair', 'diningChair', 'shellChair', 'barStool'),
+  table: listProps('seminarTable', 'longTable', 'roundTable', 'barTable', 'pubTable', 'officeDesk', 'bin'),
+  shelf: listProps('bookshelf', 'stack', 'cabinet', 'kitchenCounter', 'servingCounter', 'steelCounter', 'officeDesk', 'box', 'whiteboard', 'printer'),
+  heavy: [...listProps('box', 'cabinet', 'oakBench', 'sofa', 'longTable', 'trashbag'), ...lockers],
 } satisfies Record<string, readonly Body[]>
 
 export type PlaceKind = keyof typeof places

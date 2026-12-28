@@ -4,14 +4,14 @@ import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { TRAP } from '../../shared/game/rules.ts'
 import { SURGEON_NIGHT } from '../support/nights.ts'
 import type { TrapKind } from '../../shared/game/state.ts'
-import { walkTo, tick } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { walkPath, tick } from '../support/bot.ts'
+import { createTeam } from '../support/team.ts'
 
 const spot = { floor: 0, x: 92, z: 10 }
 
 function trapped(kind: TrapKind, size = 2) {
-  const { sim } = teamOf(size, 1, SURGEON_NIGHT)
-  sim.surgeon.comeIn(Infinity)
+  const { sim } = createTeam(size, 1, SURGEON_NIGHT)
+  sim.surgeon.scheduleReturn(Infinity)
   const [player, mate] = sim.standing()
   for (const { body } of sim.players.values()) Object.assign(body, { floor: 0, x: 92, z: 16 })
   sim.traps.lay(spot, 0, kind)
@@ -26,7 +26,7 @@ describe('traps', () => {
     tick(sim, 0.2)
     expect(trap()).toMatchObject({ state: 'sprung', held: player.id })
     expect(sim.snapshot().players[0].held).toBe(true)
-    expect(walkTo(sim, player.id, { floor: 0, x: 92, z: 14 }, 3, 2)).toBe(false)
+    expect(walkPath(sim, player.id, { floor: 0, x: 92, z: 14 }, 3, 2)).toBe(false)
     sim.act(player.id, { type: 'hold', kind: 'trap', trap: trap().id })
     tick(sim, TRAP.struggleSeconds - 0.5)
     expect(player.held).toBe(true)
@@ -81,13 +81,13 @@ describe('traps', () => {
   })
 
   it('is laid where the players have walked, out of their sight and clear of the start, the exit and the machine', () => {
-    const { sim } = teamOf(1, 2, SURGEON_NIGHT)
-    sim.surgeon.comeIn(Infinity)
+    const { sim } = createTeam(1, 2, SURGEON_NIGHT)
+    sim.surgeon.scheduleReturn(Infinity)
     const [player] = sim.standing()
     expect(sim.traps.busiestSpot()).toBeNull()
     const visited: { floor: number; x: number; z: number }[] = []
     for (const target of [MACHINE, { floor: 0, x: 70, z: 15 }, MACHINE]) {
-      walkTo(sim, player.id, target, 3, 60)
+      walkPath(sim, player.id, target, 3, 60)
       visited.push({ ...player.body })
     }
     const found = sim.traps.busiestSpot()

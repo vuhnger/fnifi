@@ -17,9 +17,9 @@ const FIDGET = 0.32
 const STAGGER = 0.05
 
 const { lerp, smoothstep } = THREE.MathUtils
-const upOf = (side: Side) => new THREE.Vector3(...facings[side])
+const createUp = (side: Side) => new THREE.Vector3(...facings[side])
 
-export const groupOf = (index: number) => ((index >> 1) + index) % 2
+export const getGroup = (index: number) => ((index >> 1) + index) % 2
 
 export class Footholds {
   readonly center = new THREE.Vector3()
@@ -45,7 +45,7 @@ export class Footholds {
       strike(start, out, length) ??
       strike(wanted, up.clone().negate(), PROBE_HEIGHT + FALL) ??
       strike(wanted.addScaledVector(up, -PROBE_HEIGHT - TUCK), out.negate(), length)
-    return hit ? { at: new THREE.Vector3(hit.at.x, hit.at.y, hit.at.z), normal: upOf(hit.side) } : { at: body.clone().add(reach), normal: up }
+    return hit ? { at: new THREE.Vector3(hit.at.x, hit.at.y, hit.at.z), normal: createUp(hit.side) } : { at: body.clone().add(reach), normal: up }
   }
 
   update(dt: number, body: THREE.Vector3, frame: THREE.Quaternion) {
@@ -75,7 +75,7 @@ export class Footholds {
       if (foot.swing < 1) return
       const { x, z } = this.homes[i]
       const stray = home.set(x, 0, z).applyQuaternion(frame).add(body).distanceTo(foot.hold.at)
-      const isSupported = this.feet.every((other, index) => groupOf(index) === groupOf(i) || other.swing > PLANTED)
+      const isSupported = this.feet.every((other, index) => getGroup(index) === getGroup(i) || other.swing > PLANTED)
       const limit = Math.max(FIDGET, stride / 2) + (i >> 1) * STAGGER
       if (stray < (isSupported ? limit : limit * STRAGGLING)) return
       foot.from = foot.hold

@@ -2,12 +2,12 @@ import * as THREE from 'three'
 import { heightAt } from '../../../../shared/map/building.ts'
 import { POND_EDGE } from '../../../../shared/map/pond.ts'
 import { PUB_WINDOW } from '../../../../shared/map/pub.ts'
-import { at, levelOf, merged, painted, slab } from '../../engine/shapes.ts'
+import { at, getFloorLevel, merged, painted, slab } from '../../engine/shapes.ts'
 
 const [FRAME, ROPE, WET] = [0x23282b, 0xb9b08c, 0x07100d]
 const WALL = 0.5
 const LEVEL = heightAt(POND_EDGE.floor, POND_EDGE.x, POND_EDGE.z)
-const SILL = levelOf(POND_EDGE.floor) + PUB_WINDOW.sill - LEVEL
+const SILL = getFloorLevel(POND_EDGE.floor) + PUB_WINDOW.sill - LEVEL
 const SASH = { half: 0.72, open: 1.15 }
 
 function drawSash() {

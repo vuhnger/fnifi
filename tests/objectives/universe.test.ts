@@ -251,22 +251,22 @@ describe('the arrow', () => {
     const player = sim.addPlayer('a', 'Ada')!
     sim.startNight(1)
     const compass = new Compass()
-    const guideFrom = (body: Body) => {
+    const createGuide = (body: Body) => {
       player.body = { ...body }
       const snapshot = sim.snapshot('a')
       compass.refresh()
       for (let i = 0; i < 90; i++) compass.update(1 / 60, true, { body, height: 0, world: sim.world, self: snapshot.players[0], items: sim.supplies.items, imagine: () => snapshot })
       return compass.guide
     }
-    guideFrom(GATE_FRONT)
-    const guide = guideFrom(ARRIVAL)
+    createGuide(GATE_FRONT)
+    const guide = createGuide(ARRIVAL)
     expect(guide?.kind).toBe('planet')
     expect(planets).toContainEqual(expect.objectContaining({ name: guide?.planet, x: guide?.ahead.x, z: guide?.ahead.z }))
     expect(Number.isFinite(compass.arrow)).toBe(true)
     vi.spyOn(sim.universe, 'has').mockReturnValue(true)
     sim.universe.reset()
-    expect(guideFrom(ARRIVAL)).toMatchObject({ kind: 'home', ahead: { x: SPACE_GATE.x, z: SPACE_GATE.z } })
-    expect(guideFrom(GATE_FRONT)?.kind).not.toBe('home')
+    expect(createGuide(ARRIVAL)).toMatchObject({ kind: 'home', ahead: { x: SPACE_GATE.x, z: SPACE_GATE.z } })
+    expect(createGuide(GATE_FRONT)?.kind).not.toBe('home')
   })
 })
 

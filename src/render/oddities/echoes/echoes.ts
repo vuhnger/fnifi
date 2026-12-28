@@ -8,7 +8,7 @@ import { type Body, groundAt } from '../../../../shared/map/world.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { Encounter, type Sighting } from './encounter.ts'
 import { Gaze } from '../gaze.ts'
-import { gaitOf, lay, place } from '../../characters/motion.ts'
+import { getGait, lay, place } from '../../characters/motion.ts'
 import { NightMemory, type Recollection, Trace } from './nightMemory.ts'
 import { Wearer } from '../../player/wearer.ts'
 
@@ -35,12 +35,12 @@ class Echo {
     place(this.root, pose)
     lay(this.body.root, lying)
     this.gaze.release()
-    this.body.play(lying ? 'idle' : gaitOf(speed, crouched))
+    this.body.play(lying ? 'idle' : getGait(speed, crouched))
     this.body.update(lying ? 0 : dt, speed)
-    this.gaze.turn(dt, watched ? this.angleTo(watched, pose.yaw, lying) : 0)
+    this.gaze.turn(dt, watched ? this.getAngle(watched, pose.yaw, lying) : 0)
   }
 
-  private angleTo(watched: THREE.Vector3, yaw: number, lying: boolean) {
+  private getAngle(watched: THREE.Vector3, yaw: number, lying: boolean) {
     const angle = wrapAngle(bearing(this.root.position, watched) - yaw)
     return lying ? Math.sin(angle) * LYING_TURN : angle
   }

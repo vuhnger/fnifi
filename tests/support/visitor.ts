@@ -31,14 +31,14 @@ export function operate(sim: Simulation, player: Player) {
 export const findRun = (sim: Simulation) => sim.descent.view().run!
 export const stand = (player: Player): Input => ({ ...player.body, yaw: player.yaw, pitch: 0, crouched: false, height: 0, light: true })
 
-function stepTo(sim: Simulation, player: Player, to: Point, speed: number = SPEED.walk) {
+function step(sim: Simulation, player: Player, to: Point, speed: number = SPEED.walk) {
   const away = distance(player.body, to)
   const stride = Math.min(away, speed * FRAME)
   const next = away > 0 ? sim.world.move(player.body, ((to.x - player.body.x) / away) * stride, ((to.z - player.body.z) / away) * stride, PLAYER_RADIUS) : player.body
   sim.applyInput(player.id, { ...stand(player), x: next.x, z: next.z })
 }
 
-export const walkTowards = (sim: Simulation, player: Player, to: Point, speed?: number) => stepTo(sim, player, sim.world.replica!.next(player.body, to) ?? player.body, speed)
+export const walkTowards = (sim: Simulation, player: Player, to: Point, speed?: number) => step(sim, player, sim.world.replica!.next(player.body, to) ?? player.body, speed)
 
 export class Visitor {
   private readonly sim: Simulation
@@ -62,7 +62,7 @@ export class Visitor {
   }
 
   private dangerAt(replica: Replica, at: Point) {
-    return Math.min(...findRun(this.sim).processes.filter(({ wake }) => wake === 'still').map((process) => replica.lengthTo(process, at)), Infinity)
+    return Math.min(...findRun(this.sim).processes.filter(({ wake }) => wake === 'still').map((process) => replica.measureLength(process, at)), Infinity)
   }
 
   private work(replica: Replica, fixtures: readonly Fixture[], use: (fixture: Fixture) => void) {
@@ -71,7 +71,7 @@ export class Visitor {
     if (this.refuge) return this.lure(replica, this.refuge)
     const safest = [...fixtures].sort((a, b) => this.dangerAt(replica, b) - this.dangerAt(replica, a))[0]
     if (this.dangerAt(replica, safest) > PATIENCE * 2) return this.use(safest, () => use(safest))
-    const field = fixtures.map((fixture) => replica.stepsFrom(fixture))
+    const field = fixtures.map((fixture) => replica.countSteps(fixture))
     const cells = replica.layout.cells.map((_, cell) => cell).filter((cell) => field[0][cell] < Infinity)
     const far = (cell: number) => Math.min(...field.map((steps) => steps[cell]))
     this.refuge = findCenter(replica.layout, cells.sort((a, b) => far(b) - far(a))[0])

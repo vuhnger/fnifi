@@ -34,20 +34,20 @@ export const strayDoorSpots = wallSpots(0.36, 0.8).filter((spot) => isRoomy(spot
 
 const { DEG2RAD } = THREE.MathUtils
 const turned = (x: number, y: number, z: number) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x * DEG2RAD, y * DEG2RAD, z * DEG2RAD))
-const movedTo = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z)
+const createTranslation = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z)
 const canHang = ({ model, height, y }: Prop) => ON_CEILING.has(model) && y === 0 && CEILING_HEIGHT - height > HEADROOM - 0.05
 
-function hangFrom({ floor, x, y, z, yaw }: Prop) {
-  return movedTo(x, floor * FLOOR_HEIGHT + CEILING_HEIGHT - y, z).multiply(turned(0, 0, 180)).multiply(new THREE.Matrix4().makeRotationY(-yaw))
+function createHangingMatrix({ floor, x, y, z, yaw }: Prop) {
+  return createTranslation(x, floor * FLOOR_HEIGHT + CEILING_HEIGHT - y, z).multiply(turned(0, 0, 180)).multiply(new THREE.Matrix4().makeRotationY(-yaw))
 }
 
 const wallBase = ({ floor, x, z, nx, nz }: WallSpot, height: number) =>
-  movedTo(x + (nx * WALL_THICKNESS) / 2, floor * FLOOR_HEIGHT + height, z + (nz * WALL_THICKNESS) / 2).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(nx, nz)))
+  createTranslation(x + (nx * WALL_THICKNESS) / 2, floor * FLOOR_HEIGHT + height, z + (nz * WALL_THICKNESS) / 2).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(nx, nz)))
 
 const wrongDoors: ((spot: WallSpot) => THREE.Matrix4)[] = [
-  (spot) => wallBase(spot, CEILING_HEIGHT - DOOR_HEIGHT - 0.03).multiply(movedTo(-DOOR_WIDTH / 2, 0, 0.012)),
-  (spot) => wallBase(spot, HEADROOM - 0.1).multiply(movedTo(DOOR_HEIGHT / 2, 0, 0.012)).multiply(turned(0, 0, 90)),
-  (spot) => wallBase(spot, CEILING_HEIGHT - 0.1).multiply(movedTo(DOOR_WIDTH / 2, 0, 0.012)).multiply(turned(0, 0, 187)),
+  (spot) => wallBase(spot, CEILING_HEIGHT - DOOR_HEIGHT - 0.03).multiply(createTranslation(-DOOR_WIDTH / 2, 0, 0.012)),
+  (spot) => wallBase(spot, HEADROOM - 0.1).multiply(createTranslation(DOOR_HEIGHT / 2, 0, 0.012)).multiply(turned(0, 0, 90)),
+  (spot) => wallBase(spot, CEILING_HEIGHT - 0.1).multiply(createTranslation(DOOR_WIDTH / 2, 0, 0.012)).multiply(turned(0, 0, 187)),
 ]
 
 export function addStrays(scenery: Scenery, parts: Record<PropModel, Part[]>, materials: Materials) {
@@ -68,7 +68,7 @@ export function addStrays(scenery: Scenery, parts: Record<PropModel, Part[]>, ma
     for (const [room, members] of Map.groupBy(props.filter(canHang), ({ floor, x, z }) => roomAt(floor, x, z))) {
       if (!room || !FURNISHED.has(room.kind)) continue
       const fromNight = pick(rng, FIRST_NIGHTS.rooms)
-      for (const prop of members.slice(0, MOST_PER_ROOM)) add(coarsen(prop.model), hangFrom(prop), room.floor, fromNight)
+      for (const prop of members.slice(0, MOST_PER_ROOM)) add(coarsen(prop.model), createHangingMatrix(prop), room.floor, fromNight)
     }
   }
 

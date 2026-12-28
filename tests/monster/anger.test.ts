@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { quotaFor } from '../../shared/game/nights.ts'
+import { getQuota } from '../../shared/game/nights.ts'
 import { ANGER, enrage } from '../../shared/game/rules.ts'
 import { nightRules } from '../support/nights.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
-const QUOTA = quotaFor(1, 1)
+const QUOTA = getQuota(1, 1)
 const keys = Object.keys(ANGER.growth) as (keyof typeof ANGER.growth)[]
 
 function secondsUntilChase(deposited: number, seed: number) {
-  const { sim } = teamOf(1, seed, 1)
+  const { sim } = createTeam(1, seed, 1)
   const [player] = sim.standing()
   player.body = { ...LOBBY, z: LOBBY.z + 5 }
   sim.deposited = deposited
@@ -26,7 +26,7 @@ function secondsUntilChase(deposited: number, seed: number) {
 }
 
 function linesAfter(deposited: number) {
-  const { sim } = teamOf(1, 5, 1)
+  const { sim } = createTeam(1, 5, 1)
   const [player] = sim.standing()
   player.status = 'hidden'
   sim.deposited = deposited

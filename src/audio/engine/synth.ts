@@ -91,6 +91,6 @@ export type Job = { name: SoundName; variant: number; rate: number }
 
 const recipes: Record<SoundName, Recipe> = { ...oneShots, ...loops }
 
-const seedOf = (name: string, variant: number) => [...name].reduce((hash, letter) => Math.imul(hash ^ letter.charCodeAt(0), 16777619), 2166136261 + variant * 7919)
+const createSeed = (name: string, variant: number) => [...name].reduce((hash, letter) => Math.imul(hash ^ letter.charCodeAt(0), 16777619), 2166136261 + variant * 7919)
 
-export const render = ({ name, variant, rate }: Job) => recipes[name](rate, seedOf(name, variant))
+export const render = ({ name, variant, rate }: Job) => recipes[name](rate, createSeed(name, variant))

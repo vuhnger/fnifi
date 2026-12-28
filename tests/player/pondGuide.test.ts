@@ -4,7 +4,7 @@ import { ENTRY, POND_FLOOR, type WaterPoint, gripSpots, pockets, pondRooms, span
 import { swimmerSpot } from '../../shared/player/swimming.ts'
 import { findPondGuide, findPondRescue } from '../../src/game/player/pondGuide.ts'
 import { describeWay } from '../../src/ui/hud/task.ts'
-import { type PondStage, createCrew, put, skipTo } from '../support/divers.ts'
+import { type PondStage, createCrew, put, skipStages } from '../support/divers.ts'
 
 const [north] = pondRooms
 const room = { x: (north.x0 + north.x1) / 2 + 3, y: 15, z: (north.z0 + north.z1) / 2 }
@@ -12,7 +12,7 @@ const shaft = { x: ENTRY.x, y: 15, z: ENTRY.z }
 
 function look(stage: PondStage, at: WaterPoint, change: (snapshot: Snapshot, self: PlayerView) => void = () => undefined) {
   const { sim, player } = createCrew(2)
-  skipTo(sim, stage)
+  skipStages(sim, stage)
   put(sim, player, at)
   const snapshot = sim.snapshot('p0')
   const self = snapshot.players.find(({ id }) => id === 'p0')!

@@ -1,5 +1,5 @@
 import { distance } from '../../../../shared/common/math.ts'
-import { type Floor, type Room, roomAt, walls, lengthOf } from '../../../../shared/map/building.ts'
+import { type Floor, type Room, roomAt, walls, measureWall } from '../../../../shared/map/building.ts'
 import { props } from '../../../../shared/map/furniture/furniture.ts'
 
 export type WallSpot = { floor: Floor; x: number; z: number; nx: number; nz: number; length: number; room: Room }
@@ -18,7 +18,7 @@ export function wallSpots(along: number, clearance: number): WallSpot[] {
   return walls.flatMap((wall) => {
     const alongX = wall.z1 === wall.z2
     if (wall.kind !== 'plaster' || (!alongX && wall.x1 !== wall.x2)) return []
-    const length = lengthOf(wall)
+    const length = measureWall(wall)
     if (length < 2.6) return []
     const x = wall.x1 + (wall.x2 - wall.x1) * along
     const z = wall.z1 + (wall.z2 - wall.z1) * along

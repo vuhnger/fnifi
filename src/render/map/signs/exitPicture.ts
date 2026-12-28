@@ -1,5 +1,5 @@
 import { TAU } from '../../../../shared/common/math.ts'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 
 const GREEN = '#0a7a3c'
 const LIT = '#eafff0'
@@ -7,7 +7,7 @@ const FLOOR = 114
 
 type Pen = { limb: (width: number, ...points: number[]) => void; head: (x: number, y: number, radius: number) => void }
 
-function penOf(context: CanvasRenderingContext2D): Pen {
+function createPen(context: CanvasRenderingContext2D): Pen {
   return {
     limb(width, ...points) {
       context.lineWidth = width
@@ -65,8 +65,8 @@ const PICTURES: ((pen: Pen) => void)[] = [
 ]
 
 export function createExitPicture() {
-  const { context, texture } = drawingOf(256, 128)
-  const pen = penOf(context)
+  const { context, texture } = createDrawing(256, 128)
+  const pen = createPen(context)
   return {
     texture,
     setNight(night: number) {

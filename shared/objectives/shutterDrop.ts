@@ -1,4 +1,4 @@
-import { Objective, type Setting, type Site, doorwaysClear, limitFor, presentBodies } from './objective.ts'
+import { Objective, type Setting, type Site, doorwaysClear, getTimeLimit, presentBodies } from './objective.ts'
 import type { Player } from '../game/simulation.ts'
 import { isSolo, placeNear } from './placement.ts'
 import { type Cut, type Side, chooseCut } from './shutters.ts'
@@ -14,25 +14,25 @@ class ShutterDrop extends Objective {
   private spread = 0
 
   constructor(setting: Setting, sites: readonly Placement[], cut: Cut) {
-    super(setting, sites, sites.map(() => CRANK_SECONDS), limitFor(setting.sim, sites))
+    super(setting, sites, sites.map(() => CRANK_SECONDS), getTimeLimit(setting.sim, sites))
     this.cut = cut
   }
 
   protected permits(player: Player, site: Site) {
-    return this.shutters !== 'down' || this.cut.sideOf(player.body) === this.sideOf(site)
+    return this.shutters !== 'down' || this.cut.sideOf(player.body) === this.getSide(site)
   }
 
   protected apart() {
     return this.shutters === 'down' && this.occupied().length === 2
   }
 
-  private sideOf(site: Site): Side {
+  private getSide(site: Site): Side {
     return this.sites.indexOf(site) === 0 ? 0 : 1
   }
 
   private occupied() {
     const sides = new Set(this.sim.standing().map((player) => this.cut.sideOf(player.body)))
-    return this.sites.filter((site) => sides.has(this.sideOf(site)))
+    return this.sites.filter((site) => sides.has(this.getSide(site)))
   }
 
   protected advance(dt: number) {

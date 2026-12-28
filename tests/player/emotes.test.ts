@@ -7,7 +7,7 @@ import type { PlayerStatus } from '../../shared/game/state.ts'
 import { type Emote, emotes, rowPulls } from '../../shared/player/emotes.ts'
 import { World } from '../../shared/map/world.ts'
 import { type Intent, Walker } from '../../src/game/player/walker.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import type { Character } from '../../src/render/characters/character.ts'
 import { Emoter } from '../../src/render/player/emotes.ts'
 
@@ -109,9 +109,9 @@ describe('emote', () => {
   it('voice', () => {
     const event = { type: 'emote', player: 'b', emote: 'sixSeven', ...place } as const
     const ears = { self: 'a', monster: {} }
-    expect(cuesFor(event, ears)).toEqual([['sixSeven', expect.objectContaining({ x: place.x, z: place.z })]])
-    expect(cuesFor({ ...event, emote: 'row' }, ears)).toEqual(rowPulls.map(({ start }) => ['shoutRow', expect.objectContaining({ x: place.x, z: place.z }), start]))
-    expect(cuesFor({ ...event, emote: 'ski' }, ears)).toEqual([])
+    expect(listCues(event, ears)).toEqual([['sixSeven', expect.objectContaining({ x: place.x, z: place.z })]])
+    expect(listCues({ ...event, emote: 'row' }, ears)).toEqual(rowPulls.map(({ start }) => ['shoutRow', expect.objectContaining({ x: place.x, z: place.z }), start]))
+    expect(listCues({ ...event, emote: 'ski' }, ears)).toEqual([])
   })
 })
 

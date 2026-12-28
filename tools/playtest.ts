@@ -95,7 +95,7 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   await page.locator('button:visible').first().click()
   await page.locator('.film').waitFor()
   await page.keyboard.press('Space')
-  const watchFor = (seconds: number) => page.evaluate((span) => {
+  const watch = (seconds: number) => page.evaluate((span) => {
     const { fnifi } = window as unknown as Probe
     const read = () => ({ x: fnifi.walker.body.x, z: fnifi.walker.body.z, yaw: fnifi.walker.yaw })
     const [from, until] = [read(), fnifi.time + span]
@@ -111,16 +111,16 @@ async function walk(browser: Browser, base: string, hijacked: boolean) {
   for (const expected of walks) {
     const { keys, forward, right, least, most } = expected
     await pressKeys(page, expected)
-    const { from, to } = await watchFor(0.9)
+    const { from, to } = await watch(0.9)
     for (const key of [...keys].reverse()) await page.keyboard.up(key)
-    await watchFor(0.2)
+    await watch(0.2)
     const [dx, dz] = [to.x - from.x, to.z - from.z]
     const along = forward * (dx * Math.sin(from.yaw) + dz * Math.cos(from.yaw)) + right * (dz * Math.sin(from.yaw) - dx * Math.cos(from.yaw))
     const ok = along >= least && (most === undefined || along <= most)
     console.log(ok ? 'ok  ' : 'FAIL', name, keys.join('+'), `${along.toFixed(2)} m`)
     if (!ok) faults.push(`${name}: ${keys.join('+')} moved ${along.toFixed(2)} m`)
   }
-  await watchFor(EMOTE.seconds.ski)
+  await watch(EMOTE.seconds.ski)
   await page.keyboard.down('Space')
   const jumps = await page.evaluate(async () => {
     const { fnifi } = window as unknown as Probe

@@ -65,7 +65,7 @@ export class Depths {
     const haunt = player && isUnderground(player.body) && this.haunts.get(player.id)
     if (!haunt) return null
     const figures = haunt.figures.map(({ id, player: copied, floor, x, z, yaw, speed, mood }) => ({ id, player: copied, floor, x: roundToHundredths(x), z: roundToHundredths(z), yaw: roundToHundredths(yaw), speed, mood }))
-    return { dread: roundToHundredths(this.dreadOf(haunt)), figures }
+    return { dread: roundToHundredths(this.getDread(haunt)), figures }
   }
 
   update(dt: number) {
@@ -88,7 +88,7 @@ export class Depths {
     }
   }
 
-  private dreadOf({ since }: Haunt) {
+  private getDread({ since }: Haunt) {
     return clamp(since / DEPTHS.worstAfter, 0, 1)
   }
 
@@ -107,7 +107,7 @@ export class Depths {
     haunt.untilFigure -= dt
     haunt.untilScare -= dt
     for (const figure of [...haunt.figures]) if (haunt.figures.includes(figure)) this.moods[figure.mood](figure, player, haunt, dt)
-    const dread = this.dreadOf(haunt)
+    const dread = this.getDread(haunt)
     if (haunt.untilFigure <= 0) {
       haunt.untilFigure = this.draw(DEPTHS.figureSeconds, dread)
       if (haunt.figures.length < Math.round(mix(DEPTHS.figures.least, DEPTHS.figures.most, dread))) this.appear(player, haunt)
@@ -143,7 +143,7 @@ export class Depths {
   }
 
   private appear(player: Player, haunt: Haunt) {
-    const isEasy = haunt.mercy > 0 || this.dreadOf(haunt) < EASY_UNTIL
+    const isEasy = haunt.mercy > 0 || this.getDread(haunt) < EASY_UNTIL
     const mood = pick<Mood>(this.rng, isEasy ? ['still'] : ['still', 'creep', 'creep', 'lure', 'feint'])
     const lair = this.lairNear(player, mood !== 'lure')
     if (!lair) return
@@ -174,7 +174,7 @@ export class Depths {
         if (figure.seen > DEPTHS.staredSeconds) this.vanish(figure, player, haunt, true)
         return
       }
-      this.approach(figure, player, mix(DEPTHS.creepSpeed.calm, DEPTHS.creepSpeed.worst, this.dreadOf(haunt)), dt)
+      this.approach(figure, player, mix(DEPTHS.creepSpeed.calm, DEPTHS.creepSpeed.worst, this.getDread(haunt)), dt)
       if (this.reaches(figure, player)) this.take(player, haunt, figure)
       else if (distance(figure, player.body) > DEPTHS.range.forget) this.vanish(figure, player, haunt, false)
     },

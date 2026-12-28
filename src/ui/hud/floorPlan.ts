@@ -2,7 +2,7 @@ import { TAU } from '../../../shared/common/math.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { type Floor, passages, walls } from '../../../shared/map/building.ts'
 import { POND_FLOOR, pondVolumes } from '../../../shared/map/pond.ts'
-import { wrongnessOf } from '../../../shared/oddities/distortion.ts'
+import { getWrongness } from '../../../shared/oddities/distortion.ts'
 import type { SiteView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { Guide } from '../../game/player/guide.ts'
@@ -33,7 +33,7 @@ export function placeOnPlan(from: Point, yaw: number, { x, z }: Point) {
 }
 
 export function warp({ x, z }: Point, night: number, hand = 0): Point {
-  const strength = wrongnessOf(night) * WARP
+  const strength = getWrongness(night) * WARP
   return { x: x + strength * Math.sin(z * 0.9 + night + hand) * Math.sin(x * 0.23), z: z + strength * Math.sin(x * 0.7 + night * 2 - hand) * Math.sin(z * 0.31 + 1) }
 }
 

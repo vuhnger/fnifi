@@ -3,7 +3,7 @@ import { distance } from '../../../../shared/common/math.ts'
 import { FLOOR_HEIGHT, type Room, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { type Prop, type PropModel, props, spots } from '../../../../shared/map/furniture/furniture.ts'
 import { teacherDesk } from '../../../../shared/objectives/grades.ts'
-import { chunkOf } from '../../engine/batch.ts'
+import { getChunkKey } from '../../engine/batch.ts'
 import { at, merged, rod, slab } from '../../engine/shapes.ts'
 import { placement } from '../props/props.ts'
 import { isPassage } from '../signs/plateSpots.ts'
@@ -129,7 +129,7 @@ export function buildDressing(material: THREE.Material) {
   const add = (floor: number, shapes: Shapes) => {
     for (const shape of shapes) {
       shape.computeBoundingBox()
-      const chunk = chunkOf(floor, (shape.boundingBox!.min.x + shape.boundingBox!.max.x) / 2)
+      const chunk = getChunkKey(floor, (shape.boundingBox!.min.x + shape.boundingBox!.max.x) / 2)
       piles.set(chunk, [...(piles.get(chunk) ?? []), shape])
     }
   }

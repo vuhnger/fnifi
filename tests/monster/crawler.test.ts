@@ -5,7 +5,7 @@ import { doorAt } from '../../shared/map/grid.ts'
 import { findPath } from '../../shared/map/nav.ts'
 import { type Side, facings, strike } from '../../shared/map/surfaces.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { Crawler, ROAMING, clingOf, landingUnder, spotOf } from '../../shared/monster/crawler.ts'
+import { Crawler, ROAMING, measureCling, landingUnder, getSpot } from '../../shared/monster/crawler.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { MonsterView } from '../../shared/game/state.ts'
 
@@ -19,7 +19,7 @@ const GALLERY: Body = { floor: 1, x: 92, z: 13.5 }
 const NIGHT_SEEDS = [1, 2, 3, 4]
 
 const wayBetween = (from: Body, to: Body, options = {}) => findCrawlway(standOn(from), findPath(from, to, { canScale: true })!, walls, options)
-const spotAt = (view: MonsterView) => spotOf(view, view.cling)
+const spotAt = (view: MonsterView) => getSpot(view, view.cling)
 
 function prowl(night: number, seeds: readonly number[], seconds: number, each: (after: MonsterView, before: MonsterView, sim: Simulation) => void) {
   for (const seed of seeds) {
@@ -44,8 +44,8 @@ describe('a crawlway', () => {
     expect(new Set(perches.map(({ side }) => side)).size).toBeGreaterThan(1)
     for (const { x, y, z, side } of perches) {
       const [dx, dy, dz] = facings[side]
-      const isHeldFrom = (aside: number, along: number) => strike({ x: x + dx * 0.05 + (dx ? 0 : aside), y: y + dy * 0.05 + (dy ? 0 : dx ? aside : along), z: z + dz * 0.05 + (dz ? 0 : along) }, { x: -dx, y: -dy, z: -dz }, 0.2) !== null
-      expect([[0, 0], [HALF_STEP, 0], [-HALF_STEP, 0], [0, HALF_STEP], [0, -HALF_STEP]].some(([aside, along]) => isHeldFrom(aside, along))).toBe(true)
+      const isHeld = (aside: number, along: number) => strike({ x: x + dx * 0.05 + (dx ? 0 : aside), y: y + dy * 0.05 + (dy ? 0 : dx ? aside : along), z: z + dz * 0.05 + (dz ? 0 : along) }, { x: -dx, y: -dy, z: -dz }, 0.2) !== null
+      expect([[0, 0], [HALF_STEP, 0], [-HALF_STEP, 0], [0, HALF_STEP], [0, -HALF_STEP]].some(([aside, along]) => isHeld(aside, along))).toBe(true)
     }
   })
 
@@ -65,11 +65,11 @@ describe('a crawlway', () => {
     for (const mood of ROAMING) {
       const crawler = new Crawler()
       crawler.mood = mood
-      let spot = spotOf(from, 0)
+      let spot = getSpot(from, 0)
       expect(crawler.plan(spot, findPath(from, to, { canScale: true })!, 0, {})).toBe(true)
       while (crawler.finish() === null) {
         spot = crawler.advance(spot, 0.1)
-        const shown = spotOf(bodyOn(spot), clingOf(spot, crawler.side))
+        const shown = getSpot(bodyOn(spot), measureCling(spot, crawler.side))
         expect(Math.abs(shown.y - spot.y)).toBeLessThan(0.3)
       }
     }

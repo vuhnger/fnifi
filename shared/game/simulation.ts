@@ -18,7 +18,7 @@ import { Kidnapping } from '../monster/kidnapping.ts'
 import { Lecturer } from '../monster/lecturer.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
-import { canHide, inFrontOf } from '../player/hiding.ts'
+import { canHide, getStepOut } from '../player/hiding.ts'
 import { type Look, seatLook } from '../player/look.ts'
 import { Lookalike } from '../oddities/lookalike.ts'
 import { distance } from '../common/math.ts'
@@ -76,15 +76,15 @@ import {
   GUARD_ROBOT,
   FLOOD_NOISE,
   FOG_SIGHT,
-  burstOf,
+  getBurst,
   hasRoom,
   isBottle,
   isReturnable,
   liftBetween,
   pantValue,
-  sackedIn,
+  getSackSpace,
 } from './rules.ts'
-import { LAST_NIGHT, hasDanger, hasSecondChances, isBottleNight, nightOn, quotaFor, rulesFor } from './nights.ts'
+import { LAST_NIGHT, hasDanger, hasSecondChances, isBottleNight, nightOn, getQuota, getRules } from './nights.ts'
 import { type StashArea, stashOn } from './stash.ts'
 import { type Condition, conditionOn, isFlooded } from './conditions.ts'
 import { Shouting } from '../player/shouts.ts'
@@ -134,7 +134,7 @@ const START_ROW = { length: 4, gap: 0.9 }
 const ODDITY_RANGE = 60
 const handsNeeded: ReadonlySet<Action['type']> = new Set<Action['type']>(['locker', 'throw', 'cava', 'printed', 'place', 'snap', 'shine', 'emote'])
 
-const startOf = (color: number): Body => ({ floor: START.floor, x: START.x + ((color % START_ROW.length) - START_ROW.length / 2) * START_ROW.gap, z: START.z - Math.floor(color / START_ROW.length) * START_ROW.gap })
+const getStart = (color: number): Body => ({ floor: START.floor, x: START.x + ((color % START_ROW.length) - START_ROW.length / 2) * START_ROW.gap, z: START.z - Math.floor(color / START_ROW.length) * START_ROW.gap })
 const isNear = (a: Body, b: Body, reach = REACH) => gap(a, b) <= reach
 
 export class Simulation {
@@ -242,7 +242,7 @@ export class Simulation {
   }
 
   get rules() {
-    const rules = rulesFor(this.night, this.taking)
+    const rules = getRules(this.night, this.taking)
     return this.condition === 'fog' ? { ...rules, sight: rules.sight * FOG_SIGHT } : rules
   }
 
@@ -295,7 +295,7 @@ export class Simulation {
   removePlayer(id: string) {
     const player = this.players.get(id)
     if (!player) return
-    this.supplies.drop(listLoads(player), this.descent.returnFrom(this.universe.returnFrom(player.body)))
+    this.supplies.drop(listLoads(player), this.descent.findReturn(this.universe.findReturn(player.body)))
     this.players.delete(id)
     this.voices.forget(id)
     passHost(this.players.values())
@@ -320,7 +320,7 @@ export class Simulation {
 
   private fresh(color: number) {
     return {
-      body: startOf(color),
+      body: getStart(color),
       yaw: INWARD_YAW,
       pitch: 0,
       speed: 0,
@@ -360,7 +360,7 @@ export class Simulation {
     this.phase = 'playing'
     this.elapsed = 0
     this.deposited = 0
-    this.quota = quotaFor(this.night, this.players.size)
+    this.quota = getQuota(this.night, this.players.size)
     this.stash = stashOn(this.seed, this.night, this.players.size)
     this.condition = conditionOn(this.seed, this.night)
     this.powered = true
@@ -456,7 +456,7 @@ export class Simulation {
     player.bag = player.bag.filter((kind) => !isBottle(kind))
     player.deliveries = []
     if (player.hold?.kind === 'machine') player.hold = null
-    this.supplies.scatterFrom(player.body, taken, this.supplies.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
+    this.supplies.scatterLoads(player.body, taken, this.supplies.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
     return taken.map(({ kind }) => kind)
   }
 
@@ -626,7 +626,7 @@ export class Simulation {
   }
 
   beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && canReturn(player, this.machineBy(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'machine' && canReturn(player, this.findNearMachine(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
@@ -715,7 +715,7 @@ export class Simulation {
 
   private releaseLocker(player: Player) {
     if (player.locker === null) return
-    player.body = inFrontOf(lockers[player.locker])
+    player.body = getStepOut(lockers[player.locker])
     this.emit({ type: 'locker', player: player.id, locker: player.locker, entered: false })
     player.locker = null
   }
@@ -780,11 +780,11 @@ export class Simulation {
     player.bleed = spared ? mercy : bleed
     player.recovering = spared
     this.emit({ type: cause, player: player.id, fatal, ...(by && { by }) })
-    this.microwave.returnFrom(player)
+    this.microwave.returnSocks(player)
     if (spared) {
       this.mercy = true
       if (isInPond(player.body)) this.supplies.drop(listLoads(player), player.body)
-      else this.supplies.scatterFrom(player.body, listLoads(player), this.supplies.freeSpots())
+      else this.supplies.scatterLoads(player.body, listLoads(player), this.supplies.freeSpots())
       this.monster.sate()
       if (this.turns.isShared) this.surgeon.withdraw()
     } else this.supplies.drop(listLoads(player), player.body)
@@ -821,17 +821,17 @@ export class Simulation {
     this.emit({ type: 'over', phase: 'ending' })
   }
 
-  private machineBy(body: Body, reach = ACTION_REACH) {
+  private findNearMachine(body: Body, reach = ACTION_REACH) {
     return MACHINES.findIndex((machine) => isMachineOn(this.night, machine) && isNear(body, machine, reach))
   }
 
   private deposit(player: Player) {
-    const machine = this.machineBy(player.body)
+    const machine = this.findNearMachine(player.body)
     const kind = takeReturn(player, machine)
     if (!kind) return
     if (kind === 'last') return this.finish('heir')
     if (isReturnable(kind)) this.money += pantValue[kind]
-    const isReached = this.bank(sackedIn([kind]) || 1)
+    const isReached = this.bank(getSackSpace([kind]) || 1)
     this.emit({ type: 'deposit', player: player.id, kind, machine, deposited: this.deposited })
     this.noise(player.body, 22)
     if (isReached) this.quotaReached()
@@ -1002,7 +1002,7 @@ export class Simulation {
 
   private updatePlayer(player: Player, dt: number) {
     const burst = isInPond(player.body) ? SWIM.burst : MOVE_BURST
-    player.allowance = Math.min(burst, player.allowance + burstOf(this.ailments(player), burst) * dt)
+    player.allowance = Math.min(burst, player.allowance + getBurst(this.ailments(player), burst) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
     player.concussed = Math.max(0, player.concussed - dt)
@@ -1040,7 +1040,7 @@ export class Simulation {
   }
 
   private respawn(player: Player) {
-    player.body = this.diving.isOpen ? { ...POND_EDGE } : startOf(player.color)
+    player.body = this.diving.isOpen ? { ...POND_EDGE } : getStart(player.color)
     player.height = 0
     this.recover(player)
   }
@@ -1079,22 +1079,22 @@ export class Simulation {
     return this.players.get(subject)?.status === 'dead' ? WAKE_SECONDS : REVIVE_SECONDS
   }
 
-  private paceOf(player: Player, { kind, subject }: Hold) {
-    if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
+  private getHoldPace(player: Player, { kind, subject }: Hold) {
+    if (kind === 'objective') return this.objectives.current?.getSitePace(Number(subject)) ?? 0
     if (kind === 'valve') return this.diving.valvePace(Number(subject))
-    if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
+    if (kind === 'trap') return 1 / this.traps.getSeconds(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
     return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds, card: DESCENT.cardSeconds, deck: DESCENT.deckSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
     if (hold.kind === 'objective' || hold.kind === 'valve') return
-    hold.progress += dt * this.paceOf(player, hold) * this.haste(player)
+    hold.progress += dt * this.getHoldPace(player, hold) * this.haste(player)
     if (hold.progress < 1) return
     hold.progress = 0
     if (hold.kind === 'machine') {
       this.deposit(player)
-      if (!canReturn(player, this.machineBy(player.body))) player.hold = null
+      if (!canReturn(player, this.findNearMachine(player.body))) player.hold = null
       return
     }
     player.hold = null
@@ -1144,8 +1144,8 @@ export class Simulation {
         concussed: Math.ceil(concussed),
         drunk: Math.ceil(drunk),
         stench,
-        hold: hold && { ...hold, pace: this.paceOf(player, hold) * haste, isShared: haste > 1 },
-        emote: this.isLaden(player) ? null : this.emoting.viewOf(player),
+        hold: hold && { ...hold, pace: this.getHoldPace(player, hold) * haste, isShared: haste > 1 },
+        emote: this.isLaden(player) ? null : this.emoting.getView(player),
         host,
       }
     })
@@ -1176,7 +1176,7 @@ export class Simulation {
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
       follower: this.follower.view(viewer),
-      chill: this.follower.chillOf(viewer),
+      chill: this.follower.getChill(viewer),
       guardRobot: this.guardRobot.view(),
       drone: this.drone.view(),
       possession: this.phase === 'playing' ? this.possession.view() : null,

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { Mimic } from '../../shared/monster/mimic.ts'
 import { MIMIC, SHOUT } from '../../shared/game/rules.ts'
-import { firstWith } from '../support/nights.ts'
+import { findFirstNight } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { messageFor } from '../../src/ui/hud/messages.ts'
+import { getMessage } from '../../src/ui/hud/messages.ts'
 
 const lair = { floor: 1, x: 40, z: 6 } as const
 
-function haunt({ night = firstWith('mimic'), near = 15, far = SHOUT.reach + 10 } = {}) {
+function haunt({ night = findFirstNight('mimic'), near = 15, far = SHOUT.reach + 10 } = {}) {
   const sim = new Simulation(3)
   const ada = sim.addPlayer('a', 'Ada')!
   const bo = sim.addPlayer('b', 'Bo')!
@@ -49,7 +49,7 @@ describe('a borrowed voice', () => {
 
   it('is never heard on the first nights, by a team that stands together, by nobody or by somebody who sees him', () => {
     const seconds = MIMIC.restSeconds.most * 2
-    expect(haunt({ night: firstWith('mimic') - 1 }).listen(seconds)).toEqual([])
+    expect(haunt({ night: findFirstNight('mimic') - 1 }).listen(seconds)).toEqual([])
     expect(haunt({ far: 12 }).listen(seconds)).toEqual([])
     expect(haunt({ near: SHOUT.reach + 5 }).listen(seconds)).toEqual([])
     expect(haunt({ near: MIMIC.nearest - 1 }).listen(seconds)).toEqual([])
@@ -65,9 +65,9 @@ describe('a borrowed voice', () => {
     const { sim } = haunt()
     const event = { type: 'mimic', player: 'b', call: 'help', ...lair } as const
     const snapshot = sim.snapshot('a')
-    expect(messageFor(event, { self: 'a', snapshot })?.text).toBe(`Bo: ${strings.shouts.help}`)
-    expect(messageFor(event, { self: 'b', snapshot })).toBeNull()
-    const [[sound, options]] = cuesFor(event, { self: 'a', monster: { x: 0, y: 0, z: 0, occluded: 0 } })
+    expect(getMessage(event, { self: 'a', snapshot })?.text).toBe(`Bo: ${strings.shouts.help}`)
+    expect(getMessage(event, { self: 'b', snapshot })).toBeNull()
+    const [[sound, options]] = listCues(event, { self: 'a', monster: { x: 0, y: 0, z: 0, occluded: 0 } })
     expect(sound).toBe('shoutHelp')
     expect(options).toMatchObject({ x: lair.x, z: lair.z })
     expect(options?.rate).toBeLessThan(1)

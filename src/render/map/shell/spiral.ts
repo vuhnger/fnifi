@@ -1,5 +1,5 @@
 import { FLOOR_HEIGHT, type Stair, spiralCenter, spiralPoint } from '../../../../shared/map/building.ts'
-import { type Batch, chunkOf } from '../../engine/batch.ts'
+import { type Batch, getChunkKey } from '../../engine/batch.ts'
 import type { Finish } from '../../engine/materials.ts'
 
 type Point = [number, number, number]
@@ -17,7 +17,7 @@ export function addSpiral(batch: Batch<Finish>, stair: Stair) {
   const base = stair.floor * FLOOR_HEIGHT
   const top = base + FLOOR_HEIGHT
   const outer = (rect.x1 - rect.x0) / 2 - 0.12
-  const chunk = chunkOf(stair.floor, x)
+  const chunk = getChunkKey(stair.floor, x)
   const at = (progress: number, radius: number, y: number): Point => {
     const point = spiralPoint(stair, progress, radius)
     return [point.x, y, point.z]

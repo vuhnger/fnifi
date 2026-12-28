@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 
 const CREAM = 0x9a9078
@@ -16,7 +16,7 @@ const SHELF = { half: 0.36, depth: 0.46, top: 0.745 }
 const KEYS = { width: 0.42, depth: 0.17 }
 
 function drawScreen() {
-  const { canvas, context } = canvasOf(512, 384)
+  const { canvas, context } = createCanvas(512, 384)
   const tube = context.createRadialGradient(256, 180, 20, 256, 192, 330)
   tube.addColorStop(0, '#1b2a24')
   tube.addColorStop(1, '#080d0b')
@@ -29,11 +29,11 @@ function drawScreen() {
   context.fillRect(60, 316, 13, 20)
   context.fillStyle = '#0005'
   for (let y = 0; y < 384; y += 4) context.fillRect(0, y, 512, 1.5)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 function drawKeyboard() {
-  const { canvas, context } = canvasOf(840, 340)
+  const { canvas, context } = createCanvas(840, 340)
   const key = (x: number, y: number, width: number, color: string) => {
     context.fillStyle = '#3a342b'
     context.fillRect(x, y, width, 42)
@@ -55,7 +55,7 @@ function drawKeyboard() {
   })
   key(190, 268, 300, '#cfc5aa')
   for (let row = 0; row < 4; row++) for (let index = 0; index < 4; index++) key(644 + index * 42, 76 + row * 48, 42, index === 3 ? '#b4602a' : '#cfc5aa')
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 let materials: { body: THREE.Material; screen: THREE.MeshStandardMaterial; keyboard: THREE.Material } | null = null

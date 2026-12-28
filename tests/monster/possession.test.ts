@@ -7,7 +7,7 @@ import { LIFT } from '../../shared/objects/lift.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Action, GameEvent } from '../../shared/game/state.ts'
-import { inFrontOf } from '../../shared/player/hiding.ts'
+import { getStepOut } from '../../shared/player/hiding.ts'
 import { carry } from '../support/bot.ts'
 
 const STEP = 1 / 20
@@ -224,12 +224,12 @@ describe('getting away', () => {
   })
 
   it('a locker works unless it saw the player go in', () => {
-    const survivedIn = (isSeen: boolean) => {
+    const hasSurvived = (isSeen: boolean) => {
       const { sim, others: [player] } = possess(2)
       run(sim, POSSESSION.wakeSeconds + 0.1)
       const near = lockers.filter(({ floor }) => floor === sim.possession.body.floor).sort((a, b) => Math.hypot(a.x - sim.possession.body.x, a.z - sim.possession.body.z) - Math.hypot(b.x - sim.possession.body.x, b.z - sim.possession.body.z))
       const locker = isSeen ? near[0] : near.at(-1)!
-      player.body = inFrontOf(locker)
+      player.body = getStepOut(locker)
       if (isSeen) {
         const at = findPath(player.body, sim.possession.body)!.find((node) => node.floor === player.body.floor && Math.hypot(node.x - player.body.x, node.z - player.body.z) > 3)!
         Object.assign(sim.possession, { body: { ...at }, yaw: Math.atan2(player.body.x - at.x, player.body.z - at.z) })
@@ -240,8 +240,8 @@ describe('getting away', () => {
       run(sim, isSeen ? 8 : 40, () => player.status === 'downed')
       return player.status
     }
-    expect(survivedIn(false)).toBe('hidden')
-    expect(survivedIn(true)).toBe('downed')
+    expect(hasSurvived(false)).toBe('hidden')
+    expect(hasSurvived(true)).toBe('downed')
   })
 
   it('leaves sheltered players and Bliss alone', () => {
@@ -263,7 +263,7 @@ describe('getting away', () => {
     const { sim, others: [player] } = possess(2)
     run(sim, POSSESSION.wakeSeconds)
     const room = [...lockers].reverse().find(({ floor }) => Math.abs(floor - sim.possession.body.floor) === 1)!
-    player.body = inFrontOf(room)
+    player.body = getStepOut(room)
     run(sim, 50, () => sim.possession.body.floor === room.floor || !sim.possession.isActive)
     expect(sim.possession.body.floor).toBe(room.floor)
   })

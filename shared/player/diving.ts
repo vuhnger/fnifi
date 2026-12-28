@@ -7,7 +7,7 @@ import { ENTRY, POCKET, POND_EDGE, POND_FLOOR, type WaterPoint, SURFACE, bottleS
 import { gap } from '../map/world.ts'
 import { Lurker } from '../monster/lurker.ts'
 import { takeAnyBottle } from './deliveries.ts'
-import { angleTo, swimEffort, swimmerSpot } from './swimming.ts'
+import { measureAngle, swimEffort, swimmerSpot } from './swimming.ts'
 
 const ENTRY_GAP = 0.8
 const NEAR_SURFACE = 1.4
@@ -55,7 +55,7 @@ export class Diving {
 
   isLighting(player: Player, target: WaterPoint, { range, angle }: { range: number; angle: number }) {
     const from = swimmerSpot(player)
-    return player.status === 'active' && this.sim.isLit(player) && span(from, target) < range && angleTo(from, player, target) < angle && isClearWater(from, target)
+    return player.status === 'active' && this.sim.isLit(player) && span(from, target) < range && measureAngle(from, player, target) < angle && isClearWater(from, target)
   }
 
   isBreathing(player: Player) {

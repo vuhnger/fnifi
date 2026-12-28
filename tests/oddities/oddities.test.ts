@@ -60,11 +60,11 @@ class Wanderer {
   }
 }
 
-const distanceTo = (view: { floor: number; x: number; z: number }, players: readonly Body[]) =>
+const measureDistance = (view: { floor: number; x: number; z: number }, players: readonly Body[]) =>
   Math.min(...players.filter(({ floor }) => floor === view.floor).map(({ x, z }) => Math.hypot(x - view.x, z - view.z)))
 
 function openDoors(world: World, players: readonly Body[]) {
-  for (const door of doors) world.doorOpen[door.id] = distanceTo(door, players) < 2
+  for (const door of doors) world.doorOpen[door.id] = measureDistance(door, players) < 2
 }
 
 const isChasing = (monster: OddityContext['monster']) => monster?.state === 'chase' || monster?.state === 'attack'
@@ -92,7 +92,7 @@ function live(night: number, seed: number, options: { players?: number; monster?
     const views = oddities.view()
     for (const view of views.filter(({ id }) => !known.has(id))) {
       known.add(view.id)
-      result.starts.push({ time, kind: view.kind, view, distance: distanceTo(view, players), sinceChase: time - lastChase })
+      result.starts.push({ time, kind: view.kind, view, distance: measureDistance(view, players), sinceChase: time - lastChase })
     }
     result.events.push(...oddities.drain().map((event) => ({ ...event, time })))
     if (tick % 3 === 0) result.frames.push({ time, views, players: players.map((player) => ({ ...player })) })

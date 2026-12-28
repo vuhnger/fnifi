@@ -150,8 +150,8 @@ export const DESCENT = {
   charge: 0.25,
   noise: 16,
 } as const
-export const cardsFor = (level: number, crew: number) => Math.min(5, 2 + Number(crew > 2) + Number(level > 3) + Number(level > 6))
-export const wakesFor = (level: number, crew: number): Wake[] => [
+export const countCards = (level: number, crew: number) => Math.min(5, 2 + Number(crew > 2) + Number(level > 3) + Number(level > 6))
+export const listWakes = (level: number, crew: number): Wake[] => [
   ...Array.from({ length: Math.min(crew, Math.ceil(crew / DESCENT.crewPerProcess) + Number(level > 3)) }, () => 'still' as const),
   ...(level > 2 ? (['sprint'] as const) : []),
   ...(level > 4 ? (['clock'] as const) : []),
@@ -202,8 +202,8 @@ export const CONCUSSED_SECONDS = 60
 export const DRAG = { chance: 0.35, seconds: 7, pace: 2.6, reach: 1.15, blackSeconds: 2.6, wakeDistance: 30 }
 export const CARRY = { pace: 0.62, liftSeconds: 1.2, connectSeconds: 1.8, armLength: 0.6, fromWall: [0.34, 0.45, 0.6], haste: 35, fromDoor: 0.5, apart: { together: 40, alone: 22 }, farthest: { together: 90, alone: 50 }, noise: { step: 7, lower: 8, drop: 16 } } as const
 type Ailments = { held: boolean; wounded: boolean; drugged: boolean; laden: boolean }
-export const paceOf = ({ held, wounded, drugged, laden }: Ailments) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1) * (laden ? CARRY.pace : 1))
-export const burstOf = (ailments: Ailments, burst = MOVE_BURST) => burst * paceOf(ailments) * (ailments.laden ? SPEED.walk / SPEED.sprint : 1)
+export const getPace = ({ held, wounded, drugged, laden }: Ailments) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1) * (laden ? CARRY.pace : 1))
+export const getBurst = (ailments: Ailments, burst = MOVE_BURST) => burst * getPace(ailments) * (ailments.laden ? SPEED.walk / SPEED.sprint : 1)
 
 export const weaponRules = {
   knife: { reach: 1.7, windUp: 0.6, recover: 0.9, arc: 0.8 },
@@ -468,7 +468,7 @@ export const goods = [{ kind: 'drink', price: 14 }, { kind: 'battery', price: 5 
 export type Good = (typeof goods)[number]
 
 export const isReturnable = (kind: ItemKind): kind is keyof typeof pantValue => kind in pantValue
-export const sackedIn = (bag: readonly ItemKind[]) => bag.filter((kind) => kind === 'sack').length * SACK.bottles
+export const getSackSpace = (bag: readonly ItemKind[]) => bag.filter((kind) => kind === 'sack').length * SACK.bottles
 
 export const itemSpots: Spot[] = spots.filter((spot) => !stairAt(spot.floor, spot.x, spot.z) && roomAt(spot.floor, spot.x, spot.z) && !isUnderground(spot) && distanceToWalkable(spot) < 1.5)
 export function isTowerSpot({ floor, x, z }: Body) {

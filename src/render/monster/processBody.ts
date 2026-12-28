@@ -84,7 +84,7 @@ export class ProcessBody extends Character {
     this.pattern.value = pattern
   }
 
-  reachFor(target: THREE.Vector3, strike: number) {
+  stretchArms(target: THREE.Vector3, strike: number) {
     const share = ease(strike / REACH_FROM)
     if (share === 0) return
     this.root.updateWorldMatrix(true, true)

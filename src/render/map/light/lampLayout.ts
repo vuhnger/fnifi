@@ -1,4 +1,4 @@
-import { type AreaName, areaOf } from '../../../../shared/map/areas.ts'
+import { type AreaName, findArea } from '../../../../shared/map/areas.ts'
 import { GRADING_HALL, beforeBoard } from '../../../../shared/objectives/grades.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, isUndergroundRoom, roomAt, rooms, servesFloor, stairs } from '../../../../shared/map/building.ts'
 
@@ -23,16 +23,16 @@ function isBeside(rect: Rect, x: number, z: number) {
   return x > rect.x0 - 0.7 && x < rect.x1 + 0.7 && z > rect.z0 - 0.3 && z < rect.z1 + 0.3
 }
 
-function litAreaOf(room: Room): LitArea | null {
+function getLitArea(room: Room): LitArea | null {
   if (room.kind === 'archive') return 'archive'
-  return isUndergroundRoom(room) ? 'underground' : areaOf(room)
+  return isUndergroundRoom(room) ? 'underground' : findArea(room)
 }
 
 function createSpot(room: Room, x: number, z: number): LampSpot {
   const isUnderVoid = room.id === 'canteen' && roomAt(room.floor + 1, x, z)?.kind === 'void'
   const isHanging = HANGING.has(room.kind)
   const height = CEILING_HEIGHT + (isUnderVoid ? FLOOR_HEIGHT - VOID_DROP : 0) - (isHanging ? WIRE_LENGTH : 0)
-  return { floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + height, z, hung: isHanging && !isUnderVoid, bright: room.kind === 'corridor' || room.kind === 'canteen', area: litAreaOf(room) }
+  return { floor: room.floor, x, y: room.floor * FLOOR_HEIGHT + height, z, hung: isHanging && !isUnderVoid, bright: room.kind === 'corridor' || room.kind === 'canteen', area: getLitArea(room) }
 }
 
 function placeInArea(room: Room, area: Rect, [gapX, gapZ]: [number, number]) {

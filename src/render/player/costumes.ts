@@ -16,9 +16,9 @@ const costumes: Costume[] = [
   { jacket: 'skin', trousers: 'skin', band: { cloth: 'trousers', from: 0.72, to: 1.02, color: 0x58779e } },
 ]
 
-export const costumeOf = (look: Look) => costumes[look.costume]
+export const getCostume = (look: Look) => costumes[look.costume]
 
 export const wornLook = (look: Look): Look => {
-  const { headwear, beard } = costumeOf(look)
+  const { headwear, beard } = getCostume(look)
   return { ...look, headwear: headwear ?? look.headwear, beard: beard ?? look.beard }
 }

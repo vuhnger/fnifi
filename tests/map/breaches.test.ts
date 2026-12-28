@@ -3,7 +3,7 @@ import { chooseLocks, isWalledUp } from '../../shared/map/breaches.ts'
 import { START, breaches, doors, passages, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
-import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { itemSpots, PLAYER_RADIUS, EYE_STANDING } from '../../shared/game/rules.ts'
 import { mountsIn, standAt } from '../../shared/objectives/sites.ts'
 import { World } from '../../shared/map/world.ts'
@@ -40,7 +40,7 @@ describe('breaches', () => {
     const places = [...lockers, ...itemSpots, ...rooms.flatMap((room) => mountsIn(room).map(standAt))].filter((place) => isOpenOn(night, place))
     for (const seed of SEEDS) {
       const { doorLocked } = worldOn(seed, night)
-      const isReached = regionFrom(START, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0) })
+      const isReached = createRegion(START, { doorPenalty: (door) => (doorLocked[door] ? Infinity : 0) })
       expect(places.filter((place) => !isReached(place)), `seed ${seed}`).toEqual([])
     }
   })

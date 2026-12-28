@@ -22,7 +22,7 @@ const soft: ReadonlySet<SoundName> = new Set([
   'doorCreak', 'liftDoors', 'bikeBell', 'depositMotor', 'depositBeep', 'powerUp', 'microwaveDoor', 'microwavePing', 'flush', 'bookDrop', 'chain', 'panes',
 ])
 
-export function renderRateOf(name: SoundName) {
+export function getRenderRate(name: SoundName) {
   if (dull.has(name)) return DULL_RENDER_RATE
   return soft.has(name) ? SOFT_RENDER_RATE : RENDER_RATE
 }

@@ -3,7 +3,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import type { DroneView, MonsterView, PossessionView, SurgeonView } from '../../shared/game/state.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
 import { World } from '../../shared/map/world.ts'
-import { easeTension, huntersOf, occlusionOf, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from '../../src/game/fear/threat.ts'
+import { easeTension, listHunters, getOcclusion, sensePossessed, senseSurgeon, senseThreat, unease, pickWorst } from '../../src/game/fear/threat.ts'
 
 const idle = new Simulation(1).snapshot('a').monster
 const eye = { x: 75, y: 1.62, z: 15.4 }
@@ -54,9 +54,9 @@ describe('the threat', () => {
     expect(sensed).toMatchObject({ isChasing: true, distance: 5 })
     expect(senseThreat({ monster, surgeon, drone: null }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })
     expect(senseSurgeon({ surgeon, finale: null }, 'a', 0, eye, east, new World())).toBeNull()
-    expect(huntersOf({ monster, surgeon, drone: null, lecturer: null }, 'a')).toEqual([surgeon])
-    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon, drone: null, lecturer: null }, 'a')).toHaveLength(2)
-    expect(huntersOf({ monster, surgeon, drone: null, lecturer: null }, 'b')).toEqual([])
+    expect(listHunters({ monster, surgeon, drone: null, lecturer: null }, 'a')).toEqual([surgeon])
+    expect(listHunters({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon, drone: null, lecturer: null }, 'a')).toHaveLength(2)
+    expect(listHunters({ monster, surgeon, drone: null, lecturer: null }, 'b')).toEqual([])
   })
 
   it('is the drone while it flies, and only its target is hunted', () => {
@@ -82,13 +82,13 @@ describe('the threat', () => {
   it('is as bad as the worst of two, even when only one of them is real', () => {
     const far = sense({ x: 95 })
     const chase = sense({ state: 'chase', target: 'a' })
-    expect(worstOf(far, chase)).toBe(chase)
-    expect(worstOf(chase, far)).toBe(chase)
-    expect(worstOf(far, null)).toBe(far)
+    expect(pickWorst(far, chase)).toBe(chase)
+    expect(pickWorst(chase, far)).toBe(chase)
+    expect(pickWorst(far, null)).toBe(far)
   })
 
   it('muffles more through a floor than through a wall', () => {
-    expect(occlusionOf({ floor: 0, x: 0, z: 0 }, 1, false)).toBeGreaterThan(occlusionOf({ floor: 0, x: 0, z: 0 }, 0, false))
+    expect(getOcclusion({ floor: 0, x: 0, z: 0 }, 1, false)).toBeGreaterThan(getOcclusion({ floor: 0, x: 0, z: 0 }, 0, false))
   })
 
   it('raises the tension fast and lets it go slowly', () => {

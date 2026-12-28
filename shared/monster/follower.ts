@@ -7,7 +7,7 @@ import type { FollowerState, FollowerView } from '../game/state.ts'
 import { isAlone } from '../game/pacing.ts'
 import { findWay } from '../map/aisles.ts'
 import { doorAt, isWalkable, nearestWalkable } from '../map/grid.ts'
-import { pathLength, regionFrom } from '../map/nav.ts'
+import { pathLength, createRegion } from '../map/nav.ts'
 import { type Body, gap } from '../map/world.ts'
 import { findDoorstep } from '../player/hiding.ts'
 import { isSafe } from './stench.ts'
@@ -43,7 +43,7 @@ export class Follower extends Walker {
     return { ...body, yaw, speed, state, target: victim?.id ?? null }
   }
 
-  chillOf(viewer?: string) {
+  getChill(viewer?: string) {
     if (!this.victim || this.victim.id !== viewer) return 0
     const { steps, from } = FOLLOWER.chill
     return Math.ceil(clamp(1 - (this.away - FOLLOWER.reach) / from, 0, 1) * steps) / steps
@@ -104,9 +104,9 @@ export class Follower extends Walker {
     const near = this.playerDistance(this.body) - 1
     const { body, yaw } = this
     const behind = nearestWalkable({ floor: body.floor, ...pointAhead(body, yaw + Math.PI, FOLLOWER.start.farthest) })
-    const spots = [behind, ...this.openSpots(FOLLOWER.samples)].filter(regionFrom(body, this.openPassage()))
+    const spots = [behind, ...this.openSpots(FOLLOWER.samples)].filter(createRegion(body, this.openPassage()))
     const refuge = closest(spots, (spot) => -this.playerDistance(spot))
-    if (!spots.some((spot) => this.walkTo(spot) && this.path.every((step) => this.playerDistance(step) > near)) && refuge) this.walkTo(refuge)
+    if (!spots.some((spot) => this.startWalk(spot) && this.path.every((step) => this.playerDistance(step) > near)) && refuge) this.startWalk(refuge)
   }
 
   private depart(dt: number) {
@@ -147,19 +147,19 @@ export class Follower extends Walker {
       return nearestWalkable({ floor: body.floor, ...pointAhead(body, angle, between(this.rng, nearest, farthest)) })
     })
     const isFit = (spot: Body) => gap(spot, body) >= nearest && doorAt(spot) < 0 && isWalkable(spot) && this.isOpen(spot) && this.isUnseenAt(spot, players)
-    return spots.find((spot) => isFit(spot) && this.lengthTo(spot, body) <= FOLLOWER.start.path) ?? null
+    return spots.find((spot) => isFit(spot) && this.measureWay(spot, body) <= FOLLOWER.start.path) ?? null
   }
 
   private openPassage() {
     return { ...this.passage(Infinity), lift: undefined }
   }
 
-  private lengthTo(from: Body, to: Body) {
+  private measureWay(from: Body, to: Body) {
     const path = findWay(from, to, this.openPassage())
     return path ? pathLength([from, ...path]) : Infinity
   }
 
-  private walkTo(goal: Body) {
+  private startWalk(goal: Body) {
     this.path = findWay(this.body, goal, this.openPassage()) ?? []
     this.step = 0
     return this.path.length > 0
@@ -167,7 +167,7 @@ export class Follower extends Walker {
 
   private isInTouch(dt: number, victim: Player) {
     if (!this.isRepathDue(dt, FOLLOWER.repathSeconds)) return true
-    if (!this.walkTo(findDoorstep(victim))) return false
+    if (!this.startWalk(findDoorstep(victim))) return false
     this.away = pathLength([this.body, ...this.path])
     return this.away < FOLLOWER.loseDistance
   }
@@ -183,7 +183,7 @@ export class Follower extends Walker {
   }
 
   private isHeldByLight(dt: number, victim: Player) {
-    const holder = this.sim.standing().find((player) => player !== victim && this.isLitBy(player))
+    const holder = this.sim.standing().find((player) => player !== victim && this.isInBeam(player))
     this.lit = clamp(this.lit + (holder ? dt : -dt * FOLLOWER.light.fade), 0, FOLLOWER.light.seconds)
     if (this.lit >= FOLLOWER.light.seconds) this.release()
     else if (holder) {
@@ -193,7 +193,7 @@ export class Follower extends Walker {
     return holder !== undefined
   }
 
-  private isLitBy(player: Player) {
+  private isInBeam(player: Player) {
     return player.status === 'active' && this.sim.isLit(player) && gap(player.body, this.body) < BEAM.range && angleOff(player.body, player.yaw, this.body) < BEAM.angle && this.watching(player, this.body)
   }
 
@@ -223,6 +223,6 @@ export class Follower extends Walker {
 
   private approach(dt: number, place: Body, wanted: number) {
     if (gap(place, this.body) < wanted) this.face(place, dt, FOOT.turn)
-    else if (this.follow(dt, FOLLOWER.pace)) this.closeIn(dt, FOLLOWER.pace, place)
+    else if (this.follow(dt, FOLLOWER.pace)) this.moveCloser(dt, FOLLOWER.pace, place)
   }
 }

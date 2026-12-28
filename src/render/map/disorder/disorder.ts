@@ -6,7 +6,7 @@ import type { Bit, Disorder } from './bits.ts'
 import { countDays, growHair, pinNotes, pinPages, pullCables, stabCutlery, walkUp } from './kinds.ts'
 import { merged } from '../../engine/shapes.ts'
 import type { Scenery } from '../scenery.ts'
-import { DOOR_GAP, gapsIn, isInGap } from '../decor/wallGaps.ts'
+import { DOOR_GAP, listGaps, isInGap } from '../decor/wallGaps.ts'
 import { type WallSpot, wallSpots } from '../decor/wallSpots.ts'
 import { IN_PLACE } from '../../engine/geometry.ts'
 
@@ -40,7 +40,7 @@ const disorders: Partial<Record<Room['kind'], Disorder[]>> = {
   corridor: [walkUp, pullCables, countDays, growHair],
 }
 
-const nightOf = (share: number) => FIRST_NIGHT + Math.floor(share * (WORST_NIGHT - FIRST_NIGHT + 1) * NIGHT_PARTS) / NIGHT_PARTS
+const getNight = (share: number) => FIRST_NIGHT + Math.floor(share * (WORST_NIGHT - FIRST_NIGHT + 1) * NIGHT_PARTS) / NIGHT_PARTS
 
 function chooseSpots(rng: Rng) {
   const passages = wallSpots(ALONG.passage, 1).filter(({ room }) => room.kind === 'corridor' && rng() < PASSAGE_CHANCE)
@@ -62,9 +62,9 @@ export function planDisorder() {
     const options = disorders[spot.room.kind]
     const reach = reachAt(spot)
     if (!options || reach < NARROWEST) return []
-    const gaps = gapsIn(spot)
+    const gaps = listGaps(spot)
     const bits = draw(pick(rng, options)).filter(({ x, y }) => Math.abs(x) <= reach && !isInGap(gaps, x, y))
-    return [{ spot, nights: Map.groupBy(bits, ({ share }) => nightOf(share)) }]
+    return [{ spot, nights: Map.groupBy(bits, ({ share }) => getNight(share)) }]
   })
 }
 

@@ -6,11 +6,11 @@ import type { PubStage, PubView } from '../game/state.ts'
 import { Guests } from './guests.ts'
 import { Objective, type Setting, type Site, doorwaysClear, inRoom, presentBodies } from './objective.ts'
 import { PUB, glassAt, pubSwitches } from './pubPlaces.ts'
-import { doorsOf } from './sites.ts'
+import { listSiteDoors } from './sites.ts'
 
 type Scene = [stage: PubStage, seconds: number]
 
-const pubDoors = doorsOf(PUB)
+const pubDoors = listSiteDoors(PUB)
 
 function writeScript(rng: Rng): Scene[] {
   const dark = (): Scene => ['dark', between(rng, ...GUESTS.darkSeconds)]

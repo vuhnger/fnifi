@@ -25,7 +25,7 @@ export class Load {
     if (isCarriedLoad(load)) {
       if (load.holder === watched) return this.holdBefore(camera)
       const arms = armsOf(load.holder!)
-      if (arms) return this.holdIn(arms)
+      if (arms) return this.placeInArms(arms)
     }
     this.root.scale.setScalar(1)
     this.root.rotation.set(0, load.yaw, 0)
@@ -39,7 +39,7 @@ export class Load {
     this.root.position.copy(IN_VIEW).applyAxisAngle(THREE.Object3D.DEFAULT_UP, facing.y).add(camera.position)
   }
 
-  private holdIn(arms: THREE.Object3D) {
+  private placeInArms(arms: THREE.Object3D) {
     arms.updateWorldMatrix(true, false)
     this.root.scale.setScalar(1)
     this.root.rotation.set(0, arms.rotation.y + Math.PI, 0)

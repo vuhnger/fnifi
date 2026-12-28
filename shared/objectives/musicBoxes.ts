@@ -27,15 +27,15 @@ export class MusicBoxes {
       box.left = Math.max(0, box.left - dt)
       if (box.left === 0) this.tell('stopped', box)
     }
-    for (const player of this.sim.players.values()) if (player.hold?.kind === 'toy' && !this.boxFor(player, Number(player.hold.subject))) player.hold = null
+    for (const player of this.sim.players.values()) if (player.hold?.kind === 'toy' && !this.findBox(player, Number(player.hold.subject))) player.hold = null
   }
 
   begin(player: Player, toy: number) {
-    if (this.boxFor(player, toy)) player.hold = { kind: 'toy', progress: 0, subject: String(toy) }
+    if (this.findBox(player, toy)) player.hold = { kind: 'toy', progress: 0, subject: String(toy) }
   }
 
   wind(player: Player, toy: number) {
-    const box = this.boxFor(player, toy)
+    const box = this.findBox(player, toy)
     if (!box) return
     box.left = this.seconds
     this.tell('wound', box, player.id)
@@ -47,7 +47,7 @@ export class MusicBoxes {
 
   view = () => this.boxes.map((box) => ({ ...box, left: Math.ceil(box.left) }))
 
-  private boxFor({ body }: Player, toy: number) {
+  private findBox({ body }: Player, toy: number) {
     const box = this.boxes[toy]
     return box && box.floor === body.floor && distance(box, body) <= REACH && box.left < this.seconds - FRESH_SECONDS ? box : null
   }

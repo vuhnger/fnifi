@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { createGeometry } from './geometry.ts'
 
 const CHUNK = 24
-export const chunkOf = (floor: number, x: number) => `${floor}:${Math.floor(x / CHUNK)}`
+export const getChunkKey = (floor: number, x: number) => `${floor}:${Math.floor(x / CHUNK)}`
 
 type Point = [x: number, y: number, z: number]
 type Bucket = { positions: number[]; normals: number[]; uvs: number[]; indices: number[] }

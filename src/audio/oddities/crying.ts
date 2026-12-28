@@ -17,9 +17,9 @@ const RETRY_SECONDS = 5
 
 const kinds: readonly Room['kind'][] = ['seminar', 'office', 'group', 'wardrobe', 'toilet', 'print', 'terminal', 'technical', 'storage', 'lab', 'exam', 'kitchen']
 
-const middleOf = ({ floor, rects: [{ x0, x1, z0, z1 }] }: Room): Listener => ({ floor, x: (x0 + x1) / 2, z: (z0 + z1) / 2 })
+const getMiddle = ({ floor, rects: [{ x0, x1, z0, z1 }] }: Room): Listener => ({ floor, x: (x0 + x1) / 2, z: (z0 + z1) / 2 })
 
-const hidingPlaces = rooms.filter(({ kind }) => kinds.includes(kind)).map(middleOf)
+const hidingPlaces = rooms.filter(({ kind }) => kinds.includes(kind)).map(getMiddle)
 
 const restBetween = (rng: Rng, night: number) => between(rng, 70, 150) / (0.7 + decayNight(night) * 0.3)
 
@@ -28,7 +28,7 @@ function pickPlace(rng: Rng, listener: Listener) {
   return pick(rng, reachable) ?? null
 }
 
-const isFoundBy = (listener: Listener, place: Listener) =>
+const isFound = (listener: Listener, place: Listener) =>
   distance(listener, place) < FRIGHT_RANGE || roomAt(listener.floor, listener.x, listener.z) === roomAt(place.floor, place.x, place.z)
 
 export class Crying {
@@ -48,7 +48,7 @@ export class Crying {
   update(dt: number, listener: Hearer, monster: MonsterView) {
     if (!this.loop || !this.place) return this.wait(dt, listener)
     this.untilEnd -= dt
-    if (isFoundBy(listener, this.place)) return this.end(0.03)
+    if (isFound(listener, this.place)) return this.end(0.03)
     if (this.untilEnd <= 0 || listener.floor !== this.place.floor || distance(listener, this.place) > FARTHEST * 1.3) return this.end(1.5)
     this.loop.occlude(occlusionBetween(listener, this.place))
     this.loop.gain(Math.max(0.2, roomBesideMonster(listener, monster)), 0.6)

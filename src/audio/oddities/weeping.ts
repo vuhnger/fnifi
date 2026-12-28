@@ -18,7 +18,7 @@ const stairwell = spotAbove({ floor: WEEPING_SPOT.floor, ...landing }, 1.5)
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 
-const descentOf = ({ floor, x, z }: Listener) => clamp(-heightAt(floor, x, z) / FLOOR_HEIGHT, 0, 1)
+const getDescent = ({ floor, x, z }: Listener) => clamp(-heightAt(floor, x, z) / FLOOR_HEIGHT, 0, 1)
 
 function occlusionAlong(listener: Listener, descent: number) {
   if (descent === 1) return occlusionBetween(listener, WEEPING_SPOT)
@@ -47,7 +47,7 @@ export class Weeping {
   }
 
   update(dt: number, listener: Listener, monster: MonsterView) {
-    const descent = descentOf(listener)
+    const descent = getDescent(listener)
     if (listener.floor > 0 || distance(listener, descent > 0 ? mouth : stairwell) > (descent > 0 ? REACH : REACH_UPSTAIRS)) return this.end()
     this.loop ??= this.engine.loop('weeping', { ...stairwell, gain: 0 })
     this.fallSilent(dt, descent === 1 && distance(listener, WEEPING_SPOT) < CLOSE)

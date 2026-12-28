@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Floor } from '../../../shared/map/building.ts'
 import type { PenguinsView } from '../../../shared/oddities/penguins.ts'
 import type { PondView } from '../../../shared/oddities/pond.ts'
-import { decayNight, wrongnessOf } from '../../../shared/oddities/distortion.ts'
+import { decayNight, getWrongness } from '../../../shared/oddities/distortion.ts'
 import { approach } from '../../../shared/common/math.ts'
 import { PUB } from '../../../shared/objectives/pubPlaces.ts'
 import { type MicrowaveView, type PlayerView, type PubView, isPubClosed } from '../../../shared/game/state.ts'
@@ -31,7 +31,7 @@ import { buildBliss } from './rooms/bliss.ts'
 import { buildNotices } from './decor/notices.ts'
 import { buildOutside } from './outside/outside.ts'
 import { addProps } from './props/props.ts'
-import { type Build, type Quality, buildOf } from '../engine/quality.ts'
+import { type Build, type Quality, getBuild } from '../engine/quality.ts'
 import { Finish } from '../engine/look.ts'
 import { addReliefs } from './decor/reliefs.ts'
 import { RevolvingDoors } from './shell/revolving.ts'
@@ -118,7 +118,7 @@ export class Building {
     cutStatic([this.roof.root], 3)
     cutStatic([this.outside.root], 40)
     this.tune(quality)
-    this.wear(buildOf(quality))
+    this.wear(getBuild(quality))
   }
 
   setNight(night: number) {
@@ -141,9 +141,9 @@ export class Building {
   }
 
   worsen(progress: number) {
-    this.wrongnessGoal = wrongnessOf(progress)
+    this.wrongnessGoal = getWrongness(progress)
     this.scenery.setNight(progress)
-    this.outside.forest.closeIn(progress)
+    this.outside.forest.advance(progress)
   }
 
   openPassages(open: readonly boolean[]) {

@@ -53,7 +53,7 @@ function pullAt(age: number) {
   return 1
 }
 
-const strengthOf = (age: number, seconds: number) => Math.min(1, age / RISE_SECONDS, (seconds - age) / RISE_SECONDS)
+const getStrength = (age: number, seconds: number) => Math.min(1, age / RISE_SECONDS, (seconds - age) / RISE_SECONDS)
 
 export class Emoter {
   private root: THREE.Object3D = new THREE.Group()
@@ -67,7 +67,7 @@ export class Emoter {
     this.root = figure.root
     this.showGear(isPlaying && view?.emote === 'ski')
     if (!view || !isPlaying) return
-    const strength = Math.max(0, strengthOf(age, seconds))
+    const strength = Math.max(0, getStrength(age, seconds))
     if (view.emote === 'sixSeven') this.weigh(figure, age, strength)
     else if (view.emote === 'ski') this.pole(figure, age, strength)
     else this.row(figure, age, strength)

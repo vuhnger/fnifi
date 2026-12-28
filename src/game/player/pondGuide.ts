@@ -25,7 +25,7 @@ function findWay(from: WaterPoint, places: readonly (WaterPoint & { cost?: numbe
 
 const airSpots = ({ pockets: left }: NonNullable<Snapshot['dive']>) => [top, ...pockets.flatMap((pocket, index) => (left[index] > FULL ? [{ ...pocket, y: pocket.y - SWIM.radius }] : []))]
 
-function placesFor({ dive, finale }: Snapshot): (WaterPoint & { cost?: number })[] {
+function listPlaces({ dive, finale }: Snapshot): (WaterPoint & { cost?: number })[] {
   if (!dive || !finale) return []
   const stage = finaleStages[finale.foe][finale.stage]
   if (stage === 'valves') return dive.valves.flatMap(({ id, progress, isTurning }) => (progress < 1 ? [{ ...valveSpots[id], cost: isTurning ? IN_USE : 0 }] : []))
@@ -37,7 +37,7 @@ export function findPondGuide(from: WaterPoint, snapshot: Snapshot, self: Player
   const goals: [boolean, GoalKind, readonly WaterPoint[]][] = [
     [self.held, 'grasped', snapshot.dive ? [snapshot.dive.lurker] : []],
     [self.air < BREATHLESS && snapshot.dive !== null, 'air', snapshot.dive ? airSpots(snapshot.dive) : []],
-    [true, 'stage', placesFor(snapshot)],
+    [true, 'stage', listPlaces(snapshot)],
   ]
   for (const [applies, kind, places] of goals) {
     const way = applies ? findWay(from, places) : null

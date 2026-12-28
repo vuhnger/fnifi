@@ -24,7 +24,7 @@ function playing(names: string[], night = 1, seed = 7) {
 }
 
 const move = (player: Player, body: Body) => { player.body = { ...player.body, ...body } }
-const bottlesOf = (player: Player) => player.bag.filter(isBottle).length
+const countBottles = (player: Player) => player.bag.filter(isBottle).length
 const theftActs = (events: GameEvent[]) => events.flatMap((event) => (event.type === 'theft' ? [event.act] : []))
 
 function leaveBike(sim: Simulation, monsterAt: Body = FAR) {
@@ -54,9 +54,9 @@ describe('stealing from his bike', () => {
     const { sim, players: [ada] } = playing(['ada'])
     leaveBike(sim)
     hold(sim, ada, THEFT.holdSeconds / 2)
-    expect(bottlesOf(ada)).toBe(0)
+    expect(countBottles(ada)).toBe(0)
     runUntil(sim, THEFT.holdSeconds / 2 + 0.1)
-    expect(bottlesOf(ada)).toBe(THEFT.bottles)
+    expect(countBottles(ada)).toBe(THEFT.bottles)
     expect(sim.snapshot().bike.isLooted).toBe(true)
   })
 
@@ -87,7 +87,7 @@ describe('stealing from his bike', () => {
     carry(ada, ['drink', 'laptop', ...Array.from({ length: BAG_SIZE - THEFT.bottles }, () => 'can' as const)])
     leaveBike(sim)
     hold(sim, ada)
-    expect(bottlesOf(ada)).toBe(BAG_SIZE)
+    expect(countBottles(ada)).toBe(BAG_SIZE)
     expect(ada.bag).toEqual(expect.arrayContaining(['drink', 'laptop']))
   })
 

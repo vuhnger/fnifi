@@ -14,7 +14,7 @@ let shown = 0
 
 type Place = Pick<OddityView, 'floor' | 'x' | 'z' | 'yaw'>
 
-function placeOf(kind: OddityKind, room: string, floor: Floor): Place {
+function findPlace(kind: OddityKind, room: string, floor: Floor): Place {
   const within = props.filter((prop) => prop.floor === floor && (!room || prop.room === room))
   const first = (...models: string[]) => within.find((prop) => models.includes(prop.model)) ?? within[0]
   if (kind === 'lecture' || kind === 'projector') {
@@ -38,7 +38,7 @@ function placeOf(kind: OddityKind, room: string, floor: Floor): Place {
 function show() {
   const { query, number, floor } = readView()
   const kind = (query.get('kind') ?? 'lecture') as OddityKind
-  const place = placeOf(kind, query.get('room') ?? '', floor)
+  const place = findPlace(kind, query.get('room') ?? '', floor)
   const at = { ...place, x: number('px', place.x), z: number('pz', place.z), yaw: number('pyaw', place.yaw) }
   const phase = (query.get('phase') ?? 'murmur') as OddityPhase
   const progress = number('progress', 0.6)

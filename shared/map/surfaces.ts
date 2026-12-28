@@ -2,7 +2,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Opening, type Wall, WALL
 import { DOOR_HEIGHT, type RoomKind } from './shapes.ts'
 import { type Point, segmentGap } from '../common/math.ts'
 import type { Prop } from './furniture/furniture.ts'
-import { isClimbable, isUnder, nearbyOf, topOf } from './world.ts'
+import { isClimbable, isUnder, findNearby, getTop } from './world.ts'
 
 export type Spot = Point & { y: number }
 export type Side = 'up' | 'down' | 'east' | 'west' | 'south' | 'north'
@@ -17,7 +17,7 @@ const LINTEL = DOOR_HEIGHT + 0.06
 
 const storeyAt = (y: number): Floor => Math.floor(y / FLOOR_HEIGHT + 1e-6)
 
-function heightOf({ kind, floor, rooms, x1, x2 }: Wall, x: number, z: number) {
+function getWallHeight({ kind, floor, rooms, x1, x2 }: Wall, x: number, z: number) {
   if (kind !== 'rail') return FLOOR_HEIGHT
   const stair = stairAt(floor, x, z)
   if (stair?.floor !== floor || !rooms.includes(stair.id)) return RAIL_HEIGHT
@@ -34,12 +34,12 @@ type Column = { barrier: number; lintel: number; ceiling: number; isForbidden: b
 
 export function columnAt(floor: Floor, spot: Point, reach: number): Column {
   const { x, z } = spot
-  const near = nearbyOf(floor, x, z)
+  const near = findNearby(floor, x, z)
   const stair = stairAt(floor, x, z)
   const room = roomAt(floor, x, z)
   const base = floor * FLOOR_HEIGHT
   return {
-    barrier: Math.max(0, ...(near?.walls ?? []).filter((wall) => segmentGap(spot, wall) <= reach).map((wall) => heightOf(wall, x, z))),
+    barrier: Math.max(0, ...(near?.walls ?? []).filter((wall) => segmentGap(spot, wall) <= reach).map((wall) => getWallHeight(wall, x, z))),
     lintel: Math.min(Infinity, ...(near?.openings ?? []).filter((opening) => isWithin(opening, spot, reach)).map((opening) => ('walledDoor' in opening ? 0 : LINTEL))),
     ceiling: stair?.floor === floor || roomAt(floor + 1, x, z)?.kind === 'void' ? Infinity : CEILING_HEIGHT,
     isForbidden: !room || CLOSED.includes(room.kind) || isUndergroundRoom(room) || stair?.isSpiral === true,
@@ -48,23 +48,23 @@ export function columnAt(floor: Floor, spot: Point, reach: number): Column {
   }
 }
 
-export function matterIn({ barrier, lintel, ceiling, isForbidden, ground, prop }: Column, rise: number, base: number): Matter {
+export function getMatter({ barrier, lintel, ceiling, isForbidden, ground, prop }: Column, rise: number, base: number): Matter {
   if (rise < barrier || rise >= lintel || rise > ceiling) return 'solid'
   if (isForbidden) return 'forbidden'
   if (rise < ground) return 'solid'
-  if (!prop || rise + base >= topOf(prop)) return 'air'
+  if (!prop || rise + base >= getTop(prop)) return 'air'
   return isClimbable(prop) ? 'solid' : 'forbidden'
 }
 
 function matterAt({ x, y, z }: Spot): Matter {
   const floor = storeyAt(y)
   const base = floor * FLOOR_HEIGHT
-  return matterIn(columnAt(floor, { x, z }, WALL_THICKNESS / 2), y - base, base)
+  return getMatter(columnAt(floor, { x, z }, WALL_THICKNESS / 2), y - base, base)
 }
 
 const TOUCH_STEPS = 7
 
-export function touchFrom({ x, y, z }: Spot, side: Side, reach: number): Spot {
+export function createTouch({ x, y, z }: Spot, side: Side, reach: number): Spot {
   const [dx, dy, dz] = facings[side]
   const at = (depth: number) => ({ x: x - dx * depth, y: y - dy * depth, z: z - dz * depth })
   let [clear, buried] = [0, reach]
@@ -84,7 +84,7 @@ const LEAST_STEPS = 6
 function isSolidAt({ x, y, z }: Spot) {
   const floor = storeyAt(y)
   const base = floor * FLOOR_HEIGHT
-  return matterIn({ ...columnAt(floor, { x, z }, WALL_THICKNESS / 2), isForbidden: false }, y - base, base) !== 'air'
+  return getMatter({ ...columnAt(floor, { x, z }, WALL_THICKNESS / 2), isForbidden: false }, y - base, base) !== 'air'
 }
 
 export function isBlocked(from: Spot, to: Spot, [dx, dy, dz]: readonly [x: number, y: number, z: number]) {

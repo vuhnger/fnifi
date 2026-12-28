@@ -19,9 +19,9 @@ function show(label: Label, distance: number, pixels: number) {
   const renderer = { getDrawingBufferSize: (size: THREE.Vector2) => size.set((pixels * 16) / 9, pixels) } as unknown as THREE.WebGLRenderer
   label.updateMatrixWorld()
   label.onBeforeRender(renderer, new THREE.Scene(), camera, label.geometry, label.material, new THREE.Group())
-  const heightOf = (share: number) => label.position.y + (share - label.center.y) * label.scale.y
-  const [top, bottom] = [LETTERS.top, LETTERS.bottom].map((share) => new THREE.Vector3(0, heightOf(share), 0).project(camera).y)
-  return { letters: ((top - bottom) * pixels) / 2, lowest: heightOf(LETTERS.bottom), highest: heightOf(LETTERS.top) }
+  const getHeight = (share: number) => label.position.y + (share - label.center.y) * label.scale.y
+  const [top, bottom] = [LETTERS.top, LETTERS.bottom].map((share) => new THREE.Vector3(0, getHeight(share), 0).project(camera).y)
+  return { letters: ((top - bottom) * pixels) / 2, lowest: getHeight(LETTERS.bottom), highest: getHeight(LETTERS.top) }
 }
 
 describe('a name above a head', () => {

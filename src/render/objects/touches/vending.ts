@@ -3,7 +3,7 @@ import { props } from '../../../../shared/map/furniture/furniture.ts'
 import { goods } from '../../../../shared/game/rules.ts'
 import { TAU } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { MONO, SANS } from '../../engine/fonts.ts'
 import { flicker, merged } from '../../engine/shapes.ts'
 import { placement } from '../../map/props/props.ts'
@@ -139,7 +139,7 @@ function drawPanel(pen: Pen) {
 }
 
 function drawFront() {
-  const { canvas, context } = canvasOf(WIDTH, HEIGHT)
+  const { canvas, context } = createCanvas(WIDTH, HEIGHT)
   const header = context.createLinearGradient(0, 20, 0, 82)
   context.fillStyle = '#141618'
   context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -154,7 +154,7 @@ function drawFront() {
   context.fillRect(60, 836, 250, 104)
   context.fillStyle = '#1d2022'
   context.fillRect(60, 836, 250, 62)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 const createFronts = () =>

@@ -3,7 +3,7 @@ import { BAR, BAR_HEIGHT } from '../../../shared/map/pub.ts'
 import { type ObjectiveView, type PlayerView, type SiteView, isUnharmed } from '../../../shared/game/state.ts'
 import { PUB } from '../../../shared/objectives/pubPlaces.ts'
 import type { Cast } from '../characters/character.ts'
-import { levelOf } from '../engine/shapes.ts'
+import { getFloorLevel } from '../engine/shapes.ts'
 import { Glasses } from '../objects/glasses.ts'
 import { OwnGlass } from '../player/ownGlass.ts'
 import { Guests } from './guests.ts'
@@ -43,12 +43,12 @@ export class PubScene {
   }
 
   private serve(dt: number, { holder, progress, floor, x, z }: SiteView, self: PlayerView, camera: THREE.Camera, sip: Sipping) {
-    if (holder === null) return this.glasses.put(glass.makeTranslation(x, levelOf(floor) + BAR_HEIGHT, z), 1)
+    if (holder === null) return this.glasses.put(glass.makeTranslation(x, getFloorLevel(floor) + BAR_HEIGHT, z), 1)
     const isHeld = holder === self.id ? this.ownGlass.hold(dt, progress, camera, glass) : sip(holder, progress, glass)
     if (isHeld) this.glasses.put(glass, 1 - progress)
   }
 
   private stack(count: number) {
-    for (let i = 0; i < count; i++) this.glasses.put(glass.makeTranslation(BAR.x0 + EMPTIES.back + (i % 2) * EMPTIES.spacing, levelOf(PUB.floor) + BAR_HEIGHT, BAR.z1 - 0.2 - Math.floor(i / 2) * EMPTIES.spacing), 0)
+    for (let i = 0; i < count; i++) this.glasses.put(glass.makeTranslation(BAR.x0 + EMPTIES.back + (i % 2) * EMPTIES.spacing, getFloorLevel(PUB.floor) + BAR_HEIGHT, BAR.z1 - 0.2 - Math.floor(i / 2) * EMPTIES.spacing), 0)
   }
 }

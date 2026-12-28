@@ -6,7 +6,7 @@ import { type DiveView, type DroneState, type DroneView, type LecturerState, typ
 import { isInPond, span } from '../../../shared/map/pond.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { FigureMode } from '../../../shared/monster/pack.ts'
-import { figuresIn, findHolder, nearestTo } from '../player/figures.ts'
+import { listFigures, findHolder, findNearest } from '../player/figures.ts'
 
 type Vector = { x: number; y: number; z: number }
 type Foes = Pick<Snapshot, 'monster' | 'surgeon' | 'drone' | 'lecturer'>
@@ -25,14 +25,14 @@ const CLOSING = new Set<FigureMode>(['chase', 'cling', 'haul'])
 
 const isPursuing = (foe: MonsterView | SurgeonView | DroneView | LecturerView, self: string) => foe.target === self && ('form' in foe ? foe.state === 'chase' : PURSUITS.has(foe.state))
 
-export const huntersOf = ({ monster, surgeon, drone, lecturer }: Foes, self: string): Body[] => [monster, surgeon, drone, lecturer].flatMap((foe) => (foe && isPursuing(foe, self) ? [foe] : []))
+export const listHunters = ({ monster, surgeon, drone, lecturer }: Foes, self: string): Body[] => [monster, surgeon, drone, lecturer].flatMap((foe) => (foe && isPursuing(foe, self) ? [foe] : []))
 
 function isAhead(target: Vector, eye: Vector, facing: Vector) {
   const [x, y, z] = [target.x - eye.x, target.y - eye.y, target.z - eye.z]
   return x * facing.x + y * facing.y + z * facing.z > VIEW_CONE * Math.hypot(x, y, z)
 }
 
-export function occlusionOf(place: Body, floor: number, isVisible: boolean) {
+export function getOcclusion(place: Body, floor: number, isVisible: boolean) {
   if (place.floor !== floor) return 0.85
   return isVisible ? 0 : 0.65
 }
@@ -61,9 +61,9 @@ export function sensePossessed({ possession, players }: Pick<Snapshot, 'possessi
 }
 
 export function senseCrowd(finale: Snapshot['finale'], floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
-  const figures = figuresIn(finale)
+  const figures = listFigures(finale)
   const hunting = figures.filter(({ mode }) => CLOSING.has(mode))
-  const nearest = nearestTo({ floor, x: eye.x, z: eye.z }, hunting.length > 0 ? hunting : figures)
+  const nearest = findNearest({ floor, x: eye.x, z: eye.z }, hunting.length > 0 ? hunting : figures)
   if (!nearest) return null
   const threat = sensePlace({ ...nearest, state: nearest.mode }, false, floor, eye, facing, world)
   return { ...threat, isChasing: hunting.length > 0 && threat.distance < CLOSING_DISTANCE }
@@ -86,7 +86,7 @@ function sensePlace(place: Body & { state: string }, isChasing: boolean, floor: 
     isVisible,
     isSeen: isVisible && isAhead(chest, eye, facing),
     isChasing,
-    occlusion: occlusionOf(place, floor, isVisible),
+    occlusion: getOcclusion(place, floor, isVisible),
   }
 }
 
@@ -96,7 +96,7 @@ function tensionGoal({ distance, isSeen, isChasing }: Threat) {
   return Math.max(0, 0.75 - distance / 24)
 }
 
-export const worstOf = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)
+export const pickWorst = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)
 
 const CHARGES = new Set<string>(['chase', 'feint'])
 const DEEP_UNEASE = 0.2

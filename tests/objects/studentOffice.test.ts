@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { CARD_DOOR, START, doors, roomAt } from '../../shared/map/building.ts'
-import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { BATTERIES, CARD, CAVA, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
 import { teamSizes } from '../support/team.ts'
 import { bottleNights, SURGEON_NIGHT } from '../support/nights.ts'
-import { tick, walkTo, carry } from '../support/bot.ts'
+import { tick, walkPath, carry } from '../support/bot.ts'
 import { LOBBY } from '../support/places.ts'
 
 const cardNights = bottleNights.filter((night) => isOpenOn(night, OFFICE_DOORSTEP))
@@ -20,7 +20,7 @@ function playing(night: number, seed = 7, size = 1) {
 }
 
 const lying = (sim: Simulation, kind: string) => sim.supplies.items.filter((item) => item.kind === kind)
-const canReach = (sim: Simulation) => regionFrom(START, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
+const canReach = (sim: Simulation) => createRegion(START, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
 function facing(night = 3) {
   const { sim, player } = playing(night)
   sim.mercy = true
@@ -114,13 +114,13 @@ describe('the access card', () => {
     sim.monster.arrive = () => undefined
     sim.mercy = true
     const [card] = lying(sim, 'card')
-    expect(walkTo(sim, 'p0', card)).toBe(true)
+    expect(walkPath(sim, 'p0', card)).toBe(true)
     sim.act('p0', { type: 'item', id: card.id })
     expect(player.bag).toContain('card')
-    expect(walkTo(sim, 'p0', OFFICE_DOORSTEP)).toBe(true)
+    expect(walkPath(sim, 'p0', OFFICE_DOORSTEP)).toBe(true)
     sim.act('p0', { type: 'door', id: CARD_DOOR.id })
     const [cava] = lying(sim, 'cava')
-    expect(walkTo(sim, 'p0', cava)).toBe(true)
+    expect(walkPath(sim, 'p0', cava)).toBe(true)
     sim.act('p0', { type: 'item', id: cava.id })
     expect(player.bag).toContain('cava')
   })

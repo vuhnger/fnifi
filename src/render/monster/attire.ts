@@ -20,8 +20,8 @@ const FULL_TIE = 0.3
 const { lerp, smoothstep } = THREE.MathUtils
 
 function drapeTie(tailor: Tailor) {
-  const heightOf = (along: number) => lerp(1.488, 1.14, along)
-  const widthOf = (along: number) => (along < 0.09 ? lerp(0.55, 0.36, along / 0.09) : lerp(0.36, 0.85, smoothstep(along, 0.09, 1)))
+  const getHeight = (along: number) => lerp(1.488, 1.14, along)
+  const getWidth = (along: number) => (along < 0.09 ? lerp(0.55, 0.36, along / 0.09) : lerp(0.36, 0.85, smoothstep(along, 0.09, 1)))
   tailor.drape({
     color: TIE,
     rows: 22,
@@ -29,7 +29,7 @@ function drapeTie(tailor: Tailor) {
     from: -FULL_TIE,
     to: FULL_TIE,
     holds: isTrunk,
-    frame: (along, angle) => ring(heightOf(along))(angle * widthOf(along)),
+    frame: (along, angle) => ring(getHeight(along))(angle * getWidth(along)),
     shape: (radii) => {
       const front = radii.map((row) => Math.max(...row))
       radii.forEach((row, i) => row.forEach((_, j) => (row[j] = front[i]!)))

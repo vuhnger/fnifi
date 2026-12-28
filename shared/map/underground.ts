@@ -16,10 +16,10 @@ const descents: { id: string; name: string; area: Rect; flight: Flight }[] = [
   { id: 'ramp', name: 'Rampe', area: RAMP, flight: flight(UNDERGROUND, 'ramp', 'x', RAMP.x1, RAMP.x0, true) },
 ]
 
-const boxOf = ({ x0, z0, x1, z1 }: Rect) => [x0, z0, x1, z1] as [number, number, number, number]
+const toBox = ({ x0, z0, x1, z1 }: Rect) => [x0, z0, x1, z1] as [number, number, number, number]
 
 export const undergroundRooms: Room[] = [
-  ...descents.flatMap(({ id, name, area }) => [UNDERGROUND, UNDERGROUND + 1].map((floor) => room(floor, id, name, 'stairs', [boxOf(area)]))),
+  ...descents.flatMap(({ id, name, area }) => [UNDERGROUND, UNDERGROUND + 1].map((floor) => room(floor, id, name, 'stairs', [toBox(area)]))),
   room(-1, 'westLock', 'Trapperom', 'corridor', [[-7.45, 5.2, -5.15, 7.6]]),
   room(-1, 'archiveBack', 'Trapperom', 'corridor', [[36.8, 10.3, 39, 12.5]]),
   room(-1, 'backstage', 'Bakscene', 'corridor', [[113, -15.5, 116, -13.3]]),

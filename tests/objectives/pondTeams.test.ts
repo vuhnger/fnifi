@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { finaleStages } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
-import { Divers, createCrew, skipTo, currentStage } from '../support/divers.ts'
+import { Divers, createCrew, skipStages, currentStage } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 import { teamSizes } from '../support/team.ts'
 
@@ -20,7 +20,7 @@ describe('teams in the pond', () => {
 
   it.each(underwater.flatMap((stage) => teamSizes.filter((size) => size > 1).map((size) => ({ stage, size }))))('goes on in $stage when one of $size leaves, comes back or goes for good', ({ stage, size }) => {
     const { sim, players } = createCrew(size)
-    skipTo(sim, stage)
+    skipStages(sim, stage)
     const [first] = players
     sim.disconnect(first.id)
     runUntil(sim, 3)
@@ -36,7 +36,7 @@ describe('teams in the pond', () => {
   })
   it.each(teamSizes)('can loosen every grip with dead torches and one of %i left', { timeout: 60_000 }, (size) => {
     const { sim, players } = createCrew(size)
-    skipTo(sim, 'grips')
+    skipStages(sim, 'grips')
     for (const player of players) player.battery = 0
     for (const player of players.slice(1)) player.status = 'dead'
     sim.diving.lurker.withdraw()

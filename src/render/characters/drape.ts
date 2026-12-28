@@ -19,13 +19,13 @@ type Cloth = {
   flare: (y: number) => number
 }
 
-const sectorOf = (angle: number) => ((Math.round(angle / SECTOR) % SECTORS) + SECTORS) % SECTORS
+const getSector = (angle: number) => ((Math.round(angle / SECTOR) % SECTORS) + SECTORS) % SECTORS
 
-function reachOf(points: THREE.Vector3[], centre: THREE.Vector3, low: number, high: number) {
+function measureReach(points: THREE.Vector3[], centre: THREE.Vector3, low: number, high: number) {
   const reach = new Float32Array(SECTORS)
   for (const { x, y, z } of points) {
     if (y < low || y > high) continue
-    const sector = sectorOf(Math.atan2(x - centre.x, z - centre.z))
+    const sector = getSector(Math.atan2(x - centre.x, z - centre.z))
     reach[sector] = Math.max(reach[sector]!, Math.hypot(x - centre.x, z - centre.z))
   }
   return reach
@@ -45,7 +45,7 @@ function hang(points: THREE.Vector3[], { heights, axis }: Cloth) {
   heights.forEach((y, row) => {
     const centre = axis(y)
     const above = heights[row - 1]
-    const reach = reachOf(points, centre, y - 0.02, above ?? Infinity)
+    const reach = measureReach(points, centre, y - 0.02, above ?? Infinity)
     if (above !== undefined) {
       const moved = axis(above).sub(centre)
       rows[row - 1]!.forEach((radius, sector) => {

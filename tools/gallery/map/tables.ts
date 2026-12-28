@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { LAST_STEP, arrangementKinds } from '../../../shared/map/furniture/arrangements.ts'
-import { floorKinds, lastStepOf } from '../../../shared/map/furniture/floorArrangements.ts'
+import { floorKinds, getLastStep } from '../../../shared/map/furniture/floorArrangements.ts'
 import { createRng } from '../../../shared/common/rng.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { glowing, scenes } from '../../../src/render/map/areas/arrangements.ts'
@@ -11,7 +11,7 @@ import { createStudio } from '../studio.ts'
 const query = new URLSearchParams(location.hash.slice(1))
 const isFloor = query.has('floor')
 const drawings = isFloor
-  ? floorKinds.map((kind) => ({ kind, scene: floorScenes[kind], light: lights[kind], steps: [0, 1, 2, 3].map((third) => Math.round((lastStepOf(kind) * third) / 3)) }))
+  ? floorKinds.map((kind) => ({ kind, scene: floorScenes[kind], light: lights[kind], steps: [0, 1, 2, 3].map((third) => Math.round((getLastStep(kind) * third) / 3)) }))
   : arrangementKinds.map((kind) => ({ kind, scene: scenes[kind], light: undefined, steps: Array.from({ length: LAST_STEP + 1 }, (_, step) => step) }))
 const only = query.get('only')?.split(',')
 const chosen = drawings.filter(({ kind }) => !only || only.includes(kind))

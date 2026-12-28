@@ -5,7 +5,7 @@ import type { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { roomAt } from '../../shared/map/building.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 type StageName = (typeof finaleStages.both)[number]
@@ -13,13 +13,13 @@ type StageName = (typeof finaleStages.both)[number]
 const AWAY = { floor: 1, x: 55, z: 6 } as const
 
 function open(stage: StageName, size = 1) {
-  const { sim, team } = teamOf(size, 1, SHARED_NIGHT)
-  while (stageOf(sim) !== stage) sim.finale!.next()
+  const { sim, team } = createTeam(size, 1, SHARED_NIGHT)
+  while (getStage(sim) !== stage) sim.finale!.next()
   sim.drain()
   return { sim, team, players: sim.standing() }
 }
 
-const stageOf = (sim: Simulation) => finaleStages.both[sim.finale!.view().stage]
+const getStage = (sim: Simulation) => finaleStages.both[sim.finale!.view().stage]
 
 function meet(sim: Simulation, surgeon: { floor: 0 | 1; x: number; z: number }) {
   sim.monster.place({ ...LOBBY }, false)
@@ -32,7 +32,7 @@ describe('the night they share', () => {
 
   it.each(cases)('can reach $outcome with $size', { timeout: 240_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {
-      const { sim, team } = teamOf(size, seed, SHARED_NIGHT)
+      const { sim, team } = createTeam(size, seed, SHARED_NIGHT)
       if (outcome === 'lost') team.idle.add('p0')
       team.play(1500)
       return sim.phase === outcome
@@ -41,7 +41,7 @@ describe('the night they share', () => {
   })
 
   it('brings both of them, and nobody else', () => {
-    const { sim } = teamOf(1, 1, SHARED_NIGHT)
+    const { sim } = createTeam(1, 1, SHARED_NIGHT)
     const present = new Set<string>()
     tick(sim, 240, () => {
       const [player] = sim.players.values()
@@ -111,7 +111,7 @@ describe('giving him to the Surgeon', () => {
     tick(sim, 0.2)
     expect(sim.finale!.view().progress).toBe(0)
     tick(sim, BAIT.seconds, () => Object.assign([...sim.players.values()][0], { sheltered: 1 }))
-    expect(stageOf(sim)).toBe('cage')
+    expect(getStage(sim)).toBe('cage')
     expect(sim.monster.state).not.toBe('stunned')
   })
 
@@ -134,7 +134,7 @@ describe('giving him to the Surgeon', () => {
 describe('the last way out', () => {
   it('opens while he is locked in, and he is let out later', () => {
     const { sim, players: [player] } = open('escape')
-    sim.surgeon.comeIn(Infinity)
+    sim.surgeon.scheduleReturn(Infinity)
     sim.monster.place({ ...LOBBY }, false)
     sim.monster.imprison()
     const cell = roomAt(LOBBY.floor, LOBBY.x, LOBBY.z)

@@ -5,13 +5,13 @@ import { GRADING_HALL, beforeBoard, marks, protocolSite } from '../../shared/obj
 import { standAt } from '../../shared/objectives/sites.ts'
 import { pass, stand } from './coursework.ts'
 import { LECTURER_NIGHT } from './nights.ts'
-import { teamOf } from './team.ts'
+import { createTeam } from './team.ts'
 
 export const STANDS = beforeBoard(4)
 export const OUTSIDE = { floor: GRADING_HALL.floor, x: 60, z: 6 } as const
 
 export function createExam(size: number, seed = 1) {
-  const { sim } = teamOf(size, seed, LECTURER_NIGHT)
+  const { sim } = createTeam(size, seed, LECTURER_NIGHT)
   sim.finale!.next()
   pass(sim, 1, () => sim.objectives.current instanceof Grading)
   const exam = sim.objectives.current as Grading
@@ -33,7 +33,7 @@ export function quieten(exam: Grading) {
 
 export function takeMarks(sim: Simulation, exam: Grading, shift = 0) {
   for (const player of sim.standing()) {
-    const index = marks.findIndex(({ grade }) => grade === exam.book.gradeOf(player))
+    const index = marks.findIndex(({ grade }) => grade === exam.book.getGrade(player))
     stand(sim, player.id, { floor: GRADING_HALL.floor, ...marks[(index + shift) % marks.length] })
   }
 }

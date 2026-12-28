@@ -6,7 +6,7 @@ import { type Cast, Character } from '../characters/character.ts'
 import { Face } from '../characters/face.ts'
 import { SEAT_BACK } from '../characters/motion.ts'
 import { UP } from '../engine/geometry.ts'
-import { ease, levelOf, turnTo } from '../engine/shapes.ts'
+import { ease, getFloorLevel, getTurn } from '../engine/shapes.ts'
 import { STARE, dampen } from './guestFigure.ts'
 import { guestNames, pickFigure, pickTint } from './guests.ts'
 
@@ -62,8 +62,8 @@ class Riser {
     const isUp = this.since > RISE_SECONDS
     if (isUp && view.speed > 0) this.character.play(view.speed > GUESTS.drift ? 'hunt' : 'shamble', 0.2)
     if (!isUp || view.speed > 0) this.move(dt, view.speed)
-    root.rotation.y += turnTo(root.rotation.y, view.yaw) * (1 - Math.exp(-TURN * dt))
-    if (isUp) root.position.set(damp(root.position.x, view.x, FOLLOW, dt), levelOf(view.floor), damp(root.position.z, view.z, FOLLOW, dt))
+    root.rotation.y += getTurn(root.rotation.y, view.yaw) * (1 - Math.exp(-TURN * dt))
+    if (isUp) root.position.set(damp(root.position.x, view.x, FOLLOW, dt), getFloorLevel(view.floor), damp(root.position.z, view.z, FOLLOW, dt))
     else this.standUp()
   }
 
@@ -82,7 +82,7 @@ class Riser {
     seated.z += z
     standing.set(stand.x, 0, stand.z)
     this.character.root.position.lerpVectors(seated, standing, share)
-    this.character.root.position.y = levelOf(-1) + lerp(y - CHAIR_HEIGHT, 0, share)
+    this.character.root.position.y = getFloorLevel(-1) + lerp(y - CHAIR_HEIGHT, 0, share)
   }
 }
 

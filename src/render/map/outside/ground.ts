@@ -12,7 +12,7 @@ const TILE = 4
 const SUNK = 0.06
 
 const outline = <T extends THREE.Path>(path: T, points: Spot[]) => path.setFromPoints(points.map(([x, z]) => new THREE.Vector2(x, -z))) as T
-const cornersOf = ({ x0, x1, z0, z1 }: typeof EDGE): Spot[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+const listCorners = ({ x0, x1, z0, z1 }: typeof EDGE): Spot[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
 
 function spread(shape: THREE.Shape, height: number) {
   const geometry = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height, 0)
@@ -48,16 +48,16 @@ function tile(shape: THREE.Shape, height: number) {
 }
 
 function layFlat() {
-  const field = outline(new THREE.Shape(), cornersOf({ ...EDGE, z0: HILL.foot }))
-  field.holes.push(...[site.water, ...holesAbove(-1).map(cornersOf)].map((points) => outline(new THREE.Path(), points)))
+  const field = outline(new THREE.Shape(), listCorners({ ...EDGE, z0: HILL.foot }))
+  field.holes.push(...[site.water, ...holesAbove(-1).map(listCorners)].map((points) => outline(new THREE.Path(), points)))
   return merged([...tile(field, -SUNK), ...tile(outline(new THREE.Shape(), site.water), WATER_LEVEL)])
 }
 
 function raiseSlopes(material: THREE.Material) {
   const batch = new Batch<'snow'>(() => TILE)
-  const heightOf = (z: number) => groundHeight(z) - SUNK
+  const getSunkHeight = (z: number) => groundHeight(z) - SUNK
   const lay = (z0: number, z1: number) =>
-    batch.quad('snow', 'ground', [EDGE.x0, heightOf(z1), z1], [EDGE.x1, heightOf(z1), z1], [EDGE.x1, heightOf(z0), z0], [EDGE.x0, heightOf(z0), z0])
+    batch.quad('snow', 'ground', [EDGE.x0, getSunkHeight(z1), z1], [EDGE.x1, getSunkHeight(z1), z1], [EDGE.x1, getSunkHeight(z0), z0], [EDGE.x0, getSunkHeight(z0), z0])
   for (let z = HILL.foot; z > HILL.top; z -= 2.5) lay(z - 2.5, z)
   lay(EDGE.z0, HILL.top)
   site.water.forEach(([x, z], index) => {

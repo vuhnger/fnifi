@@ -1,17 +1,17 @@
 import * as THREE from 'three'
 import { contains } from '../../../../shared/map/building.ts'
-import { WORST_NIGHT, wrongnessOf } from '../../../../shared/oddities/distortion.ts'
+import { WORST_NIGHT, getWrongness } from '../../../../shared/oddities/distortion.ts'
 import { distance } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import type { Point } from '../../../../shared/map/world.ts'
 import { chooseFront, isOutdoors } from './gathering.ts'
-import { distanceTo, scatter, standing } from './placing.ts'
+import { measureDistance, scatter, standing } from './placing.ts'
 import { createBareTree, createSpruce } from './shapes.ts'
 import { type Spot, site } from './site.ts'
 
 const SEED = 23
 const PATH_SEED = 41
-const CLOSING = 1 / wrongnessOf(WORST_NIGHT)
+const CLOSING = 1 / getWrongness(WORST_NIGHT)
 const STEPS = 60
 const OPEN_GROUND = 6
 const FRONTS_TO_CHOOSE = 6
@@ -38,7 +38,7 @@ function isInsideHouse({ x, z }: Point) {
   })
 }
 
-const isClear = (spot: Point) => (distanceTo([spot.x, spot.z]) > OPEN_GROUND || isOutdoors(spot)) && !isInsideHouse(spot)
+const isClear = (spot: Point) => (measureDistance([spot.x, spot.z]) > OPEN_GROUND || isOutdoors(spot)) && !isInsideHouse(spot)
 
 function walkCloser([x, z]: Spot, goal: Point) {
   const path: Spot[] = [[x, z]]
@@ -52,7 +52,7 @@ function walkCloser([x, z]: Spot, goal: Point) {
 function plantTrees(): Tree[][] {
   const rng = createRng(SEED)
   const pathRng = createRng(PATH_SEED)
-  const spots = [...site.trees].sort((a, b) => distanceTo(a) - distanceTo(b))
+  const spots = [...site.trees].sort((a, b) => measureDistance(a) - measureDistance(b))
   return KINDS.map(({ gap }, kind) =>
     spots
       .filter((_, index) => (index % 5 < 2 ? 1 : 0) === kind)
@@ -66,19 +66,19 @@ function plantTrees(): Tree[][] {
 
 const planted = plantTrees()
 
-const stepAt = (progress: number) => Math.min(STEPS, Math.floor(CLOSING * wrongnessOf(progress) * STEPS))
+const stepAt = (progress: number) => Math.min(STEPS, Math.floor(CLOSING * getWrongness(progress) * STEPS))
 
 export const forestAt = (progress: number) => planted.map((trees) => trees.map(({ path, yaw, size }) => ({ spot: path[stepAt(progress)]!, yaw, size })))
 
 export class Forest {
   readonly meshes: THREE.InstancedMesh[]
-  private readonly distances = planted.map((trees) => trees.map(({ path }) => distanceTo(path[0]!)))
+  private readonly distances = planted.map((trees) => trees.map(({ path }) => measureDistance(path[0]!)))
 
   constructor(material: THREE.Material) {
     this.meshes = forestAt(1).map((trees, kind) => scatter(KINDS[kind]!.create(), material, trees.map(({ spot, yaw, size }) => standing(spot, yaw, size))))
   }
 
-  closeIn(progress: number) {
+  advance(progress: number) {
     for (const [kind, trees] of forestAt(progress).entries()) {
       const mesh = this.meshes[kind]!
       trees.forEach(({ spot, yaw, size }, index) => mesh.setMatrixAt(index, standing(spot, yaw, size)))

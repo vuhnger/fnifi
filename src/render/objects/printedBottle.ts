@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { canvasOf, tilingTextureOf } from '../engine/canvas.ts'
+import { createCanvas, createTilingTexture } from '../engine/canvas.ts'
 import { petProfile, type Profile } from './bottleProfile.ts'
 
 export const PRINT_HEIGHT = 0.2
@@ -13,7 +13,7 @@ const LAYER_HEIGHT = 0.0008
 
 const profile: Profile = [...petProfile(NECK, 0.03), [CAP_RADIUS, NECK], [CAP_RADIUS, PRINT_HEIGHT - 0.001], [CAP_RADIUS - 0.001, PRINT_HEIGHT], [0, PRINT_HEIGHT]]
 
-function rowsOf(points: Profile) {
+function createRows(points: Profile) {
   const rows = [new THREE.Vector2(...points[0])]
   for (const point of points.slice(1)) {
     const from = rows[rows.length - 1].clone()
@@ -25,7 +25,7 @@ function rowsOf(points: Profile) {
 }
 
 function createLayers() {
-  const { canvas, context } = canvasOf(4, LAYERS * 8)
+  const { canvas, context } = createCanvas(4, LAYERS * 8)
   for (let layer = 0; layer < LAYERS; layer++) {
     const edge = 150 + ((layer * 7) % 5) * 9
     const shade = context.createLinearGradient(0, layer * 8, 0, layer * 8 + 8)
@@ -33,10 +33,10 @@ function createLayers() {
     context.fillStyle = shade
     context.fillRect(0, layer * 8, 4, 8)
   }
-  return tilingTextureOf(canvas)
+  return createTilingTexture(canvas)
 }
 
-const rows = rowsOf(profile)
+const rows = createRows(profile)
 let print: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = null
 
 function buildPrint() {

@@ -42,15 +42,15 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   const alive = new WeakSet<WebSocket>()
   const seats = new Map<string, WebSocket>()
 
-  const addressOf = ({ headers, socket }: IncomingMessage) => findVisitor(socket.remoteAddress, headers['x-forwarded-for']?.toString(), options.trustedProxy)
+  const resolveAddress = ({ headers, socket }: IncomingMessage) => findVisitor(socket.remoteAddress, headers['x-forwarded-for']?.toString(), options.trustedProxy)
 
   const http: Server = createServer((request, response) => {
-    if (!requests.take(addressOf(request), Date.now())) {
+    if (!requests.take(resolveAddress(request), Date.now())) {
       response.writeHead(429, { 'Retry-After': '5' })
       response.end()
       return
     }
-    if (request.url === '/rooms' && addressOf(request) === '127.0.0.1') return response.end(String(rooms.size))
+    if (request.url === '/rooms' && resolveAddress(request) === '127.0.0.1') return response.end(String(rooms.size))
     serveStatic(options.root, request, response).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
@@ -73,7 +73,7 @@ export async function startServer(options: Options): Promise<{ port: number; roo
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD, perMessageDeflate: false })
 
   http.on('upgrade', (request, socket, head) => {
-    const address = addressOf(request)
+    const address = resolveAddress(request)
     const reject = (status: string) => {
       socket.once('finish', () => socket.destroy())
       setTimeout(() => socket.destroy(), REJECT_GRACE_MS).unref()

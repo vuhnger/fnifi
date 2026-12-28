@@ -351,10 +351,10 @@ describe('targets', () => {
 
   it('knows whether the way out is open', () => {
     expect(findTarget(facing(START, EXIT, 1.4), around({ exitOpen: true }))?.kind).toBeUndefined()
-    const exitFor = (changes: Partial<Surroundings>) => findTarget(facing(insideExit(1.8), EXIT, 1.4), around(changes))
-    expect(exitFor({ exitOpen: true })).toMatchObject({ kind: 'exit', ready: 'open' })
-    expect(exitFor({})).toMatchObject({ kind: 'exit', ready: 'locked' })
-    expect(exitFor({ self: { ...self, bag: ['key'] } })).toMatchObject({ kind: 'exit', ready: 'key' })
+    const findExit = (changes: Partial<Surroundings>) => findTarget(facing(insideExit(1.8), EXIT, 1.4), around(changes))
+    expect(findExit({ exitOpen: true })).toMatchObject({ kind: 'exit', ready: 'open' })
+    expect(findExit({})).toMatchObject({ kind: 'exit', ready: 'locked' })
+    expect(findExit({ self: { ...self, bag: ['key'] } })).toMatchObject({ kind: 'exit', ready: 'key' })
   })
 })
 

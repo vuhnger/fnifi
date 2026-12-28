@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, doors, outlineOf, rooms } from '../../../../shared/map/building.ts'
+import { FLOOR_HEIGHT, doors, getOutline, rooms } from '../../../../shared/map/building.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import { isInTower } from '../../../../shared/map/tower.ts'
 import { Batch } from '../../engine/batch.ts'
@@ -18,7 +18,7 @@ const LIT = 0.14
 
 const storeys = rooms.filter((room) => isInTower(room) && room.kind !== 'outdoor')
 const top = Math.max(...storeys.map(({ floor }) => floor)) + 1
-const { x0, z0, x1, z1 } = outlineOf(storeys, 0)
+const { x0, z0, x1, z1 } = getOutline(storeys, 0)
 const sides: Side[] = [
   { alongX: true, at: z1, from: x0, to: x1, out: 1 },
   { alongX: true, at: z0, from: x0, to: x1, out: -1 },
@@ -26,7 +26,7 @@ const sides: Side[] = [
   { alongX: false, at: x0, from: z0, to: z1, out: -1 },
 ]
 
-const entranceOf = (side: Side, floor: number) => {
+const findEntrance = (side: Side, floor: number) => {
   const door = doors.find((entry) => entry.floor === floor && entry.alongX === side.alongX && Math.abs((side.alongX ? entry.z : entry.x) - side.at) < 0.1)
   return door && (side.alongX ? door.x : door.z)
 }
@@ -60,7 +60,7 @@ export function createTowerShell(materials: Materials) {
   }
   const storey = (side: Side, floor: number) => {
     const base = floor * FLOOR_HEIGHT
-    const entrance = entranceOf(side, floor)
+    const entrance = findEntrance(side, floor)
     const count = Math.round((side.to - side.from) / MODULE)
     const width = (side.to - side.from) / count
     for (let i = 0; i < count; i++) {
@@ -71,7 +71,7 @@ export function createTowerShell(materials: Materials) {
       panel(side, slot + SLOT, start + width, base + SILL, base + 3.3)
       pane(side, slot, slot + SLOT, base + SILL, base + 3.3)
     }
-    band(side, base + 3.3, base + FLOOR_HEIGHT, entranceOf(side, floor + 1))
+    band(side, base + 3.3, base + FLOOR_HEIGHT, findEntrance(side, floor + 1))
   }
   for (let floor = 0; floor < top; floor++) for (const side of sides) storey(side, floor)
   batch.box('facade', '', x0, top * FLOOR_HEIGHT - 0.1, z0, x1, top * FLOOR_HEIGHT, z1)

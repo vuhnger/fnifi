@@ -5,7 +5,7 @@ import { DEPTHS } from '../../../shared/game/rules.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import { approach, wrapAngle } from '../../../shared/common/math.ts'
 import type { Cast } from '../characters/character.ts'
-import { type Footfall, Stride, gaitOf, lay, place, stepLengthAt } from '../characters/motion.ts'
+import { type Footfall, Stride, getGait, lay, place, stepLengthAt } from '../characters/motion.ts'
 import { Track } from '../engine/track.ts'
 import { type Label, createLabel, removeLabel } from '../player/label.ts'
 import { Wearer } from '../player/wearer.ts'
@@ -66,7 +66,7 @@ class Impostor {
     const isLying = mood === 'lure'
     lay(this.wearer.root, isLying)
     this.label!.visible = !isLying
-    this.wearer.play(isLying ? 'idle' : gaitOf(pose.speed, false))
+    this.wearer.play(isLying ? 'idle' : getGait(pose.speed, false))
     this.wearer.update(isLying ? 0 : dt, pose.speed)
     if (mood !== 'still') this.wearer.bone('Head').position.copy(this.neck)
     if (!isLying && this.stride.step(pose.speed * dt, stepLengthAt(pose.speed))) onStep({ monster: false, x: pose.x, y: this.root.position.y, z: pose.z, speed: pose.speed })

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, isSolid, roomAt } from '../../shared/map/building.ts'
 import { type Locker, lockers } from '../../shared/map/furniture/furniture.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
-import { regionFrom } from '../../shared/map/nav.ts'
-import { canHide, inFrontOf } from '../../shared/player/hiding.ts'
-import { teamOf } from '../support/team.ts'
+import { createRegion } from '../../shared/map/nav.ts'
+import { canHide, getStepOut } from '../../shared/player/hiding.ts'
+import { createTeam } from '../support/team.ts'
 
 const STEP = 0.2
 const offsets = Array.from({ length: 25 }, (_, index) => (index - 12) * STEP)
@@ -16,20 +16,20 @@ describe('hiding places', () => {
   })
 
   it('let you in from where you step out again', () => {
-    const { sim } = teamOf(1, 1, 6)
-    expect(lockers.filter((locker) => !canHide(sim.world, inFrontOf(locker), locker))).toEqual([])
+    const { sim } = createTeam(1, 1, 6)
+    expect(lockers.filter((locker) => !canHide(sim.world, getStepOut(locker), locker))).toEqual([])
   })
 
   it.each([1, 2, 3, 4, 5, 6])('never lead through a wall into a closed room on night %i', (night) => {
-    const { sim } = teamOf(1, night, night)
-    const isReached = regionFrom(EXIT, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
-    const closed = lockers.filter((locker) => !isReached(inFrontOf(locker)))
+    const { sim } = createTeam(1, night, night)
+    const isReached = createRegion(EXIT, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
+    const closed = lockers.filter((locker) => !isReached(getStepOut(locker)))
     const ways = closed.flatMap((locker) => around(locker).filter((body) => isReached(body) && canHide(sim.world, body, locker)))
     expect(ways).toEqual([])
   })
 
   it('keep a player outside a wall where they are', () => {
-    const { sim } = teamOf(1, 1, 1)
+    const { sim } = createTeam(1, 1, 1)
     const [player] = sim.standing()
     const locker = lockers.find(({ floor, x, z }) => roomAt(floor, x, z)?.id === 'prolog')!
     const outside = around(locker).find((body) => Math.hypot(body.x - locker.x, body.z - locker.z) < 2 && roomAt(body.floor, body.x, body.z)?.id === 'cross')!

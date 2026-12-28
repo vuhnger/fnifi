@@ -1,4 +1,4 @@
-import { Objective, type Setting, type Site, limitFor, randomDigits } from './objective.ts'
+import { Objective, type Setting, type Site, getTimeLimit, randomDigits } from './objective.ts'
 import { RELAY_NOISE } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import { placePair } from './placement.ts'
@@ -12,7 +12,7 @@ class Code extends Objective {
   private readonly knowers = new Set<string>()
 
   constructor(setting: Setting, sites: readonly Placement[]) {
-    super(setting, sites, [1, 1], limitFor(setting.sim, sites))
+    super(setting, sites, [1, 1], getTimeLimit(setting.sim, sites))
     this.code = randomDigits(setting.rng, CODE_DIGITS)
   }
 
@@ -34,7 +34,7 @@ class Code extends Objective {
 
   protected engage() {}
 
-  protected codeFor(viewer: string | undefined) {
+  protected viewCode(viewer: string | undefined) {
     return viewer !== undefined && this.knowers.has(viewer) ? this.code : null
   }
 

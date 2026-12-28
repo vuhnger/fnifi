@@ -5,7 +5,7 @@ import type { Player } from '../game/simulation.ts'
 import { gap } from '../map/world.ts'
 import { Objective, type Setting } from './objective.ts'
 import { isWithin } from './placement.ts'
-import { type Placement, place, standAt, walkFrom } from './sites.ts'
+import { type Placement, place, standAt, measureWalk } from './sites.ts'
 
 const PRIVACY = 12
 
@@ -15,7 +15,7 @@ class Call extends Objective {
   private ring = 0
 
   constructor(setting: Setting, sites: readonly Placement[], called: Player) {
-    super(setting, sites, [6], clamp(75 + walkFrom(sites[0], called.body) / 2, 120, 180))
+    super(setting, sites, [6], clamp(75 + measureWalk(sites[0], called.body) / 2, 120, 180))
     this.called = called.id
   }
 
@@ -64,6 +64,6 @@ class Call extends Objective {
 export function launchCall(setting: Setting) {
   const { sim, rng, destination } = setting
   const called = pick(rng, sim.standing())
-  const phone = place(rng, 'phone', sim.night, (mount) => isWithin(walkFrom(mount, called.body), 25, destination ? Infinity : 90), destination)
+  const phone = place(rng, 'phone', sim.night, (mount) => isWithin(measureWalk(mount, called.body), 25, destination ? Infinity : 90), destination)
   return phone && new Call(setting, [phone], called)
 }

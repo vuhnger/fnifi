@@ -1,8 +1,8 @@
-import { type Door, type Floor, WALL_THICKNESS, roomAt, sidesOf } from '../map/building.ts'
+import { type Door, type Floor, WALL_THICKNESS, roomAt, listSides } from '../map/building.ts'
 import { angleOff, distance } from '../common/math.ts'
 import { cellCenter, nearestCell } from '../map/grid.ts'
 import { findPath, isOpenOn } from '../map/nav.ts'
-import { doorInto, seatsOf, sites } from '../oddities/odditySites.ts'
+import { doorInto, listSeats, sites } from '../oddities/odditySites.ts'
 import type { Seat, Site } from '../oddities/oddity.ts'
 import { LECTURE, MAX_PLAYERS } from '../game/rules.ts'
 import type { Body } from '../map/world.ts'
@@ -16,13 +16,13 @@ const OUTSIDE = 2.4
 
 export const throughDoor = (id: number) => ({ doorPenalty: (door: number) => (door === id ? 0 : Infinity), stairs: false })
 
-function outsideOf(door: Door, room: string): Body | null {
-  const spot = sidesOf(door, WALL_THICKNESS / 2 + OUTSIDE).findLast((side) => roomAt(side.floor, side.x, side.z)?.id !== room)
+function findSpotOutside(door: Door, room: string): Body | null {
+  const spot = listSides(door, WALL_THICKNESS / 2 + OUTSIDE).findLast((side) => roomAt(side.floor, side.x, side.z)?.id !== room)
   const cell = spot ? nearestCell(spot.floor, spot.x, spot.z) : -1
   return cell < 0 ? null : cellCenter(cell)
 }
 
-function standBy({ floor, room }: Site, seat: Seat): Body | null {
+function findStand({ floor, room }: Site, seat: Seat): Body | null {
   const cell = nearestCell(floor, seat.x, seat.z)
   if (cell < 0) return null
   const stand = cellCenter(cell)
@@ -31,12 +31,12 @@ function standBy({ floor, room }: Site, seat: Seat): Body | null {
 
 function arrange(site: Site, door: Door, outside: Body): HallSeat[] {
   const fromScreen = (seat: Seat) => distance(seat, site)
-  const usable = seatsOf(site.floor, site.room)
+  const usable = listSeats(site.floor, site.room)
     .filter((seat) => fromScreen(seat) > VIEWING.nearest && fromScreen(seat) < VIEWING.farthest && angleOff(seat, seat.yaw, site) < VIEWING.turn)
     .sort((a, b) => Math.abs(fromScreen(a) - VIEWING.best) - Math.abs(fromScreen(b) - VIEWING.best))
   const chosen: HallSeat[] = []
   for (const seat of usable) {
-    const stand = chosen.every((other) => distance(other, seat) > SEAT_GAP) ? standBy(site, seat) : null
+    const stand = chosen.every((other) => distance(other, seat) > SEAT_GAP) ? findStand(site, seat) : null
     if (stand && findPath(outside, stand, throughDoor(door.id))) chosen.push({ ...seat, stand })
     if (chosen.length === MAX_PLAYERS) break
   }
@@ -48,13 +48,13 @@ let arranged: Hall[] | null = null
 const arrangeHalls = () =>
   sites.lecture.flatMap((site) => {
     const door = doorInto(site.floor, site.room)
-    const outside = door && outsideOf(door, site.room)
+    const outside = door && findSpotOutside(door, site.room)
     const seats = outside ? arrange(site, door, outside) : []
     return door && outside && seats.length === MAX_PLAYERS ? [{ ...site, door, outside, seats }] : []
   })
 
 const halls = () => (arranged ??= arrangeHalls())
 
-export const hallIn = (floor: Floor, room: string) => halls().find((hall) => hall.floor === floor && hall.room === room)
+export const findHall = (floor: Floor, room: string) => halls().find((hall) => hall.floor === floor && hall.room === room)
 
 export const hallsOn = (night: number) => halls().filter((hall) => isOpenOn(night, hall.outside) && hall.seats.every(({ stand }) => isOpenOn(night, stand)))

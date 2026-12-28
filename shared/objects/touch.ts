@@ -90,7 +90,7 @@ export type TouchEvent = Body & { type: 'touch'; touch: number; outcome: TouchOu
 
 const LINES = 5040
 const outcomeNames = Object.keys(outcomes) as TouchOutcome[]
-const planOf = (outcome: TouchOutcome): Outcome => outcomes[outcome]
+const getPlan = (outcome: TouchOutcome): Outcome => outcomes[outcome]
 const electric: ReadonlySet<TouchKind> = new Set<TouchKind>(['printer', 'monitor', 'projector', 'rack', 'vending', 'dryer'])
 const plain: Partial<Record<TouchOutcome, TouchOutcome>> = { bottleFound: 'emptyBin', batteryFound: 'emptyDrawers' }
 
@@ -138,7 +138,7 @@ export class Touches {
     if (isRinging) this.ringing = null
     const outcome = isRinging ? 'answeredPhone' : this.settle(this.draw(touchable.kind), player)
     this.play(touchable, outcome, player.id)
-    this.sim.noise(player.body, planOf(outcome).noise)
+    this.sim.noise(player.body, getPlan(outcome).noise)
     if (outcome === 'clearWater') player.stench = Math.max(0, player.stench - TOUCH.washes)
     if (outcome === 'powder') this.blind(player)
   }
@@ -192,7 +192,7 @@ export class Touches {
   }
 
   private restlessOutcomes({ kind }: Touchable) {
-    return outcomeNames.filter((name) => planOf(name).kind === kind && planOf(name).isSpontaneous)
+    return outcomeNames.filter((name) => getPlan(name).kind === kind && getPlan(name).isSpontaneous)
   }
 
   private restlessGap() {
@@ -205,7 +205,7 @@ export class Touches {
 
   private draw(kind: TouchKind) {
     const deck = this.decks.get(kind) ?? []
-    if (deck.length === 0) deck.push(...shuffled(this.rng, outcomeNames.filter((name) => planOf(name).kind === kind).flatMap((name) => Array<TouchOutcome>(planOf(name).weight).fill(name))))
+    if (deck.length === 0) deck.push(...shuffled(this.rng, outcomeNames.filter((name) => getPlan(name).kind === kind).flatMap((name) => Array<TouchOutcome>(getPlan(name).weight).fill(name))))
     this.decks.set(kind, deck)
     return deck.pop()!
   }
@@ -224,7 +224,7 @@ export class Touches {
   }
 
   private play({ id, floor, x, z }: Touchable, outcome: TouchOutcome, player: string | null) {
-    const { seconds, isFinal } = planOf(outcome)
+    const { seconds, isFinal } = getPlan(outcome)
     this.busyUntil.set(id, isFinal ? Infinity : this.sim.time + seconds)
     this.sim.emit({ type: 'touch', touch: id, outcome, line: Math.floor(this.rng() * LINES), player, floor, x, z })
   }

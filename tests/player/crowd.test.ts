@@ -7,10 +7,10 @@ import { HALL_FLOOR } from '../../shared/monster/crowd.ts'
 import { type FigureMode, writePack } from '../../shared/monster/pack.ts'
 import { CrowdSounds } from '../../src/audio/monster/crowd.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { senseCrowd } from '../../src/game/fear/threat.ts'
-import { figuresIn, nearestTo, scenePlaces } from '../../src/game/player/figures.ts'
-import { goalsFor } from '../../src/game/player/guide.ts'
+import { listFigures, findNearest, scenePlaces } from '../../src/game/player/figures.ts'
+import { listGoals } from '../../src/game/player/guide.ts'
 import { Head } from '../../src/game/player/head.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
 import { describeTarget } from '../../src/ui/hud/prompts.ts'
@@ -28,15 +28,15 @@ const createSnapshot = (...figures: [x: number, z: number, mode: FigureMode, y?:
 
 describe('the figures in a scene', () => {
   it('stand on the floor their height says, and none are there without a scene', () => {
-    expect(figuresIn(createSnapshot([100, 16, 'mill'], [120, 6, 'mill', 4]).finale).map(({ floor }) => floor)).toEqual([0, 1])
-    expect(figuresIn(null)).toEqual([])
-    expect(figuresIn({ ...base.finale!, scene: null })).toEqual([])
+    expect(listFigures(createSnapshot([100, 16, 'mill'], [120, 6, 'mill', 4]).finale).map(({ floor }) => floor)).toEqual([0, 1])
+    expect(listFigures(null)).toEqual([])
+    expect(listFigures({ ...base.finale!, scene: null })).toEqual([])
   })
 
   it('has a nearest one on the same floor', () => {
-    const figures = figuresIn(createSnapshot([110, 16, 'mill'], [103, 16, 'mill'], [100, 16, 'mill', 4]).finale)
-    expect(nearestTo({ floor: 0, ...HERE }, figures)?.x).toBeCloseTo(103)
-    expect(nearestTo({ floor: 2, ...HERE }, figures)).toBeNull()
+    const figures = listFigures(createSnapshot([110, 16, 'mill'], [103, 16, 'mill'], [100, 16, 'mill', 4]).finale)
+    expect(findNearest({ floor: 0, ...HERE }, figures)?.x).toBeCloseTo(103)
+    expect(findNearest({ floor: 2, ...HERE }, figures)).toBeNull()
   })
 })
 
@@ -57,7 +57,7 @@ describe('the fear of a crowd', () => {
 
 describe('the arrow', () => {
   const self = base.players[0]!
-  const stageGoal = (snapshot: Snapshot, stage: number) => goalsFor({ ...snapshot, finale: { ...snapshot.finale!, stage } }, self, []).find(({ kind }) => kind === 'stage')
+  const stageGoal = (snapshot: Snapshot, stage: number) => listGoals({ ...snapshot, finale: { ...snapshot.finale!, stage } }, self, []).find(({ kind }) => kind === 'stage')
 
   it('points at those outside the hall, then at the hall, then at the way out', () => {
     const snapshot = createSnapshot([113, 16, 'mill'], [HALL_FLOOR.x, HALL_FLOOR.z, 'mill'])
@@ -118,7 +118,7 @@ describe('the sound of a crowd', () => {
 
   it.each(['rush', 'grab', 'pulled', 'woke', 'broke'] as const)('has a cue for %s', (act) => {
     const event = { type: 'crowd', act, player: 'p0', floor: 0, x: 100, z: 16 } as const
-    expect(cuesFor(event, { self: 'p0', monster: {} }).length).toBeGreaterThan(0)
-    expect(cuesFor(event, { self: 'p1', monster: {} }).length).toBeGreaterThan(0)
+    expect(listCues(event, { self: 'p0', monster: {} }).length).toBeGreaterThan(0)
+    expect(listCues(event, { self: 'p1', monster: {} }).length).toBeGreaterThan(0)
   })
 })

@@ -4,7 +4,7 @@ import { isInPond } from '../../../shared/map/pond.ts'
 import { isInReplica } from '../../../shared/map/terminals.ts'
 import { isInSpace } from '../../../shared/map/universe.ts'
 import { type Body, type World, isBeside } from '../../../shared/map/world.ts'
-import { type Guide, type Rescue, type Way, findGuide, findRescue, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
+import { type Guide, type Rescue, type Way, findGuide, findRescue, findSpaceGuide, followPath, listGoals, turnTowards } from './guide.ts'
 import { findPondGuide, findPondRescue } from './pondGuide.ts'
 
 const GUIDE_SECONDS = 1
@@ -63,7 +63,7 @@ export class Compass {
       return
     }
     const isAway = isInSpace(body)
-    const goals = snapshot.descent.operator === self.id ? [] : goalsFor(snapshot, self, items)
+    const goals = snapshot.descent.operator === self.id ? [] : listGoals(snapshot, self, items)
     this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goals, world, this.guide)
     this.rescue = isAway ? null : findRescue(body, snapshot, self.id, world, this.rescue)
   }

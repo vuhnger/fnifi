@@ -6,7 +6,7 @@ import { Effects } from '../engine/effects.ts'
 import type { Building } from '../map/building.ts'
 import type { Prototypes } from '../objects/items.ts'
 import { LooseBottles, type Smash, type Throw } from '../objects/looseBottles.ts'
-import { type DeathName, deathOf } from './deaths/deaths.ts'
+import { type DeathName, getDeath } from './deaths/deaths.ts'
 import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
 import { blastLight, playBlast } from './deaths/blast.ts'
 import { Devouring, devouringLight } from './deaths/devouring.ts'
@@ -118,7 +118,7 @@ export class Scares {
   }
 
   attack(camera: THREE.PerspectiveCamera, name: DeathName, reachFrom: ReachFrom, isCalm: boolean) {
-    const death = deathOf(name)
+    const death = getDeath(name)
     const cast = name === 'crowd' ? [this.ghost, ...this.others] : [this.ghost]
     const lightAt = (time: number) => death.light?.(time) ?? 1
     for (const figure of cast) {

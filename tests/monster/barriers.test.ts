@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Opening, type Wall, doors, isUnderground, roomAt, sidesOf, walls } from '../../shared/map/building.ts'
+import { type Opening, type Wall, doors, isUnderground, roomAt, listSides, walls } from '../../shared/map/building.ts'
 import { isInBliss } from '../../shared/map/bliss.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
@@ -9,11 +9,11 @@ import { DRONE, weaponRules } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { createRng, shuffled } from '../../shared/common/rng.ts'
 import { bearing, distance } from '../../shared/common/math.ts'
-import { inFrontOf } from '../../shared/player/hiding.ts'
+import { getStepOut } from '../../shared/player/hiding.ts'
 import { type Body, canStand } from '../../shared/map/world.ts'
 import { LOBBY } from '../support/places.ts'
-import { firstWith } from '../support/nights.ts'
-import { teamOf } from '../support/team.ts'
+import { findFirstNight } from '../support/nights.ts'
+import { createTeam } from '../support/team.ts'
 
 type Pair = { from: Body; to: Body }
 const SHUTTER = { floor: LOBBY.floor, x1: LOBBY.x - 4, z1: LOBBY.z - 2, x2: LOBBY.x - 4, z2: LOBBY.z + 2 }
@@ -26,7 +26,7 @@ const SAMPLES = 120
 const DETOUR = 5
 
 const pairAcross = (opening: Opening): Pair => {
-  const [from, to] = sidesOf(opening, AWAY)
+  const [from, to] = listSides(opening, AWAY)
   return { from, to }
 }
 
@@ -50,7 +50,7 @@ const barriers = {
 }
 
 function stage(night: number) {
-  const { sim } = teamOf(2, 1, night)
+  const { sim } = createTeam(2, 1, night)
   const [player, friend] = sim.standing()
   friend.body = { floor: 1, x: 53, z: 16 }
   sim.monster.arrive = () => undefined
@@ -88,11 +88,11 @@ const attacks: [string, number, Attack][] = [
   ['Pantemannen on his bike', 5, seize('man', true)],
   ['the giant', 5, seize('giant', false)],
   ...surgeonWeapons.map((weapon): [string, number, Attack] => [`the Surgeon's ${weapon}`, 6, cut(weapon)]),
-  ['the drone', firstWith('drone'), (sim, player, from) => {
+  ['the drone', findFirstNight('drone'), (sim, player, from) => {
     Object.assign(sim.drone, { state: 'dive', body: from, target: player.id, yaw: bearing(from, player.body), battery: 9, since: DRONE.diveSeconds, unseen: 0 })
     sim.drone.update(STEP)
   }],
-  ['the guard robot', firstWith('guardRobot'), (sim, player, from) => {
+  ['the guard robot', findFirstNight('guardRobot'), (sim, player, from) => {
     Object.assign(sim.guardRobot, { state: 'approach', body: from, target: player.id, noticed: 5, shift: 60, lastSeen: { ...player.body } })
     ;(sim.guardRobot as unknown as { spared: Map<string, number> }).spared.clear()
     sim.guardRobot.update(STEP)
@@ -162,7 +162,7 @@ describe('a player in a locker', () => {
   const offsets = Array.from({ length: 17 }, (_, index) => (index - 8) * 0.25)
   const doorPenalty = () => Infinity
   const behind = lockers.filter((locker) => !isInBliss(locker) && !isUnderground(locker)).flatMap((locker) => {
-    const front = inFrontOf(locker)
+    const front = getStepOut(locker)
     const spots = offsets.flatMap((dx) => offsets.map((dz) => ({ floor: locker.floor, x: locker.x + dx, z: locker.z + dz })))
     const isApart = (spot: Body) => {
       const path = findPath(spot, front, { doorPenalty })

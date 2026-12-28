@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { at, merged, painted, rod, slab } from '../engine/shapes.ts'
 
 const CARBON = 0x17181a
@@ -54,7 +54,7 @@ function createCharge() {
 const createDiscs = () => mergeGeometries(MOTORS.map(([x, z]) => new THREE.CircleGeometry(PROP_RADIUS, 28).rotateX(-Math.PI / 2).translate(x, PROP_HEIGHT, z)))
 
 function drawPropeller() {
-  const { canvas, context } = canvasOf(128, 128)
+  const { canvas, context } = createCanvas(128, 128)
   context.translate(64, 64)
   context.fillStyle = 'rgba(28, 30, 33, 0.24)'
   context.beginPath()
@@ -70,7 +70,7 @@ function drawPropeller() {
       context.fill()
     }
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export class Drone {

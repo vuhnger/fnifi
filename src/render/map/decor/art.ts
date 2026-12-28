@@ -1,7 +1,7 @@
 import { TAU } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { strings } from '../../../locales/strings.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 
 type Brush = CanvasRenderingContext2D
 
@@ -17,8 +17,8 @@ const disc = (brush: Brush, x: number, y: number, rx: number, ry = rx) => {
 }
 
 export function eyeball() {
-  const { canvas, context } = canvasOf(1024, 512)
-  const glow = canvasOf(1024, 512)
+  const { canvas, context } = createCanvas(1024, 512)
+  const glow = createCanvas(1024, 512)
   const rng = createRng(77)
   context.fillStyle = '#cfc4ad'
   context.fillRect(0, 0, 1024, 512)
@@ -61,11 +61,11 @@ export function eyeball() {
     disc(target, 256, 256, 14, 44)
     target.fill()
   }
-  return { map: textureOf(canvas), glow: textureOf(glow.canvas) }
+  return { map: createTexture(canvas), glow: createTexture(glow.canvas) }
 }
 
 export function pane(words: string[]) {
-  const { canvas, context } = canvasOf(512, 512)
+  const { canvas, context } = createCanvas(512, 512)
   context.fillStyle = 'rgba(150,190,170,0.1)'
   context.fillRect(0, 0, 512, 512)
   context.fillStyle = 'rgba(4,4,4,0.94)'
@@ -81,11 +81,11 @@ export function pane(words: string[]) {
   smear.addColorStop(0.6, 'rgba(220,230,220,0)')
   context.fillStyle = smear
   context.fillRect(0, 0, 512, 512)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function lettering(text: string) {
-  const { canvas, context } = canvasOf(2048, 192)
+  const { canvas, context } = createCanvas(2048, 192)
   context.font = '700 150px "Helvetica Neue", Arial, sans-serif'
   const letters = [...text]
   const spacing = 26
@@ -96,7 +96,7 @@ export function lettering(text: string) {
     context.fillText(letter, x, 150)
     x += context.measureText(letter).width + spacing
   }
-  const texture = textureOf(canvas)
+  const texture = createTexture(canvas)
   texture.repeat.set(total / 2048, 1)
   return { texture, ratio: total / 192 }
 }
@@ -166,7 +166,7 @@ function drawDoodles(brush: Brush, rng: Rng) {
 }
 
 export function mural(night: number) {
-  const { canvas, context } = canvasOf(1536, 768)
+  const { canvas, context } = createCanvas(1536, 768)
   const rng = createRng(410)
   context.fillStyle = '#d9d8cf'
   context.fillRect(0, 0, 1536, 768)
@@ -193,11 +193,11 @@ export function mural(night: number) {
     context.fillStyle = run
     context.fillRect(x, 0, between(rng, 2, 18), 768)
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function switches() {
-  const { canvas, context } = canvasOf(1536, 512)
+  const { canvas, context } = createCanvas(1536, 512)
   const rng = createRng(19)
   const glass = ['#0b4a24', '#070807', '#5e0d0a', '#0d5c2c', '#070807', '#74110c']
   glass.forEach((color, index) => {
@@ -214,11 +214,11 @@ export function switches() {
     }
     context.restore()
   })
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function dots() {
-  const { canvas, context } = canvasOf(1024, 512)
+  const { canvas, context } = createCanvas(1024, 512)
   const rng = createRng(5)
   context.fillStyle = '#191b1d'
   context.fillRect(0, 0, 1024, 512)
@@ -231,11 +231,11 @@ export function dots() {
       context.fill()
     }
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function coral() {
-  const { canvas, context } = canvasOf(1024, 512)
+  const { canvas, context } = createCanvas(1024, 512)
   const rng = createRng(31)
   context.fillStyle = '#c9c7bd'
   context.fillRect(0, 0, 1024, 512)
@@ -253,7 +253,7 @@ export function coral() {
     context.strokeStyle = pick(rng, ['#8e1712', '#176034', '#5d0f0d', '#0f4426'])
     grow(60 + i * 112, between(rng, 200, 500), -Math.PI / 2 + between(rng, -0.6, 0.6), between(rng, 34, 62), between(rng, 7, 12))
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export const MARKS = 4
@@ -261,7 +261,7 @@ export const DRAWINGS = 7
 
 export function marks() {
   const cell = 384
-  const { canvas, context } = canvasOf(cell * MARKS, cell * MARKS)
+  const { canvas, context } = createCanvas(cell * MARKS, cell * MARKS)
   const rng = createRng(1989)
   const ink = (alpha: number) => `rgba(${pick(rng, ['24,10,7', '40,12,8', '12,10,9'])},${alpha})`
   const drip = (x: number, y: number, reach: number) => {
@@ -353,11 +353,11 @@ export function marks() {
     else if (index - DRAWINGS < strings.scrawls.length) scrawl(strings.scrawls[index - DRAWINGS])
     context.restore()
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function smear() {
-  const { canvas, context } = canvasOf(512, 128)
+  const { canvas, context } = createCanvas(512, 128)
   const rng = createRng(8)
   for (let i = 0; i < 160; i++) {
     context.strokeStyle = `rgba(${pick(rng, ['26,8,5', '14,8,6', '44,14,9'])},${between(rng, 0.05, 0.3)})`
@@ -365,11 +365,11 @@ export function smear() {
     const y = 64 + (rng() + rng() - 1) * 52
     line(context, [[-10, y], [170, y + between(rng, -6, 6)], [340, y + between(rng, -6, 6)], [522, y]])
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function pool() {
-  const { canvas, context } = canvasOf(512, 512)
+  const { canvas, context } = createCanvas(512, 512)
   const rng = createRng(31)
   const blot = (reach: number, color: string) => {
     context.fillStyle = color
@@ -389,11 +389,11 @@ export function pool() {
     disc(context, 256 + Math.cos(angle) * away, 256 + Math.sin(angle) * away, between(rng, 1, 5))
     context.fill()
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function shroud() {
-  const { canvas, context } = canvasOf(512, 1024)
+  const { canvas, context } = createCanvas(512, 1024)
   const rng = createRng(47)
   context.fillStyle = '#878172'
   context.fillRect(0, 0, 512, 1024)
@@ -408,11 +408,11 @@ export function shroud() {
   }
   for (let i = 0; i < 26; i++) soak(256 + between(rng, -110, 110), 560 + between(rng, -190, 170), between(rng, 20, 78), pick(rng, ['64,9,6', '48,6,5', '86,18,11']))
   for (let i = 0; i < 9; i++) soak(256 + between(rng, -36, 36), 880 + between(rng, -40, 40), between(rng, 14, 40), '58,8,6')
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function tread() {
-  const { canvas, context } = canvasOf(256, 32)
+  const { canvas, context } = createCanvas(256, 32)
   context.fillStyle = 'rgba(16,12,9,0.62)'
   context.fillRect(0, 8, 256, 16)
   context.fillStyle = 'rgba(8,6,5,0.8)'
@@ -420,5 +420,5 @@ export function tread() {
     context.fillRect(x, 5, 7, 9)
     context.fillRect(x + 8, 18, 7, 9)
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }

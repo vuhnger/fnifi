@@ -173,20 +173,20 @@ export function echo(samples: Float32Array, rate: number, taps: readonly (readon
   return samples
 }
 
-function peakOf(samples: Float32Array) {
+function findPeak(samples: Float32Array) {
   let peak = 0
   for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]))
   return peak
 }
 
 export function level(samples: Float32Array, peak: number) {
-  const scale = peak / Math.max(1e-6, peakOf(samples))
+  const scale = peak / Math.max(1e-6, findPeak(samples))
   for (let i = 0; i < samples.length; i++) samples[i] *= scale
   return samples
 }
 
 function trimSilence(samples: Float32Array, rate: number) {
-  const floor = peakOf(samples) * INAUDIBLE
+  const floor = findPeak(samples) * INAUDIBLE
   return samples.slice(0, samples.findLastIndex((sample) => Math.abs(sample) > floor) + Math.round(rate * 0.03))
 }
 

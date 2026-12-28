@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { EXIT, NEST } from '../../shared/map/building.ts'
 import { FALSE_ENDING_SECONDS } from '../../shared/game/rules.ts'
-import { LAST_NIGHT, isBottleNight, lastKnownNight, nightOn, quotaFor, rulesFor } from '../../shared/game/nights.ts'
+import { LAST_NIGHT, isBottleNight, lastKnownNight, nightOn, getQuota, getRules } from '../../shared/game/nights.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
 import { bottleNights, nights } from '../support/nights.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { fights } from '../../shared/objectives/fights.ts'
 
 const FALSE_ENDINGS = [5, 9]
@@ -41,9 +41,9 @@ function win(sim: Simulation) {
 
 describe('thirty nights', () => {
   it.each([1, 3, 7])('can be played from the first to the last by %i', (size) => {
-    const { sim } = teamOf(size, 1, 1)
+    const { sim } = createTeam(size, 1, 1)
     for (const night of nights) {
-      expect(sim.snapshot()).toMatchObject({ phase: 'playing', night, quota: quotaFor(night, size) })
+      expect(sim.snapshot()).toMatchObject({ phase: 'playing', night, quota: getQuota(night, size) })
       win(sim)
       const hasEnding = night === LAST_NIGHT || FALSE_ENDINGS.includes(night)
       expect(sim.phase, `night ${night}`).toBe(hasEnding ? 'ending' : 'won')
@@ -94,8 +94,8 @@ describe('the bottle nights after the false endings', () => {
   it('leave the speed where it was on the seventh', () => {
     for (const size of teamSizes) {
       for (const night of LATE) {
-        expect(rulesFor(night, size).run).toBeLessThanOrEqual(rulesFor(7, size).run)
-        expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
+        expect(getRules(night, size).run).toBeLessThanOrEqual(getRules(7, size).run)
+        expect(getRules(night, size).arrival).toBeGreaterThanOrEqual(40)
       }
     }
   })

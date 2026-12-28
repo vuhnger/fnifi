@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { TAU } from '../../../../shared/common/math.ts'
 import { LADLES } from '../../../../shared/map/furniture/roomDetails.ts'
-import { at, levelOf, merged, painted, rod } from '../../engine/shapes.ts'
+import { at, getFloorLevel, merged, painted, rod } from '../../engine/shapes.ts'
 
 const STEEL = 0x8f9496
 const SPACING = 0.2
@@ -15,4 +15,4 @@ const createLadle = () => [
 ]
 
 export const createLadles = () => Array.from({ length: LADLES.count }, (_, index) =>
-  merged(createLadle()).translate(LADLES.x + (index - (LADLES.count - 1) / 2) * SPACING, levelOf(LADLES.floor) + LADLES.y, LADLES.z))
+  merged(createLadle()).translate(LADLES.x + (index - (LADLES.count - 1) / 2) * SPACING, getFloorLevel(LADLES.floor) + LADLES.y, LADLES.z))

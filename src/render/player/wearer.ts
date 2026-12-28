@@ -6,7 +6,7 @@ import { mergeInPlace } from '../engine/geometry.ts'
 import { type Skull, createBeanie, createCap, createHeadband, createHood, createPompom } from './headwear.ts'
 import { createGlasses, createGoggles } from './eyewear.ts'
 import { createBeard } from './beards.ts'
-import { costumeOf, wornLook } from './costumes.ts'
+import { getCostume, wornLook } from './costumes.ts'
 import { createSweater } from './sweater.ts'
 import { type Box, CAP, clothColor, repaintFigure } from './repaint.ts'
 import { withoutParts } from './trim.ts'
@@ -49,7 +49,7 @@ export class Wearer extends Character {
     for (const { geometry, material } of createGlasses(look.glasses, skull)) this.fasten('Head', geometry, material, true, false)
     const beard = createBeard(look.beard, skull)
     if (beard) this.fasten('Head', beard, new THREE.MeshStandardMaterial({ color: clothColor('hair', look), roughness: 1 }), true, false)
-    if (costumeOf(look).hasSweater) this.fasten('Spine2', createSweater(torso), new THREE.MeshStandardMaterial({ color: SWEATER, roughness: 1 }), false)
+    if (getCostume(look).hasSweater) this.fasten('Spine2', createSweater(torso), new THREE.MeshStandardMaterial({ color: SWEATER, roughness: 1 }), false)
     if (look.bag) this.fasten('Spine2', createBackpack(torso), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), false)
     this.root.traverse((part) => part.castShadow && this.casters.push(part))
   }

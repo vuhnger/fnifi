@@ -3,22 +3,22 @@ import { isWalledUp } from '../../shared/map/breaches.ts'
 import { EXIT, MACHINES, NEST, doors, isSolid, isUnderground, roomAt, rooms } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { cellCenter, isWalkable, nearestCell } from '../../shared/map/grid.ts'
-import { entryTo, findPath, isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { findEntry, findPath, isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { BREAKER, itemSpots } from '../../shared/game/rules.ts'
-import { mountsIn, roomsFor, standAt } from '../../shared/objectives/sites.ts'
+import { mountsIn, listSiteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type Body, canStand } from '../../shared/map/world.ts'
 import { findWay } from '../../shared/map/aisles.ts'
-import { siteKinds, teamOf } from '../support/team.ts'
+import { siteKinds, createTeam } from '../support/team.ts'
 import { nights } from '../support/nights.ts'
 
-const floorsOf = (places: Body[]) => [...new Set(places.map(({ floor }) => floor))].sort((a, b) => a - b)
+const listFloors = (places: Body[]) => [...new Set(places.map(({ floor }) => floor))].sort((a, b) => a - b)
 
 describe.each(nights)('night %i', (night) => {
-  const { sim } = teamOf(4, night, night)
+  const { sim } = createTeam(4, night, night)
   const doorPenalty = (door: number) => (sim.world.doorLocked[door] ? Infinity : 0)
-  const isReached = regionFrom(EXIT, { doorPenalty })
+  const isReached = createRegion(EXIT, { doorPenalty })
   const open = rooms.filter((room) => !isSolid(room)).flatMap(({ kind, floor, rects: [area] }) => [{ kind, floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }]).filter((place) => isOpenOn(night, place))
-  const sites = siteKinds.flatMap((kind) => roomsFor(kind, night).flatMap((room) => mountsIn(room).map(standAt)))
+  const sites = siteKinds.flatMap((kind) => listSiteRooms(kind, night).flatMap((room) => mountsIn(room).map(standAt)))
   const hiding = lockers.filter((locker) => isOpenOn(night, locker))
   const bottles = itemSpots.filter((spot) => isOpenOn(night, spot))
 
@@ -40,15 +40,15 @@ describe.each(nights)('night %i', (night) => {
   })
 
   it('has bottles, a hiding place and somewhere for an objective on every floor with an open room', () => {
-    const floors = floorsOf(open.filter((place) => place.kind !== 'corridor' && !isUnderground(place)))
-    expect(floorsOf(bottles)).toEqual(floors)
-    expect(floorsOf(hiding)).toEqual(floors.filter((floor) => night > 1 || floor >= 0))
-    expect(floorsOf(sites)).toEqual(floors)
+    const floors = listFloors(open.filter((place) => place.kind !== 'corridor' && !isUnderground(place)))
+    expect(listFloors(bottles)).toEqual(floors)
+    expect(listFloors(hiding)).toEqual(floors.filter((floor) => night > 1 || floor >= 0))
+    expect(listFloors(sites)).toEqual(floors)
   })
 
   it('takes both the stairs and the lift to every open floor of the tower', () => {
     const cabs = open.filter(({ kind }) => kind === 'lift')
-    const isRidden = cabs[0] ? regionFrom(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
+    const isRidden = cabs[0] ? createRegion(cabs[0], { doorPenalty, stairs: false, lift: 0 }) : () => false
     expect(cabs.length).toBe([0, 4, 4, 7][night - 1] ?? 10)
     expect(cabs.filter((cab) => !isReached(cab) || !isRidden(cab))).toEqual([])
   })
@@ -82,14 +82,14 @@ describe('someone standing where there is no room to walk', () => {
     { foe: 'the Surgeon', night: 6, place: AISLES[3] },
     { foe: 'the Surgeon', night: 6, place: HALFWAY_UP },
   ])('is not safe from $foe at $place.x, $place.z', ({ night, place }) => {
-    const { sim } = teamOf(1, 1, night)
+    const { sim } = createTeam(1, 1, night)
     const [player] = sim.standing()
     player.body = { ...place }
-    const { floor, x, z } = entryTo(place)
+    const { floor, x, z } = findEntry(place)
     const from = cellCenter(nearestCell(floor, x, z))
     sim.monster.place(from, false)
     if (night < 6) sim.monster.alert(player)
-    else sim.surgeon.comeIn(0)
+    else sim.surgeon.scheduleReturn(0)
     for (let time = 0; time < 60 && player.status === 'active'; time += 0.05) sim.update(0.05)
     expect(player.status).not.toBe('active')
   })
@@ -107,7 +107,7 @@ describe('someone standing where there is no room to walk', () => {
   })
 
   it('is not safe up the tower from someone who keeps changing his route', () => {
-    const { sim } = teamOf(1, 1, 4)
+    const { sim } = createTeam(1, 1, 4)
     const [player] = sim.standing()
     player.body = { floor: 3, x: -10.2, z: -10.2 }
     sim.monster.place({ floor: 1, x: -15.25, z: -17.5 }, false)

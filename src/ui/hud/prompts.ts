@@ -1,4 +1,4 @@
-import { sackedIn } from '../../../shared/game/rules.ts'
+import { getSackSpace } from '../../../shared/game/rules.ts'
 import type { PlayerView } from '../../../shared/game/state.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Target } from '../../game/player/targets.ts'
@@ -26,7 +26,7 @@ function describeLift({ floor, state }: TargetOf<'lift'>) {
 }
 
 function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliveries }: Carrier) {
-  if (ready === 'feed') return hold(bag.includes('last') ? prompts.machineLast : fill(prompts.machineFeed, { count: deliveries.filter((other) => other === machine).length + sackedIn(bag) }))
+  if (ready === 'feed') return hold(bag.includes('last') ? prompts.machineLast : fill(prompts.machineFeed, { count: deliveries.filter((other) => other === machine).length + getSackSpace(bag) }))
   return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, off: prompts.machineOff }[ready]
 }
 

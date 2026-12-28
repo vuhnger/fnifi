@@ -1,6 +1,6 @@
 import type { Setting } from './objective.ts'
 import type { Simulation } from '../game/simulation.ts'
-import { type Destination, type Mount, type PlacedKind, type Placement, place, walkBetween, walkFrom } from './sites.ts'
+import { type Destination, type Mount, type PlacedKind, type Placement, place, walkBetween, measureWalk } from './sites.ts'
 
 const APPROACH = 170
 const PLACE_ATTEMPTS = 6
@@ -10,7 +10,7 @@ export const isWithin = (value: number, low: number, high: number) => value >= l
 export const isSolo = (sim: Simulation) => sim.standing().length === 1
 
 export const placeNear = ({ sim, rng, destination }: Setting, kind: PlacedKind, fits: (mount: Mount) => boolean, within: Destination | null = null) =>
-  place(rng, kind, sim.night, (mount) => (destination !== null || sim.standing().some((player) => walkFrom(mount, player.body) <= APPROACH)) && fits(mount), within)
+  place(rng, kind, sim.night, (mount) => (destination !== null || sim.standing().some((player) => measureWalk(mount, player.body) <= APPROACH)) && fits(mount), within)
 
 export function placePair(setting: Setting, kinds: readonly PlacedKind[], together: number, alone: number, spread = SPREAD) {
   const apart = isSolo(setting.sim) ? alone : together

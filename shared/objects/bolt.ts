@@ -1,4 +1,4 @@
-import { doors, sidesOf } from '../map/building.ts'
+import { doors, listSides } from '../map/building.ts'
 import { findPath, pathLength } from '../map/nav.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { GUARD_ROBOT } from '../game/rules.ts'
@@ -58,7 +58,7 @@ export class Bolt {
 
   private detour(id: number) {
     const { doorLocked, shutters } = this.sim.world
-    const [from, to] = sidesOf(doors[id], SIDE)
+    const [from, to] = listSides(doors[id], SIDE)
     const path = findPath(from, to, { doorPenalty: (door) => (door === id || door === BLISS_DOOR.id || doorLocked[door] ? Infinity : 0), shutters })
     return path ? pathLength(path) : Infinity
   }

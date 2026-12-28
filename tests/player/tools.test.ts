@@ -9,7 +9,7 @@ import { tick } from '../support/bot.ts'
 
 const AIM = { yaw: 1, pitch: 0.2 }
 
-function startWith(bag: GadgetKind[]) {
+function startNight(bag: GadgetKind[]) {
   const sim = new Simulation(7)
   sim.addPlayer('a', 'Ada')
   sim.startNight(1)
@@ -53,7 +53,7 @@ describe('the toolbar', () => {
 
 describe('the energy drink', () => {
   it('gets a player who is alone back up once, away from him', () => {
-    const { sim, player } = startWith(['drink'])
+    const { sim, player } = startNight(['drink'])
     sim.capture(player)
     expect(sim.phase).toBe('playing')
     expect(player.status).toBe('downed')
@@ -66,7 +66,7 @@ describe('the energy drink', () => {
   })
 
   it('is not spent while he lets a lone player go for free', () => {
-    const { sim, player } = startWith(['drink'])
+    const { sim, player } = startNight(['drink'])
     sim.mercy = false
     sim.capture(player)
     sim.act('a', { type: 'drink' })
@@ -76,7 +76,7 @@ describe('the energy drink', () => {
   })
 
   it('does nothing for a player who stands, and the night is lost when nobody drinks', () => {
-    const { sim, player } = startWith(['drink'])
+    const { sim, player } = startNight(['drink'])
     sim.act('a', { type: 'drink' })
     expect(player.bag).toEqual(['drink'])
     sim.capture(player)
@@ -88,7 +88,7 @@ describe('the energy drink', () => {
 
 describe('the MacBook', () => {
   it('draws him to where it was put down', () => {
-    const { sim, player } = startWith(['laptop'])
+    const { sim, player } = startNight(['laptop'])
     sim.act('a', { type: 'place', yaw: 0 })
     expect(player.bag).toEqual([])
     const [laptop] = sim.snapshot('a').laptops
@@ -102,7 +102,7 @@ describe('the MacBook', () => {
   })
 
   it('calls until the battery is empty', () => {
-    const { sim } = startWith(['laptop'])
+    const { sim } = startNight(['laptop'])
     sim.monster.arrive = () => undefined
     sim.act('a', { type: 'place', yaw: 0 })
     const states: string[] = []
@@ -139,7 +139,7 @@ describe('the gadgets in the building', () => {
   })
 
   it('take no room from the bottles, and each player carries one of each', () => {
-    const { sim, player } = startWith(['drink', 'laptop'])
+    const { sim, player } = startNight(['drink', 'laptop'])
     sim.layBottles()
     const take = (accepts: (kind: (typeof sim.supplies.items)[number]['kind']) => boolean) => {
       const item = sim.supplies.items.find(({ kind }) => accepts(kind))!

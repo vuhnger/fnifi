@@ -7,7 +7,7 @@ import { Batch } from '../../engine/batch.ts'
 import { type PlacedGeometry, createOutline, mergeGeometries } from '../../engine/geometry.ts'
 import { FINISHES, type Finish, type Materials } from '../../engine/materials.ts'
 import type { Scenery, Switch } from '../scenery.ts'
-import { BREACH_HEIGHT, finishOf } from './structure.ts'
+import { BREACH_HEIGHT, getFinish } from './structure.ts'
 
 const SEED = 6113
 const BRICK = { length: 0.23, height: 0.0795, depth: 0.075 }
@@ -41,7 +41,7 @@ class Masonry {
     this.batch.quad(finish, CHUNK, points[0]!, points[1]!, points[2]!, points[3]!)
   }
 
-  addTo(scenery: Scenery, materials: Materials, shownBy: Switch) {
+  addMeshes(scenery: Scenery, materials: Materials, shownBy: Switch) {
     for (const { mesh } of this.batch.meshes(materials)) {
       scenery.add(mesh.geometry, mesh.material, mesh.matrix, { floor: this.opening.floor, kind: 'structure', receivesShadow: true, shownBy })
       scenery.addShadow(createOutline(mesh.geometry), mesh.matrix, this.opening.floor, { shownBy })
@@ -49,15 +49,15 @@ class Masonry {
   }
 }
 
-const finishesOf = ({ floor, rooms }: Breach) => {
+const getFinishes = ({ floor, rooms }: Breach) => {
   const [low, high] = rooms.map((id) => roomById(floor, id))
-  return [finishOf(low, high), finishOf(high, low)] as const
+  return [getFinish(low, high), getFinish(high, low)] as const
 }
 
 function layWall(breach: Breach) {
   const masonry = new Masonry(breach)
   const along: [number, number] = [-breach.width / 2, breach.width / 2]
-  finishesOf(breach).forEach((finish, index) => masonry.block(finish, along, [0, BREACH_HEIGHT], index === 0 ? [-HALF_WALL, 0] : [0, HALF_WALL]))
+  getFinishes(breach).forEach((finish, index) => masonry.block(finish, along, [0, BREACH_HEIGHT], index === 0 ? [-HALF_WALL, 0] : [0, HALF_WALL]))
   masonry.block('skirting', along, [0, SKIRTING.height], [-SKIRTING.half, SKIRTING.half])
   return masonry
 }
@@ -67,7 +67,7 @@ const cornerAt = (y: number) => 0.45 * Math.max(0, y - BREACH_HEIGHT + 0.5) ** 1
 function tearHole(breach: Breach, rng: Rng) {
   const masonry = new Masonry(breach)
   const half = breach.width / 2
-  const finishes = finishesOf(breach)
+  const finishes = getFinishes(breach)
   const courses = Math.round(BREACH_HEIGHT / BRICK.height)
   for (const end of SIDES) {
     const span = (reach: number): [number, number] => (end < 0 ? [-half, -half + reach] : [half - reach, half])
@@ -137,14 +137,14 @@ export class Breaches {
     const rng = createRng(SEED)
     breaches.forEach((breach, index) => {
       const { whole, broken } = this.states[index]!
-      layWall(breach).addTo(scenery, materials, whole)
-      tearHole(breach, rng).addTo(scenery, materials, broken)
+      layWall(breach).addMeshes(scenery, materials, whole)
+      tearHole(breach, rng).addMeshes(scenery, materials, broken)
       for (const [finish, count, size] of [['brick', 16, BRICK.length], ['plaster', 22, 0.13]] as const) {
         scenery.add(strewRubble(breach, rng, count, size), materials[finish], new THREE.Matrix4(), { floor: breach.floor, kind: 'detail', receivesShadow: true, shownBy: broken })
       }
       if (breach.walledDoor === null) return
       this.leaves.set(breach.walledDoor, whole)
-      brickUp(doors[breach.walledDoor]!, rng).addTo(scenery, materials, broken)
+      brickUp(doors[breach.walledDoor]!, rng).addMeshes(scenery, materials, broken)
     })
   }
 

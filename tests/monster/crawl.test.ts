@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { CEILING_HEIGHT, rooms } from '../../shared/map/building.ts'
 import { clingable } from '../../shared/monster/climbing.ts'
 import { doorAt, isWalkable } from '../../shared/map/grid.ts'
-import { regionFrom } from '../../shared/map/nav.ts'
+import { createRegion } from '../../shared/map/nav.ts'
 import { EYE_STANDING } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent, MonsterView } from '../../shared/game/state.ts'
 import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { SPACE_FLOOR } from '../../shared/map/universe.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { carry } from '../support/bot.ts'
 
 const STEP = 0.05
@@ -155,7 +155,7 @@ describe('crawling', () => {
     let crawled = 0
     let slipped = 0
     for (let seed = 1; seed <= 30 && !(crawled && slipped); seed++) {
-      const { sim, team } = teamOf(3, seed, 5)
+      const { sim, team } = createTeam(3, seed, 5)
       let chased = -Infinity
       let before = sim.monster.view()
       team.play(240, () => {
@@ -173,7 +173,7 @@ describe('crawling', () => {
 })
 
 function warps(size: number, seed: number, night: number, seconds: number, each: (event: Body, before: MonsterView, sim: Simulation, time: number) => void) {
-  const { sim, team } = teamOf(size, seed, night)
+  const { sim, team } = createTeam(size, seed, night)
   let before = sim.monster.view()
   let seen = 0
   team.play(seconds, () => {
@@ -194,7 +194,7 @@ describe('warping', () => {
         expect(['chase', 'attack']).not.toContain(before.state)
         expect(gap(event, sim.monster.body)).toBeLessThan(0.5)
         expect(isWalkable(event)).toBe(true)
-        expect(regionFrom(sim.players.values().next().value!.body)(event)).toBe(true)
+        expect(createRegion(sim.players.values().next().value!.body)(event)).toBe(true)
         for (const player of sim.standing()) {
           expect(Math.hypot(event.x - player.body.x, event.z - player.body.z)).toBeGreaterThan(9)
           expect(gap(event, player.body) < 45 && sim.world.clear(event.floor, player.body, event, EYE_STANDING)).toBe(false)
@@ -231,7 +231,7 @@ describe('warping', () => {
   it.each([4, 5])('never catches anyone within a second and a half of a warp on night %i', { timeout: 120_000 }, (night) => {
     let catches = 0
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const { sim, team } = teamOf(2, seed, night)
+      const { sim, team } = createTeam(2, seed, night)
       let seen = 0
       let warped = -Infinity
       team.play(420, () => {

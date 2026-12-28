@@ -12,7 +12,7 @@ import { OddityField } from './oddities/oddities.ts'
 import { Phantom } from './monster/phantom.ts'
 import { Girl } from './oddities/girl.ts'
 import { MournerField } from './oddities/mourners.ts'
-import { type Build, Pacer, type QualityChoice, type QualityName, buildOf, chooseQuality, lowerQuality, qualities, sameBuild } from './engine/quality.ts'
+import { type Build, Pacer, type QualityChoice, type QualityName, getBuild, chooseQuality, lowerQuality, qualities, sameBuild } from './engine/quality.ts'
 import { Footage } from './objectives/footage.ts'
 import { Lecturer } from './objectives/lecturer.ts'
 import { LectureScreen } from './objectives/lectureScreen.ts'
@@ -92,7 +92,7 @@ export class View {
     this.onStep = onStep
     this.stage = new Stage(this.canvas, assets, this.name)
     const { quality, scene } = this.stage
-    this.build = buildOf(quality)
+    this.build = getBuild(quality)
     this.building = new Building(assets, quality, this.stage.torch)
     this.pond = new PondDepths(assets, this.building.materials, quality.look)
     this.replica = new ReplicaScene(assets)
@@ -165,7 +165,7 @@ export class View {
     if (name === this.name) return
     this.name = name
     const quality = qualities[name]
-    const build = buildOf(quality)
+    const build = getBuild(quality)
     this.pacer = this.createPacer()
     this.stage.tune(name)
     this.stage.rescale(1)

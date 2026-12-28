@@ -13,7 +13,7 @@ import { createNight } from './night.ts'
 import { Onlookers } from './onlookers.ts'
 import { PondScene } from './pond.ts'
 import { createScenery } from './scenery.ts'
-import { distanceTo, scatter, standing } from './placing.ts'
+import { measureDistance, scatter, standing } from './placing.ts'
 import { createParkedBike, createWatcher } from './shapes.ts'
 import { groundHeight, LAMP_HEIGHT, type Spot, site, walk } from './site.ts'
 import { createSnowfall, fallSpeed } from './snowfall.ts'
@@ -27,7 +27,7 @@ function parkBikes(material: THREE.Material) {
   const rng = createRng(SEED + 1)
   const slots = site.racks.flatMap(([from, to]) => {
     const yaw = Math.atan2(to[0] - from[0], to[1] - from[1]) + Math.PI / 2
-    return walk([from, to], 0.7).map((spot) => ({ spot, yaw: yaw + (rng() - 0.5) * 0.3, order: distanceTo(spot) + rng() * 40 }))
+    return walk([from, to], 0.7).map((spot) => ({ spot, yaw: yaw + (rng() - 0.5) * 0.3, order: measureDistance(spot) + rng() * 40 }))
   })
   const parked = slots.sort((a, b) => a.order - b.order).slice(0, BIKES)
   return { parked, mesh: scatter(createParkedBike(), material, parked.map(({ spot, yaw }) => standing(spot, yaw))) }
@@ -42,7 +42,7 @@ export function buildOutside(materials: Materials, assets: Assets) {
   const watcher = new THREE.Mesh(createWatcher(), night.scenery)
   const pond = new PondScene(assets, night)
   const onlookers = new Onlookers(assets, night.scenery)
-  const posts = site.lamps.filter((spot) => distanceTo(spot) > 3 && distanceTo(spot) < 34)
+  const posts = site.lamps.filter((spot) => measureDistance(spot) > 3 && measureDistance(spot) < 34)
   const falls = [createSnowfall(33), createSnowfall(-26)]
   watcher.visible = false
   const lampHeads = site.lamps.map(([x, z]) => at(x, groundHeight(z) + LAMP_HEIGHT, z))

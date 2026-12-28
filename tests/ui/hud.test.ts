@@ -9,7 +9,7 @@ import { fill, strings } from '../../src/locales/strings.ts'
 import { describeQuota } from '../../src/ui/hud/bottleCount.ts'
 import { describeDeliveries } from '../../src/ui/hud/deliveries.ts'
 import { describeCondition } from '../../src/ui/hud/hud.ts'
-import { messageFor } from '../../src/ui/hud/messages.ts'
+import { getMessage } from '../../src/ui/hud/messages.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
 import { listFirstKeys } from '../../src/ui/keys.ts'
 import { canUse, describeTarget } from '../../src/ui/hud/prompts.ts'
@@ -22,7 +22,7 @@ function hear(event: GameEvent, self = 'a', change: Partial<Snapshot> = {}) {
   sim.addPlayer('a', 'Ada')
   sim.addPlayer('b', 'Bo')
   sim.startNight(1)
-  return messageFor(event, { self, snapshot: { ...sim.snapshot(self), ...change } })
+  return getMessage(event, { self, snapshot: { ...sim.snapshot(self), ...change } })
 }
 
 describe('messages', () => {

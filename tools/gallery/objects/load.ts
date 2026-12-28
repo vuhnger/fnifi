@@ -31,7 +31,7 @@ function show() {
   for (let frame = 0; frame < 20; frame++) actors.update(0.05, { ...snapshot, players, time: (time += 0.05) }, 'Ada', stage.camera.position, 0, true)
   sites.sync(null, [], 0)
   sites.sync(objective, [], 0)
-  load.update(objective, 'Ada', stage.camera, (id) => actors.rootOf(id), 0)
+  load.update(objective, 'Ada', stage.camera, (id) => actors.findRoot(id), 0)
   stage.render(0.016)
   document.body.dataset.ready = `calls ${stage.renderer.info.render.calls}`
 }

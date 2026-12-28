@@ -1,4 +1,4 @@
-import { wrongnessOf } from '../../../shared/oddities/distortion.ts'
+import { getWrongness } from '../../../shared/oddities/distortion.ts'
 import { between, createRng } from '../../../shared/common/rng.ts'
 import type { AudioEngine } from '../engine/engine.ts'
 
@@ -8,7 +8,7 @@ const GROAN_SECONDS = 6
 const SEED = 8411
 
 function groanAt(night: number, elapsed: number) {
-  const wrongness = wrongnessOf(night)
+  const wrongness = getWrongness(night)
   if (wrongness === 0) return null
   const period = SLOWEST_SECONDS + (FASTEST_SECONDS - SLOWEST_SECONDS) * Math.min(1, wrongness)
   const slot = Math.floor(elapsed / period)

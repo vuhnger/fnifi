@@ -1,6 +1,6 @@
-import { Objective, type Setting, type Site, doorwaysClear, inRoom, limitFor, bystanderBodies } from './objective.ts'
+import { Objective, type Setting, type Site, doorwaysClear, inRoom, getTimeLimit, bystanderBodies } from './objective.ts'
 import { LURE_SECONDS, RING_SECONDS } from '../game/rules.ts'
-import { type Placement, doorsOf, place, standAt, walkBetween } from './sites.ts'
+import { type Placement, listSiteDoors, place, standAt, walkBetween } from './sites.ts'
 import { clamp } from '../common/math.ts'
 import { gap } from '../map/world.ts'
 
@@ -11,7 +11,7 @@ class Cage extends Objective {
   private ringing = 0
 
   constructor(setting: Setting, sites: readonly Placement[]) {
-    super(setting, sites, [2, ...sites.slice(1).map(() => 1.5)], limitFor(setting.sim, sites) + LURE_SECONDS)
+    super(setting, sites, [2, ...sites.slice(1).map(() => 1.5)], getTimeLimit(setting.sim, sites) + LURE_SECONDS)
   }
 
   protected charges(site: Site) {
@@ -44,7 +44,7 @@ class Cage extends Objective {
 
   protected advance(dt: number) {
     if (this.ringing === 0) return
-    const doors = doorsOf(this.sites[0]).map((door) => door.id)
+    const doors = listSiteDoors(this.sites[0]).map((door) => door.id)
     if (this.isWound() && this.hasCaught(doors)) {
       this.sim.lockDoors(doors, true)
       this.sim.monster.imprison()

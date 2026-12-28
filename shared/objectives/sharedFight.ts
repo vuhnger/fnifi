@@ -1,6 +1,6 @@
 import { launchCage } from './cage.ts'
 import { EscapeStage, Finale, GoadStage, TaskStage } from './finale.ts'
-import { doorsOf } from './sites.ts'
+import { listSiteDoors } from './sites.ts'
 import { closest, distance } from '../common/math.ts'
 import { pick } from '../common/rng.ts'
 import { launchers } from './plays.ts'
@@ -99,13 +99,13 @@ class LastEscapeStage extends EscapeStage {
     const { monster } = this.sim
     const { floor, x, z } = monster.body
     const cell = roomAt(floor, x, z)
-    if (cell) this.sim.lockDoors(doorsOf({ floor, room: cell.id }).map((door) => door.id), false)
+    if (cell) this.sim.lockDoors(listSiteDoors({ floor, room: cell.id }).map((door) => door.id), false)
     monster.release()
   }
 }
 
 export function startSharedFight(sim: Simulation) {
-  sim.surgeon.comeIn(isAlone(sim) ? LAST_ARRIVAL.surgeon.alone : LAST_ARRIVAL.surgeon.together)
+  sim.surgeon.scheduleReturn(isAlone(sim) ? LAST_ARRIVAL.surgeon.alone : LAST_ARRIVAL.surgeon.together)
   const plan = [
     () => new DarkStage(sim),
     () => new TaskStage(sim, (setting) => launchers[pick(setting.rng, ERRANDS)](setting)),

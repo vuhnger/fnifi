@@ -10,7 +10,7 @@ const CLIPBOARD_GAP = 0.2
 
 type Gap = { from: number; to: number; above: number; below: number }
 
-export function gapsIn({ floor, x, z, nx, nz }: WallSpot): Gap[] {
+export function listGaps({ floor, x, z, nx, nz }: WallSpot): Gap[] {
   const cut = (spot: { floor: number; x: number; z: number }, half: number, above: number, below: number) => {
     const along = (spot.x - x) * nz - (spot.z - z) * nx
     const isHere = spot.floor === floor && Math.abs((spot.x - x) * nx + (spot.z - z) * nz) < 0.2

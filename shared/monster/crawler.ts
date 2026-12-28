@@ -16,9 +16,9 @@ export const SEARCHING = ON_WALLS
 
 const FLAT = 0.05
 
-export const spotOf = (body: Body, cling: number): Spot => ({ x: body.x, y: heightAt(body.floor, body.x, body.z) + Math.max(0, cling), z: body.z })
+export const getSpot = (body: Body, cling: number): Spot => ({ x: body.x, y: heightAt(body.floor, body.x, body.z) + Math.max(0, cling), z: body.z })
 
-export function clingOf(spot: Spot, side: Side) {
+export function measureCling(spot: Spot, side: Side) {
   const body = bodyOn(spot)
   const height = spot.y - heightAt(body.floor, body.x, body.z)
   return side === 'up' && height < FLAT ? -1 : Math.max(0, height)

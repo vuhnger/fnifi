@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { LAIR, POND_FLOOR, valveSpots } from '../../shared/map/pond.ts'
 import { DepthSounds, exhale, plunge } from '../../src/audio/map/depths.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { uneaseInWater } from '../../src/game/fear/threat.ts'
-import { createCrew, put, skipTo } from '../support/divers.ts'
+import { createCrew, put, skipStages } from '../support/divers.ts'
 
 const FRAME = 0.1
 const deep = { floor: POND_FLOOR, x: 230, y: 212, z: 230 } as const
 const ears = { self: 'p0', monster: { x: 0, y: 0, z: 0, occluded: 0 } }
-const namesFor = (...args: Parameters<typeof cuesFor>) => cuesFor(...args).map(([name]) => name)
+const listCueNames = (...args: Parameters<typeof listCues>) => listCues(...args).map(([name]) => name)
 
 function listen(seconds: number, state: Partial<Parameters<DepthSounds['update']>[1]>) {
   const loop = { gain: vi.fn(), rate: vi.fn(), stop: vi.fn() }
@@ -51,25 +51,25 @@ describe('the sound of the pond', () => {
 
 describe('the cues of the pond', () => {
   it.each(['in', 'out', 'breath', 'gasp'] as const)('are heard only by the one who does it: %s', (act) => {
-    expect(namesFor({ type: 'dive', act, player: 'p0' }, ears)).not.toEqual([])
-    expect(namesFor({ type: 'dive', act, player: 'p1' }, ears)).toEqual([])
+    expect(listCueNames({ type: 'dive', act, player: 'p0' }, ears)).not.toEqual([])
+    expect(listCueNames({ type: 'dive', act, player: 'p1' }, ears)).toEqual([])
   })
 
   it('reach both who share air and nobody else', () => {
-    const names = ['p0', 'p1', 'p2'].map((self) => namesFor({ type: 'air', player: 'p0', to: 'p1' }, { ...ears, self }).length)
+    const names = ['p0', 'p1', 'p2'].map((self) => listCueNames({ type: 'air', player: 'p0', to: 'p1' }, { ...ears, self }).length)
     expect(names[0]).toBeGreaterThan(0)
     expect(names).toEqual([names[0], names[0], 0])
   })
 
   it('come from where a valve is', () => {
-    for (const [, { x, z }] of cuesFor({ type: 'valve', id: 2 }, ears)) expect({ x, z }).toEqual({ x: valveSpots[2].x, z: valveSpots[2].z })
+    for (const [, { x, z }] of listCues({ type: 'valve', id: 2 }, ears)) expect({ x, z }).toEqual({ x: valveSpots[2].x, z: valveSpots[2].z })
   })
 })
 
 describe('unease in the pond', () => {
   function feel(change: Partial<{ state: string; maw: number; away: number }>) {
     const { sim, player } = createCrew(1)
-    skipTo(sim, 'valves')
+    skipStages(sim, 'valves')
     put(sim, player, { x: LAIR.x, y: 12, z: LAIR.z })
     const { dive, players } = sim.snapshot('p0')
     Object.assign(dive!.lurker, { x: LAIR.x, y: 12 - (change.away ?? 9), z: LAIR.z, state: change.state ?? 'lurk' })

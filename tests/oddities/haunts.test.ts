@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { OddityView } from '../../shared/oddities/oddity.ts'
 import type { SiteView } from '../../shared/game/state.ts'
-import { Haunts, cueShots, dronesOf } from '../../src/game/fear/haunts.ts'
+import { Haunts, cueShots, listDrones } from '../../src/game/fear/haunts.ts'
 import { canRelay } from '../../src/game/session/relay.ts'
 import { treads } from '../../src/render/monster/pantemannenActor.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
@@ -46,8 +46,8 @@ describe('decoy sounds', () => {
   })
 
   it('leave the lecture silent once the room has gone dark', () => {
-    expect(dronesOf({ kind: 'lecture', phase: 'murmur' })).toHaveLength(1)
-    expect(dronesOf({ kind: 'lecture', phase: 'dark' })).toEqual([])
+    expect(listDrones({ kind: 'lecture', phase: 'murmur' })).toHaveLength(1)
+    expect(listDrones({ kind: 'lecture', phase: 'dark' })).toEqual([])
   })
 })
 

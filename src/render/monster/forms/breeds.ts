@@ -42,11 +42,11 @@ const FUR = { fabric: FABRIC.fur, tint: new THREE.Color(0.02, 0.012, 0.008) }
 const SHELL = { fabric: FABRIC.shell, tint: new THREE.Color(0.012, 0.01, 0.011) }
 const BRISTLE = new THREE.Color(0.075, 0.042, 0.024)
 
-const pairsOf = (pairs: readonly [Pair, Pair, Pair, Pair]) => pairs.map((pair, i) => ({ ...HIPS[i], ...pair }))
+const createPairs = (pairs: readonly [Pair, Pair, Pair, Pair]) => pairs.map((pair, i) => ({ ...HIPS[i], ...pair }))
 
 export const designs: Record<Breed, Design> = {
   huntsman: {
-    blueprint: draft(SHAPE, pairsOf([
+    blueprint: draft(SHAPE, createPairs([
       { x: 0.62, z: 1.36, lengths: [0.72, 1.04], girth: 0.74 },
       { x: 1.3, z: 0.62, lengths: [0.74, 1.06], girth: 0.66 },
       { x: 1.34, z: -0.3, lengths: [0.76, 1.08], girth: 0.66 },
@@ -58,7 +58,7 @@ export const designs: Record<Breed, Design> = {
     tremble: 0,
   },
   cellar: {
-    blueprint: draft({ ...SHAPE, size: 0.86, head: 1.3, neck: 2.6, nerves: 2 }, pairsOf([
+    blueprint: draft({ ...SHAPE, size: 0.86, head: 1.3, neck: 2.6, nerves: 2 }, createPairs([
       { x: 0.9, z: 1.7, lengths: [1.42, 1.72], girth: 0.42 },
       { x: 1.5, z: 0.7, lengths: [1.42, 1.76], girth: 0.38 },
       { x: 1.5, z: -0.5, lengths: [1.42, 1.76], girth: 0.38 },
@@ -70,7 +70,7 @@ export const designs: Record<Breed, Design> = {
     tremble: 0.011,
   },
   tarantula: {
-    blueprint: draft({ ...SHAPE, size: 1.3, head: 1, neck: 1.5, nerves: 0.7 }, pairsOf([
+    blueprint: draft({ ...SHAPE, size: 1.3, head: 1, neck: 1.5, nerves: 0.7 }, createPairs([
       { x: 0.6, z: 1.42, lengths: [0.62, 0.8], girth: 1.75 },
       { x: 1.2, z: 0.72, lengths: [0.6, 0.78], girth: 1.6 },
       { x: 1.24, z: -0.22, lengths: [0.6, 0.78], girth: 1.6 },
@@ -87,7 +87,7 @@ export const designs: Record<Breed, Design> = {
     tremble: 0,
   },
   widow: {
-    blueprint: draft({ ...SHAPE, size: 1.05 }, pairsOf([
+    blueprint: draft({ ...SHAPE, size: 1.05 }, createPairs([
       { x: 0.5, z: 1.5, lengths: [0.86, 1.2], girth: 0.72 },
       { x: 1.12, z: 0.66, lengths: [0.8, 1.08], girth: 0.62 },
       { x: 1.08, z: -0.24, lengths: [0.76, 1], girth: 0.6 },

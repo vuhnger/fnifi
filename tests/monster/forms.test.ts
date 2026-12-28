@@ -13,7 +13,7 @@ import { FormSounds } from '../../src/audio/monster/forms.ts'
 import type { OneShotName } from '../../src/audio/engine/synth.ts'
 import { designs } from '../../src/render/monster/forms/breeds.ts'
 import { Footing } from '../../src/render/monster/forms/footing.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { carry } from '../support/bot.ts'
 import { LOBBY } from '../support/places.ts'
 
@@ -64,7 +64,7 @@ describe('forms', () => {
   it('change only out of sight, never in a chase or while he holds somebody', { timeout: 60_000 }, () => {
     let changes = 0
     for (let seed = 5; seed <= 12; seed++) {
-      const { sim, team } = teamOf(3, seed, 3)
+      const { sim, team } = createTeam(3, seed, 3)
       let before = sim.monster.view()
       team.play(240, () => {
         const after = sim.monster.view()
@@ -192,7 +192,7 @@ describe('the giant', () => {
   })
 
   it('catches from further away than the man', () => {
-    const isCaughtBy = (form: Form) => {
+    const isCaught = (form: Form) => {
       const sim = form === 'man' ? lurk(1, 5, 1, () => true) : become(form, 5)
       const ada = sim.players.get('a')!
       sim.monster.place({ floor: 0, x: 97, z: 8 }, false)
@@ -205,8 +205,8 @@ describe('the giant', () => {
       }
       return false
     }
-    expect(isCaughtBy('giant')).toBe(true)
-    expect(isCaughtBy('man')).toBe(false)
+    expect(isCaught('giant')).toBe(true)
+    expect(isCaught('man')).toBe(false)
   })
 })
 

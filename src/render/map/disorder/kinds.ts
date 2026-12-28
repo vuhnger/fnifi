@@ -3,7 +3,7 @@ import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
 import { TAU, clamp } from '../../../../shared/common/math.ts'
 import { between, pick } from '../../../../shared/common/rng.ts'
 import { at, painted, rod, slab } from '../../engine/shapes.ts'
-import { type Bit, type Disorder, pinSheet, spreadFrom, strip, stroke } from './bits.ts'
+import { type Bit, type Disorder, pinSheet, createSpread, strip, stroke } from './bits.ts'
 
 const STICKY = { width: 0.086, height: 0.086, colors: [0xd8c34a, 0xe0cf62, 0xcdb53c, 0xd9c558, 0xb9803c], lines: 2 }
 const PAGE = { width: 0.21, height: 0.297, colors: [0xc9c3ae, 0xbdb49a, 0xd3cfc0, 0xaaa085], lines: 6 }
@@ -13,18 +13,18 @@ const HAIR = [0x0d0a08, 0x14100c, 0x1b130d]
 const CABLES = [0x16181b, 0x22262b, 0x3f4a55, 0x1f3f66, 0x8a7a2c, 0x16181b]
 
 const DAYS = { columns: 16, rows: 8 }
-const depthOf = (index: number) => 0.007 + (index % LAYERS) * 0.0022
+const getDepth = (index: number) => 0.007 + (index % LAYERS) * 0.0022
 
 export const pinNotes: Disorder = (rng) =>
-  spreadFrom(rng, 230, 1, 0.66, 0.85).flatMap(({ x, y, share }, index) =>
-    pinSheet(rng, STICKY, between(rng, -0.22, 0.22), x, y, depthOf(index)).map((shape) => ({ x, y, share, shape })))
+  createSpread(rng, 230, 1, 0.66, 0.85).flatMap(({ x, y, share }, index) =>
+    pinSheet(rng, STICKY, between(rng, -0.22, 0.22), x, y, getDepth(index)).map((shape) => ({ x, y, share, shape })))
 
 const isInFigure = (x: number, y: number) =>
   Math.hypot(x / 0.13, (y - 1.73) / 0.17) < 1 || (Math.abs(x) < 0.29 - Math.abs(y - 1.2) * 0.12 && y > 0.86 && y < 1.55) || (Math.abs(Math.abs(x) - 0.12) < 0.1 && y <= 0.86)
 
 export const pinPages: Disorder = (rng) =>
-  spreadFrom(rng, 130, 1.8, 1.05, 0.4).filter(({ y }) => y < CEILING_HEIGHT - 0.2 && y > 0.25).filter(({ x, y }) => !isInFigure(x, y)).flatMap(({ x, y, share }, index) =>
-    pinSheet(rng, PAGE, between(rng, -0.35, 0.35), x, y, depthOf(index)).map((shape) => ({ x, y, share, shape })))
+  createSpread(rng, 130, 1.8, 1.05, 0.4).filter(({ y }) => y < CEILING_HEIGHT - 0.2 && y > 0.25).filter(({ x, y }) => !isInFigure(x, y)).flatMap(({ x, y, share }, index) =>
+    pinSheet(rng, PAGE, between(rng, -0.35, 0.35), x, y, getDepth(index)).map((shape) => ({ x, y, share, shape })))
 
 export const countDays: Disorder = (rng) => {
   return Array.from({ length: DAYS.columns * DAYS.rows }, (_, group) => {

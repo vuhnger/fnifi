@@ -42,11 +42,11 @@ export function takePage(sim: Simulation, work: Coursework, id: string, index: n
   return pass(sim, 1.2)
 }
 
-export const pagesOf = (work: Coursework) => work.sites.slice(0, -1)
+export const listPages = (work: Coursework) => work.sites.slice(0, -1)
 
 export function findPages(sim: Simulation, work: Coursework) {
   const ids = [...sim.players.keys()]
-  pagesOf(work).forEach((_, index) => takePage(sim, work, ids[index % ids.length], index))
+  listPages(work).forEach((_, index) => takePage(sim, work, ids[index % ids.length], index))
 }
 
 export function meet(sim: Simulation, work: Coursework) {

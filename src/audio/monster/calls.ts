@@ -40,7 +40,7 @@ const STRANGE_ROAMING_SECONDS = [14, 28] as const
 const REMEMBERED_CALLS = 2
 const MIMIC_CHANCE = 0.25
 
-export function temperOf({ state, cling }: Pick<MonsterView, 'state' | 'cling'>): Temper | null {
+export function getTemper({ state, cling }: Pick<MonsterView, 'state' | 'cling'>): Temper | null {
   if (state === 'chase') return 'hunting'
   if (state === 'drag') return 'dragging'
   if (state === 'absent' || state === 'attack' || state === 'stunned' || state === 'retreat' || state === 'stalk' || state === 'bolt') return null
@@ -77,7 +77,7 @@ export class Calls {
     this.night = night
     this.occluded = occluded
     this.shots.tick(dt)
-    const temper = temperOf(monster)
+    const temper = getTemper(monster)
     if (temper !== this.temper || hasChanged) {
       this.temper = temper
       this.rest()

@@ -7,7 +7,7 @@ import { FABRIC, FABRIC_STEP } from '../../src/render/monster/threadbare.ts'
 
 const TRIANGLE_LIMIT = 8_000
 
-function bodyOf(root: THREE.Object3D) {
+function findBody(root: THREE.Object3D) {
   const meshes: THREE.SkinnedMesh[] = []
   root.traverse((mesh) => {
     if (mesh instanceof THREE.SkinnedMesh && mesh.material.name === 'body') meshes.push(mesh)
@@ -23,9 +23,9 @@ describe('the clothes of the Pantemann', () => {
   beforeAll(async () => {
     const cast = await loadPantemannen()
     model = cast.characters.pantemannen
-    const { geometry } = bodyOf(model)
+    const { geometry } = findBody(model)
     bare = { geometry, count: geometry.index!.count }
-    body = bodyOf(new Pantemannen(cast).root)
+    body = findBody(new Pantemannen(cast).root)
   }, 60_000)
 
   it('are sewn from finite points that follow his bones completely', () => {
@@ -43,22 +43,22 @@ describe('the clothes of the Pantemann', () => {
   })
 
   it('leave the loaded model as it was', () => {
-    expect(bodyOf(model).geometry).toBe(bare.geometry)
+    expect(findBody(model).geometry).toBe(bare.geometry)
     expect(bare.geometry.index!.count).toBe(bare.count)
     expect(body.geometry).not.toBe(bare.geometry)
   })
 
   it('make him wider than his body, with a torn hem that hangs unevenly', () => {
-    const pointsOf = ({ attributes: { position, uv } }: THREE.BufferGeometry) => {
+    const listPoints = ({ attributes: { position, uv } }: THREE.BufferGeometry) => {
       const toBind = bindMatrix(body)
       return Array.from({ length: position.count }, (_, i) => ({
         at: new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(toBind),
         fabric: Math.floor(uv.getX(i) / FABRIC_STEP),
       })).filter(({ at }) => Math.abs(at.x) < 0.4 && at.y > 0.6)
     }
-    const spanOf = (geometry: THREE.BufferGeometry) => Math.max(...pointsOf(geometry).filter(({ at }) => at.y > 0.76 && at.y < 0.9).map(({ at }) => Math.abs(at.x)))
-    expect(spanOf(body.geometry)).toBeGreaterThan(spanOf(bare.geometry) + 0.03)
-    const tweed = pointsOf(body.geometry).filter(({ fabric }) => fabric === FABRIC.tweed)
+    const getSpan = (geometry: THREE.BufferGeometry) => Math.max(...listPoints(geometry).filter(({ at }) => at.y > 0.76 && at.y < 0.9).map(({ at }) => Math.abs(at.x)))
+    expect(getSpan(body.geometry)).toBeGreaterThan(getSpan(bare.geometry) + 0.03)
+    const tweed = listPoints(body.geometry).filter(({ fabric }) => fabric === FABRIC.tweed)
     const hemOn = (side: number) => Math.min(...tweed.filter(({ at }) => at.x * side > 0.08).map(({ at }) => at.y))
     expect(Math.abs(hemOn(1) - hemOn(-1))).toBeGreaterThan(0.01)
   })

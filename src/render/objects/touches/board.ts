@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 import { HAND } from '../../engine/fonts.ts'
 import { ease } from '../../engine/shapes.ts'
 import { wrapWords } from './paper.ts'
@@ -13,7 +13,7 @@ const INKS = ['rgba(24,34,52,0.85)', 'rgba(150,24,18,0.88)']
 
 export class RewrittenBoard {
   readonly mesh: THREE.Mesh
-  private readonly drawing = drawingOf(WIDTH, HEIGHT)
+  private readonly drawing = createDrawing(WIDTH, HEIGHT)
   private rows: string[] = []
   private ink = INKS[0]
   private age = Infinity

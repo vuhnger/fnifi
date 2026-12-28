@@ -8,11 +8,11 @@ import { NOTE_COUNT, isTowerSpot } from '../../shared/game/rules.ts'
 import { finaleStages } from '../../shared/game/state.ts'
 import { WORST_NIGHT } from '../../shared/oddities/distortion.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
-import { clipboardSpots, sheetFor } from '../../src/render/map/areas/clipboardSpots.ts'
+import { clipboardSpots, getSheet } from '../../src/render/map/areas/clipboardSpots.ts'
 import { labelled } from '../../src/render/map/signs/plateSpots.ts'
 import { nights } from '../support/nights.ts'
 
-const textsIn = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [])
+const collectTexts = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(collectTexts) : [])
 
 describe('the texts', () => {
   it('fill in every named value, also when it looks like a pattern', () => {
@@ -35,13 +35,13 @@ describe('the texts', () => {
 
   it('tell two notes and a new sheet on every clipboard each night', () => {
     expect(strings.notes).toHaveLength(NOTE_COUNT)
-    const hung = nights.flatMap((night) => clipboardSpots.map((_, index) => `${index} ${sheetFor(index, night).lines.join(' ')}`))
+    const hung = nights.flatMap((night) => clipboardSpots.map((_, index) => `${index} ${getSheet(index, night).lines.join(' ')}`))
     expect(new Set(hung).size).toBe(LAST_NIGHT * clipboardSpots.length)
     for (const { nights: sheets } of Object.values(strings.clipboards)) expect(sheets).toHaveLength(WORST_NIGHT)
   })
 
   it('never let on that anything follows the ninth night', () => {
-    const told = [...textsIn(strings), ...readFileSync('README.md', 'utf8').split('\n')]
+    const told = [...collectTexts(strings), ...readFileSync('README.md', 'utf8').split('\n')]
     expect(told.filter((text) => /\b(ten|tenth|thirty|thirtieth|[1-3]\d)(th|st|nd|rd)? nights?\b|\bnights? ([1-3]\d)\b/i.test(text))).toEqual([])
   })
 
@@ -53,7 +53,7 @@ describe('the texts', () => {
   })
 
   it('are English without dashes or placeholder stars', () => {
-    expect(textsIn(strings).filter((text) => /[\u2013\u2014*æøåÆØÅ]/.test(text))).toEqual([])
+    expect(collectTexts(strings).filter((text) => /[\u2013\u2014*æøåÆØÅ]/.test(text))).toEqual([])
   })
 
   it('never repeat on two things in the building', () => {
@@ -62,7 +62,7 @@ describe('the texts', () => {
     const turned: Record<string, string[]> = memes.turned
     const sheets = Object.entries(memes.first).map(([id, lines]) => [...new Set([...lines, ...(turned[id] ?? [])])])
     const plates = new Map(labelled.map(({ inner, name }) => [inner, name]))
-    const texts = [...textsIn({ stories, clipboards, posters, whiteboards, scrawls, plateScrawls, cube, lecture, printer, projector, robot, sheets, societies, touches }), ...plates.values()].map((text) => text.toLowerCase())
+    const texts = [...collectTexts({ stories, clipboards, posters, whiteboards, scrawls, plateScrawls, cube, lecture, printer, projector, robot, sheets, societies, touches }), ...plates.values()].map((text) => text.toLowerCase())
     expect(texts.filter((text, index) => texts.indexOf(text) !== index)).toEqual([])
   })
 

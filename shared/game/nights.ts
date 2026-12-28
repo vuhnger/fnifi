@@ -173,7 +173,7 @@ const easeRules = (rules: NightRules, ease: number): NightRules => ({
 })
 
 const teamRules = nights.map(({ rules, ease }) => [...ease, 0].map((each) => easeRules(rules, each)))
-export const rulesFor = (night: number, players: number) => teamRules[night - 1][clamp(players, 1, teamRules[0].length) - 1]
+export const getRules = (night: number, players: number) => teamRules[night - 1][clamp(players, 1, teamRules[0].length) - 1]
 
 const TEAM_QUOTAS = [6, 8, 11, 14, 16, 19, 22]
-export const quotaFor = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)
+export const getQuota = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)

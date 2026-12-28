@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { EXIT, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, START, descents, doors, heightAt, isSolid, isMachineOn, isUndergroundRoom, roomAt, rooms, stairMouth, stairs, walls } from '../../shared/map/building.ts'
 import { hotTub, lockers, props, spots } from '../../shared/map/furniture/furniture.ts'
 import { nearestCell } from '../../shared/map/grid.ts'
-import { distancesFrom, findPath, isOpenOn } from '../../shared/map/nav.ts'
-import { quotaFor } from '../../shared/game/nights.ts'
+import { measureDistances, findPath, isOpenOn } from '../../shared/map/nav.ts'
+import { getQuota } from '../../shared/game/nights.ts'
 import { BREAKER, MAX_PLAYERS, itemSpots } from '../../shared/game/rules.ts'
 import { distance } from '../../shared/common/math.ts'
 import { type Body, World } from '../../shared/map/world.ts'
@@ -29,7 +29,7 @@ describe('building', () => {
 
   it('keeps enough bottle spots, all within reach of walkable floor', () => {
     expect(itemSpots.length).toBeGreaterThan(200)
-    expect(quotaFor(1, MAX_PLAYERS) * 1.7 + 8).toBeLessThan(itemSpots.length)
+    expect(getQuota(1, MAX_PLAYERS) * 1.7 + 8).toBeLessThan(itemSpots.length)
     const sample = itemSpots.filter((_, index) => index % 9 === 0)
     for (const spot of sample) {
       const end = findPath(start, spot)?.at(-1)
@@ -204,12 +204,12 @@ describe('world', () => {
   })
 
   it('measures the same distances in small steps as all at once', () => {
-    const stepwise = distancesFrom(START)
+    const stepwise = measureDistances(START)
     let steps = 1
     while (!stepwise.settle(500)) steps++
     const places = spots.filter((_, index) => index % 10 === 0)
     expect(steps).toBeGreaterThan(20)
-    expect(places.map(stepwise.to)).toEqual(places.map((place) => distancesFrom(START).to(place)))
+    expect(places.map(stepwise.to)).toEqual(places.map((place) => measureDistances(START).to(place)))
   })
 
   it('finds a walkable cell near the start', () => {

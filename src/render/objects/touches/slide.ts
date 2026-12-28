@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 import { SANS } from '../../engine/fonts.ts'
 import { flicker } from '../../engine/shapes.ts'
 import { wrapWords } from './paper.ts'
@@ -10,7 +10,7 @@ const SEARCH_SECONDS = 1.6
 
 export class ProjectedSlide {
   readonly mesh: THREE.Mesh
-  private readonly drawing = drawingOf(WIDTH, HEIGHT)
+  private readonly drawing = createDrawing(WIDTH, HEIGHT)
   private readonly material = new THREE.MeshBasicMaterial({ map: this.drawing.texture })
   private words = ''
   private isFound = false

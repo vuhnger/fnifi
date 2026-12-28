@@ -108,7 +108,7 @@ export class GuardRobot extends Walker {
     this.noticed = 0
     this.passed = -1
     this.timer = 0
-    this.strollTo(this.nextStop())
+    this.stroll(this.nextStop())
   }
 
   private stand(state: GuardRobotState, seconds: number) {
@@ -128,7 +128,7 @@ export class GuardRobot extends Walker {
       return
     }
     if (this.follow(dt, GUARD_ROBOT.walk * this.ease.pace)) {
-      this.strollTo(this.nextStop())
+      this.stroll(this.nextStop())
       this.timer = between(this.rng, ...GUARD_ROBOT.pauseSeconds)
     }
     this.passDoor()
@@ -183,7 +183,7 @@ export class GuardRobot extends Walker {
 
   private sees(player: Player) {
     if (player.status !== 'active' || !this.sim.isLit(player) || (this.spared.get(player.id) ?? 0) > 0) return false
-    return this.hasLineTo(player.body, GUARD_ROBOT.sight)
+    return this.hasClearLine(player.body, GUARD_ROBOT.sight)
   }
 
   private approach(dt: number) {
@@ -193,7 +193,7 @@ export class GuardRobot extends Walker {
     if (this.unseen > GUARD_ROBOT.loseSeconds || !this.lastSeen || this.isOffDuty) return this.stand('search', GUARD_ROBOT.searchSeconds)
     if (this.isRepathDue(dt, REPATH_SECONDS)) this.travel(this.lastSeen)
     const pace = GUARD_ROBOT.approach * this.ease.pace
-    if (this.follow(dt, pace) && isInSight) this.closeIn(dt, pace, player.body)
+    if (this.follow(dt, pace) && isInSight) this.moveCloser(dt, pace, player.body)
   }
 
   private take(player: Player) {

@@ -1,4 +1,4 @@
-import { type Floor, START, floors, outlineOf, rooms } from '../../../shared/map/building.ts'
+import { type Floor, START, floors, getOutline, rooms } from '../../../shared/map/building.ts'
 import { POND_FLOOR, pondVolumes } from '../../../shared/map/pond.ts'
 import { clamp } from '../../../shared/common/math.ts'
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
@@ -10,7 +10,7 @@ type Scene = Pick<Snapshot, 'players' | 'lookout'>
 
 const METRES_PER_RADIAN = 110
 
-export const floorOutlines = new Map([...floors.map((floor) => [floor, outlineOf(rooms.filter((room) => room.floor === floor))] as const), [POND_FLOOR, outlineOf([{ rects: pondVolumes }])]])
+export const floorOutlines = new Map([...floors.map((floor) => [floor, getOutline(rooms.filter((room) => room.floor === floor))] as const), [POND_FLOOR, getOutline([{ rects: pondVolumes }])]])
 
 export class Lookout {
   place: Body = { ...START }

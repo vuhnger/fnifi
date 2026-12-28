@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { START } from '../../shared/map/building.ts'
-import { rulesFor } from '../../shared/game/nights.ts'
+import { getRules } from '../../shared/game/nights.ts'
 import { BLEED_SECONDS, RESPAWN_SECONDS, SHELTER_SECONDS, SURGEON, SURGEON_ARRIVAL, WARNING_SECONDS, isBottle, weaponRules } from '../../shared/game/rules.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { carry, tick } from '../support/bot.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { bottleNights, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { LOBBY } from '../support/places.ts'
 
 const beside = { ...LOBBY, x: LOBBY.x + 0.6 }
 
 function meeting(size: number, night: number) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   sim.monster.place(beside, false)
   const [player, friend] = sim.standing()
   player.body = { ...LOBBY }
@@ -29,12 +29,12 @@ function secondsUntil(sim: ReturnType<typeof meeting>['sim'], type: GameEvent['t
 
 describe('a fair night', () => {
   it('leaves everyone alone for the first 40 seconds', () => {
-    for (const size of teamSizes) for (const night of bottleNights) expect(rulesFor(night, size).arrival).toBeGreaterThanOrEqual(40)
+    for (const size of teamSizes) for (const night of bottleNights) expect(getRules(night, size).arrival).toBeGreaterThanOrEqual(40)
     expect(SURGEON_ARRIVAL + SURGEON.noticeSeconds + weaponRules.syringe.windUp).toBeGreaterThan(39)
   })
 
   it('can still be won when every bottle has been thrown', () => {
-    const { sim } = teamOf(2, 1, 2)
+    const { sim } = createTeam(2, 1, 2)
     sim.monster.arrive = () => undefined
     sim.layBottles()
     const [player] = sim.standing()
@@ -75,9 +75,9 @@ describe('a catch', () => {
 
 describe('a dead player', () => {
   const dying = (night = 1) => {
-    const { sim } = teamOf(2, 1, night)
+    const { sim } = createTeam(2, 1, night)
     sim.monster.arrive = () => undefined
-    sim.surgeon.comeIn(Infinity)
+    sim.surgeon.scheduleReturn(Infinity)
     const [player, friend] = sim.standing()
     player.body = { ...LOBBY }
     sim.capture(player)

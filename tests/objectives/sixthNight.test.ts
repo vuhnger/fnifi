@@ -3,10 +3,10 @@ import { EXIT, NEST } from '../../shared/map/building.ts'
 import { FALSE_ENDING_SECONDS, SURGEON_ARRIVAL } from '../../shared/game/rules.ts'
 import { FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 
 function bringHome() {
-  const { sim, team } = teamOf(1, 1, FIGHT_NIGHT)
+  const { sim, team } = createTeam(1, 1, FIGHT_NIGHT)
   const [player] = sim.standing()
   Object.assign(player, { bag: ['last'], body: { ...NEST } })
   sim.act(player.id, { type: 'nest' })
@@ -35,7 +35,7 @@ describe('the false ending', () => {
   })
 
   it('leaves the players a moment before the Surgeon comes', () => {
-    const { sim } = teamOf(1, 1, SURGEON_NIGHT)
+    const { sim } = createTeam(1, 1, SURGEON_NIGHT)
     tick(sim, SURGEON_ARRIVAL - 1)
     expect(sim.snapshot().surgeon).toBeNull()
     tick(sim, 3)
@@ -49,7 +49,7 @@ describe('the sixth night', () => {
 
   it.each(cases)('can reach $outcome with $size', { timeout: 120_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {
-      const { sim, team } = teamOf(size, seed, SURGEON_NIGHT)
+      const { sim, team } = createTeam(size, seed, SURGEON_NIGHT)
       team.play(1200)
       return sim.phase === outcome
     }
@@ -57,8 +57,8 @@ describe('the sixth night', () => {
   })
 
   it('opens the way out only once the Surgeon has lost every weapon', () => {
-    const { sim } = teamOf(1, 1, SURGEON_NIGHT)
-    sim.surgeon.comeIn(Infinity)
+    const { sim } = createTeam(1, 1, SURGEON_NIGHT)
+    sim.surgeon.scheduleReturn(Infinity)
     const [player] = sim.standing()
     const leave = () => {
       player.body = { ...EXIT }
@@ -81,7 +81,7 @@ describe('the sixth night', () => {
   })
 
   it('takes everyone who got out along to the next night', () => {
-    const { sim } = teamOf(3, 1, SURGEON_NIGHT)
+    const { sim } = createTeam(3, 1, SURGEON_NIGHT)
     for (let stage = 0; stage < 3; stage++) sim.finale!.next()
     for (const player of [...sim.standing()]) {
       player.body = { ...EXIT }
@@ -93,7 +93,7 @@ describe('the sixth night', () => {
   })
 
   it('starts again from the sixth night after a loss', () => {
-    const { sim, team } = teamOf(1, 1, SURGEON_NIGHT)
+    const { sim, team } = createTeam(1, 1, SURGEON_NIGHT)
     team.idle.add('p0')
     team.play(1200)
     expect(sim.phase).toBe('lost')

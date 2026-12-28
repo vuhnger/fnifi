@@ -6,10 +6,10 @@ import { isInBliss } from '../../shared/map/bliss.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { findPath, isOpenOn, pathLength } from '../../shared/map/nav.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
-import { inFrontOf } from '../../shared/player/hiding.ts'
+import { getStepOut } from '../../shared/player/hiding.ts'
 import { tick } from '../support/bot.ts'
 import { SHARED_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 
 const seeds = Array.from({ length: 40 }, (_, index) => index + 1)
 const offsets = Array.from({ length: 20 }, (_, index) => (index - 10) * 1.5)
@@ -19,7 +19,7 @@ const NEAR = { from: 5, to: 13, walk: 20 }
 type Pursuit = (sim: Simulation, player: Player, from: Body) => void
 
 const loses: Pursuit = (sim, player, from) => {
-  sim.surgeon.comeIn(Infinity)
+  sim.surgeon.scheduleReturn(Infinity)
   sim.monster.place(from, false)
   sim.monster.alert(player)
   Object.assign(sim.monster, { unseen: 1.2 })
@@ -31,13 +31,13 @@ const hunts: Pursuit = (sim, player, from) => {
 }
 
 function hide(night: number, size: number, seed: number, pursue: Pursuit, isSeen = false) {
-  const { sim } = teamOf(size, seed, night)
+  const { sim } = createTeam(size, seed, night)
   const [player, ...friends] = sim.standing()
   for (const friend of friends) friend.body = { floor: 1, x: 53, z: 16 }
   sim.objectives.plan = []
   const usable = lockers.filter((locker) => locker.floor === 0 && isOpenOn(night, locker) && !isInBliss(locker) && !isUnderground(locker))
   const locker = usable[(seed * 7) % usable.length]
-  player.body = inFrontOf(locker)
+  player.body = getStepOut(locker)
   const from = offsets.flatMap((dx) => offsets.map((dz) => ({ floor: locker.floor, x: locker.x + dx, z: locker.z + dz }))).find((spot) => {
     const away = gap(spot, locker)
     if (away < NEAR.from || away > NEAR.to || !isOpenOn(night, spot) || sim.world.clear(spot.floor, spot, player.body, EYE_STANDING) !== isSeen) return false
@@ -73,7 +73,7 @@ describe('a locker', { timeout: 120_000 }, () => {
 })
 
 describe('a noise', () => {
-  const { sim } = teamOf(1, 1, 5)
+  const { sim } = createTeam(1, 1, 5)
   const listening = { floor: 0, x: 83, z: 15.4 }
   const source = { ...listening, x: listening.x - 8 }
   const wall = { floor: listening.floor, x1: listening.x - 4, z1: listening.z - 9, x2: listening.x - 4, z2: listening.z + 9 }

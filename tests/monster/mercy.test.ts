@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINE, rooms } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
-import { distancesFrom } from '../../shared/map/nav.ts'
+import { measureDistances } from '../../shared/map/nav.ts'
 import { MERCY_SECONDS, isBottle, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
@@ -21,7 +21,7 @@ function run(sim: Simulation, seconds: number) {
   return sim.drain()
 }
 
-const middleOf = (kind: string) => {
+const getMiddle = (kind: string) => {
   const room = rooms.find((entry) => entry.kind === kind && entry.floor === 0)!
   const [area] = room.rects
   const body = { floor: room.floor, x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 }
@@ -83,7 +83,7 @@ describe('mercy for a lone player', () => {
 
   it.each(bottleNights)('has Pantemannen walk away before the player is up on night %i', (night) => {
     const { sim, first } = playing(['ada'], night)
-    const spot = middleOf('corridor')
+    const spot = getMiddle('corridor')
     first.body = spot
     first.yaw = Math.PI
     sim.monster.place({ ...spot, x: spot.x + 0.6 }, false)
@@ -91,7 +91,7 @@ describe('mercy for a lone player', () => {
     for (let time = 0; time < 5 && first.status === 'active'; time += 0.05) sim.update(0.05)
     expect(first.status).toBe('downed')
     while (first.status === 'downed') sim.update(0.05)
-    const locked = distancesFrom(first.body, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
+    const locked = measureDistances(first.body, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
     expect(sim.monster.state).toBe('retreat')
     expect(locked.to(sim.monster.body)).toBeGreaterThan(9)
     let nearest = Infinity

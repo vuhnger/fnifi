@@ -27,7 +27,7 @@ function placeAt(travelled: number): Body {
 
 const BED = RAIL_LENGTH - lengths[lengths.length - 1]
 
-function travelledTo(place: Body) {
+function findTravelled(place: Body) {
   let [best, nearest] = [0, Infinity]
   for (let travelled = 0; travelled <= RAIL_LENGTH; travelled += 0.5) {
     const away = distance(placeAt(travelled), place)
@@ -59,7 +59,7 @@ abstract class ToddlerStage extends Stage {
   protected search(dt: number, patience: number, calm: () => void) {
     const { toddler } = this
     const mover = toddler.restless()
-    if (mover) return toddler.reachFor(mover)
+    if (mover) return toddler.grab(mover)
     const [nearest] = toddler.seen()
     if (nearest) toddler.face(nearest.body, dt)
     if (toddler.since > patience) calm()
@@ -127,7 +127,7 @@ class PlayStage extends ToddlerStage {
 }
 
 class LeadStage extends ToddlerStage {
-  private travelled = travelledTo(this.toddler.body)
+  private travelled = findTravelled(this.toddler.body)
   private readonly interest = new Map<string, number>()
   private readonly tired = new Set<string>()
   private leader: string | null = null
@@ -152,14 +152,14 @@ class LeadStage extends ToddlerStage {
 
   private wander(dt: number) {
     const { toddler } = this
-    if (distance(toddler.body, placeAt(this.travelled)) > OFF_RAIL) this.travelled = travelledTo(toddler.body)
+    if (distance(toddler.body, placeAt(this.travelled)) > OFF_RAIL) this.travelled = findTravelled(toddler.body)
     if (!toddler.crawl(placeAt(this.travelled), TODDLER.speed.crawl, dt)) return
     const lit = toddler.seen().filter((player) => this.sim.isLit(player) && distance(player.body, toddler.body) < TODDLER.attention.range)
     const guide = this.chooseGuide(lit, dt)
     const pest = lit.find(({ id }) => this.tired.has(id) && this.interest.get(id)! > TODDLER.attention.annoyed)
-    if (pest && !guide) return toddler.reachFor(pest)
+    if (pest && !guide) return toddler.grab(pest)
     this.bored = guide ? 0 : this.bored + dt
-    if (guide) this.go(travelledTo(guide.body) - TODDLER.attention.gap, TODDLER.speed.crawl, dt, guide.body)
+    if (guide) this.go(findTravelled(guide.body) - TODDLER.attention.gap, TODDLER.speed.crawl, dt, guide.body)
     if (this.bored > TODDLER.boredSeconds) toddler.turn('sulk', 'sulk')
   }
 

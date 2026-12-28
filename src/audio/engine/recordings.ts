@@ -52,7 +52,7 @@ export function loadRecordings() {
   return loading
 }
 
-export function recordingOf(name: RecordingName): Recording {
+export function cutRecording(name: RecordingName): Recording {
   const [start, seconds] = cuts[name]
   return { samples: voices.subarray(Math.round(start * RECORDED_RATE), Math.round((start + seconds) * RECORDED_RATE)), rate: RECORDED_RATE }
 }

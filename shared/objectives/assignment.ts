@@ -5,10 +5,10 @@ import type { Player } from '../game/simulation.ts'
 import type { AssignmentStage, AssignmentView, PlayerStatus } from '../game/state.ts'
 import { type Assignment, askAbout, writeAssignment } from './assignments.ts'
 import { type Hall, hallsOn } from './halls.ts'
-import { Objective, type Setting, type Site, inRoom, limitFor } from './objective.ts'
+import { Objective, type Setting, type Site, inRoom, getTimeLimit } from './objective.ts'
 import { isSolo, placePair } from './placement.ts'
-import { registersFor } from './registers.ts'
-import { type Placement, ahead, walkFrom } from './sites.ts'
+import { listRegisters } from './registers.ts'
+import { type Placement, ahead, measureWalk } from './sites.ts'
 
 type Question = ReturnType<typeof askAbout>
 
@@ -29,7 +29,7 @@ export class Coursework extends Objective {
 
   constructor(setting: Setting, hall: Hall, pages: readonly Placement[], tray: Placement) {
     const sites = [...pages, tray]
-    super(setting, sites, [...pages.map(() => ASSIGNMENT.takeSeconds), ASSIGNMENT.handInSeconds], limitFor(setting.sim, sites) + ASSIGNMENT.gatherSeconds)
+    super(setting, sites, [...pages.map(() => ASSIGNMENT.takeSeconds), ASSIGNMENT.handInSeconds], getTimeLimit(setting.sim, sites) + ASSIGNMENT.gatherSeconds)
     this.hall = hall
     this.assignment = writeAssignment(setting.rng, pages.length)
   }
@@ -58,7 +58,7 @@ export class Coursework extends Objective {
     return this.sites.slice(0, -1)
   }
 
-  private keeperOf(site: Site) {
+  private findKeeper(site: Site) {
     const player = this.sim.players.get(this.holders.get(site) ?? '')
     return player && KEEPING.includes(player.status) ? player : null
   }
@@ -96,7 +96,7 @@ export class Coursework extends Objective {
   }
 
   private collect() {
-    for (const site of this.holders.keys()) if (!this.keeperOf(site)) this.putBack(site)
+    for (const site of this.holders.keys()) if (!this.findKeeper(site)) this.putBack(site)
     this.stage = this.holders.size === this.pages.length ? 'gather' : 'search'
     this.missing = this.stage === 'gather' ? this.sim.unharmed().filter(({ body }) => !inRoom(body, this.hall)).map(({ id }) => id) : []
   }
@@ -127,7 +127,7 @@ export class Coursework extends Objective {
     if (active.length === 0) return
     const called = pick(this.rng, present.length > 0 ? present : active)
     const steps = this.pages.map((_, index) => index).slice(1)
-    const others = steps.filter((index) => this.keeperOf(this.pages[index]) !== called)
+    const others = steps.filter((index) => this.findKeeper(this.pages[index]) !== called)
     this.called = called
     this.question = askAbout(this.rng, this.assignment, pick(this.rng, others.length > 0 ? others : steps))
     this.answerLeft = ASSIGNMENT.answerSeconds + this.pages.length * ASSIGNMENT.secondsPerPart
@@ -169,12 +169,12 @@ export class Coursework extends Objective {
     this.sim.lecturer.leave()
   }
 
-  protected assignmentFor(viewer: string | undefined): AssignmentView {
+  protected viewAssignment(viewer: string | undefined): AssignmentView {
     const reader = this.sim.players.get(viewer ?? '')
     const { topic, number, parts } = this.assignment
     const pages = this.pages.map((site, index) => {
       const holder = this.holders.get(site) ?? null
-      const isLegible = holder !== null && (holder === viewer || (this.isHandedIn && !this.keeperOf(site)))
+      const isLegible = holder !== null && (holder === viewer || (this.isHandedIn && !this.findKeeper(site)))
       return { holder, part: isLegible ? parts[index] : null }
     })
     const question = this.question && { part: this.question.part, choices: this.question.choices }
@@ -188,11 +188,11 @@ export function launchAssignment(setting: Setting) {
   const pages = placePair(setting, Array.from({ length: count }, () => 'page' as const), ASSIGNMENT.apart.together, ASSIGNMENT.apart.alone)
   if (!pages) return null
   const venues = hallsOn(sim.night).flatMap((hall) => {
-    const register = registersFor(sim.night).find(({ floor, room }) => floor === hall.floor && room === hall.room)
+    const register = listRegisters(sim.night).find(({ floor, room }) => floor === hall.floor && room === hall.room)
     return register && !sim.world.doorLocked[hall.door.id] ? [{ hall, tray: { ...register, kind: 'tray' as const } }] : []
   })
   if (venues.length === 0) return null
-  const detour = ({ hall }: (typeof venues)[number]) => Math.max(...pages.map((page) => walkFrom(hall, page))) + between(rng, 0, 40)
+  const detour = ({ hall }: (typeof venues)[number]) => Math.max(...pages.map((page) => measureWalk(hall, page))) + between(rng, 0, 40)
   const [{ hall, tray }] = venues.map((venue) => ({ venue, cost: detour(venue) })).sort((a, b) => a.cost - b.cost).map(({ venue }) => venue)
   return new Coursework(setting, hall, pages, tray)
 }

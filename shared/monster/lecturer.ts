@@ -69,7 +69,7 @@ export class Lecturer extends Walker {
     const place = this.hideout(PROWL.distance)
     if (!place) return false
     this.body = { ...place }
-    this.hunt(this.nearestTo(place), seconds)
+    this.hunt(this.findNearestPlayer(place), seconds)
     return true
   }
 
@@ -89,7 +89,7 @@ export class Lecturer extends Walker {
   }
 
   sawHide(player: Player) {
-    if (this.state === 'hunt' && this.target === player && this.hasLineTo(player.body, LECTURER.sawHideRange)) this.knownHider = player
+    if (this.state === 'hunt' && this.target === player && this.hasClearLine(player.body, LECTURER.sawHideRange)) this.knownHider = player
   }
 
   strikeBack(isCava: boolean) {
@@ -153,7 +153,7 @@ export class Lecturer extends Walker {
     const doorstep = findDoorstep(target)
     if (gap(this.body, doorstep) < LECTURER.reach && this.canReach(target)) return this.enter('attack')
     if (this.isRepathDue(dt, LECTURER.repathSeconds)) this.travel(doorstep)
-    if (this.follow(dt, speed) && target.status === 'active') this.closeIn(dt, speed, target.body)
+    if (this.follow(dt, speed) && target.status === 'active') this.moveCloser(dt, speed, target.body)
   }
 
   private canReach(player: Player) {

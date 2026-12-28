@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { MERCY_SECONDS, OPERATION_MERCY_SECONDS, OPERATION_SECONDS } from '../../shared/game/rules.ts'
 import { SURGEON_NIGHT } from '../support/nights.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { oneShotNames } from '../../src/audio/engine/synth.ts'
 import { DeathDeck, blastSounds, deathSounds, devouringSounds, gradingSounds, operationSounds } from '../../src/game/cues/deaths.ts'
-import { deathNames, deathOf } from '../../src/render/monster/deaths/deaths.ts'
+import { deathNames, getDeath } from '../../src/render/monster/deaths/deaths.ts'
 import { chooseYaw, glanceAt } from '../../src/render/monster/deaths/deathStage.ts'
 import * as amputation from '../../src/render/monster/deaths/amputationTimes.ts'
 import { amputationLight, sawnAt } from '../../src/render/monster/deaths/amputation.ts'
@@ -51,7 +51,7 @@ describe('deaths', () => {
 
   it.each(deathNames)('%s names existing sounds, hits in time and flashes at most three times a second', (name) => {
     const { before, scream } = deathSounds[name]
-    const { hit, worst, light = () => 1 } = deathOf(name)
+    const { hit, worst, light = () => 1 } = getDeath(name)
     expect(oneShotNames).toContain(scream)
     if (before) expect(oneShotNames).toContain(before)
     expect(hit).toBeLessThan(FACE_SECONDS - 0.5)
@@ -62,7 +62,7 @@ describe('deaths', () => {
 
 describe('the operation', () => {
   it('ends before a spared player gets up', () => {
-    const { sim } = teamOf(1, 1, SURGEON_NIGHT)
+    const { sim } = createTeam(1, 1, SURGEON_NIGHT)
     const [player] = sim.standing()
     sim.capture(player)
     expect(player.recovering).toBe(true)
@@ -227,7 +227,7 @@ describe('the devouring', () => {
   })
 
   it('is only for the ones the spider catches', () => {
-    const { sim } = teamOf(1, 1, 2)
+    const { sim } = createTeam(1, 1, 2)
     const { monster, night } = sim.snapshot()
     const spider = { night, monster: { ...monster, form: 'spider', breed: 'widow' } } as const
     expect(attackSeconds(spider)).toBe(DEVOUR_SECONDS)

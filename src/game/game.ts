@@ -4,10 +4,10 @@ import { isFlooded } from '../../shared/game/conditions.ts'
 import type { SnapEvent } from '../../shared/player/camera.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { TAU, bearing } from '../../shared/common/math.ts'
-import { type Hall, hallIn } from '../../shared/objectives/halls.ts'
+import { type Hall, findHall } from '../../shared/objectives/halls.ts'
 import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
+import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, getPace, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
 import { isInReplica } from '../../shared/map/terminals.ts'
@@ -15,7 +15,7 @@ import { isInSpace } from '../../shared/map/universe.ts'
 import { type Body, World } from '../../shared/map/world.ts'
 import type { Shout } from '../../shared/player/shouts.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
-import { progressOf } from '../../shared/oddities/distortion.ts'
+import { getProgress } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import { Microphone } from '../audio/player/microphone.ts'
 import type { Assets } from '../render/engine/assets.ts'
@@ -47,9 +47,9 @@ import { type Settings, saveSettings } from './session/settings.ts'
 import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
-import { figuresIn, findHolder, nearestTo } from './player/figures.ts'
+import { listFigures, findHolder, findNearest } from './player/figures.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, senseLecturer, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, uneaseInWater, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, getOcclusion, senseCrowd, senseDrone, senseFollower, senseLecturer, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, uneaseInWater, pickWorst } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -67,14 +67,14 @@ const FACE_HEIGHT = { host: 1.72, figure: 0.78, toddler: 2.8 }
 const CAMERA_LAMP = { beam: 1, throw: 14, beat: 0 }
 const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
 
-function prepareFor(milliseconds: number) {
+function prepareWithinTime(milliseconds: number) {
   const end = performance.now() + milliseconds
   while (performance.now() < end && !prepareObjectives()) continue
 }
 
 function filmedHall({ objective }: Snapshot) {
   const lecture = objective?.lecture
-  return lecture?.stage === 'cut' ? (hallIn(lecture.floor, lecture.room) ?? null) : null
+  return lecture?.stage === 'cut' ? (findHall(lecture.floor, lecture.room) ?? null) : null
 }
 
 const mouth = new THREE.Vector3()
@@ -205,7 +205,7 @@ export class Game {
       const elapsed = Math.max(0, now - this.last) / 1000
       this.last = now
       if (typeof cadence === 'number') this.view.pace(elapsed)
-      if (cadence === 'menu') prepareFor(PREPARATION_MS)
+      if (cadence === 'menu') prepareWithinTime(PREPARATION_MS)
       this.frame(Math.min(elapsed, MAX_STEP))
     }
     requestAnimationFrame(loop)
@@ -372,7 +372,7 @@ export class Game {
     this.view.mishaps.clear()
     this.view.trail.clear()
     building.isCalm = this.view.actors.drone.isCalm = this.settings.calm
-    const progress = progressOf(snapshot.night, snapshot.elapsed)
+    const progress = getProgress(snapshot.night, snapshot.elapsed)
     building.setNight(snapshot.night)
     building.worsen(progress)
     this.worsening.reset(progress)
@@ -439,7 +439,7 @@ export class Game {
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
     const crowd = senseCrowd(snapshot.finale, watched.floor, camera.position, facing, this.world)
     const toddler = senseToddler(snapshot.finale, self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, follower, friend, drone, crowd, toddler, lecturer, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
+    const worst = [surgeon, follower, friend, drone, crowd, toddler, lecturer, imagined].reduce<Threat>((most, other) => pickWorst(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths), uneaseInWater(snapshot.dive, watched))
     this.flicker(moment, felt)
@@ -450,7 +450,7 @@ export class Game {
 
   private faceSeizer({ dt, snapshot: { possession, finale }, self }: Moment) {
     const { camera } = this.view.stage
-    const [figure, holder] = [nearestTo(self, figuresIn(finale)), findHolder({ finale })]
+    const [figure, holder] = [findNearest(self, listFigures(finale)), findHolder({ finale })]
     if (possession) this.head.face(dt, camera, possession, FACE_HEIGHT.host)
     else if (holder) this.head.face(dt, camera, holder, FACE_HEIGHT.toddler)
     else if (figure) this.head.face(dt, camera, figure, FACE_HEIGHT.figure)
@@ -511,7 +511,7 @@ export class Game {
     walker.tipsy = this.drunkenness(self)
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()
-    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden, crouch: intent.crouch || self.emote?.emote === 'row' }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
+    if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden, crouch: intent.crouch || self.emote?.emote === 'row' }, this.world, getPace(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
     if (walker.hasLanded) sounds.ownLanding()
   }
 
@@ -519,7 +519,7 @@ export class Game {
     const { walker, controls, sounds, world } = this
     if (self.held && isInPond(self)) return walker.beTowed(dt, self)
     walker.pull = dive?.pull ?? 0
-    if (walker.step(dt, controls.intent(), world, paceOf(self))) sounds.ownStroke(walker.sprinting)
+    if (walker.step(dt, controls.intent(), world, getPace(self))) sounds.ownStroke(walker.sprinting)
   }
 
   private findTarget({ session, snapshot, self, isActive }: Moment) {
@@ -586,7 +586,7 @@ export class Game {
     building.memes.watch(dt, watchers)
     building.lamps.keepTime(snapshot.elapsed)
     building.swell = swellAt(snapshot.night, snapshot.elapsed)
-    this.worsening.update(dt, progressOf(snapshot.night, snapshot.elapsed), this.attack.isOn || isChasing)
+    this.worsening.update(dt, getProgress(snapshot.night, snapshot.elapsed), this.attack.isOn || isChasing)
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
@@ -598,7 +598,7 @@ export class Game {
     this.projection.update(dt, snapshot, this.time, this.settings.calm)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
     pub.update(dt, snapshot.objective, snapshot.players, self, stage.camera, (id, share, glass) => actors.sip(id, share, glass))
-    load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.rootOf(id), this.time)
+    load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.findRoot(id), this.time)
     exam.show(dt, snapshot.objective, watched)
     if (film) actors.film()
     this.hallucination.draw(dt, snapshot.night, eye)
@@ -643,7 +643,7 @@ export class Game {
     const isEntranced = self.taken === 'possessed'
     view.stage.daze = film ? 0 : this.drunkenness(self) * (0.6 + 0.4 * Math.sin(this.time * 0.9))
     view.tint(film ? 'film' : isEntranced ? 'trance' : 'plain')
-    if (film) Object.assign(view.stage, CAMERA_LAMP, { focus: view.footage.zoomFor(view.stage.camera) })
+    if (film) Object.assign(view.stage, CAMERA_LAMP, { focus: view.footage.getZoom(view.stage.camera) })
     else if (isEntranced) Object.assign(view.stage, { beam: TRANCE.beam, dread: TRANCE.dread, beat: settings.calm ? 0 : 0.5 + 0.5 * Math.sin(this.time * TAU * TRANCE.breathsPerSecond) })
   }
 
@@ -664,7 +664,7 @@ export class Game {
     }, occlusion)
     const { moved } = this.view.building.areas.arrangements
     if (moved) sounds.engine.play(...cueArrangement(moved))
-    sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
+    sounds.haunts.sync(snapshot.oddities, (spot) => getOcclusion(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }
 
   private hearMarks({ marks }: Snapshot) {

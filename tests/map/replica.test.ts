@@ -30,7 +30,7 @@ describe('every replica', () => {
   it('is one connected place where everything has a room of its own', () => {
     drawAll((layout, seed) => {
       const { cells, well, punches, terminal, reader, stairs, rooms } = layout
-      const steps = new Replica(layout).stepsFrom(layout.arrival)
+      const steps = new Replica(layout).countSteps(layout.arrival)
       expect(steps.filter((count, cell) => count === Infinity && cell !== well), `seed ${seed}`).toEqual([])
       expect(steps[well]).toBe(Infinity)
       expect(cells.length).toBe(layout.columns * layout.rows)

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { CEILING_HEIGHT, doors } from '../../../shared/map/building.ts'
-import { type FloorKind, floorKinds, lastStepOf, planFloorArrangements, startle } from '../../../shared/map/furniture/floorArrangements.ts'
+import { type FloorKind, floorKinds, getLastStep, planFloorArrangements, startle } from '../../../shared/map/furniture/floorArrangements.ts'
 import { spots } from '../../../shared/map/furniture/furniture.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { isWalkable } from '../../../shared/map/grid.ts'
@@ -36,7 +36,7 @@ describe('things laid out on the floor', () => {
     state.update(0.1, [{ floor: 1, x: 10, z: 12, yaw: 0 }])
     expect(state.turned).toBeGreaterThan(0)
     for (let i = 0; i < 40; i++) state.update(0.1, [])
-    expect(state.turned).toBe(lastStepOf('books'))
+    expect(state.turned).toBe(getLastStep('books'))
   })
 
   it('change behind your back when nobody looks', () => {
@@ -48,7 +48,7 @@ describe('things laid out on the floor', () => {
   it.each(floorKinds)('%s fits between the floor and the ceiling at every step without costing much', (kind) => {
     const draw = floorScenes[kind](createRng(4), MAX_PLAYERS)
     const light = lights[kind]?.(createRng(4))
-    for (let step = 0; step <= lastStepOf(kind); step++) {
+    for (let step = 0; step <= getLastStep(kind); step++) {
       const geometry = merged([...draw(step), ...(light?.(step).shapes ?? [])])
       const { min, max } = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute)
       expect(min.y).toBeGreaterThan(-0.05)

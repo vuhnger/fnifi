@@ -69,7 +69,7 @@ export class Morgue {
     placed.updateMatrixWorld(true)
     const parts: CorpsePart[] = []
     placed.traverse((object) => {
-      if (object instanceof THREE.SkinnedMesh) parts.push({ geometry: bakeSkin(object), material: this.materialOf(name, object.material as THREE.MeshStandardMaterial) })
+      if (object instanceof THREE.SkinnedMesh) parts.push({ geometry: bakeSkin(object), material: this.getMaterial(name, object.material as THREE.MeshStandardMaterial) })
     })
     const hips = character.bone('').getWorldPosition(new THREE.Vector3())
     const lowest = Math.min(...parts.map(({ geometry }) => new THREE.Box3().setFromBufferAttribute(geometry.attributes.position as THREE.BufferAttribute).min.y))
@@ -86,7 +86,7 @@ export class Morgue {
     return parts
   }
 
-  private materialOf(name: CharacterName, source: THREE.MeshStandardMaterial) {
+  private getMaterial(name: CharacterName, source: THREE.MeshStandardMaterial) {
     const key = `${name}:${source.name}`
     const material = this.materials.get(key) ?? Object.assign(source.clone(), source.alphaTest ? {} : { vertexColors: true, side: THREE.DoubleSide })
     this.materials.set(key, material)

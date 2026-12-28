@@ -1,5 +1,5 @@
 import type { Objective, Setting } from './objective.ts'
-import { certain, destinationFor, launchers, planFor, required } from './plays.ts'
+import { certain, pickDestination, launchers, createPlan, required } from './plays.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { FAILURE_NOISE, OBJECTIVE_TRUCE_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -45,8 +45,8 @@ export class Objectives {
 
   reset() {
     this.current = null
-    this.plan = planFor(this.rng, this.sim.night)
-    this.destination = destinationFor(this.rng, this.sim.night)
+    this.plan = createPlan(this.rng, this.sim.night)
+    this.destination = pickDestination(this.rng, this.sim.night)
     this.tally = { completed: 0, failed: 0, planned: this.plan.length }
     this.calm = between(this.rng, ...FIRST_CALM)
     this.truce = 0

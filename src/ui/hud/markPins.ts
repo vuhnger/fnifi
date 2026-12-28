@@ -3,7 +3,7 @@ import type { Body } from '../../../shared/map/world.ts'
 import type { Pin } from '../../game/player/marks.ts'
 import { strings, fill } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
-import { type Named, nameOf } from './names.ts'
+import { type Named, findName } from './names.ts'
 import { describeWay } from './task.ts'
 
 export function describePin({ mark, distance }: Pick<Pin, 'mark' | 'distance'>, self: Body) {
@@ -23,7 +23,7 @@ export class MarkPins {
       element.style.left = `${(50 + pin.x * 50).toFixed(2)}%`
       element.style.top = `${(50 - pin.y * 50).toFixed(2)}%`
       element.classList.toggle('aside', !pin.isAhead)
-      text(name, nameOf(players, pin.mark.player))
+      text(name, findName(players, pin.mark.player))
       text(way, describePin(pin, self))
     })
   }

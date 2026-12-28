@@ -2,7 +2,7 @@ import { type Door, type Floor, EXIT, descents, doors, isSolid, isUnderground, i
 import { type Point, bearing, clamp, closest, distance, wrapAngle } from '../common/math.ts'
 import { isInLift } from '../objects/lift.ts'
 import { type PathCost, doorAt, isWalkable, nearestWalkable, walkableLine } from '../map/grid.ts'
-import { entryTo, isOpenOn, regionFrom } from '../map/nav.ts'
+import { findEntry, isOpenOn, createRegion } from '../map/nav.ts'
 import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
 import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT, MUFFLED, STALK } from '../game/rules.ts'
@@ -74,19 +74,19 @@ export abstract class Walker {
     return [...this.sim.players.values()].filter((player) => player.status !== 'dead')
   }
 
-  protected nearestTo(point: Body) {
+  protected findNearestPlayer(point: Body) {
     return closest(this.sim.standing(), ({ body }) => travelCost(body, point))
   }
 
   protected hideout(ideal: number, otherFloor = 20): Body | null {
-    const reachable = regionFrom(this.body, this.passage(0))
+    const reachable = createRegion(this.body, this.passage(0))
     const players = this.present()
     let best: { point: Body | null; score: number } = { point: null, score: Infinity }
     for (let sample = 0; sample < WARP_SAMPLES; sample++) {
       const point = this.randomSpot()
       if (!this.isOpen(point) || !isWalkable(point) || doorAt(point) >= 0 || !reachable(point)) continue
       if (players.some((player) => distance(player.body, point) < WARP_DISTANCE || this.watching(player, point))) continue
-      const nearest = this.nearestTo(point)
+      const nearest = this.findNearestPlayer(point)
       if (!nearest) return null
       const ahead = Math.cos(bearing(nearest.body, point) - nearest.yaw)
       const score = Math.abs(distance(nearest.body, point) - ideal) + (nearest.body.floor === point.floor ? 0 : otherFloor) - ahead * 8
@@ -106,7 +106,7 @@ export abstract class Walker {
     return isOpenOn(this.sim.night, point) || this.sim.office.isOpenAt(point)
   }
 
-  protected pointIn(room: (typeof rooms)[number]): Body {
+  protected pickPoint(room: (typeof rooms)[number]): Body {
     const area = pick(this.rng, room.rects)
     return {
       floor: room.floor,
@@ -116,7 +116,7 @@ export abstract class Walker {
   }
 
   protected randomSpot() {
-    return this.pointIn(pick(this.rng, destinations))
+    return this.pickPoint(pick(this.rng, destinations))
   }
 
   protected openSpots(count: number) {
@@ -125,7 +125,7 @@ export abstract class Walker {
 
   protected runAway() {
     const away = (spot: Body) => this.playerDistance(spot) - gap(spot, this.body)
-    return this.openSpots(STALK.samples).sort((a, b) => away(b) - away(a)).slice(0, STALK.routes).some((spot) => this.strollTo(spot) && this.leadsAway())
+    return this.openSpots(STALK.samples).sort((a, b) => away(b) - away(a)).slice(0, STALK.routes).some((spot) => this.stroll(spot) && this.leadsAway())
   }
 
   private leadsAway() {
@@ -147,14 +147,14 @@ export abstract class Walker {
   protected travel(goal: Body) {
     this.goal = isInBliss(goal) ? DOORSTEP : isInSpace(goal) ? GATE_FRONT : isInReplica(goal) ? TELETYPE_FRONT : isUnderground(goal) ? thresholdAbove(goal) : { ...goal }
     const path = findWay(this.body, this.goal, this.passage(3)) ?? []
-    const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && entryTo(this.body) !== this.body
+    const isAlreadyClimbing = path.length > 1 && path[1].floor !== path[0].floor && findEntry(this.body) !== this.body
     this.path = isAlreadyClimbing ? path.slice(1) : path
     this.step = 0
     this.considerRiding()
     return this.path.length > 0
   }
 
-  protected strollTo(point: Body) {
+  protected stroll(point: Body) {
     return this.travel(nearestWalkable(point))
   }
 
@@ -175,11 +175,11 @@ export abstract class Walker {
     return !players.some((player) => this.watching(player, spot))
   }
 
-  protected hasLineTo(body: Body, range: number) {
+  protected hasClearLine(body: Body, range: number) {
     return gap(body, this.body) < range && this.sim.world.clear(this.body.floor, this.body, body, EYE_STANDING)
   }
 
-  protected hasViewOf({ body, crouched }: Player) {
+  protected hasView({ body, crouched }: Player) {
     return this.sim.world.clear(this.body.floor, this.body, body, crouched ? EYE_CROUCHED : EYE_STANDING)
   }
 
@@ -241,7 +241,7 @@ export abstract class Walker {
     return false
   }
 
-  protected closeIn(dt: number, speed: number, goal: Body) {
+  protected moveCloser(dt: number, speed: number, goal: Body) {
     if (goal.floor !== this.body.floor || isWalkable(goal) || isInSpace(goal)) return
     this.dismount()
     this.yaw = bearing(this.body, goal)

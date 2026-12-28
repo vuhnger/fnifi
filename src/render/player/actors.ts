@@ -87,7 +87,7 @@ export class Actors {
     for (const friend of [this.own, ...this.friends]) friend.hideName()
   }
 
-  rootOf(id: string) {
+  findRoot(id: string) {
     return this.friends.find((friend) => friend.id === id)?.root
   }
 
@@ -143,7 +143,7 @@ export class Actors {
     this.guardRobot.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
     this.possessed.update(dt, snapshot, time, eye, watchedId)
-    this.crowd.update(dt, snapshot.finale?.scene ?? null, this.hostsIn(snapshot, eye, watchedId))
+    this.crowd.update(dt, snapshot.finale?.scene ?? null, this.listHosts(snapshot, eye, watchedId))
     this.keepsakes.update(dt, snapshot.finale?.scene ?? null)
     this.toddler.update(dt, snapshot, time, eye, watchedId)
     this.processes.update(dt, snapshot, time, eye)
@@ -151,8 +151,8 @@ export class Actors {
     this.impostors.update(dt, snapshot, time, eye)
   }
 
-  private hostsIn({ players }: Snapshot, eye: THREE.Vector3, watchedId: string): Host[] {
-    return players.map((player) => ({ at: player, shown: player.id === watchedId ? eye : (this.rootOf(player.id)?.position ?? player) }))
+  private listHosts({ players }: Snapshot, eye: THREE.Vector3, watchedId: string): Host[] {
+    return players.map((player) => ({ at: player, shown: player.id === watchedId ? eye : (this.findRoot(player.id)?.position ?? player) }))
   }
 
   private imitate(dt: number, { lookalike: view, players }: Snapshot, eye: THREE.Vector3) {

@@ -4,7 +4,7 @@ import { FLOOR_HEIGHT, WALL_THICKNESS, rooms } from '../../../../shared/map/buil
 import type { OddityView } from '../../../../shared/oddities/oddity.ts'
 import { noise } from '../../engine/noise.ts'
 import type { Act, Glow } from './act.ts'
-import { at, ease, flicker, levelOf, merged, slab } from '../../engine/shapes.ts'
+import { at, ease, flicker, getFloorLevel, merged, slab } from '../../engine/shapes.ts'
 import { displaceShader } from '../../engine/displacement.ts'
 
 const DOOR_WIDE = 1.1
@@ -85,7 +85,7 @@ export class Lift implements Act {
       const inside = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_WIDE, DOOR_TALL).translate(0, DOOR_TALL / 2, -0.02), this.shader)
       const doors = [0, 1].map(() => new THREE.Mesh(leaf, paint))
       group.add(new THREE.Mesh(frame, paint), ...doors, inside, new THREE.Mesh(signals, lamp))
-      group.position.set(x, levelOf(room.floor), z)
+      group.position.set(x, getFloorLevel(room.floor), z)
       this.root.add(group)
       const car = { group, doors, inside, lamp, x, z, floor: room.floor }
       this.slide(car, 0)
@@ -126,7 +126,7 @@ export class Lift implements Act {
     this.shader.uniforms.power.value = power
     this.shader.uniforms.time.value = time % 1000
     car.lamp.color.setRGB(1, 0.45, 0.16).multiplyScalar(view.phase === 'rest' ? 0.08 : 1.1)
-    this.glow.position.set(car.x, levelOf(car.floor) + 1.7, car.z + 0.75)
+    this.glow.position.set(car.x, getFloorLevel(car.floor) + 1.7, car.z + 0.75)
     this.glow.intensity = open * power * 4.5
   }
 }

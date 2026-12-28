@@ -4,7 +4,7 @@ import { QUESTIONS_PER_PLANET } from '../../../../shared/objectives/voyage.ts'
 import type { PlanetView } from '../../../../shared/game/state.ts'
 import { HUB, PLANET_RADIUS, CAP_BASE, planets } from '../../../../shared/map/universe.ts'
 import { strings } from '../../../locales/strings.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { mergeGeometries } from '../../engine/geometry.ts'
 import { createGlow } from './glow.ts'
 import { HUB_CENTER, output, sunlight } from './glsl.ts'
@@ -47,8 +47,8 @@ function createBeam() {
 
 class Station {
   readonly root = new THREE.Group()
-  private readonly screen = canvasOf(512, 330)
-  private readonly texture = textureOf(this.screen.canvas)
+  private readonly screen = createCanvas(512, 330)
+  private readonly texture = createTexture(this.screen.canvas)
   private readonly tint: THREE.Color
   private solved = -1
 

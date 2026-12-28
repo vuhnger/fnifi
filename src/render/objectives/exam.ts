@@ -5,7 +5,7 @@ import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import { type Grade, type ObjectiveView, grades } from '../../../shared/game/state.ts'
 import { GRADING_HALL, blackboard, marks, protocolSite, teacherDesk } from '../../../shared/objectives/grades.ts'
 import { strings } from '../../locales/strings.ts'
-import { drawingOf } from '../engine/canvas.ts'
+import { createDrawing } from '../engine/canvas.ts'
 import { HAND, writeLetter } from '../engine/fonts.ts'
 
 const MARKS = { pixels: 192, size: 0.62, lift: 0.012, glow: 0.1 }
@@ -26,7 +26,7 @@ function drawChalk(context: CanvasRenderingContext2D, grade: string, x: number, 
 }
 
 function createMarks() {
-  const { context, texture } = drawingOf(MARKS.pixels * grades.length, MARKS.pixels)
+  const { context, texture } = createDrawing(MARKS.pixels * grades.length, MARKS.pixels)
   grades.forEach((grade, index) => drawChalk(context, grade, index * MARKS.pixels, MARKS.pixels))
   const material = new THREE.MeshStandardMaterial({ map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: MARKS.glow, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   return marks.map(({ x, z }, index) => {
@@ -42,7 +42,7 @@ function createMarks() {
 
 class Protocol {
   readonly root = new THREE.Group()
-  private readonly page = drawingOf(PROTOCOL.pixels, Math.round((PROTOCOL.pixels * PROTOCOL.depth) / PROTOCOL.width))
+  private readonly page = createDrawing(PROTOCOL.pixels, Math.round((PROTOCOL.pixels * PROTOCOL.depth) / PROTOCOL.width))
   private signed = -1
 
   constructor() {
@@ -105,7 +105,7 @@ function drawFigure(context: CanvasRenderingContext2D, width: number, height: nu
 
 class Shadow {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
-  private readonly drawing = drawingOf(SHADOW.pixels, Math.round((SHADOW.pixels * SHADOW.height) / SHADOW.width))
+  private readonly drawing = createDrawing(SHADOW.pixels, Math.round((SHADOW.pixels * SHADOW.height) / SHADOW.width))
   private grade: Grade | null = null
 
   constructor() {

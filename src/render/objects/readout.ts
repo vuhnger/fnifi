@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 
 const UNLIT = '#030605'
 
 export class Readout {
   readonly material: THREE.MeshBasicMaterial
-  private readonly surface = canvasOf(128, 64)
-  private readonly texture = textureOf(this.surface.canvas)
+  private readonly surface = createCanvas(128, 64)
+  private readonly texture = createTexture(this.surface.canvas)
   private readonly ink: string
   private readonly backlight: string
   private shown: string | null = null

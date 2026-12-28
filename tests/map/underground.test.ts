@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { START, bounds, descents, doors, heightAt, isSolid, isUnderground, isUndergroundRoom, rooms } from '../../shared/map/building.ts'
 import { lockers, props } from '../../shared/map/furniture/furniture.ts'
 import { type PathCost, isWalkable } from '../../shared/map/grid.ts'
-import { findPath, isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { findPath, isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { UNDERGROUND, mirrored } from '../../shared/map/underground.ts'
 import { LAST_NIGHT } from '../../shared/game/nights.ts'
 import { itemSpots } from '../../shared/game/rules.ts'
 import { STAGE, STAGE_HEIGHT } from '../../shared/map/pub.ts'
 import { corners } from '../../shared/oddities/lookalike.ts'
-import { type PlacedKind, mountsIn, roomsFor, siteRooms } from '../../shared/objectives/sites.ts'
+import { type PlacedKind, mountsIn, listSiteRooms, siteRooms } from '../../shared/objectives/sites.ts'
 import { destinations } from '../../shared/monster/walker.ts'
 import { dumpsters } from '../../shared/objects/dumpsters.ts'
 
 const halls = rooms.filter((room) => room.floor === UNDERGROUND && !isSolid(room))
-const isOpenedBy = (night: number) => (door: number) => (doors[door] && doors[door].opensNight <= night ? 0 : Infinity)
+const createDoorCost = (night: number) => (door: number) => (doors[door] && doors[door].opensNight <= night ? 0 : Infinity)
 const only = (way: number): PathCost => ({ doorPenalty: (door) => (!doors[door] || (descents.includes(door) && door !== way) ? Infinity : 0) })
 const hall = { floor: UNDERGROUND, x: 45, z: 10.5 }
 
@@ -36,7 +36,7 @@ describe('the floor below Escape', () => {
   })
 
   it('reaches every hall and every dumpster on the second night', () => {
-    const isReached = regionFrom(START, { doorPenalty: isOpenedBy(2) })
+    const isReached = createRegion(START, { doorPenalty: createDoorCost(2) })
     for (const room of halls) {
       const inside = Array.from({ length: 400 }, (_, i) => ({ floor: UNDERGROUND, x: room.rects[0]!.x0 + 0.5 + (i % 20) * 0.9, z: room.rects[0]!.z0 + 0.5 + Math.floor(i / 20) * 0.9 })).filter((spot) => isWalkable(spot))
       expect(inside.some(isReached), room.id).toBe(true)
@@ -57,7 +57,7 @@ describe('the floor below Escape', () => {
     expect(lockers.some(isUnderground)).toBe(false)
     expect(corners.some(isUnderground)).toBe(false)
     expect(destinations.some(isUndergroundRoom)).toBe(false)
-    for (const kind of Object.keys(siteRooms) as PlacedKind[]) for (const room of roomsFor(kind, LAST_NIGHT)) expect(mountsIn(room).some(isUnderground), `${kind} in ${room.id}`).toBe(false)
+    for (const kind of Object.keys(siteRooms) as PlacedKind[]) for (const room of listSiteRooms(kind, LAST_NIGHT)) expect(mountsIn(room).some(isUnderground), `${kind} in ${room.id}`).toBe(false)
   })
 
   it('is no shortcut for whoever takes the usual way', () => {

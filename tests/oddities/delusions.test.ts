@@ -33,7 +33,7 @@ function findFigure(isWanted: (figure: Figure) => boolean) {
   throw new Error('no such figure')
 }
 
-function outburstOf(dazed: Dazed) {
+function collectOutburst(dazed: Dazed) {
   const delusions = new Delusions(createRng(1))
   const visions: Figure[] = []
   live(delusions, dazed, ({ figure, happenings }) => {
@@ -114,22 +114,22 @@ describe('the delusions of a concussed player', () => {
   it('go wild from the doorway to behind them, down the hall, over their head and into their face', () => {
     const dazed = createDazed({ body: { floor: 0, x: 22.5, z: 16.2 }, yaw: Math.PI })
     dazed.world.doorOpen.fill(true)
-    const visions = outburstOf(dazed)
+    const visions = collectOutburst(dazed)
     const [doorway, behind, rush, above, ...faces] = visions
-    const turnOf = ({ body }: Figure) => Math.abs(wrapAngle(bearing(dazed.body, body) - dazed.yaw))
+    const getTurn = ({ body }: Figure) => Math.abs(wrapAngle(bearing(dazed.body, body) - dazed.yaw))
     expect(dazed.world.clear(0, dazed.body, doorway.body, EYE_STANDING)).toBe(true)
     expect(doorAt({ floor: 0, x: dazed.body.x, z: (dazed.body.z + doorway.body.z) / 2 })).toBeGreaterThanOrEqual(0)
-    expect(turnOf(behind)).toBeCloseTo(Math.PI, 1)
+    expect(getTurn(behind)).toBeCloseTo(Math.PI, 1)
     expect(rush).toMatchObject({ act: 'charge' })
     expect(rush.haste).toBeGreaterThan(2)
-    expect(turnOf(rush)).toBeLessThan(0.2)
+    expect(getTurn(rush)).toBeLessThan(0.2)
     expect(above.cling).toBe(CEILING_HEIGHT)
-    expect(faces.map((face) => Math.round(turnOf(face)))).toEqual([0, 3, 0, 3, 0])
+    expect(faces.map((face) => Math.round(getTurn(face)))).toEqual([0, 3, 0, 3, 0])
     expect(visions.every(({ form }) => form === 'pantemann')).toBe(true)
   })
 
   it('skip the doorway when no door stands open', () => {
-    const [behind, rush] = outburstOf(createDazed())
+    const [behind, rush] = collectOutburst(createDazed())
     expect(behind.hold).not.toBeNull()
     expect(rush.act).toBe('charge')
   })

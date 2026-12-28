@@ -12,7 +12,7 @@ import { UNDERGROUND } from '../../shared/map/underground.ts'
 import { type Body, World } from '../../shared/map/world.ts'
 import { TUB_KEY } from '../../shared/objects/exitKey.ts'
 import { OFFICE_DOORSTEP } from '../../shared/objects/studentOffice.ts'
-import { type Goal, findGuide, followPath, goalsFor, turnTowards } from '../../src/game/player/guide.ts'
+import { type Goal, findGuide, followPath, listGoals, turnTowards } from '../../src/game/player/guide.ts'
 
 function firstNight(name = 'a') {
   const sim = new Simulation(3)
@@ -25,7 +25,7 @@ function firstNight(name = 'a') {
 
 function firstGoal(change: Partial<Snapshot>, own: Partial<PlayerView> = {}) {
   const { snapshot, self, items } = firstNight()
-  return goalsFor({ ...snapshot, ...change }, { ...self, ...own }, items)[0]
+  return listGoals({ ...snapshot, ...change }, { ...self, ...own }, items)[0]
 }
 
 const { quota } = firstNight().snapshot
@@ -33,7 +33,7 @@ const chasing = { ...firstNight().snapshot.monster, state: 'chase' as const, tar
 const site: SiteView = { ...START, id: 1, kind: 'switch', room: '', yaw: 0, state: 'idle', progress: 0, assigned: null, holder: null }
 const objective = { id: 1, kind: 'switches', left: 60, limit: 60, progress: 0, named: null, code: null, sites: [site] } as unknown as Snapshot['objective']
 
-const gapTo = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.hypot(from.x - to.x, from.z - to.z)
+const measureGap = (from: { x: number; z: number }, to: { x: number; z: number }) => Math.hypot(from.x - to.x, from.z - to.z)
 
 function walkToNearest(world: World, start: Body, places: Goal['places'], sway = 0) {
   const goals: Goal[] = [{ kind: 'collect', places }]
@@ -46,7 +46,7 @@ function walkToNearest(world: World, start: Body, places: Goal['places'], sway =
   let swings = 0
   let last = { turn: 0, frame: 0 }
   const chosen = new Set([JSON.stringify(guide.place)])
-  for (let frame = 1; frame < 60 * 200 && (body.floor !== guide.place.floor || gapTo(body, guide.place) >= 1.2); frame++) {
+  for (let frame = 1; frame < 60 * 200 && (body.floor !== guide.place.floor || measureGap(body, guide.place) >= 1.2); frame++) {
     guide = frame % 60 === 0 ? findGuide(body, goals, world, guide)! : { ...guide, ...followPath(body, guide.path) }
     chosen.add(JSON.stringify(guide.place))
     const next = turnTowards(body, 0, guide.ahead)
@@ -72,16 +72,16 @@ describe('the next goal', () => {
   it('leaves the sack to be found by ear', () => {
     const { snapshot, self, items } = firstNight()
     const sack = { id: 999, kind: 'sack' as const, floor: UNDERGROUND, x: 20, y: 0, z: 10, note: 0, machine: null }
-    expect(goalsFor(snapshot, { ...self, floor: UNDERGROUND, x: 30, z: 10 }, [...items, sack]).flatMap(({ places }) => places)).not.toContain(sack)
+    expect(listGoals(snapshot, { ...self, floor: UNDERGROUND, x: 30, z: 10 }, [...items, sack]).flatMap(({ places }) => places)).not.toContain(sack)
   })
   it('leads to the key, then to the entrance, and everybody else to meet it there', () => {
     const { snapshot, self, items } = firstNight()
     const key = { id: 999, kind: 'key' as const, ...TUB_KEY, note: 0, machine: null }
     const done = { ...snapshot, night: 5, deposited: snapshot.quota }
-    expect(goalsFor(done, { ...self, bag: ['can'], deliveries: [0] }, [...items, key])[0]).toEqual({ kind: 'key', places: [key] })
+    expect(listGoals(done, { ...self, bag: ['can'], deliveries: [0] }, [...items, key])[0]).toEqual({ kind: 'key', places: [key] })
     const carrier = { ...self, id: 'z', bag: ['key' as const] }
-    expect(goalsFor(done, carrier, items)[0]).toEqual({ kind: 'unlock', places: [EXIT] })
-    expect(goalsFor({ ...done, players: [self, carrier] }, self, items)[0]).toEqual({ kind: 'meet', places: [EXIT] })
+    expect(listGoals(done, carrier, items)[0]).toEqual({ kind: 'unlock', places: [EXIT] })
+    expect(listGoals({ ...done, players: [self, carrier] }, self, items)[0]).toEqual({ kind: 'meet', places: [EXIT] })
   })
   it('keeps collecting while the bag has room and the quota is far away', () => expect(firstGoal({}, { bag: ['can'] })?.kind).toBe('collect'))
   it('sends everyone home when the entrance opens', () => expect(firstGoal({ exitOpen: true })).toEqual({ kind: 'leave', places: [EXIT] }))
@@ -147,13 +147,13 @@ describe('the way', () => {
     const step = SPEED.walk / 60
     let body: Body = START
     for (const place of [MACHINE, upstairs[0], BREAKER, upstairs[upstairs.length - 1], EXIT]) {
-      const wayTo = () => findGuide(body, [{ kind: 'collect', places: [place] }], world)!
-      let frames = (wayTo().distance / step) * 1.6
-      for (let way = wayTo(); way.distance > 1.6 && frames > 0; way = wayTo()) {
+      const findWay = () => findGuide(body, [{ kind: 'collect', places: [place] }], world)!
+      let frames = (findWay().distance / step) * 1.6
+      for (let way = findWay(); way.distance > 1.6 && frames > 0; way = findWay()) {
         const heading = Math.atan2(way.ahead.x - body.x, way.ahead.z - body.z)
         for (let i = 0; i < 12; i++, frames--) body = world.move(body, Math.sin(heading) * step, Math.cos(heading) * step, PLAYER_RADIUS)
       }
-      expect(wayTo().distance).toBeLessThanOrEqual(1.6)
+      expect(findWay().distance).toBeLessThanOrEqual(1.6)
     }
   })
 
@@ -163,14 +163,14 @@ describe('the way', () => {
     const locked = chooseLocks(night, night)
     world.sync({ doors: locked.map((isLocked) => !isLocked), locked, shutters: [] })
     let body: Body = start
-    let left = itemSpots.filter((spot) => gapTo(start, spot) > 12)
+    let left = itemSpots.filter((spot) => measureGap(start, spot) > 12)
     for (let collected = 0; collected < 5; collected++) {
       const walk = walkToNearest(world, body, left)
       expect(walk.chosen.size).toBe(1)
       expect(walk.sharpestTurn).toBeLessThan(2.2)
-      expect(gapTo(walk.body, walk.place)).toBeLessThan(1.2)
+      expect(measureGap(walk.body, walk.place)).toBeLessThan(1.2)
       body = walk.body
-      left = left.filter((spot) => spot.floor !== walk.place.floor || gapTo(spot, walk.place) > 1)
+      left = left.filter((spot) => spot.floor !== walk.place.floor || measureGap(spot, walk.place) > 1)
     }
   })
 
@@ -185,7 +185,7 @@ describe('the way', () => {
     world.doorOpen.fill(true)
     const walk = walkToNearest(world, start as Body, [place as Body], sway)
     expect(walk.body.floor).toBe(place.floor)
-    expect(gapTo(walk.body, place)).toBeLessThan(1.2)
+    expect(measureGap(walk.body, place)).toBeLessThan(1.2)
     expect(walk.flips).toBeLessThan(3)
   })
 
@@ -195,7 +195,7 @@ describe('the way', () => {
     const entrance = { floor: 0, x: -18, z: -9 } as const
     for (const [start, place] of [[entrance, machine], [machine, entrance]] as const) {
       const walk = walkToNearest(world, start, [place], sway)
-      expect(gapTo(walk.body, place)).toBeLessThan(1.2)
+      expect(measureGap(walk.body, place)).toBeLessThan(1.2)
       expect(walk.swings).toBe(0)
     }
   })

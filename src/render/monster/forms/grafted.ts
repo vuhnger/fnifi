@@ -26,8 +26,8 @@ export function draft(shape: Shape, plans: readonly Plan[], { stride = 1, ...gro
   const homes = plans.flatMap(({ x, z, isHand }) => SIDES.map(({ outward }): Home => ({ x: x * outward, z, isHand })))
   const limbs = plans.flatMap(({ anchor: [x, y, z], ...plan }, i) => SIDES.map(({ side, outward }): Limb => ({ ...plan, side, anchor: [x * outward, y, z], name: `Limb${i}${side}` })))
   const graft = memoize((figure: THREE.Group) => graftLimbs(figure, limbs, growth))
-  const castOf = ({ characters, clips }: Cast): Cast => ({ clips, characters: { ...characters, pantemannen: graft(characters.pantemannen) } })
-  return { shape, homes, limbs, stride, castOf }
+  const createCast = ({ characters, clips }: Cast): Cast => ({ clips, characters: { ...characters, pantemannen: graft(characters.pantemannen) } })
+  return { shape, homes, limbs, stride, createCast }
 }
 
 function orient(bone: THREE.Object3D, world: THREE.Quaternion) {
@@ -55,8 +55,8 @@ export abstract class Grafted extends Creature {
   private elapsed = 0
   private isHauling = false
 
-  constructor(assets: Cast, { shape, homes, limbs, stride, castOf }: Blueprint) {
-    super(castOf(assets), 'pantemannen', threadbare, shape)
+  constructor(assets: Cast, { shape, homes, limbs, stride, createCast }: Blueprint) {
+    super(createCast(assets), 'pantemannen', threadbare, shape)
     this.root.traverse((mesh) => {
       if (mesh instanceof THREE.SkinnedMesh && mesh.material.name === 'body') Object.assign(mesh.material, { vertexColors: true, side: THREE.DoubleSide })
     })

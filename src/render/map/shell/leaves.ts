@@ -23,17 +23,17 @@ export const FRAMES: Record<LeafKind, { finish: Finish; casing: number }> = {
   lift: { finish: 'steel', casing: 0.09 },
 }
 
-export function leafKindOf({ floor, kind, rooms: ids }: Pick<Door, 'floor' | 'kind' | 'rooms'>): LeafKind {
+export function getLeafKind({ floor, kind, rooms: ids }: Pick<Door, 'floor' | 'kind' | 'rooms'>): LeafKind {
   if (kind === 'lift') return kind
   const kinds: string[] = ids.map((id) => roomById(floor, id).kind)
-  const leadsTo = (options: string[]) => kinds.some((kind) => options.includes(kind))
-  if (leadsTo(['auditorium']) || ids.includes('smalltalk')) return 'auditorium'
-  if (leadsTo(['toilet'])) return 'toilet'
-  if (leadsTo(['pub'])) return 'pub'
-  if (leadsTo(TECHNICAL)) return 'technical'
+  const hasRoomKind = (options: string[]) => kinds.some((kind) => options.includes(kind))
+  if (hasRoomKind(['auditorium']) || ids.includes('smalltalk')) return 'auditorium'
+  if (hasRoomKind(['toilet'])) return 'toilet'
+  if (hasRoomKind(['pub'])) return 'pub'
+  if (hasRoomKind(TECHNICAL)) return 'technical'
   if (walls.some((wall) => wall.kind === 'partition' && wall.floor === floor && ids.every((id) => wall.rooms.includes(id)))) return 'partition'
-  if (leadsTo(['office'])) return 'office'
-  return leadsTo(TAUGHT) ? 'seminar' : 'glazed'
+  if (hasRoomKind(['office'])) return 'office'
+  return hasRoomKind(TAUGHT) ? 'seminar' : 'glazed'
 }
 
 type LeafBatch = Batch<Finish>

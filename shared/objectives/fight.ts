@@ -12,7 +12,7 @@ import { type Body, gap } from '../map/world.ts'
 const DRAG = { full: 0.35, partial: 0.75 }
 const UNTOUCHABLE: readonly MonsterState[] = ['absent', 'retreat', 'bolt', 'attack']
 
-function isLitBy(sim: Simulation, player: Player, target: Body) {
+function isInBeam(sim: Simulation, player: Player, target: Body) {
   if (player.status !== 'active' || !player.light || player.battery <= 0 || gap(player.body, target) > BEAM.range) return false
   return angleOff(player.body, player.yaw, target) < BEAM.angle && sim.world.clear(target.floor, player.body, target, EYE_STANDING)
 }
@@ -38,7 +38,7 @@ class BurnStage extends GoadStage {
     this.goad(dt, BURN.provokeSeconds)
     if (!this.isVulnerable) return false
     const standing = this.sim.standing()
-    const beams = standing.filter((player) => isLitBy(this.sim, player, monster.body)).length
+    const beams = standing.filter((player) => isInBeam(this.sim, player, monster.body)).length
     const isBurning = beams > 0 && beams >= Math.min(BURN.beams, standing.length)
     monster.dazzle(isBurning ? DRAG.full : beams > 0 ? DRAG.partial : 1)
     return isBurning && this.burn((dt * BURN.rounds) / this.rounds / (standing.length === 1 ? BURN.alone : BURN.together))

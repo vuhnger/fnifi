@@ -11,7 +11,7 @@ import { Flies } from '../../src/audio/map/flies.ts'
 import { DOORSTEP } from '../../shared/map/bliss.ts'
 import { chooseDistant } from '../../src/audio/map/distant.ts'
 import { remember } from '../../src/audio/engine/recent.ts'
-import { ease, MIN_GAP_SECONDS, moodFor, nextPause, windExposure } from '../../src/audio/map/mood.ts'
+import { ease, MIN_GAP_SECONDS, getMood, nextPause, windExposure } from '../../src/audio/map/mood.ts'
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
 import { easeTension, type Threat } from '../../src/game/fear/threat.ts'
 
@@ -63,8 +63,8 @@ describe('mixing', () => {
 
 describe('mood', () => {
   test('losing power silences the machines and deepens the dread', () => {
-    const lit = moodFor(calm, 0)
-    const dark = moodFor({ ...calm, powered: false }, 0)
+    const lit = getMood(calm, 0)
+    const dark = getMood({ ...calm, powered: false }, 0)
     expect(lit.gains.hvac).toBeGreaterThan(0)
     expect(dark.gains.hvac).toBe(0)
     expect(dark.gains.lampBuzz).toBe(0)
@@ -82,7 +82,7 @@ describe('mood', () => {
       const threat: Threat = { place, distance, isPresent: true, isVisible: false, isSeen: false, isChasing: false, occlusion: 0.65 }
       let tension = 0
       for (let i = 0; i < 600; i++) tension = easeTension(tension, threat, 1 / 60)
-      return moodFor({ ...calm, tension, ...state }, 0)
+      return getMood({ ...calm, tension, ...state }, 0)
     }
     for (const distance of [9, 14, 30]) expect(heartAt(distance).heartGain).toBe(0)
     expect(heartAt(30, { hidden: true }).heartGain).toBeGreaterThan(0.1)
@@ -95,15 +95,15 @@ describe('mood', () => {
   })
 
   test('exhaustion is loud and a hidden player holds their breath when it comes close', () => {
-    expect(moodFor(calm, 0).gains.breathing).toBe(0)
-    expect(moodFor({ ...calm, stamina: 0 }, 0).gains.breathing).toBe(1)
-    const waiting = moodFor({ ...calm, hidden: true, tension: 0.2 }, 0).gains.breathing
-    expect(moodFor({ ...calm, hidden: true, tension: 1 }, 0).gains.breathing).toBeLessThan(waiting)
+    expect(getMood(calm, 0).gains.breathing).toBe(0)
+    expect(getMood({ ...calm, stamina: 0 }, 0).gains.breathing).toBe(1)
+    const waiting = getMood({ ...calm, hidden: true, tension: 0.2 }, 0).gains.breathing
+    expect(getMood({ ...calm, hidden: true, tension: 1 }, 0).gains.breathing).toBeLessThan(waiting)
   })
 
   test('a hush pulls the building down but never the threat', () => {
-    const hushed = moodFor({ ...calm, tension: 0.9 }, 1)
-    const normal = moodFor({ ...calm, tension: 0.9 }, 0)
+    const hushed = getMood({ ...calm, tension: 0.9 }, 1)
+    const normal = getMood({ ...calm, tension: 0.9 }, 0)
     expect(hushed.gains.hvac).toBeLessThan(normal.gains.hvac * 0.3)
     expect(hushed.heartGain).toBe(normal.heartGain)
   })

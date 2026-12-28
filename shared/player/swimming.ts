@@ -10,7 +10,7 @@ export function swimEffort({ x, y, z }: WaterPoint, pull: number) {
   return Math.hypot(x, y * share, z)
 }
 
-export function angleTo(from: WaterPoint, { yaw, pitch }: { yaw: number; pitch: number }, to: WaterPoint) {
+export function measureAngle(from: WaterPoint, { yaw, pitch }: { yaw: number; pitch: number }, to: WaterPoint) {
   const away = span(from, to) || 1
   const along = Math.sin(yaw) * Math.cos(pitch) * (to.x - from.x) + Math.sin(pitch) * (to.y - from.y) + Math.cos(yaw) * Math.cos(pitch) * (to.z - from.z)
   return Math.acos(clamp(along / away, -1, 1))
