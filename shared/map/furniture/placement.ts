@@ -236,10 +236,8 @@ export function place(room: Room, model: PropModel, x: number, z: number, yaw = 
   const solid = SIZES[model][3]
   if (!holds(room, x, z)) return false
   if (y === 0 ? blocksWay(room.floor, area) : coversDoorway(room.floor, area, y, height)) return false
-  if (y === 0 && solid) {
-    if (!fits(room, area)) return false
-    if (props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false
-  }
+  if ((y > 0 || solid) && !fits(room, area)) return false
+  if (y === 0 && solid && props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false
   props.push({ id: props.length, model, floor: room.floor, x, y, z, yaw, collider: solid && y === 0 ? area : null, height, room: room.id })
   return true
 }
