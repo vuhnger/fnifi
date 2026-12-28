@@ -43,7 +43,7 @@ export function pushFromRect(point: Point, area: Rect, radius: number) {
     [0, area.z0 - radius - point.z],
     [0, area.z1 + radius - point.z],
   ]
-  const [exitX, exitZ] = exits.reduce((best, exit) => (Math.abs(exit[0] + exit[1]) < Math.abs(best[0] + best[1]) ? exit : best))
+  const [exitX, exitZ] = exits.reduce((best, exit) => (Math.abs(exit[0] + exit[1]) < Math.abs(best[0] + best[1]) ? exit : best), exits[0])
   point.x += exitX
   point.z += exitZ
 }
