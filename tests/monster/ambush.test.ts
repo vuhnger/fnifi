@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, distance, pointAhead } from '../../shared/common/math.ts'
-import { AMBUSH, SPEED } from '../../shared/game/rules.ts'
+import { AMBUSH, RETURN, SPEED } from '../../shared/game/rules.ts'
 import { firstWith } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import type { GameEvent } from '../../shared/game/state.ts'
+import type { GameEvent, MonsterState } from '../../shared/game/state.ts'
 import { type Door, doors, roomAt, sidesOf } from '../../shared/map/building.ts'
 import { isWalkable, walkableLine } from '../../shared/map/grid.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
 import { Monster } from '../../shared/monster/monster.ts'
+import { teamOf } from '../support/team.ts'
 
 const STEP = 0.05
 const APPROACH = 12
+const NIGHT_SECONDS = 400
 const FAR = { floor: 3, x: 104, z: 15 } as const
 const approaches = doors.filter(({ kind, floor }) => kind !== 'lift' && floor === 0).flatMap((door) => sidesOf(door, APPROACH).map((start) => ({ door, start })))
   .filter(({ door, start }) => isWalkable(start) && walkableLine(start.floor, start, pointAhead(door, bearing(door, start), 1.2)))
@@ -104,5 +106,63 @@ describe('an ambush', () => {
 
   it('leaves the first night alone', () => {
     expect(hides(firstWith('ambush') - 1)).toHaveLength(0)
+  })
+})
+
+type Moment = { time: number; state: MonsterState; body: Body; nearest: number; isSeen: boolean }
+
+function watchNight(night: number, size: number, seed: number) {
+  const { sim, team } = teamOf(size, seed, night)
+  const moments: Moment[] = []
+  team.play(NIGHT_SECONDS, () => {
+    const { state, body } = sim.monster
+    const standing = sim.standing()
+    const nearest = Math.min(...standing.map((player) => gap(player.body, body)))
+    moments.push({ time: sim.time, state, body: { ...body }, nearest, isSeen: !sim.monster.isUnseenAt(body, standing) })
+    return false
+  })
+  return moments
+}
+
+const watch = (night: number) => [1, 3].flatMap((size) => [1, 2, 3, 4].map((seed) => watchNight(night, size, seed)))
+const changes = (moments: Moment[]) => moments.slice(1).map((to, index) => ({ from: moments[index], to }))
+const isRaid = ({ from, to }: { from: Moment; to: Moment }) => to.state === 'chase' && gap(from.body, to.body) > RETURN.apart - 1
+
+describe('a night after the first', () => {
+  const nights = watch(3)
+  const firstNights = watch(1)
+  const steps = nights.flatMap(changes)
+  const raids = steps.filter(isRaid)
+  const departures = steps.filter(({ from, to }) => ['chase', 'search'].includes(from.state) && to.state === 'absent')
+
+  it('has him leave unseen and burst out of another door, far enough away to react', () => {
+    expect(raids.length).toBeGreaterThan(2)
+    for (const { to } of raids) {
+      expect(Math.min(...doors.map((door) => gap(to.body, door)))).toBeLessThan(AMBUSH.behindDoor + 1)
+      expect(to.nearest).toBeGreaterThan(RETURN.range.nearest - 1)
+    }
+    expect(departures.length).toBeGreaterThan(0)
+    for (const { to } of departures) expect(to.isSeen).toBe(false)
+  })
+
+  it('has him come out of different doors at uneven intervals', () => {
+    expect(new Set(raids.map(({ to: { body } }) => `${Math.round(body.x)} ${Math.round(body.z)}`)).size).toBeGreaterThan(2)
+    const waits = nights.flatMap((moments) => changes(moments).filter(isRaid).map(({ to }, index, all) => to.time - (all[index - 1]?.to.time ?? 0)))
+    expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(30)
+  })
+
+  it('has him break off some of the chases without touching anybody', () => {
+    const feints = steps.filter(({ from, to }) => from.state === 'chase' && ['absent', 'bolt'].includes(to.state))
+    expect(feints.length).toBeGreaterThan(0)
+  })
+
+  it('has him run from a victim while others stand, which he never does the first night', () => {
+    const flights = (moments: Moment[][]) => moments.flatMap(changes).filter(({ from, to }) => from.state === 'attack' && to.state === 'bolt')
+    expect(flights(nights).length).toBeGreaterThan(0)
+    expect(flights(firstNights)).toHaveLength(0)
+  })
+
+  it('leaves the first night alone', () => {
+    expect(firstNights.flatMap(changes).some(isRaid)).toBe(false)
   })
 })
