@@ -55,9 +55,10 @@ export class Throws {
   }
 
   private strike(flight: Flight) {
-    const { possession, surgeon, follower, monster, finale } = this.sim
+    const { possession, lecturer, surgeon, follower, monster, finale } = this.sim
     const isCava = flight.kind === 'cava'
     if (possession.isActive && gap(possession.body, flight) <= HIT_REACH) return possession.stun(isCava)
+    if (lecturer.isPresent && gap(lecturer.body, flight) <= HIT_REACH) return lecturer.strikeBack(isCava)
     if (surgeon.state !== 'absent' && gap(surgeon.body, flight) <= HIT_REACH) return surgeon.strikeBack(flight.owner, flight.kind)
     if (gap(follower.body, flight) <= HIT_REACH && follower.struck()) return true
     if (monster.state === 'absent' || gap(monster.body, flight) > HIT_REACH) return false

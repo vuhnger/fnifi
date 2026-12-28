@@ -1,5 +1,6 @@
 import { AMPUTATED_AT, FIT, KICK, LIFT, SAWING, SCREWS, SEVERED_AT, SHOW, TOSS } from '../../render/monster/deaths/amputationTimes.ts'
 import { BITE_AT, BITES, GROUND_AT, NIGHT, START_AT, SWALLOW } from '../../render/monster/deaths/grindingTimes.ts'
+import { STAMP_AT } from '../../render/monster/deaths/gradingTimes.ts'
 import { FALLEN_AT, TUGS, WAKE_AT } from '../../render/monster/deaths/haulTimes.ts'
 import { BARE, FEEDING, OVER_AT, THROWN_AT } from '../../render/monster/deaths/devouringTimes.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
@@ -65,6 +66,15 @@ export const devouringSounds: readonly TimedSound[] = [
   ['agony', FEEDING[0] + 0.05, 1.2, 1.05],
   ['tearing', FEEDING[2], 0.8, 0.95],
   ['chokedScream', FEEDING[3], 1, 0.9],
+]
+
+export const gradingSounds: readonly TimedSound[] = [
+  ['stingerCluster', 0, 1, 0.9],
+  ['jointCrack', 0.55, 0.8, 0.7],
+  ['inhaledSpeech', 0.95, 0.9, 0.65],
+  ['chalkScreech', STAMP_AT - 0.35, 1.2, 1.1],
+  ['stab', STAMP_AT + 0.02, 1.2, 0.85],
+  ['agony', STAMP_AT + 0.08, 1.1, 1],
 ]
 
 export const blastSounds: readonly TimedSound[] = [

@@ -64,6 +64,7 @@ export class Actions {
   private enterCode({ session, snapshot, self, target }: Situation) {
     const { controls } = this
     if (snapshot.descent.operator === self.id) return this.command(session)
+    if (this.reply(session, snapshot, Number(controls.digits[0]))) return void (controls.digits = '')
     if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
     if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
     if (target?.kind === 'vending') this.buy(session, target, Number(controls.digits[0]))
@@ -87,6 +88,13 @@ export class Actions {
   private answer(session: Session, { planet: { question }, action }: Extract<Target, { kind: 'station' }>, digit: number) {
     if (!question || !(digit >= 1 && digit <= question.choices.length)) return
     session.act({ ...action, choice: digit - 1 })
+  }
+
+  private reply(session: Session, { objective }: Snapshot, digit: number) {
+    const view = objective?.assignment
+    if (!view?.question || !view.isAnswering || view.called !== session.id || !(digit >= 1 && digit <= view.question.choices.length)) return false
+    session.act({ type: 'reply', choice: digit - 1 })
+    return true
   }
 
   private buy(session: Session, { action }: Extract<Target, { kind: 'vending' }>, digit: number) {

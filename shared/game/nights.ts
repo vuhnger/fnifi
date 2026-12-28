@@ -44,7 +44,7 @@ type Night = {
 
 const everyForm: readonly Form[] = ['man', 'spider', 'giant', 'dragger']
 const farEnds: readonly Destination[] = ['tower', 'libraryBasement']
-const anyErrands: readonly Errand[] = [['switches', 'rounds', 'delivery'], ['vault', 'code', 'call', 'rollcall', 'lecture'], ['shutter']]
+const anyErrands: readonly Errand[] = [['switches', 'rounds', 'delivery', 'assignment'], ['vault', 'code', 'call', 'rollcall', 'lecture'], ['shutter']]
 
 const fifth: NightRules = { arrival: 40, walk: 1.9, run: 4.7, patrolRide: 3.8, ride: 6.9, sight: 17, noticeSeconds: 0.7, hearing: 1.2, lockerChance: 0.32, searchSeconds: 24, scareGap: [36, 64], blackouts: [100], rush: true, thief: true }
 const hunt: NightRules = { ...fifth, arrival: Infinity, scareGap: [60, 100], blackouts: [], rush: false, thief: false }
@@ -70,7 +70,7 @@ const nights: readonly Night[] = [
     rules: { arrival: 48, walk: 1.7, run: 4.45, patrolRide: 3.4, ride: 6.3, sight: 15, noticeSeconds: 0.95, hearing: 1, lockerChance: 0.2, searchSeconds: 18, scareGap: [42, 74], blackouts: [170], rush: true, thief: true },
   },
   {
-    ...bottles, ease: [1.2, 0.9, 0.4], dangers: ['stalker', 'ambush', 'sacks', 'mimic', 'lookalike', 'guardRobot', 'glimpse', 'crawler', 'follower'], mourners: 4, conditions: ['fog', 'flood'], errands: [['lecture'], ['code', 'rounds', 'switches', 'delivery'], ['shutter', 'vault', 'call', 'rollcall']], isShuffled: false, key: 'dumpster',
+    ...bottles, ease: [1.2, 0.9, 0.4], dangers: ['stalker', 'ambush', 'sacks', 'mimic', 'lookalike', 'guardRobot', 'glimpse', 'crawler', 'follower'], mourners: 4, conditions: ['fog', 'flood'], errands: [['lecture'], ['assignment'], ['shutter', 'vault', 'call', 'rollcall']], isShuffled: false, key: 'dumpster',
     rules: { arrival: 45, walk: 1.8, run: 4.6, patrolRide: 3.6, ride: 6.6, sight: 16, noticeSeconds: 0.8, hearing: 1.1, lockerChance: 0.26, searchSeconds: 21, scareGap: [38, 68], blackouts: [130], rush: true, thief: true },
   },
   { ...bottles, kind: 'pantemannen', rules: fifth, dangers: ['stalker', 'ambush', 'sacks', 'mimic', 'lookalike', 'guardRobot', 'glimpse', 'crawler', 'intrusion', 'bold', 'follower'], mourners: 5, ending: 'home' },
@@ -86,7 +86,7 @@ const nights: readonly Night[] = [
     rules: { ...late, run: 4.65, sight: 15, hearing: 1.4, blackouts: [], thief: false },
   },
   {
-    ...bottles, dangers: ['ambush', 'sacks', 'drone', 'guardRobot', 'bold'], forms: ['man', 'giant'], mourners: 5, conditions: ['flood'], errands: [['switches', 'code'], ['vault']], destinations: ['libraryBasement'],
+    ...bottles, dangers: ['ambush', 'sacks', 'drone', 'guardRobot', 'bold'], forms: ['man', 'giant'], mourners: 5, conditions: ['flood'], errands: [['switches', 'code'], ['assignment'], ['vault']], destinations: ['libraryBasement'],
     rules: { ...late, sight: 18.5, hearing: 1.15, blackouts: [120, 300] },
   },
   { ...fight, kind: 'visit', rules: lateHunt, mourners: 0 },
@@ -95,12 +95,12 @@ const nights: readonly Night[] = [
     rules: { ...late, sight: 16, hearing: 1.35, blackouts: [60, 160, 260, 360], scareGap: [28, 50] },
   },
   {
-    ...bottles, dangers: ['stalker', 'drone', 'sacks', 'lookalike', 'crawler', 'intrusion', 'follower'], forms: ['man', 'spider'], mourners: 8, errands: [['switches'], ['lecture', 'vault']], destinations: ['tower'], stash: 'tower',
+    ...bottles, dangers: ['stalker', 'drone', 'sacks', 'lookalike', 'crawler', 'intrusion', 'follower'], forms: ['man', 'spider'], mourners: 8, errands: [['switches'], ['assignment'], ['lecture', 'vault']], destinations: ['tower'], stash: 'tower',
     rules: { ...late, run: 4.7, noticeSeconds: 0.55, blackouts: [] },
   },
   { ...fight, kind: 'pond', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], mourners: 5 },
   {
-    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'lookalike', 'intrusion', 'bold'], mourners: 8, conditions: ['fog', 'flood'], errands: [['call'], ['vault', 'shutter'], ['switches', 'rounds']],
+    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'lookalike', 'intrusion', 'bold'], mourners: 8, conditions: ['fog', 'flood'], errands: [['call'], ['vault', 'shutter'], ['switches', 'rounds', 'assignment']],
     rules: { ...late, sight: 19, blackouts: [80, 220] },
   },
   {
@@ -112,7 +112,7 @@ const nights: readonly Night[] = [
     rules: { ...late, blackouts: [110] },
   },
   {
-    ...bottles, dangers: ['stalker', 'drone', 'sacks', 'glimpse', 'crawler', 'intrusion', 'mimic', 'follower'], forms: ['man', 'spider', 'giant'], mourners: 6, conditions: ['flood'], errands: [['delivery'], ['code', 'vault'], ['rollcall']], destinations: ['tower'], key: 'dumpster',
+    ...bottles, dangers: ['stalker', 'drone', 'sacks', 'glimpse', 'crawler', 'intrusion', 'mimic', 'follower'], forms: ['man', 'spider', 'giant'], mourners: 6, conditions: ['flood'], errands: [['delivery', 'assignment'], ['code', 'vault'], ['rollcall']], destinations: ['tower'], key: 'dumpster',
     rules: { ...late, sight: 16, hearing: 1.4, blackouts: [70, 170, 270, 370, 470], scareGap: [28, 50] },
   },
   {
@@ -121,7 +121,7 @@ const nights: readonly Night[] = [
   },
   { ...fight, kind: 'surgeon', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], mourners: 8, conditions: ['fog'], extraRounds: 1 },
   {
-    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'mimic', 'crawler', 'bold', 'glimpse', 'follower'], forms: ['man', 'spider', 'dragger'], mourners: 7, conditions: ['fog'], errands: [['rounds', 'code'], ['vault', 'shutter']], destinations: ['libraryBasement'],
+    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'mimic', 'crawler', 'bold', 'glimpse', 'follower'], forms: ['man', 'spider', 'dragger'], mourners: 7, conditions: ['fog'], errands: [['rounds', 'code'], ['assignment'], ['vault', 'shutter']], destinations: ['libraryBasement'],
     rules: { ...late, hearing: 1.45, sight: 17, blackouts: [130, 280] },
   },
   {
@@ -137,7 +137,7 @@ const nights: readonly Night[] = [
     rules: { ...late, hearing: 1.4, blackouts: [50, 150, 250, 350, 450], scareGap: [26, 46] },
   },
   {
-    ...bottles, dangers: ['stalker', 'ambush', 'lookalike', 'mimic', 'glimpse', 'intrusion', 'crawler', 'sacks', 'follower'], forms: ['man', 'spider', 'giant'], mourners: 7, conditions: ['fog'], errands: [['delivery'], ['vault', 'rollcall'], ['call']], destinations: ['tower'], key: 'dumpster', stash: 'tower',
+    ...bottles, dangers: ['stalker', 'ambush', 'lookalike', 'mimic', 'glimpse', 'intrusion', 'crawler', 'sacks', 'follower'], forms: ['man', 'spider', 'giant'], mourners: 7, conditions: ['fog'], errands: [['delivery'], ['vault', 'rollcall', 'assignment'], ['call']], destinations: ['tower'], key: 'dumpster', stash: 'tower',
     rules: { ...late, run: 4.75, lockerChance: 0.46, searchSeconds: 32, sight: 17, blackouts: [210] },
   },
   { ...fight, kind: 'surgeon', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], mourners: 8, conditions: ['flood'], extraRounds: 2 },
@@ -146,7 +146,7 @@ const nights: readonly Night[] = [
     rules: { ...late, noticeSeconds: 0.55, hearing: 1.4, blackouts: [100, 230, 360] },
   },
   {
-    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'lookalike', 'guardRobot', 'glimpse', 'bold', 'crawler', 'intrusion', 'follower'], conditions: ['fog', 'flood'], errands: [['rounds', 'delivery'], ['code', 'call'], ['rollcall', 'shutter']], key: 'dumpster',
+    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'lookalike', 'guardRobot', 'glimpse', 'bold', 'crawler', 'intrusion', 'follower'], conditions: ['fog', 'flood'], errands: [['assignment'], ['code', 'call', 'rounds', 'delivery'], ['rollcall', 'shutter']], key: 'dumpster',
     rules: { ...late, sight: 19, lockerChance: 0.44, blackouts: [65, 185, 305, 425], scareGap: [26, 46] },
   },
   { ...fight, kind: 'both', rules: lateHunt, ease: [1.6, 1.5, 0.5], dangers: ['glimpse', 'crawler', 'bold'], conditions: ['fog', 'flood'], extraRounds: 1, ending: 'daylight' },

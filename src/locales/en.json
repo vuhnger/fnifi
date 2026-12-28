@@ -673,6 +673,12 @@
       "failed": "The bar is closed.",
       "lapsed": "The bar has closed by itself."
     },
+    "assignment": {
+      "started": "Mandatory assignment",
+      "completed": "Approved. The signature is still wet.",
+      "failed": "Not approved.",
+      "lapsed": "The deadline has passed."
+    },
     "cage": {
       "started": "The cage",
       "completed": "The shutters are down. He is behind them.",
@@ -734,6 +740,8 @@
     "desk": { "go": "Carry it to the desk", "hold": "Keep holding" },
     "escort": "{name} has no light. Lead the way",
     "register": { "go": "Open the register", "together": "Gather at the register", "hold": "Keep holding" },
+    "page": { "go": "Find the pages of the assignment", "together": "Find a page of the assignment", "hold": "Keep holding" },
+    "tray": { "go": "Hand in the assignment", "hold": "Keep holding" },
     "seat": {
       "go": "Take a seat for the lecture",
       "hold": "Keep holding"
@@ -758,6 +766,45 @@
     "classmates": ["Ingrid Moen", "Jonas Berg", "Kari Lund", "Henrik Dale", "Silje Haugen", "Magnus Vik", "Thea Solberg", "Erik Strand", "Nora Bakke", "Lars Hagen", "Marte Lien", "Sindre Holm"],
     "strangers": ["Ingen Andersen", "Per Ingen", "Ingen Nilsen", "Kari Ingen", "Ingen Berg"]
   },
+  "assignment": {
+    "title": "Mandatory assignment {number}",
+    "deadline": "Deadline 23:59",
+    "rule": "The assignment is handed in together. Everyone must be able to explain every part.",
+    "part": "Part {part}",
+    "holder": "{name} has it",
+    "unfound": "Not found",
+    "bring": "Take your page to {room}",
+    "waiting": "Waiting for {names}",
+    "answer": "Answer at the board",
+    "help": "{name} has to answer at the board",
+    "hide": "Hide",
+    "keys": "Press a number to answer",
+    "courses": {
+      "queue": "IN1010 Queues",
+      "names": "IN1010 Lists",
+      "robot": "IN1000 A robot on a board",
+      "register": "IN1020 Registers",
+      "key": "IN1000 Swapping"
+    },
+    "parts": {
+      "queue": { "open": "{0} people are standing in a queue.", "join": "{0} more people join the queue.", "serve": "{0} people are served and leave the queue.", "double": "Everyone in the queue calls one friend each, and the friends join them." },
+      "names": { "open": "The list holds four names, in this order: {0}, {1}, {2}, {3}.", "toBack": "Move the first name on the list to the end.", "toFront": "Move the last name on the list to the front.", "swapFirst": "Swap the first two names on the list.", "reverse": "Turn the whole list around, so that the last name comes first." },
+      "robot": { "open": "The robot stands in square {0}. The board has A to F from left to right and 1 to 6 from the bottom up.", "right": "The robot goes {0} to the right.", "left": "The robot goes {0} to the left.", "up": "The robot goes {0} up.", "down": "The robot goes {0} down." },
+      "register": { "open": "The register holds the digits {0}.", "flipAll": "Flip every digit, so that 0 becomes 1 and 1 becomes 0.", "flipFirst": "Flip the first digit, so that 0 becomes 1 or 1 becomes 0.", "flipLast": "Flip the last digit, so that 0 becomes 1 or 1 becomes 0.", "rotate": "Move the last digit to the front." },
+      "key": { "open": "The key lies under the {0} cup.", "swap": "Swap what lies under the {0} cup and the {1} cup." }
+    },
+    "questions": {
+      "queue": "How many people are in the queue after part {part}?",
+      "names": "Which name is first on the list after part {part}?",
+      "robot": "Which square is the robot in after part {part}?",
+      "register": "What does the register hold after part {part}?",
+      "key": "Which cup is the key under after part {part}?"
+    },
+    "words": {
+      "ada": "Ada", "alan": "Alan", "grace": "Grace", "kristen": "Kristen", "oleJohan": "Ole-Johan", "margaret": "Margaret", "edsger": "Edsger", "barbara": "Barbara",
+      "red": "red", "blue": "blue", "green": "green", "yellow": "yellow"
+    }
+  },
   "cursedLecture": {
     "waiting": "Waiting for {names} to sit down",
     "unrest": "It starts when nobody is in trouble",
@@ -779,6 +826,8 @@
   "sites": {
     "switch": { "prompt": "Throw the switch", "busy": "Someone is at the switch" },
     "clock": { "prompt": "Stamp", "busy": "Someone is stamping" },
+    "page": { "prompt": "Take the page", "busy": "This page is for someone else" },
+    "tray": { "prompt": "Hand in the assignment", "busy": "Someone is handing it in", "waiting": "Everyone has to be here with their page" },
     "terminal": { "prompt": "Read the code", "busy": "Someone is reading" },
     "keypad": { "prompt": "Reset the code", "busy": "Someone is at the keypad" },
     "release": { "prompt": "Open the lock", "busy": "Someone is at the lock" },

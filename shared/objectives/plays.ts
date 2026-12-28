@@ -1,4 +1,5 @@
 import { launchBeers } from './beers.ts'
+import { launchAssignment } from './assignment.ts'
 import { launchCall } from './call.ts'
 import { launchCode } from './code.ts'
 import { Delivery } from './delivery.ts'
@@ -55,6 +56,7 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
   },
   rollcall: launchRollCall,
   beers: launchBeers,
+  assignment: launchAssignment,
 }
 
 const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall', 'lecture'])

@@ -12,10 +12,10 @@ const CALM: [number, number] = [50, 75]
 const RETRY_SECONDS = 5
 const LAUNCH_ATTEMPTS = 6
 
-type ObjectiveAction = Extract<Action, { type: 'code' | 'relay' | 'lower' }>
+type ObjectiveAction = Extract<Action, { type: 'code' | 'relay' | 'reply' | 'lower' }>
 type Ending = Exclude<EventOf<'objective'>['state'], 'started' | 'split'>
 
-export const isForObjective = (action: Action): action is ObjectiveAction => action.type === 'code' || action.type === 'relay' || action.type === 'lower'
+export const isForObjective = (action: Action): action is ObjectiveAction => ['code', 'relay', 'reply', 'lower'].includes(action.type)
 
 function* prepare() {
   yield* prepareSites()
@@ -68,6 +68,7 @@ export class Objectives {
   act(player: Player, action: ObjectiveAction) {
     if (action.type === 'code') this.current?.enter(player, action.site, action.digits)
     else if (action.type === 'relay') this.current?.relay(player)
+    else if (action.type === 'reply') this.current?.reply(player, action.choice)
     else this.current?.lower(player, action.yaw)
   }
 

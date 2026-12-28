@@ -4,13 +4,14 @@ import type { ObjectiveView, SiteKind, SiteState, SiteView } from '../../../shar
 import type { Shutter } from '../../../shared/map/world.ts'
 import { createTerminalDesk } from '../objects/terminal.ts'
 import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
+import { Coursework } from '../objectives/coursework.ts'
 import { Register } from './register.ts'
 
-const furniture = ['load', 'register', 'seat', 'glass'] as const
-type StandingKind = Exclude<SiteKind, (typeof furniture)[number]>
+const loose = ['load', 'register', 'seat', 'glass', 'page', 'tray'] as const
+type StandingKind = Exclude<SiteKind, (typeof loose)[number]>
 type StandingSite = SiteView & { kind: StandingKind }
 
-const isStanding = (site: SiteView): site is StandingSite => !furniture.includes(site.kind as (typeof furniture)[number])
+const isStanding = (site: SiteView): site is StandingSite => !loose.some((kind) => kind === site.kind)
 
 const lights: Record<SiteState, number> = { idle: 0xffa63d, held: 0xfff0c8, engaged: 0x7ce08a, waiting: 0x8a2a1c, denied: 0xff3420, done: 0x2c5a34 }
 
@@ -88,6 +89,7 @@ export class Sites {
   private readonly devices = new Map<string, Device>()
   private readonly grilles = new THREE.Group()
   private readonly register = new Register()
+  private readonly coursework = new Coursework()
   private readonly tones = {
     steel: new THREE.MeshStandardMaterial({ color: 0x74787c, roughness: 0.45, metalness: 0.7 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 }),
@@ -103,7 +105,7 @@ export class Sites {
     sample.visible = false
     const desk = createTerminalDesk()
     desk.visible = false
-    this.root.add(this.grilles, sample, desk, this.register.root)
+    this.root.add(this.grilles, sample, desk, this.register.root, this.coursework.root)
   }
 
   private deviceAt({ id, kind, floor, x, z, yaw }: StandingSite) {
@@ -125,6 +127,7 @@ export class Sites {
       this.devices.clear()
     }
     this.register.show(objective)
+    this.coursework.show(objective)
     for (const site of objective?.sites.filter(isStanding) ?? []) {
       this.deviceAt(site).show(site, objective!.code, time)
     }

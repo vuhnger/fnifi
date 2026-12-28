@@ -54,9 +54,9 @@ describe('the threat', () => {
     expect(sensed).toMatchObject({ isChasing: true, distance: 5 })
     expect(senseThreat({ monster, surgeon, drone: null }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })
     expect(senseSurgeon({ surgeon, finale: null }, 'a', 0, eye, east, new World())).toBeNull()
-    expect(huntersOf({ monster, surgeon, drone: null }, 'a')).toEqual([surgeon])
-    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon, drone: null }, 'a')).toHaveLength(2)
-    expect(huntersOf({ monster, surgeon, drone: null }, 'b')).toEqual([])
+    expect(huntersOf({ monster, surgeon, drone: null, lecturer: null }, 'a')).toEqual([surgeon])
+    expect(huntersOf({ monster: { ...monster, state: 'chase', target: 'a' }, surgeon, drone: null, lecturer: null }, 'a')).toHaveLength(2)
+    expect(huntersOf({ monster, surgeon, drone: null, lecturer: null }, 'b')).toEqual([])
   })
 
   it('is the drone while it flies, and only its target is hunted', () => {

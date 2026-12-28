@@ -16,6 +16,7 @@ import type { Condition } from './conditions.ts'
 import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { LookoutView, MarkView } from '../player/lookout.ts'
+import type { Part, TopicName } from '../objectives/assignments.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { ProcessView } from '../monster/process.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
@@ -37,10 +38,10 @@ export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[]
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
 export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy' | 'air' | 'valve' | 'card' | 'deck'; progress: number; subject: string | null }
 
-export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers'] as const
+export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers', 'assignment'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
 export type ObjectiveKind = PlannedKind | 'cage'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat' | 'glass'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat' | 'glass' | 'page' | 'tray'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -104,6 +105,7 @@ export type ObjectiveView = {
   roll: RollView | null
   lecture: LectureView | null
   pub: PubView | null
+  assignment: AssignmentView | null
   sites: SiteView[]
 }
 
@@ -116,7 +118,25 @@ export type PubView = { stage: PubStage; beers: Record<string, number>; missing:
 
 export const isPubClosed = (pub: PubView | null | undefined) => (pub?.stage ?? 'drink') !== 'drink'
 
-export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler' | 'lurker'
+export type AssignmentStage = 'search' | 'gather' | 'board' | 'hunt'
+type PageView = { holder: string | null; part: Part | null }
+export type BoardQuestion = { part: number; choices: string[] }
+export type AssignmentView = Body & {
+  stage: AssignmentStage
+  topic: TopicName
+  number: number
+  pages: PageView[]
+  isFull: boolean
+  missing: string[]
+  called: string | null
+  isAnswering: boolean
+  question: BoardQuestion | null
+  left: number
+}
+
+export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler' | 'lurker' | 'lecturer'
+export type LecturerState = 'absent' | 'write' | 'stare' | 'rage' | 'hunt' | 'search' | 'attack' | 'stunned' | 'leave'
+export type LecturerView = FoeView<LecturerState>
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -208,6 +228,7 @@ export type Snapshot = {
   guardRobot: GuardRobotView | null
   drone: DroneView | null
   possession: PossessionView | null
+  lecturer: LecturerView | null
   traps: TrapView[]
   finale: FinaleView | null
   microwave: MicrowaveView
@@ -247,6 +268,8 @@ export type GameEvent =
   | { type: 'crowd'; act: 'rush' | 'grab' | 'pulled' | 'woke' | 'broke'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'visit'; choice: number }
   | { type: 'toddler'; act: ToddlerAct; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'lecturer'; act: LecturerState | 'hit' | 'miss'; floor: Floor; x: number; z: number }
+  | { type: 'reply'; player: string; isRight: boolean }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }
@@ -323,6 +346,7 @@ export type Action =
   | { type: 'command'; room: string; order: 'doors' | 'lamp' }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay' }
+  | { type: 'reply'; choice: number }
   | { type: 'lower'; yaw: number }
   | { type: 'release' }
   | { type: 'exit' }
