@@ -11,7 +11,7 @@ import { Grip } from '../characters/grip.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Emoter } from './emotes.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
-import { swim } from './swimmer.ts'
+import { Swimmer, isTouching } from './swimmer.ts'
 import { createTorchCone } from './torchCone.ts'
 import { Wearer } from './wearer.ts'
 
@@ -39,6 +39,7 @@ export class Friend {
   private readonly cone = createTorchCone()
   private readonly stride = new Stride()
   private readonly emoter = new Emoter()
+  private readonly swimmer = new Swimmer()
   private readonly assets: Assets
   private character: Wearer | null = null
   private grip: Grip | null = null
@@ -110,13 +111,12 @@ export class Friend {
     const lying = isLying(view)
     place(this.root, pose)
     const near = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE.player
-    character.root.visible = near && !isWatched
+    character.root.visible = near && !isWatched && !isTouching(this.root, view, eye)
     this.plate!.visible = near && !lying && !isWatched
     const isAfloat = isInPond(pose)
     if (!isAfloat) lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
     this.takeStance(character, view, isAfloat ? 0 : pose.speed)
     if (near) this.act(character, view, dt, pose.speed, time)
-    if (near && isAfloat) swim(character, { isLimp: lying || view.held, pitch: view.pitch, speed: pose.speed, time })
     if (lying) return
     this.shine(view)
     this.walk(dt, view, pose, onStep)
@@ -145,6 +145,7 @@ export class Friend {
     this.emoter.perform(character, lying ? null : view.emote, time)
     if (view.taken === 'dragged') this.liftLegs(character)
     if (view.laden) this.liftArms(character)
+    if (isInPond(view)) this.swimmer.pose(character, { isLimp: lying || view.held, pitch: view.pitch, speed }, dt)
   }
 
   private shine(view: PlayerView | null) {

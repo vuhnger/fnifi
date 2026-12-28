@@ -1,6 +1,7 @@
 import { TAU } from '../../../shared/common/math.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { type Floor, passages, walls } from '../../../shared/map/building.ts'
+import { POND_FLOOR, pondVolumes } from '../../../shared/map/pond.ts'
 import { wrongnessOf } from '../../../shared/oddities/distortion.ts'
 import type { SiteView } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
@@ -48,7 +49,8 @@ function drawLine(drawing: Path2D, from: Point, to: Point, night: number, hand =
 export function drawFloor(floor: Floor, night: number, hand = 0) {
   const key = [floor, night, hand].join()
   const drawing = drawings.get(key) ?? new Path2D()
-  if (!drawings.has(key)) for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) drawLine(drawing, { x: x1, z: z1 }, { x: x2, z: z2 }, night, hand)
+  if (!drawings.has(key) && floor === POND_FLOOR) for (const { x0, x1, z0, z1 } of pondVolumes) drawing.rect(x0, z0, x1 - x0, z1 - z0)
+  else if (!drawings.has(key)) for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) drawLine(drawing, { x: x1, z: z1 }, { x: x2, z: z2 }, night, hand)
   drawings.set(key, drawing)
   return drawing
 }

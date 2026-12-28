@@ -11,10 +11,12 @@ import { DeathStage, type ReachFrom } from './deaths/deathStage.ts'
 import { blastLight, playBlast } from './deaths/blast.ts'
 import { Devouring, devouringLight } from './deaths/devouring.ts'
 import { DEVOUR_SECONDS } from './deaths/devouringTimes.ts'
+import { drowningLight, playGrasp, playSwallow } from './deaths/drowning.ts'
 import { freezingLight, playFreezing } from './deaths/freezing.ts'
 import { OperatingRoom } from './deaths/operatingRoom.ts'
 import { createOperations, type OperationName } from './deaths/operations.ts'
 import { Follower } from './follower.ts'
+import type { LurkerFigure } from './lurker/lurker.ts'
 import { Pantemannen } from './pantemannen.ts'
 import type { LookalikeFigure } from '../oddities/lookalike.ts'
 import { type Scare, Sights } from './sights.ts'
@@ -25,6 +27,7 @@ const FACE_LIGHT_REACH = 2.4
 const LUNGE = { seconds: 1.4, light: 0.9 }
 const BLAST_ROOM = 1.5
 const FREEZING_ROOM = 1
+const DROWNING_ROOM = 2
 
 export class Scares {
   readonly root = new THREE.Group()
@@ -40,6 +43,7 @@ export class Scares {
   private readonly sights: Sights
   private readonly bottles: LooseBottles
   private facing = 0
+  private release = () => {}
 
   constructor(assets: Assets, prototypes: Prototypes, building: Building) {
     this.ghost = new Pantemannen(assets, 'gape')
@@ -101,6 +105,7 @@ export class Scares {
   }
 
   private readonly finish = () => {
+    this.release()
     this.facing = 0
     this.faceLight.intensity = 0
     this.faceLight.distance = FACE_LIGHT_REACH
@@ -142,6 +147,14 @@ export class Scares {
 
   freeze(camera: THREE.PerspectiveCamera, reachFrom: ReachFrom, isCalm: boolean) {
     this.perform(camera, new DeathStage(camera, [], this.faceLight, FREEZING_ROOM, reachFrom, isCalm), (stage) => playFreezing(stage, this.follower), freezingLight)
+  }
+
+  drown(camera: THREE.PerspectiveCamera, lurker: LurkerFigure, isSwallowed: boolean, isCalm: boolean) {
+    const stage = new DeathStage(camera, [], this.faceLight, DROWNING_ROOM, () => DROWNING_ROOM, isCalm)
+    const play = isSwallowed ? playSwallow : playGrasp
+    this.perform(camera, stage, () => play(stage, lurker, stage.time), drowningLight)
+    lurker.isStaged = true
+    this.release = () => (lurker.isStaged = false)
   }
 
   private perform(camera: THREE.PerspectiveCamera, stage: DeathStage, play: (stage: DeathStage) => void, lightAt: (time: number) => number, seconds = FACE_SECONDS) {

@@ -18,7 +18,7 @@ import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
 import { Microphone } from '../audio/player/microphone.ts'
 import type { Assets } from '../render/engine/assets.ts'
-import { beamLength, exposureReach } from '../render/player/beam.ts'
+import { beamLength, beamLengthInWater, exposureReach } from '../render/player/beam.ts'
 import { type GraphicsChoice, View } from '../render/view.ts'
 import type { Hud } from '../ui/hud/hud.ts'
 import { cueArrangement } from './cues/arrangementCues.ts'
@@ -45,7 +45,7 @@ import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
 import { figuresIn, findHolder, nearestTo } from './player/figures.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, uneaseInWater, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -419,7 +419,7 @@ export class Game {
     const toddler = senseToddler(snapshot.finale, self.id, watched.floor, camera.position, facing, this.world)
     const worst = [surgeon, follower, friend, drone, crowd, toddler, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
-    this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
+    this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths), uneaseInWater(snapshot.dive, watched))
     this.flicker(moment, felt)
     this.draw(perceived, { ...threat, isChasing: worst.isChasing })
     this.listen(perceived, { ...threat, isChasing: worst.isChasing })
@@ -518,9 +518,10 @@ export class Game {
     this.sendIn = 1 / INPUT_RATE
     const { body, yaw, pitch, crouched, height } = this.walker
     const { floor, x, z } = isActive ? body : self
-    const { stage, scares, actors, phantom } = this.view
+    const { stage, scares, actors, phantom, pond } = this.view
     const { camera } = stage
-    stage.throw = exposureReach(beamLength(this.world, watched.floor, camera.position, yaw, pitch), Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera), phantom.body.distanceAhead(camera)))
+    const reach = isInPond(watched) ? beamLengthInWater(camera.position, camera.getWorldDirection(facing)) : beamLength(this.world, watched.floor, camera.position, yaw, pitch)
+    stage.throw = exposureReach(reach, Math.min(scares.distanceAhead(camera), actors.distanceAhead(camera), phantom.body.distanceAhead(camera), pond.distanceAhead(camera)))
     session.input({ floor, x, z, yaw, pitch, crouched, height, light: this.actions.light })
   }
 
@@ -567,7 +568,7 @@ export class Game {
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
     stage.setAmbience(film ? 'camera' : isInSpace(watched) ? 'space' : isInPond(watched) ? 'pond' : 'night')
-    stage.setMedium(isInPond(watched) ? 'water' : snapshot.condition === 'fog' ? 'fog' : 'clear')
+    this.drawPond(moment)
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     this.projection.update(dt, snapshot, this.time, this.settings.calm)
@@ -588,6 +589,16 @@ export class Game {
     mourners.sync(this.hallucination.statuesAmong(snapshot.mourners, eye), eye)
     echoes.update(dt, snapshot, { eye, direction: stage.camera.getWorldDirection(facing), isClear: (spot) => this.world.clear(spot.floor, watched, spot, EYE_STANDING) })
     if (!film || this.view.footage.isDue(dt)) this.view.render(dt)
+  }
+
+  private drawPond({ dt, snapshot: { dive, players, condition }, watched }: Moment) {
+    const { stage, pond } = this.view
+    const { camera, beam } = stage
+    const isDiving = isInPond(watched)
+    pond.root.visible = isDiving
+    pond.hatch.visible = dive !== null && !isDiving
+    if (dive && isDiving) pond.update({ dt, seconds: this.time, camera, beam, dive, players })
+    stage.setMedium(isDiving && !pond.isDry(camera.position) ? 'water' : condition === 'fog' ? 'fog' : 'clear')
   }
 
   private stare({ dt, self, snapshot: { objective } }: Moment) {
@@ -617,12 +628,13 @@ export class Game {
     if (snap) this.hud.print.show(takeSnapshot(this.view, this.world, night, snap), snap, this.settings.calm)
   }
 
-  private listen({ dt, snapshot, self, watched: { floor } }: Moment, { isChasing, occlusion }: Threat) {
-    const { sounds, walker, world } = this
+  private listen({ dt, snapshot, self, watched }: Moment, { isChasing, occlusion }: Threat) {
+    const { sounds, walker, world, view: { pond } } = this
+    const { floor } = watched
     const { x, y, z } = ears
     sounds.engine.listener(x, y, z, walker.yaw, walker.pitch)
     sounds.update(dt, snapshot, {
-      night: snapshot.night, powered: snapshot.powered, tension: this.tension, chased: isChasing, floor, x, z,
+      night: snapshot.night, powered: snapshot.powered && !isInPond(watched), tension: this.tension, chased: isChasing, floor, x, y, z, lungs: watched.air, isDry: pond.isDry(ears),
       room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench, isHushed: this.view.building.areas.isHushed, isPossessed: self.taken === 'possessed',
     }, occlusion)
     const { moved } = this.view.building.areas.arrangements

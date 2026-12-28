@@ -11,6 +11,7 @@ import { LurkerFigure } from '../../monster/lurker/lurker.ts'
 import { createBank } from './bank.ts'
 import { Bubbles } from './bubbles.ts'
 import { createFittings } from './fittings.ts'
+import { createHatch } from './hatch.ts'
 import { createShell } from './shell.ts'
 import { Valves } from './valves.ts'
 import { Water } from './water.ts'
@@ -25,9 +26,10 @@ type Moment = { dt: number; seconds: number; camera: THREE.Camera; beam: number;
 
 export class PondDepths {
   readonly root = new THREE.Group()
+  readonly hatch = createHatch()
   private readonly water = new Water()
   private readonly silt = createMotes(SILT)
-  private readonly lurker: LurkerFigure
+  readonly lurker: LurkerFigure
   private readonly finish: Finish
   private readonly bubbles = new Bubbles()
   private readonly valves = new Valves(this.bubbles)

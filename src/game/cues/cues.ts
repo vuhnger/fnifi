@@ -7,6 +7,8 @@ import type { HauntEvent } from '../../../shared/oddities/depths.ts'
 import type { GameEvent, ScareKind } from '../../../shared/game/state.ts'
 import type { OneShotName, SoundOptions } from '../../audio/engine/engine.ts'
 import { type Listener, spotAbove as at } from '../../audio/engine/places.ts'
+import { LAIR, gripSpots, valveSpots } from '../../../shared/map/pond.ts'
+import { spotUnder } from '../../audio/map/depths.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { mishapCues } from './mishapCues.ts'
 import { touchCues } from './touchCues.ts'
@@ -140,6 +142,21 @@ const hauntCues: Record<Exclude<HauntEvent['act'], 'call'>, (spot: Listener) => 
 
 const objectiveSounds = { started: 'pipeKnock', split: 'pipeKnock', lapsed: 'pipeKnock', completed: 'receipt', failed: 'stingerScrape' } as const
 
+const diveCues: Record<Extract<GameEvent, { type: 'dive' }>['act'], Cue[]> = {
+  in: [['plunge', { gain: 1 }]],
+  out: [['plunge', { gain: 0.6, rate: 1.3 }], ['cough', { gain: 0.7 }, 0.5]],
+  breath: [['exhale', { gain: 0.9, rate: 1.2 }]],
+  gasp: [['gurgle', { gain: 1, rate: 1.1 }]],
+}
+
+const lurkerCues: Partial<Record<Extract<GameEvent, { type: 'lurker' }>['act'], (spot: SoundOptions) => Cue[]>> = {
+  stalk: (spot) => [['hollowMoan', { ...spot, gain: 1, rate: 0.6 }]],
+  stare: (spot) => [['longBreath', { ...spot, gain: 1.1, rate: 0.55 }]],
+  lunge: (spot) => [['inhaledScream', { ...spot, gain: 1.1, rate: 0.6 }]],
+  hold: (spot) => [['wetClicks', { ...spot, gain: 1.2, rate: 0.5 }], ['stingerCluster', { gain: 0.8, rate: 0.7 }]],
+  freed: (spot) => [['chokedScream', { ...spot, gain: 1.2, rate: 0.5 }]],
+}
+
 const eventCues: EventHandlers<Ears, Cue[]> = {
   arrival: (_, { monster }) => [['bikeBell', { ...monster, gain: 0.9 }]],
   door: ({ door, slam, open }) => {
@@ -185,6 +202,13 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   seated: ({ player }, { self }) => (player === self ? [['stingerCluster', { gain: 1 }], ['chairScrape', { gain: 0.9, rate: 0.7 }], ['clink', { gain: 0.6, rate: 0.8 }, 0.7]] : [['chairScrape', { gain: 0.4, rate: 0.7 }]]),
   fainted: () => [['stingerDrop', { gain: 0.6 }]],
   locker: ({ player, entered }, { self }) => [[entered ? 'lockerClose' : 'lockerOpen', { gain: player === self ? 0.6 : 0.3 }]],
+  dive: (event, { self }) => (event.player === self ? diveCues[event.act] : []),
+  air: ({ player, to }, { self }) => (self === player || self === to ? [['exhale', { gain: 0.8, rate: 1.15 }], ['pickup', { gain: 0.3, rate: 0.7 }]] : []),
+  valve: ({ id }) => [['ratchet', { ...spotUnder(valveSpots[id]), gain: 1, rate: 0.6 }], ['metalMoan', { ...spotUnder(valveSpots[id]), gain: 1.3, rate: 0.7 }, 0.2], ['plunge', { ...spotUnder(valveSpots[id]), gain: 1, rate: 0.5 }, 0.5]],
+  grip: ({ id, isLoose }) => (isLoose ? [['jointCrack', { ...spotUnder(gripSpots[id]), gain: 1.3, rate: 0.45 }], ['giantScream', { ...spotUnder(LAIR), gain: 0.8, rate: 0.6 }, 0.35]] : [['knuckles', { ...spotUnder(gripSpots[id]), gain: 1.4, rate: 0.5 }]]),
+  lurker: (event) => lurkerCues[event.act]?.(spotUnder(event)) ?? [],
+  maw: ({ act }) => (act === 'rise' ? [['giantScream', { ...spotUnder(LAIR), gain: 1.6, rate: 0.42 }], ['stingerDrop', { gain: 0.9, rate: 0.6 }], ['metalMoan', { ...spotUnder(LAIR), gain: 1.2, rate: 0.5 }, 1.5]] : [['gurgle', { ...spotUnder(LAIR), gain: 1.4, rate: 0.45 }]]),
+  drowned: ({ player }, { self }) => (player === self ? [['chokedScream', { gain: 0.8, rate: 0.75 }], ['exhale', { gain: 1, rate: 0.7 }, 0.3], ['heartbeat', { gain: 0.9, rate: 0.7 }, 1.2]] : []),
   power: ({ on }) => [['breaker', at(BREAKER)], [on ? 'powerUp' : 'powerDown', { gain: 0.8 }]],
   site: (event) => (event.kind === 'load' ? loadCues : siteCues)[event.state](event),
   roll: (event) => rollCues[event.act](event),

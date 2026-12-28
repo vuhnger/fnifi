@@ -6,6 +6,8 @@ import { BLEED_SECONDS, MARK, MAX_PLAYERS } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { Action, PlayerStatus } from '../../shared/game/state.ts'
 import { SPACE_FLOOR } from '../../shared/map/universe.ts'
+import { POND_FLOOR, isInPond } from '../../shared/map/pond.ts'
+import { crewOf, skipTo } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 import { LOBBY } from '../support/places.ts'
 
@@ -217,5 +219,22 @@ describe('a mark', () => {
     ['for somebody else', { ...DESK, player: 'p1' }, false],
   ])('is read by the server when it is %s: %s', (_, place, isValid) => {
     expect(parseClientMessage(JSON.stringify({ t: 'act', action: { type: 'mark', ...place } })) !== null).toBe(isValid)
+  })
+})
+
+describe('the lookout over the pond', () => {
+  it.each([['stalk', 1], ['lurk', 0]] as const)('sees what swims there when it is in %s', (state, count) => {
+    const { sim, players } = crewOf(2)
+    skipTo(sim, 'valves')
+    players[0].status = 'downed'
+    Object.assign(sim.diving.lurker, { state })
+    expect(sim.snapshot('p0').lookout!.hunters.filter(isInPond)).toHaveLength(count)
+  })
+
+  it('cannot mark a place in the water', () => {
+    const { sim, players } = crewOf(2)
+    players[0].status = 'downed'
+    mark(sim, 'p0', { floor: POND_FLOOR, x: 230, z: 230 })
+    expect(visibleMarks(sim, 'p1')).toEqual([])
   })
 })

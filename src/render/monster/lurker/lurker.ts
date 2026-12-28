@@ -22,7 +22,8 @@ export class LurkerFigure {
   readonly root = new THREE.Group()
   readonly body: LurkerBody
   private readonly hands: Hands
-  private readonly maw: Maw
+  readonly maw: Maw
+  isStaged = false
 
   constructor(assets: Assets) {
     const hide = createHide(assets)
@@ -38,6 +39,7 @@ export class LurkerFigure {
   }
 
   update(dt: number, seconds: number, { lurker, grips, maw }: DiveView, camera: THREE.Camera, beam: number) {
+    if (this.isStaged) return
     this.body.update(dt, seconds, lurker, camera, beam)
     this.hands.update(dt, seconds, grips)
     this.maw.update(dt, seconds, maw)
