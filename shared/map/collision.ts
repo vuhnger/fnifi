@@ -3,7 +3,7 @@ import { type Point, clamp } from '../common/math.ts'
 
 export type Segment = { x1: number; z1: number; x2: number; z2: number }
 
-export const areaOf = ({ x1, z1, x2, z2 }: Segment): Rect => ({ x0: Math.min(x1, x2), z0: Math.min(z1, z2), x1: Math.max(x1, x2), z1: Math.max(z1, z2) })
+export const findArea = ({ x1, z1, x2, z2 }: Segment): Rect => ({ x0: Math.min(x1, x2), z0: Math.min(z1, z2), x1: Math.max(x1, x2), z1: Math.max(z1, z2) })
 export const touches = (a: Rect, b: Rect) => a.x0 <= b.x1 && a.x1 >= b.x0 && a.z0 <= b.z1 && a.z1 >= b.z0
 
 export function pushFromSegment(point: Point, segment: Segment, radius: number) {

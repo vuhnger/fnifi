@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { RunView } from '../../../../shared/game/state.ts'
 import { CEILING_HEIGHT, heightAt } from '../../../../shared/map/building.ts'
-import { type Fixture, type Layout, CELL, Replica, centerOf, layOut } from '../../../../shared/map/replica.ts'
+import { type Fixture, type Layout, CELL, Replica, findCenter, layOut } from '../../../../shared/map/replica.ts'
 import { CONSOLE, TELETYPE, isInReplica } from '../../../../shared/map/terminals.ts'
 import type { Floor } from '../../../../shared/map/shapes.ts'
 import { approach } from '../../../../shared/common/math.ts'
@@ -17,7 +17,7 @@ import { Plates } from './plates.ts'
 import { GROUND, type Sheet, planPoint } from './sheet.ts'
 import { buildShell } from './shell.ts'
 import { Shutters } from './shutters.ts'
-import { WAY_OUT, createGrille, createStairwell, wellOf } from './stairwell.ts'
+import { WAY_OUT, createGrille, createStairwell, findWell } from './stairwell.ts'
 
 type Placed = { x: number; z: number; yaw: number }
 type Signal = { first: number; on: number; off: number; isOn: (run: RunView) => boolean }
@@ -138,7 +138,7 @@ export class ReplicaScene {
     this.shown = ''
     this.lamps = layout.cells.map((_, cell) => this.hangLamp(glow, layout, cell))
     this.signals = this.wire(glow, layout)
-    const well = wellOf(layout)
+    const well = findWell(layout)
     const sheets = { walls, floor, glow, plates: this.plates.hang(layout) }
     for (const [name, sheet] of Object.entries(sheets)) this.fill(name as keyof typeof sheets, sheet.build())
     this.fill('props', onPlan(merged([
@@ -148,7 +148,7 @@ export class ReplicaScene {
       placed(this.machines.teletype, layout.terminal),
       placed(this.machines.stairwell, well),
       ...layout.cells.map((_, cell) => {
-        const { x, z } = centerOf(layout, cell)
+        const { x, z } = findCenter(layout, cell)
         return placed(slab(HOUSING, -LAMP.length / 2 - 0.03, CEILING_HEIGHT - LAMP.drop + 0.004, -LAMP.width / 2 - 0.03, LAMP.length / 2 + 0.03, CEILING_HEIGHT, LAMP.width / 2 + 0.03), { x, z, yaw: 0 })
       }),
     ])))
@@ -163,7 +163,7 @@ export class ReplicaScene {
   }
 
   private hangLamp(glow: Sheet, layout: Layout, cell: number) {
-    const { x, z } = centerOf(layout, cell)
+    const { x, z } = findCenter(layout, cell)
     return glow.quad([x - LAMP.length / 2, CEILING_HEIGHT - LAMP.drop, z - LAMP.width / 2], [LAMP.length, 0, 0], [0, 0, LAMP.width], LAMP_DEAD)
   }
 
@@ -174,7 +174,7 @@ export class ReplicaScene {
       const left = spot.x - width / 2
       return glow.quad([x + left * cos + spot.z * sin, spot.y - height / 2, z - left * sin + spot.z * cos], [width * cos, 0, -width * sin], [0, height, 0], DARK)
     }
-    const well = wellOf(layout)
+    const well = findWell(layout)
     const facing: Fixture = { ...layout.stairs, ...well, yaw: well.yaw + Math.PI }
     return [
       ...punches.map((punch, index) => ({ first: mount(punch, SIGNAL, SIGNAL.size, SIGNAL.size), on: AMBER, off: DARK, isOn: (run: RunView) => run.punches[index] < 1 })),

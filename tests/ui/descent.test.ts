@@ -16,7 +16,7 @@ import { describeDepth, describeDescentEvent } from '../../src/ui/hud/descent.ts
 import type { Hud } from '../../src/ui/hud/hud.ts'
 import { canUse, describeTarget } from '../../src/ui/hud/prompts.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
-import { crew, enter, operate, runOf } from '../support/visitor.ts'
+import { crew, enter, operate, findRun } from '../support/visitor.ts'
 
 const { depth, prompts, tasks, toasts } = strings.descent
 
@@ -36,7 +36,7 @@ function look(sim: Simulation, id: string, from: { floor: number; x: number; z: 
 }
 
 const lookAt = (sim: Simulation, id: string, { x, z, yaw }: Fixture) => look(sim, id, { floor: sim.players.get(id)!.body.floor, x: x + Math.sin(yaw) * 0.9, z: z + Math.cos(yaw) * 0.9 }, { x, z })
-const taskOf = (sim: Simulation, id: string) => describeTask(sim.snapshot(id), id, null)!
+const readTask = (sim: Simulation, id: string) => describeTask(sim.snapshot(id), id, null)!
 
 describe('what a player is told', () => {
   it('at the two seats in Terminalstua', () => {
@@ -45,9 +45,9 @@ describe('what a player is told', () => {
     expect(look(sim, ada.id, CONSOLE_SEAT.stand, CONSOLE)).toMatchObject({ target: { kind: 'console' }, text: prompts.console, isUsable: true })
     operate(sim, ben)
     expect(look(sim, ada.id, CONSOLE_SEAT.stand, CONSOLE)).toMatchObject({ text: prompts.consoleTaken, isUsable: false })
-    expect(taskOf(sim, ben.id).text).toBe(tasks.wait)
+    expect(readTask(sim, ben.id).text).toBe(tasks.wait)
     enter(sim, ada)
-    expect(taskOf(sim, ben.id).text).toBe(tasks.guide)
+    expect(readTask(sim, ben.id).text).toBe(tasks.guide)
   })
 
   it('on the way through a level, one step at a time', () => {
@@ -55,7 +55,7 @@ describe('what a player is told', () => {
     enter(sim, sim.players.get(id)!)
     const run = sim.descent['run']!
     const { punches, reader, stairs, terminal } = run.replica.layout
-    const task = taskOf(sim, id)
+    const task = readTask(sim, id)
     expect(task).toMatchObject({ text: tasks.punch })
     expect(task.places).toHaveLength(run.needed)
     expect(lookAt(sim, id, terminal)).toMatchObject({ text: prompts.teletype.leave })
@@ -65,10 +65,10 @@ describe('what a player is told', () => {
     run.punches[0] = 1
     run.cards = run.needed
     expect(lookAt(sim, id, punches[0])).toMatchObject({ text: prompts.punched, isUsable: false })
-    expect(taskOf(sim, id).text).toBe(tasks.feed)
+    expect(readTask(sim, id).text).toBe(tasks.feed)
     expect(lookAt(sim, id, reader)).toMatchObject({ isUsable: true })
     run.isFed = true
-    expect(taskOf(sim, id).text).toBe(tasks.descend)
+    expect(readTask(sim, id).text).toBe(tasks.descend)
     expect(lookAt(sim, id, stairs)).toMatchObject({ text: prompts.gateOpen, isUsable: true })
     expect(look(sim, id, { floor: sim.players.get(id)!.body.floor, ...terminal, x: terminal.x + ACTION_REACH * 3 }, terminal)).toBeNull()
   })
@@ -118,7 +118,7 @@ describe('typing at the console', () => {
     const { sim, players: [ada, ben] } = crew(2)
     operate(sim, ben)
     enter(sim, ada)
-    const room = runOf(sim) && sim.world.replica!.layout.rooms[2].number
+    const room = findRun(sim) && sim.world.replica!.layout.rooms[2].number
     const controls = { digits: '', using: false, emotes: { close: vi.fn() }, commands: (): Command[] => [] }
     const act = vi.fn()
     const actions = new Actions(controls as unknown as Controls, { dismiss: () => false } as unknown as Hud, vi.fn())

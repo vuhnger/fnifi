@@ -12,6 +12,8 @@ export const VIEWS = {
   servers: 'map/room.html#floor=3&x=-18.5&z=-9&yaw=3.5&beam=1',
   exam: 'map/room.html#floor=4&x=-18.4&z=-9.5&yaw=3.7&beam=1',
   universe: 'map/space.html#crew=1&yaw=2.4',
+  replica: 'map/replica.html#level=1&at=reader&away=5&thing=3&phase=6',
+  replicaDeep: 'map/replica.html#level=9&at=arrival&thing=3&phase=6',
   gate: 'map/space.html#floor=0&x=24.1&z=13.2&yaw=3.14&beam=1',
   pond: 'map/pond.html#mates=1&yaw=3.14&pitch=-0.3',
   valves: 'map/pond.html#dz=-10&up=15&yaw=3.14&valve=0.5&mates=1',

@@ -13,11 +13,11 @@ const DECAYED = new THREE.Color(0.62, 0.42, 0.36)
 
 const isWeathered = (material: THREE.Material) => material.customProgramCacheKey() === 'weather'
 
-const surfaceOf = ({ map, lightMap, lightMapIntensity, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors }: THREE.MeshStandardMaterial) =>
+const pickSurface = ({ map, lightMap, lightMapIntensity, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors }: THREE.MeshStandardMaterial) =>
   ({ map, lightMap, lightMapIntensity, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors })
 
 function flatten(rich: THREE.MeshStandardMaterial) {
-  const flat = new THREE.MeshLambertMaterial({ ...surfaceOf(rich), side: rich.transparent ? THREE.DoubleSide : rich.side, forceSinglePass: true })
+  const flat = new THREE.MeshLambertMaterial({ ...pickSurface(rich), side: rich.transparent ? THREE.DoubleSide : rich.side, forceSinglePass: true })
   if (rich.metalness > 0.6) flat.color.multiplyScalar(0.7)
   return flat
 }
@@ -26,7 +26,7 @@ function soften(rich: THREE.MeshStandardMaterial) {
   const { color, normalMap, normalScale, side, forceSinglePass } = rich
   const metalness = rich.metalnessMap ? 0 : rich.metalness
   const roughness = Math.max(SMOOTHEST, rich.roughnessMap ? rich.roughness * MAPPED_ROUGHNESS : rich.roughness)
-  const soft = new THREE.MeshPhongMaterial({ ...surfaceOf(rich), normalMap, normalScale, side, forceSinglePass, specular: REFLECTANCE.clone().lerp(color, metalness), shininess: 2 / roughness ** 4 - 2 })
+  const soft = new THREE.MeshPhongMaterial({ ...pickSurface(rich), normalMap, normalScale, side, forceSinglePass, specular: REFLECTANCE.clone().lerp(color, metalness), shininess: 2 / roughness ** 4 - 2 })
   soft.color.multiplyScalar(1 - METAL_SHADE * metalness)
   soft.onBeforeCompile = (shader, renderer) => {
     if (isWeathered(rich)) rich.onBeforeCompile(shader, renderer)

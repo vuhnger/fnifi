@@ -1,6 +1,6 @@
 import type { RunView, Snapshot } from '../../../shared/game/state.ts'
 import { TAU } from '../../../shared/common/math.ts'
-import { type Fixture, type Layout, type Replica, CELL, centerOf } from '../../../shared/map/replica.ts'
+import { type Fixture, type Layout, type Replica, CELL, findCenter } from '../../../shared/map/replica.ts'
 import { ROOM_DIGITS, isInReplica } from '../../../shared/map/terminals.ts'
 import type { World } from '../../../shared/map/world.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -104,7 +104,7 @@ export class Plotter {
     pen.strokeStyle = INK
     pen.lineWidth = 0.14
     pen.stroke(this.walls!.path)
-    const { x, z } = centerOf(layout, layout.well)
+    const { x, z } = findCenter(layout, layout.well)
     pen.lineWidth = 0.05
     pen.beginPath()
     for (let step = -4; step <= 4; step++) {

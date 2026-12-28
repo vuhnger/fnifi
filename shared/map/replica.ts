@@ -1,8 +1,8 @@
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
 import { type Point, NORTH, clamp, distance } from '../common/math.ts'
-import { type Segment, areaOf, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
-import { type Links, type Plan, type PlanRoom, MOST_COLUMNS, MOST_ROWS, drawPlan, eastOf, linkCells, southOf, spread } from './replicaPlan.ts'
-import { type Corner, type Furnishing, QUARTER, cornersOf, furnishCell } from './replicaFurniture.ts'
+import { type Segment, findArea, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
+import { type Links, type Plan, type PlanRoom, MOST_COLUMNS, MOST_ROWS, drawPlan, eastEdge, linkCells, southEdge, spread } from './replicaPlan.ts'
+import { type Corner, type Furnishing, QUARTER, listCorners, furnishCell } from './replicaFurniture.ts'
 import type { Rect } from './shapes.ts'
 
 export const CELL = 3.4
@@ -42,13 +42,13 @@ export type Layout = {
 type Grid = Pick<Layout, 'columns' | 'rows'>
 export const cellAt = ({ columns, rows }: Grid, { x, z }: Point) =>
   clamp(Math.floor((z - ORIGIN.z) / CELL), 0, rows - 1) * columns + clamp(Math.floor((x - ORIGIN.x) / CELL), 0, columns - 1)
-export const centerOf = ({ columns }: Pick<Grid, 'columns'>, cell: number): Point => ({ x: ORIGIN.x + ((cell % columns) + 0.5) * CELL, z: ORIGIN.z + (Math.floor(cell / columns) + 0.5) * CELL })
+export const findCenter = ({ columns }: Pick<Grid, 'columns'>, cell: number): Point => ({ x: ORIGIN.x + ((cell % columns) + 0.5) * CELL, z: ORIGIN.z + (Math.floor(cell / columns) + 0.5) * CELL })
 
 export const isOnPlan = ({ columns, rows }: Grid, { x, z }: Point) => x > ORIGIN.x && z > ORIGIN.z && x < ORIGIN.x + columns * CELL && z < ORIGIN.z + rows * CELL
 export const roomIn = (layout: Layout, point: Point) => layout.rooms[layout.cells[cellAt(layout, point)]]
 
 function edgeSegment({ columns }: Grid, edge: number) {
-  const { x, z } = centerOf({ columns }, edge >> 1)
+  const { x, z } = findCenter({ columns }, edge >> 1)
   const alongX = edge % 2 !== 0
   return alongX ? { alongX, x, z: z + CELL / 2 } : { alongX, x: x + CELL / 2, z }
 }
@@ -69,7 +69,7 @@ function traceWalls({ columns, rows, cells, doors, cuts, well }: Plan): Segment[
     for (let column = 0; column <= columns; column++) {
       const [x, z] = [ORIGIN.x + column * CELL, ORIGIN.z + row * CELL]
       const cell = row * columns + column
-      const [west, north] = [eastOf(cell - 1), southOf(cell - columns)]
+      const [west, north] = [eastEdge(cell - 1), southEdge(cell - columns)]
       const isWell = (cell === well || cell - 1 === well) && column > 0
       if (row < rows && (roomAt(column - 1, row) !== roomAt(column, row) || cuts.has(west) || isWell)) raise({ x, z: z + CELL / 2, alongX: false }, doors.has(west))
       if (column < columns && roomAt(column, row - 1) !== roomAt(column, row)) raise({ x: x + CELL / 2, z, alongX: true }, doors.has(north))
@@ -94,7 +94,7 @@ function describeRooms(rng: Rng, plan: Plan, level: number): ReplicaRoom[] {
   const sameness = level < 4 ? 0 : 0.35
   const numbered: ReplicaRoom[] = [{ id: 0, kind: 'corridor', number: '', band: -1, from: 0, width: columns, cells: cells.flatMap((room, cell) => (room === 0 ? [cell] : [])), area: { x0: ORIGIN.x, z0: ORIGIN.z, x1: ORIGIN.x + columns * CELL, z1: ORIGIN.z + plan.rows * CELL } }]
   for (const room of rooms) {
-    const [first, last] = [centerOf(plan, room.cells[0]), centerOf(plan, room.cells.at(-1)!)]
+    const [first, last] = [findCenter(plan, room.cells[0]), findCenter(plan, room.cells.at(-1)!)]
     const copied = rng() < sameness ? numbered.at(-1)!.number : ''
     numbered.push({ ...room, number: copied || `${level % 10}${room.band + 1}${10 + room.from}`, area: { x0: first.x - half, z0: first.z - half, x1: last.x + half, z1: last.z + half } })
   }
@@ -102,7 +102,7 @@ function describeRooms(rng: Rng, plan: Plan, level: number): ReplicaRoom[] {
 }
 
 function fixtureIn(rng: Rng, plan: Plan, room: PlanRoom, cell: number): Fixture {
-  const { x, z, sideZ } = pick(rng, cornersOf(centerOf(plan, cell)))
+  const { x, z, sideZ } = pick(rng, listCorners(findCenter(plan, cell)))
   return { x, z: z + sideZ * 0.12, yaw: sideZ < 0 ? 0 : NORTH, room: room.id }
 }
 
@@ -113,10 +113,10 @@ function placeFixtures(rng: Rng, plan: Plan, punchCount: number) {
   const home = pick(rng, start.cells)
   const isUpper = stairs.cells.indexOf(well) < stairs.width
   const landing = well + (isUpper ? columns : -columns)
-  const at = centerOf(plan, landing)
+  const at = findCenter(plan, landing)
   const others = shuffled(rng, rooms.filter((room) => room !== start && room !== stairs)).slice(0, punchCount)
   return {
-    arrival: centerOf(plan, home),
+    arrival: findCenter(plan, home),
     terminal: fixtureIn(rng, plan, start, home),
     reader: { x: at.x + pick(rng, [-1, 1]) * QUARTER, z: at.z + (isUpper ? 1 : -1) * QUARTER, yaw: isUpper ? NORTH : 0, room: stairs.id },
     stairs: { x: at.x, z: at.z + (isUpper ? -1 : 1) * (CELL / 2 - STEP_OFF), yaw: isUpper ? NORTH : 0, room: stairs.id },
@@ -148,7 +148,7 @@ export function layOut(seed: number, level: number, punchCount: number): Layout 
     rooms,
     doorways,
     walls: traceWalls(plan),
-    furniture: cells.flatMap((room, cell) => (cell === well ? [] : furnishCell(rng, rooms[room].kind, centerOf(plan, cell), isTaken))),
+    furniture: cells.flatMap((room, cell) => (cell === well ? [] : furnishCell(rng, rooms[room].kind, findCenter(plan, cell), isTaken))),
     lamps: cells.map(() => rng() > DEAD_LAMPS[Math.min(level, DEAD_LAMPS.length) - 1]),
     ...fixtures,
   }
@@ -160,10 +160,10 @@ type Obstacles = { solids: Rect[]; walls: Segment[] }
 
 function sortObstacles(layout: Layout, solids: readonly Rect[]): Obstacles[] {
   return layout.cells.map((_, cell) => {
-    const { x, z } = centerOf(layout, cell)
+    const { x, z } = findCenter(layout, cell)
     const reach = CELL / 2 + NEAR
     const near = { x0: x - reach, z0: z - reach, x1: x + reach, z1: z + reach }
-    return { solids: solids.filter((area) => touches(area, near)), walls: layout.walls.filter((wall) => touches(areaOf(wall), near)) }
+    return { solids: solids.filter((area) => touches(area, near)), walls: layout.walls.filter((wall) => touches(findArea(wall), near)) }
   })
 }
 
@@ -177,7 +177,7 @@ export class Replica {
   constructor(layout: Layout) {
     this.layout = layout
     const { well, furniture, punches, reader, terminal } = layout
-    const { x, z } = centerOf(layout, well)
+    const { x, z } = findCenter(layout, well)
     const half = CELL / 2
     this.well = { x0: x - half, z0: z - half, x1: x + half, z1: z + half }
     this.obstacles = sortObstacles(layout, [this.well, ...furniture.flatMap(({ area }) => area ?? []), ...[...punches, reader, terminal].map(fixtureArea)])
@@ -212,8 +212,8 @@ export class Replica {
   }
 
   clear(a: Point, b: Point) {
-    const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
-    return ![...this.layout.walls, ...this.shutDoors()].some((wall) => touches(areaOf(wall), sight) && crosses(a, b, wall)) && !crossesRect(a, b, this.well)
+    const sight = findArea({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
+    return ![...this.layout.walls, ...this.shutDoors()].some((wall) => touches(findArea(wall), sight) && crosses(a, b, wall)) && !crossesRect(a, b, this.well)
   }
 
   stepsFrom(point: Point): readonly number[] {
@@ -239,7 +239,7 @@ export class Replica {
     if (steps[cell] === 0) return to
     const ahead = layout.links[cell].find((link) => steps[link.to] < steps[cell] && (link.door < 0 || !this.isShut(layout.doorways[link.door])))
     if (!ahead) return null
-    const [own, onward] = [centerOf(layout, cell), centerOf(layout, ahead.to)]
+    const [own, onward] = [findCenter(layout, cell), findCenter(layout, ahead.to)]
     const astray = own.x === onward.x ? from.x - own.x : from.z - own.z
     return Math.abs(astray) > ON_COURSE ? own : onward
   }

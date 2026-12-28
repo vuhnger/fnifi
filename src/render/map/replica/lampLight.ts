@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { distance } from '../../../../shared/common/math.ts'
-import { CELL, MOST_CELLS, ORIGIN, type Layout, type Replica, cellAt, centerOf } from '../../../../shared/map/replica.ts'
+import { CELL, MOST_CELLS, ORIGIN, type Layout, type Replica, cellAt, findCenter } from '../../../../shared/map/replica.ts'
 import { ease } from '../../engine/shapes.ts'
 
 const TEXELS = 8
@@ -37,7 +37,7 @@ export class LampLight {
 
   private spread(levels: Float32Array, replica: Replica, cell: number, strength: number) {
     const { layout } = replica
-    const lamp = centerOf(layout, cell)
+    const lamp = findCenter(layout, cell)
     const reach = Math.ceil(REACH / STEP)
     const [column, row] = [Math.floor((lamp.x - ORIGIN.x) / STEP), Math.floor((lamp.z - ORIGIN.z) / STEP)]
     for (let v = Math.max(0, row - reach); v < Math.min(layout.rows * TEXELS, row + reach); v++) {
