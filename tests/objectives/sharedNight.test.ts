@@ -28,7 +28,7 @@ function meet(sim: Simulation, surgeon: { floor: 0 | 1; x: number; z: number }) 
 
 describe('the night they share', () => {
   const seeds = Array.from({ length: 32 }, (_, index) => index + 1)
-  const cases = teamSizes.flatMap((size) => (['ending', 'lost'] as const).map((outcome) => ({ size, outcome })))
+  const cases = teamSizes.flatMap((size) => (['won', 'lost'] as const).map((outcome) => ({ size, outcome })))
 
   it.each(cases)('can reach $outcome with $size', { timeout: 240_000 }, ({ size, outcome }) => {
     const reaches = (seed: number) => {
