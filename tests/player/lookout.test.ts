@@ -80,6 +80,15 @@ describe('the lookout', () => {
     expect(sim.snapshot(player.id).lookout!.hunters).toEqual([{ ...LOBBY, yaw: 1 }])
   })
 
+  it('sees the follower only as the snapshot shows it', () => {
+    const { sim, players: [player, friend] } = gather(3)
+    sim.capture(player)
+    sim.follower.view = (viewer) => (viewer === friend.id ? null : { ...LOBBY, yaw: 1, speed: 0, state: 'follow', target: friend.id })
+    expect(sim.snapshot(player.id).lookout!.hunters).toEqual([{ ...LOBBY, yaw: 1 }])
+    sim.capture(friend)
+    expect(sim.snapshot(friend.id).lookout!.hunters).toEqual([])
+  })
+
   it('stops the moment they are on their feet again', () => {
     const { sim, players: [player, friend] } = gather(2)
     sim.capture(player)

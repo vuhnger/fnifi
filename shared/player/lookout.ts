@@ -37,7 +37,7 @@ export class Lookouts {
 
   view(viewer?: string): LookoutView | null {
     const player = this.find(viewer)
-    return player && this.isLookout(player) ? { hunters: this.hunters(), restSeconds: Math.ceil(this.restSeconds(player)) } : null
+    return player && this.isLookout(player) ? { hunters: this.hunters(player), restSeconds: Math.ceil(this.restSeconds(player)) } : null
   }
 
   visibleMarks(viewer?: string): MarkView[] {
@@ -59,9 +59,9 @@ export class Lookouts {
     return Math.max(0, since + MARK.seconds + MARK.restSeconds - this.sim.time)
   }
 
-  private hunters(): HunterView[] {
-    const { monster, surgeon, guardRobot, drone, possession } = this.sim
-    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), guardRobot.view(), drone.view(), possession.view()]
+  private hunters({ id }: Player): HunterView[] {
+    const { monster, surgeon, follower, guardRobot, drone, possession } = this.sim
+    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), follower.view(id), guardRobot.view(), drone.view(), possession.view()]
     return present.flatMap((hunter) => (hunter ? [{ floor: hunter.floor, x: hunter.x, z: hunter.z, yaw: hunter.yaw }] : []))
   }
 }
