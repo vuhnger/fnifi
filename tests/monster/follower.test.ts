@@ -5,6 +5,7 @@ import { FOLLOWER, NIGHT_SECONDS, SPEED } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { doors } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
+import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
 import { ARRIVAL } from '../../shared/map/universe.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
@@ -13,6 +14,7 @@ import { inFrontOf } from '../../shared/player/hiding.ts'
 import { tick } from '../support/bot.ts'
 import { bottleNights, firstWith, nights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
+import { enter } from '../support/visitor.ts'
 
 const NIGHT = firstWith('follower')
 const HALL: Body = { floor: 0, x: 60, z: 17 }
@@ -262,6 +264,7 @@ describe('the follower', () => {
     ['disconnects', (sim: Simulation, victim: Player) => sim.disconnect(victim.id)],
     ['leaves the room', (sim: Simulation, victim: Player) => sim.removePlayer(victim.id)],
     ['goes to space', (_: Simulation, victim: Player) => void (victim.body = { ...ARRIVAL })],
+    ['goes into the simulation', (sim: Simulation, victim: Player) => (enter(sim, victim), expect(victim.body.floor).toBe(REPLICA_FLOOR))],
     ['goes underground', (_: Simulation, victim: Player) => void (victim.body = { ...HALL, floor: UNDERGROUND })],
     ['is taken by the guest', (_: Simulation, victim: Player) => void (victim.taken = 'possessed')],
     ['is chased', (sim: Simulation, victim: Player) => void Object.assign(sim.monster, { state: 'chase', target: victim.id })],
