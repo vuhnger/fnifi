@@ -362,7 +362,6 @@ export class Game {
     this.worsening.reset(progress)
     building.arrange(snapshot.night, snapshot.players.length, snapshot.variant)
     building.water.root.visible = snapshot.condition === 'flood'
-    this.view.stage.setFog(snapshot.condition === 'fog')
     this.setPower(snapshot.powered)
     this.controls.enable(true)
     this.hud.show(true)
@@ -567,7 +566,8 @@ export class Game {
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
-    stage.setAmbience(film ? 'camera' : isInSpace(watched) ? 'space' : 'night')
+    stage.setAmbience(film ? 'camera' : isInSpace(watched) ? 'space' : isInPond(watched) ? 'pond' : 'night')
+    stage.setMedium(isInPond(watched) ? 'water' : snapshot.condition === 'fog' ? 'fog' : 'clear')
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     this.projection.update(dt, snapshot, this.time, this.settings.calm)

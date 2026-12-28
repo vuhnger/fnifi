@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import type { PlayerStatus, PlayerView } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { strings } from '../../locales/strings.ts'
 import { type Pose, Track, follow } from '../engine/track.ts'
 import type { Assets } from '../engine/assets.ts'
@@ -10,6 +11,8 @@ import { Grip } from '../characters/grip.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { Emoter } from './emotes.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
+import { swim } from './swimmer.ts'
+import { createTorchCone } from './torchCone.ts'
 import { Wearer } from './wearer.ts'
 
 const UNSEEN: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['hidden', 'left', 'away', 'waiting'])
@@ -33,6 +36,7 @@ export class Friend {
   id = ''
   private shown: Pose | null = null
   private readonly torch: THREE.SpotLight | null
+  private readonly cone = createTorchCone()
   private readonly stride = new Stride()
   private readonly emoter = new Emoter()
   private readonly assets: Assets
@@ -48,7 +52,8 @@ export class Friend {
     this.torch = hasTorch ? new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6) : null
     if (!this.torch) return
     this.torch.position.set(0.18, 1.35, 0.25)
-    this.root.add(this.torch, this.torch.target)
+    this.cone.position.copy(this.torch.position)
+    this.root.add(this.torch, this.torch.target, this.cone)
   }
 
   meet(id: string) {
@@ -107,9 +112,11 @@ export class Friend {
     const near = this.root.position.distanceTo(eye) < VISIBLE_DISTANCE.player
     character.root.visible = near && !isWatched
     this.plate!.visible = near && !lying && !isWatched
-    lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
-    this.takeStance(character, view, pose.speed)
+    const isAfloat = isInPond(pose)
+    if (!isAfloat) lay(character.root, lying, THREE.MathUtils.damp(character.root.position.y, view.height, JUMP_FOLLOW, dt))
+    this.takeStance(character, view, isAfloat ? 0 : pose.speed)
     if (near) this.act(character, view, dt, pose.speed, time)
+    if (near && isAfloat) swim(character, { isLimp: lying || view.held, pitch: view.pitch, speed: pose.speed, time })
     if (lying) return
     this.shine(view)
     this.walk(dt, view, pose, onStep)
@@ -143,7 +150,10 @@ export class Friend {
   private shine(view: PlayerView | null) {
     if (!this.torch) return
     this.torch.intensity = view?.light && view.battery > 0 && view.seat === null ? TORCH : 0
-    if (view) this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
+    this.cone.visible = view !== null && this.torch.intensity > 0 && isInPond(view)
+    if (!view) return
+    this.torch.target.position.set(0.05, 1.35 + Math.sin(view.pitch) * 6, Math.cos(view.pitch) * 6)
+    this.cone.rotation.x = -view.pitch
   }
 
   private liftArms(character: Wearer) {
