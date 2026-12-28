@@ -92,13 +92,16 @@ export class Team {
     this.spottedAt.set(event.player, this.sim.time + (isFlustered(this.sightings++, event.player) ? DARK_SECONDS : REACTION_SECONDS))
   }
 
+  private viewObjective(viewer?: string) {
+    return this.sim.phase === 'playing' ? this.sim.objectives.view(viewer) : null
+  }
+
   private listen() {
-    const objective = this.sim.snapshot().objective
-    if (objective?.kind !== 'code') {
+    if (this.viewObjective()?.kind !== 'code') {
       this.heard = null
       return
     }
-    for (const player of this.sim.standing()) this.heard = this.sim.snapshot(player.id).objective?.code ?? this.heard
+    for (const player of this.sim.standing()) this.heard = this.viewObjective(player.id)?.code ?? this.heard
   }
 
   private act(player: Player) {
@@ -281,7 +284,7 @@ export class Team {
     if (player.bag.includes('last')) return { key: 'nest', at: NEST, near: 1.6, arrive: () => sim.act(player.id, { type: 'nest' }) }
     const wayOut = this.wayOut(player)
     if (wayOut) return wayOut
-    const { objective } = sim.snapshot(player.id)
+    const objective = this.viewObjective(player.id)
     const duty = objective && !this.deaf.has(player.id) ? this.duty(player, objective) : null
     if (duty) return duty
     if (nightOn(sim.night).kind === 'surgeon') return this.gather(player)
