@@ -6,5 +6,5 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: { '/ws': { target: 'ws://127.0.0.1:8787', ws: true } },
   },
-  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000, maxWorkers: process.env.CI ? '100%' : undefined },
 })

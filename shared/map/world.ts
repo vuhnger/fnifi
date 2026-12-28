@@ -15,7 +15,7 @@ const SLACK = 0.005
 const OPAQUE = new Set(['plaster', 'window'])
 const LOW = new Set(['rail', 'counter'])
 
-type Bucket = { walls: Wall[]; props: Prop[]; openings: Opening[] }
+type Bucket = { walls: Wall[]; props: Prop[]; steps: { area: Rect; top: number }[]; openings: Opening[] }
 
 const columns = Math.ceil((bounds.x1 - bounds.x0) / CELL) + 1
 const rows = Math.ceil((bounds.z1 - bounds.z0) / CELL) + 1
@@ -33,7 +33,7 @@ function eachBucket(floor: Floor, { x0, z0, x1, z1 }: Rect, visit: (bucket: Buck
 function bucketAt(key: number) {
   const existing = buckets.get(key)
   if (existing) return existing
-  const created: Bucket = { walls: [], props: [], openings: [] }
+  const created: Bucket = { walls: [], props: [], steps: [], openings: [] }
   buckets.set(key, created)
   return created
 }
@@ -55,6 +55,7 @@ const doorSegment = (door: Opening): Segment =>
 
 const doorSegments = passages.map(doorSegment)
 for (const passage of passages) eachBucket(passage.floor, areaOf(doorSegment(passage)), (bucket) => bucket.openings.push(passage))
+const passagesOn = new Map(floors.map((floor) => [floor, passages.flatMap((passage, i) => (passage.floor === floor ? [i] : []))]))
 const isGlazed = passages.map((passage) => 'kind' in passage && passage.kind === 'double')
 
 function pushFromSegment(point: Point, segment: Segment, radius: number) {
@@ -104,11 +105,14 @@ export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) :
 
 export const isClimbable = ({ height }: Prop) => height > 0 && height <= JUMP_HEIGHT
 export const topOf = ({ floor, x, z, height }: Prop) => heightAt(floor, x, z) + height
-const climbable = obstacles.flatMap(({ prop, area }) => (isClimbable(prop) ? [{ floor: prop.floor, area, top: topOf(prop) }] : []))
+for (const { prop, area } of obstacles) if (isClimbable(prop)) eachBucket(prop.floor, area, (bucket) => bucket.steps.push({ area, top: topOf(prop) }))
 
 export function groundAt(floor: Floor, x: number, z: number) {
-  const isOver = ({ x0, z0, x1, z1 }: Rect) => Math.hypot(x - clamp(x, x0, x1), z - clamp(z, z0, z1)) < LENIENT_RADIUS
-  return climbable.reduce((ground, prop) => (prop.floor === floor && isOver(prop.area) ? Math.max(ground, prop.top) : ground), heightAt(floor, x, z))
+  let ground = heightAt(floor, x, z)
+  for (const { area, top } of nearbyOf(floor, x, z)?.steps ?? []) {
+    if (Math.hypot(x - clamp(x, area.x0, area.x1), z - clamp(z, area.z0, area.z1)) < LENIENT_RADIUS) ground = Math.max(ground, top)
+  }
+  return ground
 }
 
 export const nearbyOf = (floor: Floor, x: number, z: number) => buckets.get(bucketKey(floor, Math.floor((x - bounds.x0) / CELL), Math.floor((z - bounds.z0) / CELL)))
@@ -162,8 +166,8 @@ export class World {
 
   private resolve(floor: Floor, point: Point, radius: number, feet: number) {
     pushFromFixed(floor, point, radius, feet)
-    for (let i = 0; i < passages.length; i++) {
-      if (this.doorOpen[i] || passages[i].floor !== floor) continue
+    for (const i of passagesOn.get(floor) ?? []) {
+      if (this.doorOpen[i]) continue
       if (Math.abs(passages[i].x - point.x) < 3 && Math.abs(passages[i].z - point.z) < 3) pushFromSegment(point, doorSegments[i], radius + 0.04)
     }
     for (const shutter of this.shutters) if (shutter.floor === floor) pushFromSegment(point, shutter, radius + 0.04)
