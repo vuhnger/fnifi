@@ -40,12 +40,12 @@ export type Layout = {
 }
 
 type Grid = Pick<Layout, 'columns' | 'rows'>
-export const cellAt = ({ columns, rows }: Grid, { x, z }: Point) =>
+export const findCell = ({ columns, rows }: Grid, { x, z }: Point) =>
   clamp(Math.floor((z - ORIGIN.z) / CELL), 0, rows - 1) * columns + clamp(Math.floor((x - ORIGIN.x) / CELL), 0, columns - 1)
 export const findCenter = ({ columns }: Pick<Grid, 'columns'>, cell: number): Point => ({ x: ORIGIN.x + ((cell % columns) + 0.5) * CELL, z: ORIGIN.z + (Math.floor(cell / columns) + 0.5) * CELL })
 
 export const isOnPlan = ({ columns, rows }: Grid, { x, z }: Point) => x > ORIGIN.x && z > ORIGIN.z && x < ORIGIN.x + columns * CELL && z < ORIGIN.z + rows * CELL
-export const roomIn = (layout: Layout, point: Point) => layout.rooms[layout.cells[cellAt(layout, point)]]
+export const roomIn = (layout: Layout, point: Point) => layout.rooms[layout.cells[findCell(layout, point)]]
 
 function edgeSegment({ columns }: Grid, edge: number) {
   const { x, z } = findCenter({ columns }, edge >> 1)
@@ -202,7 +202,7 @@ export class Replica {
   }
 
   keep(point: Point, radius: number) {
-    const { solids, walls } = this.obstacles[cellAt(this.layout, point)]
+    const { solids, walls } = this.obstacles[findCell(this.layout, point)]
     const doors = this.shutDoors()
     for (let pass = 0; pass < 3; pass++) {
       for (const area of solids) pushFromRect(point, area, radius)
@@ -217,7 +217,7 @@ export class Replica {
   }
 
   stepsFrom(point: Point): readonly number[] {
-    const cell = cellAt(this.layout, point)
+    const cell = findCell(this.layout, point)
     const known = this.fields.get(cell)
     if (known) return known
     const steps = spread(this.layout.links, cell, (door) => !this.isShut(this.layout.doorways[door]))
@@ -227,14 +227,14 @@ export class Replica {
 
   lengthTo(from: Point, to: Point) {
     const { layout } = this
-    const cell = cellAt(layout, from)
-    if (cell === cellAt(layout, to)) return distance(from, to)
+    const cell = findCell(layout, from)
+    if (cell === findCell(layout, to)) return distance(from, to)
     return this.stepsFrom(to)[cell] * CELL + distance(from, to) / 100
   }
 
   next(from: Point, to: Point): Point | null {
     const { layout } = this
-    const cell = cellAt(layout, from)
+    const cell = findCell(layout, from)
     const steps = this.stepsFrom(to)
     if (steps[cell] === 0) return to
     const ahead = layout.links[cell].find((link) => steps[link.to] < steps[cell] && (link.door < 0 || !this.isShut(layout.doorways[link.door])))

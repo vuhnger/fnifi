@@ -49,12 +49,13 @@ export function describeFixture(target: Fixture) {
   }
 }
 
-export function canUseFixture(target: Fixture) {
+export function canUseFixture(target: Target) {
   switch (target.kind) {
     case 'teletype': return target.ready !== 'closed'
     case 'console': return !target.isManned
     case 'punch': return !target.isDone
     case 'gateway': return target.isOpen
     case 'reader': return !target.isFed && target.missing <= 0
+    default: return true
   }
 }

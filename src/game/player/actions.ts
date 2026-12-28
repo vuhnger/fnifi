@@ -18,7 +18,7 @@ type Situation = { session: Session; snapshot: Snapshot; self: PlayerView; walke
 
 const numbered: ReadonlySet<Target['kind']> = new Set(['keypad', 'station', 'vending'])
 
-export const orders = ['doors', 'lamp'] as const
+const orders = ['doors', 'lamp'] as const
 
 export class Actions {
   light = true
