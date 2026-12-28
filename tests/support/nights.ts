@@ -14,6 +14,7 @@ export const SHARED_NIGHT = findNight('both')
 export const CLASS_NIGHT = findNight('visit')
 export const PUB_NIGHT = nights.find((night) => nightOn(night).errands.flat().includes('beers'))!
 export const POND_NIGHT = findNight('pond')
+export const LECTURER_NIGHT = findNight('lecturer')
 
 type Sizes = readonly number[]
 export const earlyNights = bottleNights.filter((night) => night < SHARED_NIGHT)

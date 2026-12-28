@@ -5,10 +5,12 @@ import { cellCenter, findSteps, nearestCell, stepTo, walkableLine } from '../../
 import { findPath, isOpenOn } from '../../shared/map/nav.ts'
 import { bearing, closest, wrapAngle } from '../../shared/common/math.ts'
 import { Coursework } from '../../shared/objectives/assignment.ts'
+import { GRADING_HALL, marks } from '../../shared/objectives/grades.ts'
+import { Grading } from '../../shared/objectives/grading.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { isBottleNight, nightOn } from '../../shared/game/nights.ts'
-import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SPEED, TRAP, VISIT, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, EYE_STANDING, GRADING, MAX_PLAYERS, PLAYER_RADIUS, REACH, SPEED, TRAP, VISIT, type Item, hasRoom, isBottle, itemSpots, paceOf } from '../../shared/game/rules.ts'
 import { roomAt } from '../../shared/map/building.ts'
 import { type Figure, readPack } from '../../shared/monster/pack.ts'
 import { fights } from '../../shared/objectives/fights.ts'
@@ -16,8 +18,8 @@ import { soothe } from './nursery.ts'
 import { CLASS_NIGHT, SURGEON_NIGHT } from './nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { PUB, pubSwitches } from '../../shared/objectives/pubPlaces.ts'
-import { ahead, siteRooms, standAt } from '../../shared/objectives/sites.ts'
-import { type CrowdView, type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canBeHelped, canDrink, finaleStages } from '../../shared/game/state.ts'
+import { type PlacedKind, ahead, siteRooms, standAt } from '../../shared/objectives/sites.ts'
+import { type CrowdView, type GameEvent, type ObjectiveView, type SiteView, canBeHelped, canDrink, finaleStages, grades as gradeLetters } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { inFrontOfMachine, jumpOnto } from './bot.ts'
 
@@ -28,6 +30,7 @@ const FEAR = 9
 const DANGER = 20
 const REACTION_SECONDS = 0.45
 const TURN_SECONDS = 0.8
+const ANSWER_DELAY = 5
 const AIM_ERROR = 0.2
 const DARK_SECONDS = 9
 const GUARD_ROBOT_GAP = 12
@@ -41,12 +44,13 @@ const TURN = 3.5
 const BEHIND_CELLS = 6
 const posts: readonly Body[] = [{ floor: 0, x: 116.8, z: 17 }, { floor: 0, x: 118.5, z: 8.6 }, { floor: 1, x: 114.5, z: 16 }]
 const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCodeAt(1) * 3) % 5 < 2
+const isRestless = (stare: number, player: string) => (stare * 7 + player.charCodeAt(1) * 3) % 10 < 2
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
 export const teamSizes = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
 export const smallTeams = teamSizes.slice(0, 4)
 export const largeTeams = teamSizes.slice(4)
-export const siteKinds = Object.keys(siteRooms) as SiteKind[]
+export const siteKinds = Object.keys(siteRooms) as PlacedKind[]
 
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
 type Foe = { isSurgeon: boolean; body: Body; target: string | null; isPresent: boolean; isChasing: boolean; sees: (player: Player) => boolean }
@@ -93,6 +97,7 @@ export class Team {
   private exposedFor = 0
   private outFor = 0
   private openings = 0
+  private stares = 0
 
   constructor(sim: Simulation) {
     this.sim = sim
@@ -120,6 +125,7 @@ export class Team {
 
   private remember(event: GameEvent) {
     this.events.push(event)
+    if (event.type === 'lecturer' && event.act === 'stare') this.stares++
     if (event.type !== 'guardRobot' || event.act !== 'spotted' || !event.player) return
     this.spottedAt.set(event.player, this.sim.time + (isFlustered(this.sightings++, event.player) ? DARK_SECONDS : REACTION_SECONDS))
   }
@@ -410,8 +416,21 @@ export class Team {
     if (item) return this.fetch(player, item)
     if (!sim.powered) return { key: 'breaker', at: { floor: BREAKER.floor, x: BREAKER.x, z: BREAKER.z + 0.7 }, near: 1.5, arrive: () => this.hold(player, 'breaker') }
     if (bottles === 0) return sim.supplies.items.some(({ kind }) => isBottle(kind)) ? null : this.search(player)
-    const [machine] = player.deliveries.toSorted((a, b) => gap(player.body, MACHINES[a]) - gap(player.body, MACHINES[b]))
+    if (this.isSpare(player)) return { key: 'wait', at: EXIT, near: 1.8, arrive: () => {} }
+    const machine = this.nearestMachine(player)
     return { key: `machine${machine}`, at: inFrontOfMachine(machine), near: 0.7, arrive: () => this.hold(player, 'machine') }
+  }
+
+  private nearestMachine({ body, deliveries }: Player) {
+    return deliveries.toSorted((a, b) => gap(body, MACHINES[a]) - gap(body, MACHINES[b]))[0]
+  }
+
+  private isSpare(player: Player) {
+    const { sim } = this
+    const walk = (carrier: Player) => gap(carrier.body, MACHINES[this.nearestMachine(carrier)])
+    const carriers = sim.standing().filter(({ id, bag }) => !this.idle.has(id) && bag.some(isBottle)).sort((a, b) => walk(a) - walk(b))
+    const ahead = carriers.slice(0, carriers.indexOf(player))
+    return sim.deposited + ahead.reduce((sum, { bag }) => sum + bag.filter(isBottle).length, 0) >= sim.quota
   }
 
   private search(player: Player): Goal {
@@ -474,7 +493,26 @@ export class Team {
     return { key: `tray${isWaiting}`, at: spot, near: 0.6, arrive: hold }
   }
 
+  private sitExam(player: Player, { sites: [protocol], grades }: ObjectiveView): Goal | null {
+    const { current } = this.sim.objectives
+    if (!grades || !(current instanceof Grading)) return null
+    if (grades.called === player.id) this.answerGrade(player, current)
+    if (grades.called) return { key: 'still', at: player.body, near: 1, arrive: () => {} }
+    const own = current.book.gradeOf(player)
+    const spot = marks.find(({ grade }) => grade === own) ?? marks[Number(player.id.slice(1)) % marks.length]
+    const canSign = grades.isOpen && grades.missing.length === 0 && protocol.state === 'idle' && player === this.ableToHelp()[0]
+    const arrive = () => {
+      if (canSign && player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: protocol.id })
+    }
+    return { key: `mark${spot.grade}`, at: { floor: GRADING_HALL.floor, x: spot.x, z: spot.z }, near: 0.3, arrive }
+  }
+
+  private answerGrade(player: Player, { book, examiner }: Grading) {
+    if (examiner.call!.left < GRADING.answerSeconds - ANSWER_DELAY) this.sim.act(player.id, { type: 'reply', choice: gradeLetters.indexOf(book.gradeOf(player)!) })
+  }
+
   private duty(player: Player, objective: ObjectiveView): Goal | null {
+    if (objective.grades) return this.sitExam(player, objective)
     if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
     if (objective.pub?.stage === 'guests' && inRoom(player.body, PUB)) return this.lightPub(player, objective)
     if (objective.assignment && objective.assignment.stage !== 'search') return this.handIn(player, objective)
@@ -569,8 +607,10 @@ export class Team {
     if (walk.stalled === 0) walk.last = player.body
   }
 
-  private isWatched({ body }: Player) {
-    return this.viewObjective()?.pub?.isWatching === true && inRoom(body, PUB)
+  private isWatched({ id, body }: Player) {
+    const objective = this.viewObjective()
+    if (objective?.grades) return this.sim.lecturer.state === 'stare' && !isRestless(this.stares, id)
+    return objective?.pub?.isWatching === true && inRoom(body, PUB)
   }
 
   private isCrouching(player: Player) {

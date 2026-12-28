@@ -5,6 +5,7 @@ import { teamOf } from './team.ts'
 
 type Teams = ReturnType<typeof teamsOn>
 
+const patienceOn = (night: number) => (nightOn(night).kind === 'pantemannen' ? 1200 : 900)
 const seeds = Array.from({ length: 20 }, (_, index) => index + 1)
 
 export const winEveryNight = (teams: Teams) => describe('every night with its objectives', () => {
@@ -16,7 +17,7 @@ export const winEveryNight = (teams: Teams) => describe('every night with its ob
     for (let seed = 1; seed <= 8 && lost <= losses && cleanWins < wins; seed++) {
       const { sim, team } = teamOf(size, seed, night)
       sim.monster.arrive = () => undefined
-      team.play(kind === 'pantemannen' ? 1200 : 900)
+      team.play(patienceOn(night))
       const hasFailed = team.events.some((event) => event.type === 'objective' && event.state === 'failed')
       if (sim.phase !== (ending ? 'ending' : 'won') || hasFailed) lost++
       else if (sim.objectives.tally.completed > 0) cleanWins++
@@ -29,7 +30,7 @@ export const winHunted = (teams: Teams) => describe('a hunted team', () => {
   it.each(teams)('can win night $night as $size while playing the objectives', { timeout: 120_000 }, ({ night, size }) => {
     const won = seeds.some((seed) => {
       const { sim, team } = teamOf(size, seed, night)
-      team.play(900)
+      team.play(patienceOn(night))
       return sim.phase !== 'lost' && sim.phase !== 'playing' && sim.objectives.tally.completed > 0
     })
     expect(won).toBe(true)

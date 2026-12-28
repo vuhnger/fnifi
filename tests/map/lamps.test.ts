@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GRADING_HALL, beforeBoard } from '../../shared/objectives/grades.ts'
 import { placeLamps } from '../../src/render/map/light/lampLayout.ts'
 import { Lamps } from '../../src/render/map/light/lamps.ts'
 
@@ -69,5 +70,23 @@ describe('lamps', () => {
     const spots = placeLamps()
     expect(spots.length).toBeGreaterThan(100)
     expect(new Set(spots.map(({ floor, x, z }) => `${floor}:${x}:${z}`)).size).toBe(spots.length)
+  })
+
+  it.each([2, 5])('lights the blackboard with %i lamps only while grades are given', (count) => {
+    const lamps = new Lamps([])
+    lamps.arrange(count, false)
+    lamps.setNight(9)
+    const { x, z } = beforeBoard(3)
+    const isBoardLit = (isLit: boolean) => {
+      lamps.lightBoard(isLit)
+      for (let frame = 0; frame < 240; frame++) lamps.update(DT, 0, x, 1.6, z)
+      return lamps.slots.filter(({ lamp, light }) => lamp?.isAtBoard && light.intensity > 0).length
+    }
+    expect(isBoardLit(false)).toBe(0)
+    expect(isBoardLit(true)).toBe(2)
+    const rows = beforeBoard(8)
+    for (let frame = 0; frame < 240; frame++) lamps.update(DT, 0, rows.x, 1.6, rows.z)
+    expect(lamps.slots.filter(({ lamp, light }) => lamp?.room === GRADING_HALL.room && light.intensity > 0).every(({ lamp }) => lamp!.isAtBoard)).toBe(true)
+    expect(isBoardLit(false)).toBe(0)
   })
 })

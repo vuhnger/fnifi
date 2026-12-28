@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { createGeometry, type SurfaceData } from '../engine/geometry.ts'
 import { merged, painted } from '../engine/shapes.ts'
 
+export const BACKPACK_DEPTH = 0.186
 export type Torso = { shoulder: number; front: number; back: number; width: number }
 
 const CLOTH = 0x24262a

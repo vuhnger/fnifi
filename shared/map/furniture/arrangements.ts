@@ -1,6 +1,7 @@
 import type { Floor } from '../building.ts'
 import { type Prop, type PropModel, props, spots } from './furniture.ts'
 import { distance } from '../../common/math.ts'
+import { teacherDesk } from '../../objectives/grades.ts'
 import { Restless } from './restless.ts'
 import { createRng, shuffled } from '../../common/rng.ts'
 
@@ -16,7 +17,7 @@ const SIGHT = 8
 const AMOUNT = { least: 12, perNight: 3 }
 
 const isClear = (table: Prop) =>
-  !props.some((prop) => prop.floor === table.floor && prop.y > 0 && distance(prop, table) < CLEAR) && !spots.some((spot) => spot.floor === table.floor && distance(spot, table) < CLEAR)
+  table !== teacherDesk && !props.some((prop) => prop.floor === table.floor && prop.y > 0 && distance(prop, table) < CLEAR) && !spots.some((spot) => spot.floor === table.floor && distance(spot, table) < CLEAR)
 
 const tables = props.filter((prop) => TABLES.has(prop.model) && isClear(prop))
 

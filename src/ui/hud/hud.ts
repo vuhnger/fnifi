@@ -34,7 +34,7 @@ import { Plotter } from './plotter.ts'
 import { Print } from './print.ts'
 import { hudScale } from './scale.ts'
 import { Toolbar } from './toolbar.ts'
-import { BoardPanel, SheetPanel } from './sheet.ts'
+import { BoardPanel, SheetPanel, findQuestion } from './sheet.ts'
 import { Shop } from './shop.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
@@ -217,7 +217,7 @@ export class Hud {
     this.shop.update(state.target?.kind === 'vending', snapshot, self)
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.sheet.show(snapshot.objective?.assignment ?? null, snapshot.players)
-    this.board.show(snapshot.objective?.assignment ?? null, self.id)
+    this.board.show(findQuestion(snapshot.objective, self.id))
     this.updateBars(state, dt)
     this.toolbar.update(self, state.tool, nameKey(bindings.throw))
     this.toolbar.root.hidden = state.spectating !== null

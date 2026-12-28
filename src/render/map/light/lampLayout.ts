@@ -1,8 +1,9 @@
 import { type AreaName, areaOf } from '../../../../shared/map/areas.ts'
+import { GRADING_HALL, beforeBoard } from '../../../../shared/objectives/grades.ts'
 import { CEILING_HEIGHT, FLOOR_HEIGHT, type Floor, type Rect, type Room, isUndergroundRoom, roomAt, rooms, servesFloor, stairs } from '../../../../shared/map/building.ts'
 
 export type LitArea = AreaName | 'archive' | 'underground'
-export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean; area: LitArea | null }
+export type LampSpot = { floor: Floor; x: number; y: number; z: number; hung: boolean; bright: boolean; area: LitArea | null; isAtBoard?: boolean }
 
 const SPACING: Partial<Record<Room['kind'], [number, number]>> = {
   corridor: [4.6, 3], toilet: [2.4, 2.4], seminar: [3.4, 3.2], group: [2.4, 2.4], terminal: [3.4, 3.2], office: [3.4, 3.2], print: [3, 3], library: [4, 3.4], auditorium: [4.6, 3], canteen: [4.4, 4.2], kitchen: [3.6, 3], wardrobe: [4, 3], lounge: [3.6, 3.2], nest: [6, 5], technical: [6, 5], storage: [5, 4], archive: [6.8, 3.9],
@@ -12,6 +13,7 @@ const SPACING: Partial<Record<Room['kind'], [number, number]>> = {
 const HANGING = new Set<Room['kind']>(['corridor', 'canteen', 'lounge', 'wardrobe'])
 const VOID_DROP = 1.4
 export const WIRE_LENGTH = 0.42
+const BOARD_LAMPS = { away: 2.4, aside: 1.7 }
 
 function isInStairwell(floor: Floor, x: number, z: number) {
   return stairs.some((stair) => servesFloor(stair, floor) && isBeside(stair.rect, x, z))
@@ -50,8 +52,18 @@ function placeInArea(room: Room, area: Rect, [gapX, gapZ]: [number, number]) {
   return spots
 }
 
-export const placeLamps = () =>
+const placeInRooms = () =>
   rooms.flatMap((room) => {
     const gaps = SPACING[room.kind]
     return gaps ? room.rects.flatMap((area) => placeInArea(room, area, gaps)) : []
   })
+
+function placeAtBoard() {
+  const hall = rooms.find(({ id, floor }) => id === GRADING_HALL.room && floor === GRADING_HALL.floor)!
+  return [-BOARD_LAMPS.aside, BOARD_LAMPS.aside].map((aside) => {
+    const { x, z } = beforeBoard(BOARD_LAMPS.away, aside)
+    return { ...createSpot(hall, x, z), isAtBoard: true }
+  })
+}
+
+export const placeLamps = () => [...placeInRooms(), ...placeAtBoard()]

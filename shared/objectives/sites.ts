@@ -27,7 +27,9 @@ const MOUNTS_PER_ROOM = 3
 const CELLS_PER_STEP = 5000
 const wideProps: Record<string, number> = { whiteboard: 1.9, screen: 2.1, board: 4.2, clock: 0.5, extinguisher: 0.6, fixture: 1.9 }
 
-export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
+export type PlacedKind = Exclude<SiteKind, 'protocol'>
+
+export const siteRooms: Record<PlacedKind, readonly RoomKind[]> = {
   switch: ['seminar', 'kitchen', 'wardrobe', 'office', 'print', 'terminal', 'technical', 'storage', 'archive', 'server'],
   clock: ['seminar', 'lounge', 'library', 'canteen', 'office', 'terminal', 'pub', 'dining', 'exam', 'master', 'archive'],
   terminal: ['terminal', 'office', 'library', 'server', 'lab', 'master', 'archive'],
@@ -101,7 +103,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
 
 const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
-export const roomsFor = (kind: SiteKind, night: number, destination: Destination | null = null) =>
+export const roomsFor = (kind: PlacedKind, night: number, destination: Destination | null = null) =>
   roomsOn(Math.min(night, LAST_OPENING)).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room, night)))
 
 const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
@@ -129,7 +131,7 @@ export function* prepareSites() {
   }
 }
 
-export function place(rng: Rng, kind: SiteKind, night: number, fits: (mount: Mount) => boolean, destination: Destination | null = null): Placement | null {
+export function place(rng: Rng, kind: PlacedKind, night: number, fits: (mount: Mount) => boolean, destination: Destination | null = null): Placement | null {
   for (const room of shuffled(rng, roomsFor(kind, night, destination))) {
     const mount = pick(rng, mountsIn(room))
     if (fits(mount)) return { ...mount, kind }

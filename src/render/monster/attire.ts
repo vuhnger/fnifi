@@ -58,22 +58,36 @@ function pinBones(tailor: Tailor, creature: Creature) {
   }
 }
 
+const WHITE = new THREE.Color(0xa19d92)
+const STAINED = new THREE.Color(0x66605a)
+
+function growBrow({ x, y, z }: THREE.Vector3, random: () => number) {
+  const beside = Math.abs(x)
+  if (beside >= 0.053 || beside <= 0.012 || y <= 1.695 || y >= 1.708 || z <= 0.09) return null
+  return { length: 0.008 + random() * 0.012, toward: new THREE.Vector3(Math.sign(x) * 0.8, 0.5 + random() * 0.5, 0.45), width: 0.0006 }
+}
+
+function growBeard({ x, y, z }: THREE.Vector3, random: () => number) {
+  const beside = Math.abs(x)
+  const isChin = z > 0.02 && y < 1.6 + smoothstep(beside, 0.028, 0.075) * 0.06 && y > 1.548 && Math.hypot(x / 0.026, (y - 1.611) / 0.011) > 1
+  const isLip = beside < 0.03 && y > 1.62 && y < 1.633 && z > 0.11
+  if ((!isChin && !isLip) || random() >= 0.5) return null
+  return { length: isChin ? 0.012 + random() * 0.02 : 0.013, toward: new THREE.Vector3(x * 4 + (random() - 0.5) * 0.5, -1, 0.25), width: 0.0007 }
+}
+
+function growWreath({ x, y, z }: THREE.Vector3, normal: THREE.Vector3, random: () => number) {
+  const isWreath = y > 1.6 && y < 1.752 - smoothstep(z, -0.04, 0.05) * 0.012 && z < 0.045 - smoothstep(1.69 - y, 0, 0.03) * 0.05
+  if (!isWreath || (Math.abs(x) > 0.084 && y < 1.695)) return null
+  return { length: 0.022 + random() * 0.03, toward: new THREE.Vector3(Math.sign(x) * 0.1 + (random() - 0.5) * 0.45, -0.85 + random() * 0.35, -0.6).addScaledVector(normal, 0.12), width: 0.0009 }
+}
+
 function growHair(creature: Creature) {
   let head: THREE.SkinnedMesh | null = null
   creature.root.traverse((part) => part instanceof THREE.SkinnedMesh && (part.material as THREE.Material).name === 'head' && (head = part))
-  const white = new THREE.Color(0xa19d92)
-  const stained = new THREE.Color(0x66605a)
   const strands = growStrands(head!, bindMatrix(head!), HAIRS, (root, normal, random) => {
-    const { x, y, z } = root
-    const color = stained.clone().lerp(white, random())
-    const beside = Math.abs(x)
-    if (beside < 0.017 + 0.036 && beside > 0.012 && y > 1.695 && y < 1.708 && z > 0.09) return { length: 0.008 + random() * 0.012, toward: new THREE.Vector3(Math.sign(x) * 0.8, 0.5 + random() * 0.5, 0.45), color, width: 0.0006 }
-    const isBeard = z > 0.02 && y < 1.6 + smoothstep(beside, 0.028, 0.075) * 0.06 && y > 1.548 && Math.hypot(x / 0.026, (y - 1.611) / 0.011) > 1
-    const isMoustache = beside < 0.03 && y > 1.62 && y < 1.633 && z > 0.11
-    if (isBeard || isMoustache) return random() < 0.5 ? { length: isBeard ? 0.012 + random() * 0.02 : 0.013, toward: new THREE.Vector3(x * 4 + (random() - 0.5) * 0.5, -1, 0.25), color, width: 0.0007 } : null
-    const isWreath = y > 1.6 && y < 1.752 - smoothstep(z, -0.04, 0.05) * 0.012 && z < 0.045 - smoothstep(1.69 - y, 0, 0.03) * 0.05
-    if (!isWreath || (beside > 0.084 && y < 1.695)) return null
-    return { length: 0.022 + random() * 0.03, toward: new THREE.Vector3(Math.sign(x) * 0.1 + (random() - 0.5) * 0.45, -0.85 + random() * 0.35, -0.6).addScaledVector(normal, 0.12), color, width: 0.0009 }
+    const color = STAINED.clone().lerp(WHITE, random())
+    const strand = growBrow(root, random) ?? growBeard(root, random) ?? growWreath(root, normal, random)
+    return strand && { ...strand, color }
   })
   const material = createCloth(0.75)
   patchMaterial(material, { toBind: { value: new THREE.Matrix4() } }, { vertex: FACE_WARP })

@@ -684,6 +684,12 @@
       "completed": "The shutters are down. He is behind them.",
       "failed": "The phone went dead. He is still out here.",
       "lapsed": "The phone is silent."
+    },
+    "grades": {
+      "started": "The exam",
+      "completed": "The grades are in. Nobody can appeal.",
+      "failed": "The exam goes on without you.",
+      "lapsed": "The protocol has closed by itself."
     }
   },
   "finale": {
@@ -725,6 +731,11 @@
       { "text": "Open the valves", "started": "It was never this deep." },
       { "text": "Shine on the hands", "started": "The water has stopped moving." },
       { "text": "Get out of the water", "started": "The way up is open." }
+    ],
+    "lecturer": [
+      { "text": "Get the lights back", "started": "The exam starts in the dark." },
+      { "text": "Get your grades signed", "started": "The lights are on in Auditorium Simula." },
+      { "text": "Run out", "started": "The front door is open." }
     ]
   },
   "steps": {
@@ -742,6 +753,7 @@
     "register": { "go": "Open the register", "together": "Gather at the register", "hold": "Keep holding" },
     "page": { "go": "Find the pages of the assignment", "together": "Find a page of the assignment", "hold": "Keep holding" },
     "tray": { "go": "Hand in the assignment", "hold": "Keep holding" },
+    "protocol": { "go": "Sign the protocol", "hold": "Keep signing" },
     "seat": {
       "go": "Take a seat for the lecture",
       "hold": "Keep holding"
@@ -765,6 +777,12 @@
     "heading": "Register of attendance",
     "classmates": ["Ingrid Moen", "Jonas Berg", "Kari Lund", "Henrik Dale", "Silje Haugen", "Magnus Vik", "Thea Solberg", "Erik Strand", "Nora Bakke", "Lars Hagen", "Marte Lien", "Sindre Holm"],
     "strangers": ["Ingen Andersen", "Per Ingen", "Ingen Nilsen", "Kari Ingen", "Ingen Berg"]
+  },
+  "grades": {
+    "meet": "Meet in {room}",
+    "stand": "Stand on your own grade",
+    "ask": "What is your grade?",
+    "protocol": "Examination protocol"
   },
   "assignment": {
     "title": "Mandatory assignment {number}",
@@ -828,6 +846,7 @@
     "clock": { "prompt": "Stamp", "busy": "Someone is stamping" },
     "page": { "prompt": "Take the page", "busy": "This page is for someone else" },
     "tray": { "prompt": "Hand in the assignment", "busy": "Someone is handing it in", "waiting": "Everyone has to be here with their page" },
+    "protocol": { "prompt": "Sign the protocol", "busy": "The protocol cannot be signed now" },
     "terminal": { "prompt": "Read the code", "busy": "Someone is reading" },
     "keypad": { "prompt": "Reset the code", "busy": "Someone is at the keypad" },
     "release": { "prompt": "Open the lock", "busy": "Someone is at the lock" },

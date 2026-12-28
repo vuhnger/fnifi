@@ -11,7 +11,7 @@ import { type Part, type TopicName, askAbout, topicNames, writeAssignment } from
 import type { Coursework } from '../../shared/objectives/assignment.ts'
 import { strings } from '../../src/locales/strings.ts'
 import { describeAssignment, describePart } from '../../src/ui/hud/assignment.ts'
-import { createCoursework, findPages, holdSite, meet, pagesOf, pass, put, reach, takePage, toBoard } from '../support/coursework.ts'
+import { createCoursework, findPages, holdSite, meet, pagesOf, pass, stand, advance, takePage, toBoard } from '../support/coursework.ts'
 import { bottleNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
@@ -151,12 +151,12 @@ describe('handing it in', () => {
   it('waits for everyone who can walk', () => {
     const { sim, work } = createCoursework(3)
     findPages(sim, work)
-    for (const id of ['p1', 'p2']) put(sim, id, work.hall.outside)
+    for (const id of ['p1', 'p2']) stand(sim, id, work.hall.outside)
     holdSite(sim, work, 'p0', -1)
     pass(sim, 3)
     expect(work.stage).toBe('gather')
     expect(viewOf(sim).missing).toEqual(['p1', 'p2'])
-    put(sim, 'p1', work.hall.seats[1].stand)
+    stand(sim, 'p1', work.hall.seats[1].stand)
     sim.capture(sim.players.get('p2')!)
     pass(sim, 3)
     expect(work.stage).toBe('board')
@@ -176,7 +176,7 @@ describe('at the board', () => {
   it.each(teamSizes)('calls one of %i players and asks about a part someone else held', (size) => {
     for (let seed = 1; seed <= 5; seed++) {
       const { sim, work } = createCoursework(size, seed)
-      reach(sim, work, 'board')
+      advance(sim, work, 'board')
       const view = viewOf(sim, work.called!.id)
       expect(sim.lecturer.state).toBe('write')
       expect(inRoom(sim.lecturer.body, work.hall)).toBe(true)
@@ -190,7 +190,7 @@ describe('at the board', () => {
   it('calls different players on different nights', () => {
     const called = Array.from({ length: 12 }, (_, seed) => {
       const { sim, work } = createCoursework(4, seed + 1)
-      reach(sim, work, 'board')
+      advance(sim, work, 'board')
       return work.called!.id
     })
     expect(new Set(called).size).toBeGreaterThan(2)
@@ -198,7 +198,7 @@ describe('at the board', () => {
 
   it('approves the right answer and lets everybody go', () => {
     const { sim, work } = createCoursework(3)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     toBoard(sim, work)
     pass(sim, 0.5)
     expect(sim.lecturer.state).toBe('stare')
@@ -211,10 +211,10 @@ describe('at the board', () => {
   it.each([
     ['a wrong answer', (sim: Simulation, work: Coursework) => { toBoard(sim, work); pass(sim, 0.2); answer(sim, work, 1) }],
     ['no answer', (sim: Simulation, work: Coursework) => void pass(sim, ASSIGNMENT.answerSeconds + 20, () => work.stage === 'hunt')],
-    ['a bottle in the back', (sim: Simulation) => void sim.lecturer.strikeBack(false)],
+    ['a bottle in the back', (sim: Simulation) => sim.lecturer.strikeBack(false)],
   ])('starts the hunt after %s', (_, provoke) => {
     const { sim, work } = createCoursework(2)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     provoke(sim, work)
     pass(sim, 0.2)
     expect(work.stage).toBe('hunt')
@@ -230,7 +230,7 @@ describe('at the board', () => {
     ['dies', (sim: Simulation, id: string) => kill(sim, id)],
   ])('calls somebody else when the one at the board %s, and shows the page that went with them', (_, lose) => {
     const { sim, work } = createCoursework(3)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     const [first, before] = [work.called!.id, work.question]
     lose(sim, first)
     pass(sim, 0.2)
@@ -244,7 +244,7 @@ describe('at the board', () => {
 
   it('waits when the only player is away and goes on when they return', () => {
     const { sim, work } = createCoursework(1)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     sim.disconnect('p0')
     pass(sim, 60)
     expect(work.stage).toBe('board')
@@ -255,7 +255,7 @@ describe('at the board', () => {
 
   it('keeps the other monster away', () => {
     const { sim, work } = createCoursework(2)
-    reach(sim, work, 'gather')
+    advance(sim, work, 'gather')
     expect(sim.hasTruce).toBe(false)
     holdSite(sim, work, 'p0', -1)
     pass(sim, 3, () => work.stage === 'board')
@@ -264,7 +264,7 @@ describe('at the board', () => {
 
   it('ends when the last bottle is handed in', () => {
     const { sim, work } = createCoursework(2)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     sim.deposited = sim.quota
     expect(outcomeOf(pass(sim, 1))).toEqual(['lapsed'])
     expect(sim.lecturer.view()).toBeNull()
@@ -274,12 +274,12 @@ describe('at the board', () => {
 describe('the hunt', () => {
   const flee = (sim: Simulation, id: string) => {
     const locker = lockers.find((entry) => entry.floor !== sim.lecturer.body.floor)!
-    put(sim, id, locker)
+    stand(sim, id, locker)
   }
 
   it('gives a head start and catches one player who stands still with their back turned', () => {
     const { sim, work } = createCoursework(2)
-    reach(sim, work, 'hunt')
+    advance(sim, work, 'hunt')
     for (const player of sim.players.values()) player.yaw = 0
     pass(sim, LECTURER.rageSeconds - 0.3)
     expect(sim.unharmed()).toHaveLength(2)
@@ -290,7 +290,7 @@ describe('the hunt', () => {
 
   it('ends by itself when nobody is caught', () => {
     const { sim, work } = createCoursework(2)
-    reach(sim, work, 'hunt')
+    advance(sim, work, 'hunt')
     const events: GameEvent[] = []
     for (let second = 0; second < ASSIGNMENT.huntSeconds + 3; second++) {
       if (second % 5 === 0) for (const id of sim.players.keys()) flee(sim, id)
@@ -303,9 +303,9 @@ describe('the hunt', () => {
   it('is slower while someone keeps looking at him', () => {
     const paces = [Math.PI, 0].map((yaw) => {
       const { sim, work } = createCoursework(2)
-      reach(sim, work, 'hunt')
+      advance(sim, work, 'hunt')
       const { hall } = work
-      for (const id of sim.players.keys()) put(sim, id, hall.seats[6].stand, yaw)
+      for (const id of sim.players.keys()) stand(sim, id, hall.seats[6].stand, yaw)
       pass(sim, LECTURER.rageSeconds + 0.1)
       const from = { ...sim.lecturer.body }
       pass(sim, 0.4)
@@ -324,7 +324,7 @@ describe('messages nobody should send', () => {
 
   it.each<AssignmentStage>(['search', 'gather', 'hunt'])('change nothing in the stage %s', (stage) => {
     const { sim, work } = createCoursework(3)
-    reach(sim, work, stage)
+    advance(sim, work, stage)
     const before = work.stage
     for (const id of sim.players.keys()) for (let choice = 0; choice < 4; choice++) sim.act(id, { type: 'reply', choice })
     expect(work.stage).toBe(before)
@@ -333,11 +333,11 @@ describe('messages nobody should send', () => {
 
   it('do not count from a teammate, from far away or from a player who is down', () => {
     const { sim, work } = createCoursework(3)
-    reach(sim, work, 'board')
+    advance(sim, work, 'board')
     const other = [...sim.players.keys()].find((id) => id !== work.called!.id)!
     toBoard(sim, work, other)
     sim.act(other, { type: 'reply', choice: work.question!.answer })
-    put(sim, work.called!.id, sim.objectives.current!.sites[0])
+    stand(sim, work.called!.id, sim.objectives.current!.sites[0])
     answer(sim, work)
     toBoard(sim, work)
     work.called!.status = 'downed'
@@ -350,8 +350,8 @@ describe('messages nobody should send', () => {
     const { sim, work } = createCoursework(2)
     sim.act('p0', { type: 'hold', kind: 'objective', site: work.sites[0].id })
     expect(sim.players.get('p0')!.hold).toBeNull()
-    reach(sim, work, 'gather')
-    put(sim, 'p0', work.hall.outside)
+    advance(sim, work, 'gather')
+    stand(sim, 'p0', work.hall.outside)
     sim.act('p0', { type: 'hold', kind: 'objective', site: work.sites.at(-1)!.id })
     expect(sim.players.get('p0')!.hold).toBeNull()
   })
@@ -371,9 +371,9 @@ describe('the words on the task line', () => {
     expect(read('p0')).toBe(strings.steps.page.together)
     takePage(sim, work, 'p0', 0)
     expect(read('p0')).toContain('Take your page')
-    reach(sim, work, 'gather')
+    advance(sim, work, 'gather')
     expect(read('p0')).toBe(strings.steps.tray.go)
-    put(sim, 'p1', work.hall.outside)
+    stand(sim, 'p1', work.hall.outside)
     pass(sim, 0.1)
     expect(read('p0')).toContain('Player1')
     expect(read('p1')).toContain('Take your page')

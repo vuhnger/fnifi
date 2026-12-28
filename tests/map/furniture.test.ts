@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { roomAt, walls } from '../../shared/map/building.ts'
 import { type Prop, props } from '../../shared/map/furniture/furniture.ts'
+import { GRADING_HALL } from '../../shared/objectives/grades.ts'
 import { equipment } from '../../src/render/map/props/equipment.ts'
 
 const BEHIND = 0.3
@@ -26,4 +27,10 @@ it('hangs no screen wider than its wall', () => {
   expect(screens.length).toBeGreaterThan(10)
   const steps = Array.from({ length: 21 }, (_, step) => (step / 20 - 0.5) * width)
   expect(screens.filter((screen) => !steps.every((aside) => isBacked(screen, aside)))).toEqual([])
+})
+
+it('hangs a slanted blackboard in Simula', () => {
+  const boards = props.filter(({ model, floor, room }) => model === 'board' && floor === GRADING_HALL.floor && room === GRADING_HALL.room)
+  expect(boards).toHaveLength(1)
+  expect(Math.abs(Math.sin(boards[0].yaw * 2))).toBeGreaterThan(0.01)
 })

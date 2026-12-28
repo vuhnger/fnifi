@@ -58,7 +58,7 @@ describe('thirty nights', () => {
 
   it('put the fights where they belong and leave the rest to the bottles', () => {
     const fights = nights.filter((night) => nightOn(night).kind !== 'bottles').map((night) => [night, nightOn(night).kind])
-    expect(fights).toEqual([[5, 'pantemannen'], [6, 'surgeon'], [8, 'both'], [12, 'visit'], [15, 'pond'], [18, 'pantemannen'], [21, 'surgeon'], [24, 'pantemannen'], [27, 'surgeon'], [30, 'both']])
+    expect(fights).toEqual([[5, 'pantemannen'], [6, 'surgeon'], [8, 'both'], [9, 'lecturer'], [12, 'visit'], [15, 'pond'], [18, 'pantemannen'], [21, 'surgeon'], [24, 'pantemannen'], [27, 'surgeon'], [30, 'both']])
   })
 
   it('make every rematch longer than the fight before it', () => {

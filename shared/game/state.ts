@@ -40,8 +40,8 @@ export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'mic
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers', 'assignment'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
-export type ObjectiveKind = PlannedKind | 'cage'
-export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat' | 'glass' | 'page' | 'tray'
+export type ObjectiveKind = PlannedKind | 'cage' | 'grades'
+export type SiteKind = 'switch' | 'clock' | 'terminal' | 'keypad' | 'release' | 'safe' | 'crank' | 'phone' | 'load' | 'desk' | 'register' | 'seat' | 'glass' | 'page' | 'tray' | 'protocol'
 export type SiteState = 'idle' | 'held' | 'engaged' | 'waiting' | 'denied' | 'done'
 
 export type PlayerView = Body & {
@@ -106,6 +106,7 @@ export type ObjectiveView = {
   lecture: LectureView | null
   pub: PubView | null
   assignment: AssignmentView | null
+  grades: GradesView | null
   sites: SiteView[]
 }
 
@@ -134,6 +135,19 @@ export type AssignmentView = Body & {
   left: number
 }
 
+export const grades = ['A', 'B', 'C', 'D', 'E', 'F'] as const
+export type Grade = (typeof grades)[number]
+export type GradesView = {
+  isOpen: boolean
+  round: number
+  rounds: number
+  missing: string[]
+  worn: { player: string; grade: Grade | null }[]
+  shadow: Grade | null
+  called: string | null
+  left: number
+}
+
 export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler' | 'lurker' | 'lecturer'
 export type LecturerState = 'absent' | 'write' | 'stare' | 'rage' | 'hunt' | 'search' | 'attack' | 'stunned' | 'leave'
 export type LecturerView = FoeView<LecturerState>
@@ -154,7 +168,7 @@ export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
 
-export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'], visit: ['choose'], crowd: ['herd', 'hold', 'leave'], toddler: ['play', 'lead', 'lull', 'sneak'], pond: ['dive', 'valves', 'grips', 'surface'] } as const
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'], visit: ['choose'], crowd: ['herd', 'hold', 'leave'], toddler: ['play', 'lead', 'lull', 'sneak'], pond: ['dive', 'valves', 'grips', 'surface'], lecturer: ['power', 'grades', 'escape'] } as const
 export type Foe = keyof typeof finaleStages
 export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean; scene: SceneView | null }
 export type CrowdView = { kind: 'crowd'; pack: string; inside: number; wanted: number; rush: Body | null }
@@ -270,6 +284,7 @@ export type GameEvent =
   | { type: 'toddler'; act: ToddlerAct; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'lecturer'; act: LecturerState | 'hit' | 'miss'; floor: Floor; x: number; z: number }
   | { type: 'reply'; player: string; isRight: boolean }
+  | { type: 'grades'; act: 'stamped' | 'restamp' | 'strike' | 'called' | 'signed' | 'refused'; player: string | null }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }

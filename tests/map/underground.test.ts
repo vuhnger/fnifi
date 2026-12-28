@@ -8,8 +8,7 @@ import { LAST_NIGHT } from '../../shared/game/nights.ts'
 import { itemSpots } from '../../shared/game/rules.ts'
 import { STAGE, STAGE_HEIGHT } from '../../shared/map/pub.ts'
 import { corners } from '../../shared/oddities/lookalike.ts'
-import { mountsIn, roomsFor, siteRooms } from '../../shared/objectives/sites.ts'
-import type { SiteKind } from '../../shared/game/state.ts'
+import { type PlacedKind, mountsIn, roomsFor, siteRooms } from '../../shared/objectives/sites.ts'
 import { destinations } from '../../shared/monster/walker.ts'
 import { dumpsters } from '../../shared/objects/dumpsters.ts'
 
@@ -58,7 +57,7 @@ describe('the floor below Escape', () => {
     expect(lockers.some(isUnderground)).toBe(false)
     expect(corners.some(isUnderground)).toBe(false)
     expect(destinations.some(isUndergroundRoom)).toBe(false)
-    for (const kind of Object.keys(siteRooms) as SiteKind[]) for (const room of roomsFor(kind, LAST_NIGHT)) expect(mountsIn(room).some(isUnderground), `${kind} in ${room.id}`).toBe(false)
+    for (const kind of Object.keys(siteRooms) as PlacedKind[]) for (const room of roomsFor(kind, LAST_NIGHT)) expect(mountsIn(room).some(isUnderground), `${kind} in ${room.id}`).toBe(false)
   })
 
   it('is no shortcut for whoever takes the usual way', () => {

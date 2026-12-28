@@ -10,11 +10,12 @@ import { type Listener, spotAbove as at } from '../../audio/engine/places.ts'
 import { LAIR, gripSpots, valveSpots } from '../../../shared/map/pond.ts'
 import { spotUnder } from '../../audio/map/depths.ts'
 import { ownDescentCues, sharedDescentCues } from './descentCues.ts'
+import { examCues } from './examCues.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { mishapCues } from './mishapCues.ts'
 import { touchCues } from './touchCues.ts'
 
-type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
+export type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
 type Ears = { self: string; monster: SoundOptions; isVisiting?: boolean }
 
 export const FALSE_STEPS = { count: 7, seconds: 0.62 }
@@ -222,6 +223,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
   reply: ({ isRight }) => (isRight ? [['chalk', { gain: 0.8, rate: 0.9 }], ['chalk', { gain: 1, rate: 1.1 }, 0.2]] : []),
+  grades: ({ act }) => examCues[act],
   guardRobot: (event) => guardRobotCues[event.act](event),
   drone: (event) => droneCues[event.act](event),
   possession: (event) => possessionCues[event.act]?.(event) ?? [],

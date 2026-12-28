@@ -15,14 +15,14 @@ export function describePart(topic: TopicName, { text, values }: Part) {
 
 const nameHall = ({ floor, x, z }: AssignmentView) => roomAt(floor, x, z)?.name ?? ''
 
-function describeGathering({ missing }: AssignmentView, players: readonly Named[]) {
-  return missing.length > 0 ? fill(words.waiting, { names: joinNames(players, missing) }) : steps.tray.go
-}
+export const describeMissing = (players: readonly Named[], missing: readonly string[]) => fill(words.waiting, { names: joinNames(players, missing) })
+
+export const describeCalled = (players: readonly Named[], called: string | null, self: string) => (called === self ? words.answer : fill(words.help, { name: nameOf(players, called) }))
 
 export function describeAssignment(view: AssignmentView, players: readonly Named[], self: string) {
   if (view.stage === 'hunt') return words.hide
-  if (view.stage === 'board') return view.called === self ? words.answer : fill(words.help, { name: nameOf(players, view.called) })
+  if (view.stage === 'board') return describeCalled(players, view.called, self)
   if (view.stage === 'search' && !view.isFull) return players.length === 1 ? steps.page.go : steps.page.together
   if (view.stage === 'search' || view.missing.includes(self)) return fill(words.bring, { room: nameHall(view) })
-  return describeGathering(view, players)
+  return view.missing.length > 0 ? describeMissing(players, view.missing) : steps.tray.go
 }

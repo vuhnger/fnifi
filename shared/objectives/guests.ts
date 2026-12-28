@@ -4,7 +4,7 @@ import { GUESTS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { PubView, RiserView } from '../game/state.ts'
 import { CHAIR_SEATS, pubSeats } from '../map/pubSeats.ts'
-import { isSneaking } from '../player/sneaking.ts'
+import { isStirring } from '../player/sneaking.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from '../oddities/pursuit.ts'
 import { PUB } from './pubPlaces.ts'
 
@@ -66,7 +66,7 @@ export class Guests {
 
   private findNoticed(players: readonly Player[]) {
     if (!this.isWatching || this.turnsFor < GUESTS.graceSeconds) return []
-    return players.filter((player) => !player.seat && player.speed > GUESTS.noticedSpeed && !isSneaking(player))
+    return players.filter((player) => !player.seat && isStirring(player))
   }
 
   private rise(players: readonly Player[]) {

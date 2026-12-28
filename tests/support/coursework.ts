@@ -27,13 +27,13 @@ export function pass(sim: Simulation, seconds: number, until: () => boolean = ()
   return events
 }
 
-export function put(sim: Simulation, id: string, { floor, x, z }: Body, yaw = 0) {
+export function stand(sim: Simulation, id: string, { floor, x, z }: Body, yaw = 0) {
   Object.assign(sim.players.get(id)!, { body: { floor, x, z }, yaw, hold: null })
 }
 
 export function holdSite(sim: Simulation, work: Coursework, id: string, index: number) {
   const site = work.sites.at(index)!
-  put(sim, id, standAt(site))
+  stand(sim, id, standAt(site))
   sim.act(id, { type: 'hold', kind: 'objective', site: site.id })
 }
 
@@ -50,14 +50,14 @@ export function findPages(sim: Simulation, work: Coursework) {
 }
 
 export function meet(sim: Simulation, work: Coursework) {
-  ;[...sim.players.keys()].forEach((id, index) => put(sim, id, work.hall.seats[index].stand))
+  ;[...sim.players.keys()].forEach((id, index) => stand(sim, id, work.hall.seats[index].stand))
 }
 
 export function toBoard(sim: Simulation, work: Coursework, id = work.called!.id) {
-  put(sim, id, { floor: work.hall.floor, x: work.hall.x, z: work.hall.z + 2 }, Math.PI)
+  stand(sim, id, { floor: work.hall.floor, x: work.hall.x, z: work.hall.z + 2 }, Math.PI)
 }
 
-export function reach(sim: Simulation, work: Coursework, stage: AssignmentStage) {
+export function advance(sim: Simulation, work: Coursework, stage: AssignmentStage) {
   if (stage === 'search') return
   findPages(sim, work)
   meet(sim, work)

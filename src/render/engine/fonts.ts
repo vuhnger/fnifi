@@ -7,6 +7,15 @@ export const SANS = '"Helvetica Neue", Arial, sans-serif'
 export const DOTS = '"Doto Variable", monospace'
 export const MONO = '"Sometype Mono Variable", monospace'
 
+export function writeLetter(context: CanvasRenderingContext2D, letter: string, x: number, y: number, size: number) {
+  context.font = `${Math.round(size)}px ${HAND}`
+  context.textAlign = 'center'
+  context.lineWidth = size * 0.05
+  context.lineJoin = 'round'
+  context.fillText(letter, x, y)
+  context.strokeText(letter, x, y)
+}
+
 const letters = 'Behind you 0123 ÆØÅæøå'
 
 export const typefaces = Promise.allSettled([

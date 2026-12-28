@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
-import type { PlayerStatus, PlayerView } from '../../../shared/game/state.ts'
+import type { Grade, PlayerStatus, PlayerView } from '../../../shared/game/state.ts'
 import { isInPond } from '../../../shared/map/pond.ts'
 import { strings } from '../../locales/strings.ts'
 import { type Pose, Track, follow } from '../engine/track.ts'
@@ -9,6 +9,7 @@ import type { Assets } from '../engine/assets.ts'
 import { type Footfall, Stride, VISIBLE_DISTANCE, gaitOf, lay, place, seat, stepLengthAt } from '../characters/motion.ts'
 import { Grip } from '../characters/grip.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
+import { GradeSheet } from './gradeSheet.ts'
 import { Emoter } from './emotes.ts'
 import { createLabel, type Label, removeLabel } from './label.ts'
 import { Swimmer, isTouching } from './swimmer.ts'
@@ -47,9 +48,11 @@ export class Friend {
   private called: Label | null = null
   private calledFor = 0
   private worn: Look | null = null
+  private readonly sheet = new GradeSheet()
 
   constructor(assets: Assets, hasTorch = true) {
     this.assets = assets
+    this.root.add(this.sheet.mesh)
     this.torch = hasTorch ? new THREE.SpotLight(0xfff0d8, 0, 16, 0.42, 0.6, 1.6) : null
     if (!this.torch) return
     this.torch.position.set(0.18, 1.35, 0.25)
@@ -69,6 +72,10 @@ export class Friend {
     this.called = createLabel(strings.shouts[call], 2.24, 1.7)
     this.calledFor = SHOUT_SECONDS
     this.root.add(this.called)
+  }
+
+  wearGrade(grade: Grade | null | undefined) {
+    this.sheet.show(this.character, grade)
   }
 
   hideName() {

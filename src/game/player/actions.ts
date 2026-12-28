@@ -1,4 +1,4 @@
-import { type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
+import { type ObjectiveView, type PlayerView, type Snapshot, canDrink, grades } from '../../../shared/game/state.ts'
 import { isInPond } from '../../../shared/map/pond.ts'
 import { goods } from '../../../shared/game/rules.ts'
 import { ROOM_DIGITS } from '../../../shared/map/terminals.ts'
@@ -19,6 +19,12 @@ type Situation = { session: Session; snapshot: Snapshot; self: PlayerView; walke
 const numbered: ReadonlySet<Target['kind']> = new Set(['keypad', 'station', 'vending'])
 
 const orders = ['doors', 'lamp'] as const
+
+function countChoices(objective: ObjectiveView | null, self: string) {
+  const { assignment, grades: exam } = objective ?? {}
+  if (exam && exam.called === self) return grades.length
+  return assignment?.question && assignment.isAnswering && assignment.called === self ? assignment.question.choices.length : 0
+}
 
 export class Actions {
   light = true
@@ -91,8 +97,7 @@ export class Actions {
   }
 
   private reply(session: Session, { objective }: Snapshot, digit: number) {
-    const view = objective?.assignment
-    if (!view?.question || !view.isAnswering || view.called !== session.id || !(digit >= 1 && digit <= view.question.choices.length)) return false
+    if (!(digit >= 1 && digit <= countChoices(objective, session.id))) return false
     session.act({ type: 'reply', choice: digit - 1 })
     return true
   }
