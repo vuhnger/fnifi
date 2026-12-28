@@ -146,7 +146,8 @@ export function findRoute(from: WaterPoint, to: WaterPoint): WaterPoint[] {
   const previous = portals.map(() => -1)
   const open = new Set(portals.keys())
   while (open.size > 0) {
-    const next = [...open].reduce((best, index) => (costs[index] < costs[best] ? index : best))
+    const [first, ...others] = open
+    const next = others.reduce((best, index) => (costs[index] < costs[best] ? index : best), first)
     open.delete(next)
     for (const index of open) {
       if (!portals[index].sides.some((side) => portals[next].sides.includes(side))) continue
