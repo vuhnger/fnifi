@@ -97,24 +97,26 @@ function pose(character: Character, clip: ClipName) {
   character.root.updateMatrixWorld(true)
 }
 
-export function createClassmate(cast: Cast, name: CharacterName): Classmate {
+export function* createClassmate(cast: Cast, name: CharacterName): Generator<void, Classmate> {
   const { character, readers } = dress(cast, name)
   pose(character, 'idle')
   const size = CROWD.height / new THREE.Box3().setFromObject(character.root, true).max.y
   const shrink = () => freeze(character, readers).scale(size, size, size)
-  const hold = (stance: Stance) => {
+  const held: Partial<Record<Stance, THREE.BufferGeometry>> = {}
+  for (const stance of stances) {
+    yield
     pose(character, 'idle')
     poses[stance](character)
-    return shrink()
+    held[stance] = shrink()
   }
-  const held = Object.fromEntries(stances.map((stance) => [stance, hold(stance)])) as Record<Stance, THREE.BufferGeometry>
-  const cycle = (gait: Gait) => {
+  const moving: Record<Gait, THREE.BufferGeometry[]> = { walk: [], run: [] }
+  for (const gait of ['walk', 'run'] as const) {
     pose(character, gait)
-    return Array.from({ length: gaits[gait] }, () => {
-      const frame = shrink()
+    for (let frame = 0; frame < gaits[gait]; frame++) {
+      yield
+      moving[gait].push(shrink())
       character.update(cast.clips[gait].duration / gaits[gait], SPEEDS[gait])
-      return frame
-    })
+    }
   }
-  return { walk: cycle('walk'), run: cycle('run'), ...held }
+  return { ...moving, ...(held as Record<Stance, THREE.BufferGeometry>) }
 }
