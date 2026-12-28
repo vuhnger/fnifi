@@ -11,6 +11,7 @@ import { lockers } from '../map/furniture/furniture.ts'
 import { Ambush } from '../monster/ambush.ts'
 import { Stalking } from '../monster/stalking.ts'
 import { Intrusion } from '../monster/intrusion.ts'
+import { Follower } from '../monster/follower.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
@@ -128,6 +129,7 @@ export class Simulation {
   readonly players = new Map<string, Player>()
   readonly monster: Monster
   readonly surgeon: Surgeon
+  readonly follower: Follower
   readonly guardRobot: GuardRobot
   readonly turns = new Turns(this)
   readonly drone: Drone
@@ -203,6 +205,7 @@ export class Simulation {
     const surgeonRng = createRng((seed ^ 0x51f15e) >>> 0)
     this.surgeon = new Surgeon(this, surgeonRng)
     this.traps = new Traps(this, surgeonRng)
+    this.follower = new Follower(this, createRng((seed ^ 0x1b56c4e9) >>> 0))
     this.guardRobot = new GuardRobot(this, createRng((seed ^ 0x3a7c41d) >>> 0))
     this.drone = new Drone(this, createRng((seed ^ 0x6d2b79f5) >>> 0))
     this.ambush = new Ambush(this, createRng((seed ^ 0x2c1b3c6d) >>> 0))
@@ -396,7 +399,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.follower, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
   }
 
   proceed(id: string) {
@@ -835,6 +838,7 @@ export class Simulation {
     this.monster.update(dt)
     this.abduction.update(dt)
     this.surgeon.update(dt)
+    this.follower.update(dt)
     this.guardRobot.update(dt)
     this.turns.update(dt)
     this.drone.update(dt)
@@ -1085,6 +1089,8 @@ export class Simulation {
       penguins: this.phase === 'playing' ? (this.penguins?.view() ?? null) : null,
       lift: this.lift.view(),
       surgeon: this.surgeon.view(),
+      follower: this.follower.view(viewer),
+      chill: this.follower.chillOf(viewer),
       guardRobot: this.guardRobot.view(),
       drone: this.drone.view(),
       possession: this.phase === 'playing' ? this.possession.view() : null,

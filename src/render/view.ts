@@ -4,6 +4,7 @@ import type { Assets } from './engine/assets.ts'
 import { Actors } from './player/actors.ts'
 import { Echoes } from './oddities/echoes/echoes.ts'
 import { Building } from './map/building.ts'
+import { Breath } from './player/breath.ts'
 import { GlowTrail } from './player/glowTrail.ts'
 import { Items, Prototypes } from './objects/items.ts'
 import type { Footfall } from './characters/motion.ts'
@@ -48,6 +49,7 @@ export class View {
   readonly touches = new TouchField()
   readonly mishaps = new MishapField()
   readonly trail = new GlowTrail()
+  readonly breath = new Breath()
   readonly footage = new Footage()
   readonly lectureScreen = new LectureScreen()
   readonly lecturer: Lecturer
@@ -94,7 +96,7 @@ export class View {
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.space.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.breath.root, this.space.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

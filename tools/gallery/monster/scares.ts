@@ -30,6 +30,7 @@ function show() {
   else if (operation) scares.operate(camera, operation, () => number('room', 4), isCalm)
   else if (breed) scares.devour(camera, breed, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'drone') scares.blast(camera, () => number('room', 4), isCalm)
+  else if (query.get('caught') === 'follower') scares.freeze(camera, () => number('room', 4), isCalm)
   else scares.play({
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,
     x: camera.position.x + Math.sin(yaw) * distance, z: camera.position.z + Math.cos(yaw) * distance,

@@ -24,6 +24,7 @@ import { bookDrop, flush, knock, rummage, tapRun } from '../map/fittings.ts'
 import { gurgle, haul, nailScrape, rattle, whimper } from '../monster/dragger.ts'
 import { boneSaw, feast, grinding, stab, tearing } from '../monster/flesh.ts'
 import { explosion, propellers } from '../monster/drone.ts'
+import { snowStep, teethChatter } from '../monster/follower.ts'
 import { chuckle, sniff, teethGrind } from '../monster/mouth.ts'
 import { counting, robotDrive, servo } from '../monster/robotNoises.ts'
 import { hollowMoan, knuckles, longBreath, longStep, spineCreak } from '../monster/giant.ts'
@@ -53,7 +54,7 @@ const oneShots = {
   haul, rattle, nailScrape, gurgle, whimper,
   metalMoan, scratching, giggle, patter, hello, murmur, announcement, musicBox,
   tapRun, flush, rummage, knock, bookDrop,
-  sniff, chuckle, teethGrind, stab, tearing, boneSaw, grinding, feast,
+  sniff, chuckle, teethGrind, stab, tearing, boneSaw, grinding, feast, teethChatter, snowStep,
   instruments, sawStart, hardStep, ratchet, springSnap, wireTwang, gasHiss,
   servo, counting, explosion,
   stingerCluster, stingerDrop, stingerScrape, heartbeat,

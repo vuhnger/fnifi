@@ -73,6 +73,9 @@ export class Attack {
     if (breed) {
       scares.devour(camera, breed, reachFrom, calm)
       this.sounds.devour()
+    } else if (by === 'follower') {
+      scares.freeze(camera, reachFrom, calm)
+      this.sounds.freeze()
     } else if (by === 'drone') {
       scares.blast(camera, reachFrom, calm)
       this.sounds.stagger()

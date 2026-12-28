@@ -3,7 +3,7 @@ import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
-import type { DroneView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
+import type { DroneView, FollowerView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
@@ -11,6 +11,7 @@ import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
 import { ShotQueue } from '../../src/audio/engine/queue.ts'
 import { DroneSounds } from '../../src/audio/monster/drone.ts'
+import { FollowerSounds } from '../../src/audio/monster/follower.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
 import { LectureSounds } from '../../src/audio/objectives/lecture.ts'
 import { PossessedSounds } from '../../src/audio/monster/possessed.ts'
@@ -272,6 +273,39 @@ describe('surgeon', () => {
   it('gives every kind and state of trap its own sound', () => {
     const signatures = Object.values(trapSounds).flatMap((states) => Object.values(states).map((sounds) => JSON.stringify(sounds)))
     expect(new Set(signatures).size).toBe(9)
+  })
+})
+
+describe('the follower', () => {
+  const follower: FollowerView = { floor: 0, x: 90, z: 8, yaw: 0, speed: 1.5, state: 'follow', target: 'a' }
+
+  function listen(view: FollowerView | null, chill: number) {
+    const { engine, heard } = createStudio()
+    const sounds = new FollowerSounds(engine, 3)
+    run(30, (time, dt) => sounds.update(dt, { follower: view && { ...view, x: view.x + time * view.speed }, chill }, listener))
+    return heard
+  }
+  const count = (heard: ReturnType<typeof listen>, sound: OneShotName) => heard.filter(({ name }) => name === sound).length
+
+  it('is silent without a follower and without a chill', () => expect(listen(null, 0)).toEqual([]))
+
+  it('gives the victim no place to point at', () => {
+    const heard = listen(null, 1)
+    expect(new Set(heard.map(({ name }) => name))).toEqual(new Set(['teethChatter', 'longBreath']))
+    expect(heard.every(({ options }) => options.x === undefined)).toBe(true)
+  })
+
+  it('chatters more often and louder the closer it is', () => {
+    const [far, near] = [listen(null, 0.25), listen(null, 1)]
+    expect(count(near, 'teethChatter')).toBeGreaterThan(count(far, 'teethChatter') * 2)
+    expect(near[0].options.gain).toBeGreaterThan(far[0].options.gain!)
+  })
+
+  it('is heard by teammates from where it walks, and only while it walks', () => {
+    const heard = listen(follower, 0)
+    expect(count(heard, 'snowStep')).toBeGreaterThan(40)
+    expect(heard.every(({ options }) => options.x !== undefined)).toBe(true)
+    expect(count(listen({ ...follower, speed: 0 }, 0), 'snowStep')).toBe(0)
   })
 })
 

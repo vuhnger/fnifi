@@ -138,7 +138,7 @@ export class DeathStage {
     this.pin(figure, headAt)
   }
 
-  grab(figure: Pantemannen, side: Side, at: Spot, elbow: Spot = [0, 0, -1]) {
+  grab(figure: Creature, side: Side, at: Spot, elbow: Spot = [0, 0, -1]) {
     this.place(target, at)
     figure.bendArm(side, target, this.offset(pole, elbow))
   }

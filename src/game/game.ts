@@ -41,7 +41,7 @@ import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseDrone, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -49,6 +49,7 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 
 type Moment = { film: Hall | null; dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
 
+const SHIVER = { from: 0.5, rarity: 1.5, beam: 0.4 }
 const FLICKER_RANGE = 22
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
@@ -395,10 +396,11 @@ export class Game {
     this.report(moment)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
+    const follower = senseFollower(snapshot, watched.floor, camera.position, facing, this.world)
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, friend, drone, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
+    const worst = [surgeon, follower, friend, drone, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
@@ -488,15 +490,17 @@ export class Game {
     this.disturbLamps(place.floor, place.x, place.z, 0.25 + Math.random() * 0.4)
   }
 
-  private beamStrength({ self, isActive }: Moment) {
+  private beamStrength({ self, isActive, snapshot: { chill } }: Moment) {
     if (!(isActive || self.taken) || !self.light || self.battery <= 0) return 0
     const isFailing = self.battery < LOW_BATTERY && Math.sin(this.time * 31) + Math.sin(this.time * 7.3) > 1.1
-    return isFailing ? 0.12 : 1
+    if (isFailing) return 0.12
+    const isShivering = chill >= SHIVER.from && !this.settings.calm && Math.sin(this.time * 27) + Math.sin(this.time * 5.7) > SHIVER.rarity
+    return isShivering ? SHIVER.beam : 1
   }
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, self, watched, film } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, breath } = this.view
     const eye = stage.camera.position
     this.develop(snapshot.night)
     stage.dread = this.tension
@@ -532,6 +536,7 @@ export class Game {
     this.view.mishaps.update(dt)
     this.view.trail.update(dt)
     scares.update(dt)
+    breath.update(dt, stage.camera, this.attack.isOn ? 0 : snapshot.chill, stage.beam)
     oddities.sync(snapshot.oddities, snapshot.powered)
     oddities.update(dt, this.time, eye)
     mourners.sync(this.hallucination.statuesAmong(snapshot.mourners, eye), eye)
