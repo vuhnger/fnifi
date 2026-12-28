@@ -619,7 +619,6 @@ export class Simulation {
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
-    if (action.kind === 'air' || action.kind === 'valve') this.diving.begin(player, action)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'toy') this.finale?.begin(player, action.toy)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)

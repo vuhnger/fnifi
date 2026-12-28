@@ -168,6 +168,20 @@ function considerTouchables(consider: Consider, { floor }: View, { powered, answ
   }
 }
 
+function considerTraps(consider: Consider, { traps, self, players }: Surroundings) {
+  for (const trap of traps) {
+    if (trap.state !== 'armed' && trap.held === null) continue
+    consider({ ...trap, y: heightAt(trap.floor, trap.x, trap.z) + 0.1 }, 0.6, () => trapTarget(trap, self, players))
+  }
+}
+
+function considerSites(consider: Consider, view: View, { objective, self }: Surroundings) {
+  for (const site of objective?.sites ?? []) {
+    if (site.state === 'done' || isCarriedLoad(site) || !canUse(view, site)) continue
+    consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
+  }
+}
+
 const isGripped = ({ clung, taken }: PlayerView) => clung > 0 || taken === 'lifted'
 
 class Search {
@@ -193,7 +207,7 @@ class Search {
 
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
-  const { world, items, players, self, traps, objective } = surroundings
+  const { world, items, players, self, traps } = surroundings
   const snare = traps.find(({ held }) => held === self.id)
   if (snare) return trapTarget(snare, self, players)
   if (isGripped(self)) return { kind: 'struggle', action: { type: 'struggle' } }
@@ -221,14 +235,8 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
     const front = { floor: locker.floor, x: locker.x + Math.sin(locker.yaw) * 0.32, y: 0, z: locker.z + Math.cos(locker.yaw) * 0.32 }
     consider(front, 0.45, () => ({ kind: 'locker', isLaden: self.laden, action: { type: 'locker', id: locker.id } }), { upright: true, blocked: false })
   }
-  for (const trap of traps) {
-    if (trap.state !== 'armed' && trap.held === null) continue
-    consider({ ...trap, y: heightAt(trap.floor, trap.x, trap.z) + 0.1 }, 0.6, () => trapTarget(trap, self, players))
-  }
-  for (const site of objective?.sites ?? []) {
-    if (site.state === 'done' || isCarriedLoad(site) || !canUse(view, site)) continue
-    consider({ ...site, y: 0 }, 0.5, () => siteTarget(site, objective!, self), { upright: true, blocked: false })
-  }
+  considerTraps(consider, surroundings)
+  considerSites(consider, view, surroundings)
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
   considerBike(consider, surroundings)
