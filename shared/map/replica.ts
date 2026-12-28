@@ -1,14 +1,15 @@
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
 import { type Point, NORTH, clamp, distance } from '../common/math.ts'
 import { type Segment, areaOf, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
-import { type Links, type Plan, type PlanRoom, drawPlan, eastOf, linkCells, southOf, spread } from './replicaPlan.ts'
+import { type Links, type Plan, type PlanRoom, MOST_COLUMNS, MOST_ROWS, drawPlan, eastOf, linkCells, southOf, spread } from './replicaPlan.ts'
 import { type Corner, type Furnishing, QUARTER, cornersOf, furnishCell } from './replicaFurniture.ts'
 import type { Rect } from './shapes.ts'
 
 export const CELL = 3.4
 export const WALL = 0.2
 export const DOORWAY = 1.1
-const ORIGIN: Point = { x: 160, z: 110 }
+export const ORIGIN: Point = { x: 160, z: 110 }
+export const MOST_CELLS = { columns: MOST_COLUMNS, rows: MOST_ROWS }
 const DEAD_LAMPS = [0.12, 0.35, 0.5, 0.8, 0.85]
 const DOOR_GAP = 0.04
 const NEAR = 0.6
@@ -42,6 +43,9 @@ type Grid = Pick<Layout, 'columns' | 'rows'>
 export const cellAt = ({ columns, rows }: Grid, { x, z }: Point) =>
   clamp(Math.floor((z - ORIGIN.z) / CELL), 0, rows - 1) * columns + clamp(Math.floor((x - ORIGIN.x) / CELL), 0, columns - 1)
 export const centerOf = ({ columns }: Pick<Grid, 'columns'>, cell: number): Point => ({ x: ORIGIN.x + ((cell % columns) + 0.5) * CELL, z: ORIGIN.z + (Math.floor(cell / columns) + 0.5) * CELL })
+
+export const isOnPlan = ({ columns, rows }: Grid, { x, z }: Point) => x > ORIGIN.x && z > ORIGIN.z && x < ORIGIN.x + columns * CELL && z < ORIGIN.z + rows * CELL
+export const roomIn = (layout: Layout, point: Point) => layout.rooms[layout.cells[cellAt(layout, point)]]
 
 function edgeSegment({ columns }: Grid, edge: number) {
   const { x, z } = centerOf({ columns }, edge >> 1)
@@ -190,7 +194,7 @@ export class Replica {
   }
 
   roomAt(point: Point) {
-    return this.layout.rooms[this.layout.cells[cellAt(this.layout, point)]]
+    return roomIn(this.layout, point)
   }
 
   isShut({ rooms }: Pick<Doorway, 'rooms'>) {

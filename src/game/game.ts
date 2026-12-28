@@ -557,7 +557,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, self, watched, film } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, breath, pub } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, replica, breath, pub } = this.view
     const eye = stage.camera.position
     this.develop(snapshot.night)
     stage.dread = this.tension
@@ -581,6 +581,7 @@ export class Game {
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
+    replica.update(dt, watched.floor, this.world.replica, snapshot.descent.run)
     stage.setAmbience(film ? 'camera' : ambienceAt(watched))
     this.drawPond(moment)
     items.update(eye)

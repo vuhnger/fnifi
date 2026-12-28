@@ -13,8 +13,8 @@ const DECAYED = new THREE.Color(0.62, 0.42, 0.36)
 
 const isWeathered = (material: THREE.Material) => material.customProgramCacheKey() === 'weather'
 
-const surfaceOf = ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors }: THREE.MeshStandardMaterial) =>
-  ({ map, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors })
+const surfaceOf = ({ map, lightMap, lightMapIntensity, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors }: THREE.MeshStandardMaterial) =>
+  ({ map, lightMap, lightMapIntensity, color, emissive, emissiveMap, emissiveIntensity, transparent, opacity, alphaTest, alphaMap, depthWrite, vertexColors })
 
 function flatten(rich: THREE.MeshStandardMaterial) {
   const flat = new THREE.MeshLambertMaterial({ ...surfaceOf(rich), side: rich.transparent ? THREE.DoubleSide : rich.side, forceSinglePass: true })
