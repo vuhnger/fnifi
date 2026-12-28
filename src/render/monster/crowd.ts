@@ -25,30 +25,51 @@ const AISLE = 16.45
 const CLIMB_STEP = 0.28
 const stances: Partial<Record<FigureMode, Stance>> = { rest: 'doze', cling: 'hang', haul: 'reach' }
 
+const SPECK = new THREE.BufferGeometry()
+for (const name of ['position', 'normal', 'color']) SPECK.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(9), 3))
+
 export class CrowdField {
   readonly mesh: THREE.BatchedMesh
-  private readonly ids: Ids[]
+  private ids: Ids[] = []
+  private readonly work: Generator<void, void>
   private readonly places: Shown[] = []
   private readonly rng = createRng(0x5c4001)
   private pack = ''
   private age = 0
 
   constructor(cast: Cast) {
-    const classmates = KINDS.map((name) => createClassmate(cast, name))
+    this.mesh = new THREE.BatchedMesh(CROWD.size, 3, 0, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }))
+    const speck = this.mesh.addGeometry(SPECK)
+    for (let index = 0; index < CROWD.size; index++) this.mesh.addInstance(speck)
+    Object.assign(this.mesh, { castShadow: true, receiveShadow: true, frustumCulled: false, sortObjects: false, visible: false })
+    this.work = this.build(cast)
+  }
+
+  private *build(cast: Cast) {
+    const classmates: Classmate[] = []
+    for (const name of KINDS) {
+      classmates.push(yield* createClassmate(cast, name))
+      yield
+    }
     const geometries = classmates.flatMap(({ walk, run, ...rest }) => [...walk, ...run, ...Object.values(rest)])
-    const vertices = geometries.reduce((sum, { attributes }) => sum + attributes.position!.count, 0)
-    this.mesh = new THREE.BatchedMesh(CROWD.size, vertices, 0, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }))
+    const vertices = geometries.reduce((sum, { attributes }) => sum + attributes.position!.count, 3)
+    this.mesh.setGeometrySize(vertices, 0)
     const add = (geometry: THREE.BufferGeometry) => this.mesh.addGeometry(geometry)
-    this.ids = classmates.map(({ walk, run, ...rest }: Classmate) => ({
+    this.ids = classmates.map(({ walk, run, ...rest }) => ({
       walk: walk.map(add), run: run.map(add), ...(Object.fromEntries(Object.entries(rest).map(([stance, geometry]) => [stance, add(geometry)])) as Record<Stance, number>),
     }))
-    for (let index = 0; index < CROWD.size; index++) this.mesh.addInstance(this.ids[index % KINDS.length]!.stand)
-    Object.assign(this.mesh, { castShadow: true, receiveShadow: true, frustumCulled: false, sortObjects: false, visible: false })
+  }
+
+  private prepare(isUrgent: boolean) {
+    let { done } = this.work.next()
+    while (isUrgent && !done) done = this.work.next().done
+    return done === true
   }
 
   update(dt: number, scene: SceneView | null, hosts: readonly Host[]) {
     const pack = scene?.kind === 'crowd' ? scene.pack : ''
-    this.mesh.visible = pack !== ''
+    const isReady = this.ids.length === 0 && (scene?.kind === 'visit' || pack !== '') && this.prepare(pack !== '')
+    this.mesh.visible = isReady || pack !== ''
     if (pack === '') {
       this.pack = ''
       this.places.length = 0
