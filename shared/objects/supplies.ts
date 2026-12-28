@@ -5,6 +5,7 @@ import { isBottleNight } from '../game/nights.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { chooseBottleSpots } from '../game/stash.ts'
 import { FLOOR_HEIGHT, MACHINE, SOCKS, heightAt } from '../map/building.ts'
+import { bottleSpots, isInPond } from '../map/pond.ts'
 import type { Spot } from '../map/furniture/furniture.ts'
 import { isOpenOn } from '../map/nav.ts'
 import { type Body, gap } from '../map/world.ts'
@@ -80,6 +81,10 @@ export class Supplies {
     return this.put(this.address(kind, spot), spot, note)
   }
 
+  stockEscape(count: number) {
+    for (const spot of this.freeSpots().filter(({ room }) => room === 'escape').slice(0, count)) this.lay(pick(this.rng, bottleKinds), spot)
+  }
+
   layHome(kind: keyof typeof homes) {
     this.lay(kind, homes[kind])
   }
@@ -94,6 +99,10 @@ export class Supplies {
   }
 
   drop(loads: readonly Load[], body: Body) {
+    if (isInPond(body)) {
+      const spots = shuffled(this.rng, bottleSpots)
+      return loads.forEach((load, index) => this.put(load, spots[index % spots.length]))
+    }
     for (const load of loads) {
       const at = this.sim.world.reach(body.floor, body, this.rng() * TAU, 0.7)
       this.put(load, { floor: body.floor, x: at.x, y: heightAt(body.floor, at.x, at.z) - body.floor * FLOOR_HEIGHT, z: at.z })

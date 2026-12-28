@@ -98,10 +98,7 @@ const nights: readonly Night[] = [
     ...bottles, dangers: ['stalker', 'drone', 'sacks', 'lookalike', 'crawler', 'intrusion', 'follower'], forms: ['man', 'spider'], mourners: 8, errands: [['switches'], ['lecture', 'vault']], destinations: ['tower'], stash: 'tower',
     rules: { ...late, run: 4.7, noticeSeconds: 0.55, blackouts: [] },
   },
-  {
-    ...bottles, dangers: ['ambush', 'mimic', 'guardRobot', 'glimpse', 'crawler', 'bold', 'follower'], forms: ['man', 'giant', 'dragger'], mourners: 5, conditions: ['flood'], errands: [['delivery', 'code'], ['rollcall'], ['shutter']], destinations: ['libraryBasement'], key: 'dumpster',
-    rules: { ...late, hearing: 1.45, sight: 16, blackouts: [150, 310] },
-  },
+  { ...fight, kind: 'pond', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], mourners: 5 },
   {
     ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'lookalike', 'intrusion', 'bold'], mourners: 8, conditions: ['fog', 'flood'], errands: [['call'], ['vault', 'shutter'], ['switches', 'rounds']],
     rules: { ...late, sight: 19, blackouts: [80, 220] },

@@ -101,7 +101,7 @@ export class Room {
     const player = this.sim.players.get(id)
     if (!member || !player) return
     const isStale = corrections < member.corrections
-    const correction = this.sim.applyInput(id, isStale ? { ...input, ...player.body } : input)
+    const correction = this.sim.applyInput(id, isStale ? { ...input, ...player.body, height: player.height } : input)
     if (!correction) return
     member.corrections++
     member.send?.({ t: 'correct', ...correction })

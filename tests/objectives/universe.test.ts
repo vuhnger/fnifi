@@ -255,7 +255,7 @@ describe('the arrow', () => {
       player.body = { ...body }
       const snapshot = sim.snapshot('a')
       compass.refresh()
-      for (let i = 0; i < 90; i++) compass.update(1 / 60, true, { body, world: sim.world, self: snapshot.players[0], items: sim.supplies.items, imagine: () => snapshot })
+      for (let i = 0; i < 90; i++) compass.update(1 / 60, true, { body, height: 0, world: sim.world, self: snapshot.players[0], items: sim.supplies.items, imagine: () => snapshot })
       return compass.guide
     }
     guideFrom(GATE_FRONT)

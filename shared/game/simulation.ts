@@ -5,6 +5,7 @@ import { Cameras } from '../player/camera.ts'
 import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
 import { Director } from './director.ts'
+import { Diving } from '../player/diving.ts'
 import { Drone } from '../monster/drone.ts'
 import type { Finale } from '../objectives/finale.ts'
 import { lockers } from '../map/furniture/furniture.ts'
@@ -37,6 +38,7 @@ import {
   type Item,
   type ItemKind,
   ACTION_REACH,
+  AIR,
   BATTERY_SECONDS,
   BLEED_SECONDS,
   BREAKER,
@@ -63,6 +65,7 @@ import {
   REVIVE_SECONDS,
   SHELTER_SECONDS,
   SPEED,
+  SWIM,
   THEFT,
   TOGETHER,
   WAKE_SECONDS,
@@ -103,6 +106,7 @@ import { Turns } from '../monster/turns.ts'
 import { Universe } from '../objectives/voyage.ts'
 import { GuardRobot } from '../monster/guardRobot.ts'
 import { type Body, type Shutter, World, isBeside, gap } from '../map/world.ts'
+import { POND_EDGE, isInPond } from '../map/pond.ts'
 
 export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged' | 'emote' | 'laden' | 'seat'> & {
   body: Body
@@ -116,6 +120,7 @@ export type Player = Omit<PlayerView, keyof Body | 'hold' | 'wounded' | 'drugged
   allowance: number
   stride: number
   torchBackAt: number
+  gasp: number
 }
 
 type Seated = { yaw: number; stand: Body }
@@ -164,6 +169,7 @@ export class Simulation {
   readonly possession: Possession
   readonly lift = new Lift(this)
   readonly universe: Universe
+  readonly diving: Diving
   private readonly exitKey = new ExitKey(this)
   readonly sacks = new Sacks(this)
   private readonly depths: Depths
@@ -223,6 +229,7 @@ export class Simulation {
     this.possession = new Possession(this, createRng((seed ^ 0x3b9aca07) >>> 0))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
+    this.diving = new Diving(this, (seed ^ 0x1b56c4e9) >>> 0)
     this.depths = new Depths(this, (seed ^ 0x6c8e9cf5) >>> 0)
   }
 
@@ -311,6 +318,8 @@ export class Simulation {
       speed: 0,
       crouched: false,
       height: 0,
+      air: 1,
+      gasp: 0,
       light: true,
       battery: 1,
       bag: [] as ItemKind[],
@@ -368,6 +377,7 @@ export class Simulation {
     this.office.lock()
     this.lift.reset()
     this.universe.reset()
+    this.diving.reset()
     this.gather()
     this.objectives.reset()
     this.oddities = new Oddities(this.seed, this.night, this.world)
@@ -478,6 +488,10 @@ export class Simulation {
     )
   }
 
+  private canWalk({ status, held, taken, seat }: Player) {
+    return this.phase === 'playing' && status === 'active' && !held && !taken && !seat
+  }
+
   applyInput(id: string, input: Input): Correction | null {
     const player = this.players.get(id)
     if (!player) return null
@@ -485,7 +499,8 @@ export class Simulation {
       const { yaw, pitch, crouched, light } = input
       Object.assign(player, { yaw, pitch, crouched, light })
     }
-    const canMove = this.phase === 'playing' && player.status === 'active' && !player.held && !player.taken && !player.seat
+    if (isInPond(player.body)) return this.diving.move(player, input)
+    const canMove = this.canWalk(player)
     if (canMove && player.height > 0 && input.height === 0) this.noise(player.body, JUMP.noise)
     const lift = liftBetween(player.height, input.height)
     player.height = canMove ? input.height : 0
@@ -523,6 +538,14 @@ export class Simulation {
     this.finale?.struggle(player)
   }
 
+  private actApart(player: Player, action: Action) {
+    if (isInPond(player.body)) this.diving.act(player, action)
+    else if (action.type === 'dive') this.diving.enter(player)
+    else if (isForObjective(action)) this.objectives.act(player, action)
+    else return false
+    return true
+  }
+
   act(id: string, action: Action) {
     const player = this.players.get(id)
     if (!player || this.phase !== 'playing') return
@@ -530,7 +553,7 @@ export class Simulation {
     if (this.actRestrained(player, action) || player.taken || player.seat) return
     if (action.type === 'drink') return this.drink(player)
     if (!this.canDo(player, action)) return
-    if (isForObjective(action)) return this.objectives.act(player, action)
+    if (this.actApart(player, action)) return
     switch (action.type) {
       case 'item':
         return this.pickUp(player, action.id)
@@ -575,7 +598,10 @@ export class Simulation {
   private leave(player: Player) {
     if (!isNear(player.body, EXIT, ACTION_REACH)) return
     if (this.exitKey.turn(player)) return this.openFight()
-    if (!this.exitOpen) return
+    if (this.exitOpen) this.escape(player)
+  }
+
+  escape(player: Player) {
     player.status = 'left'
     this.emit({ type: 'left', player: player.id })
     this.settle()
@@ -587,12 +613,13 @@ export class Simulation {
     this.finish('home')
   }
 
-  private beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
+  beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
     if (action.kind === 'machine' && canReturn(player, this.machineBy(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
     if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
+    if (action.kind === 'air' || action.kind === 'valve') this.diving.begin(player, action)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'toy') this.finale?.begin(player, action.toy)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
@@ -684,12 +711,13 @@ export class Simulation {
     if (this.canRevive(player, subject)) player.hold = { kind: 'revive', progress: 0, subject }
   }
 
-  private canRevive({ body }: Player, subject: string) {
+  private canRevive(player: Player, subject: string) {
+    const { body } = player
     const other = this.players.get(subject)
-    return other !== undefined && canBeHelped(other, this.night) && isBeside(body, other.body, ACTION_REACH)
+    return other !== undefined && canBeHelped(other, this.night) && (isInPond(body) ? this.diving.isBeside(player, other) : isBeside(body, other.body, ACTION_REACH))
   }
 
-  private isReviving(player: Player) {
+  isReviving(player: Player) {
     return player.hold?.kind === 'revive' && this.canRevive(player, player.hold.subject!)
   }
 
@@ -713,7 +741,7 @@ export class Simulation {
   }
 
   noise(source: Body, radius: number) {
-    if (isUnderground(source)) return
+    if (isUnderground(source) || isInPond(source)) return
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
     this.finale?.hear(source, radius)
@@ -742,7 +770,8 @@ export class Simulation {
     this.microwave.returnFrom(player)
     if (spared) {
       this.mercy = true
-      this.supplies.scatterFrom(player.body, listLoads(player), this.supplies.freeSpots())
+      if (isInPond(player.body)) this.supplies.drop(listLoads(player), player.body)
+      else this.supplies.scatterFrom(player.body, listLoads(player), this.supplies.freeSpots())
       this.monster.sate()
       if (this.turns.isShared) this.surgeon.withdraw()
     } else this.supplies.drop(listLoads(player), player.body)
@@ -806,6 +835,10 @@ export class Simulation {
     if (this.bank(amount)) this.quotaReached()
   }
 
+  douse(seconds: number) {
+    for (const player of this.players.values()) player.torchBackAt = this.time + seconds
+  }
+
   rechargeLights() {
     for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
   }
@@ -867,6 +900,7 @@ export class Simulation {
     else if (!this.drone.isFlying) this.objectives.update(dt)
     this.guardRobot.bolt.update(dt)
     this.universe.update(dt)
+    this.diving.update(dt)
     this.sacks.update(dt)
     this.depths.update(dt)
     this.haunt(dt)
@@ -951,7 +985,8 @@ export class Simulation {
   }
 
   private updatePlayer(player: Player, dt: number) {
-    player.allowance = Math.min(MOVE_BURST, player.allowance + burstOf(this.ailments(player)) * dt)
+    const burst = isInPond(player.body) ? SWIM.burst : MOVE_BURST
+    player.allowance = Math.min(burst, player.allowance + burstOf(this.ailments(player), burst) * dt)
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
     player.concussed = Math.max(0, player.concussed - dt)
@@ -989,12 +1024,14 @@ export class Simulation {
   }
 
   private respawn(player: Player) {
-    player.body = startOf(player.color)
+    player.body = this.diving.isOpen ? { ...POND_EDGE } : startOf(player.color)
+    player.height = 0
     this.recover(player)
   }
 
   private recover(player: Player) {
     this.emit({ type: 'revived', player: player.id, spared: player.recovering })
+    this.diving.revive(player)
     player.sheltered = SHELTER_SECONDS
     player.wounded = player.drugged = player.concussed = player.drunk = 0
     player.status = 'active'
@@ -1028,13 +1065,14 @@ export class Simulation {
 
   private paceOf(player: Player, { kind, subject }: Hold) {
     if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
+    if (kind === 'valve') return this.diving.paceOf(Number(subject))
     if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
-    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds }[kind]
+    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
-    if (hold.kind === 'objective') return
+    if (hold.kind === 'objective' || hold.kind === 'valve') return
     hold.progress += dt * this.paceOf(player, hold) * this.haste(player)
     if (hold.progress < 1) return
     hold.progress = 0
@@ -1046,6 +1084,7 @@ export class Simulation {
     player.hold = null
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
+    if (hold.kind === 'air') return this.diving.share(player, hold.subject!)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'toy') return this.finale?.wind(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
@@ -1060,7 +1099,7 @@ export class Simulation {
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
       const haste = player.hold ? this.haste(player) : 1
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, clung, stench, hold, host, torchBackAt, taken, concussed, drunk, seat } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, air, light, battery, bag, deliveries, status, locker, bleed, recovering, clung, stench, hold, host, torchBackAt, taken, concussed, drunk, seat } = player
       return {
         id,
         name,
@@ -1072,6 +1111,7 @@ export class Simulation {
         speed,
         crouched,
         height,
+        air,
         light: this.isLit({ id, light, battery, torchBackAt, taken }),
         battery,
         bag: [...bag],
@@ -1129,6 +1169,7 @@ export class Simulation {
       printer: this.printer.view(),
       laptops: this.laptops.view(),
       universe: this.universe.view(viewer),
+      dive: this.phase === 'playing' ? this.diving.view() : null,
       depths: this.phase === 'playing' ? this.depths.view(viewer) : null,
       lookout: this.lookouts.view(viewer),
       marks: this.lookouts.visibleMarks(viewer),

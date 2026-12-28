@@ -49,6 +49,7 @@ describe('the texts', () => {
     expect(strings.finale.pantemannen).toHaveLength(finaleStages.pantemannen.length)
     expect(strings.finale.surgeon).toHaveLength(finaleStages.surgeon.length)
     expect(strings.finale.both).toHaveLength(finaleStages.both.length)
+    expect(strings.finale.pond).toHaveLength(finaleStages.pond.length)
   })
 
   it('are English without dashes or placeholder stars', () => {

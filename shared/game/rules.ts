@@ -26,6 +26,36 @@ export const JUMP = { speed: 3.1, gravity: 9.81, noise: 7 }
 export const JUMP_HEIGHT = JUMP.speed ** 2 / (2 * JUMP.gravity)
 export const LEDGE = 0.35
 export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
+export const AIR = { seconds: 42, sprint: 1.7, held: 3, gaspSeconds: 4, fillSeconds: 3, bottle: 0.5, shareSeconds: 1.1, shareReach: 1.9, shareGap: 0.1, breaths: { alone: 2, perPlayer: 0.6 }, refillSeconds: 60, chargeSeconds: 45, revived: 0.6, bottles: { alone: 2, perPlayer: 1 }, bottleSeconds: 20 } as const
+export const VALVE = { counts: [3, 3, 4, 4, 5, 6, 6], seconds: { alone: 9, together: 15 }, helper: 0.6, reach: 1.9, blackSeconds: 5 } as const
+export const GRIP = { counts: [2, 3, 4, 5, 6, 7, 8], range: 9, angle: 0.3, seconds: { alone: 2.6, together: 4 }, fadeSeconds: 8, regripSeconds: { alone: 50, together: 35 }, minimumBattery: 0.6, blackSeconds: 4 } as const
+export const MAW = { lowest: -4, highest: 19, wait: { first: 7, next: 14 }, rise: { alone: 0.6, together: 0.75 }, sink: 3, pull: 0.9, pullSeconds: 6 } as const
+export const LURKER = {
+  beam: { range: 10, angle: 0.32 },
+  firstSeconds: 9,
+  restSeconds: [14, 11, 9, 7, 6, 5, 4],
+  stalk: 2.1,
+  lunge: 5.4,
+  flee: 5,
+  drag: 1.4,
+  repathSeconds: 0.4,
+  lungeFrom: 4,
+  windUpSeconds: 0.55,
+  lungeSeconds: 1.4,
+  reach: 1.1,
+  patience: { alone: 2.2, together: 3 },
+  unlitSeconds: 0.7,
+  stalkSeconds: 40,
+  breakSeconds: { alone: 1.5, together: 2 },
+  drownSeconds: 6,
+  waitChance: 0.35,
+  waitSeconds: 35,
+  waitDistance: 9,
+  waitNotice: 2.6,
+  company: 5,
+  cost: { lit: 6, company: 8, breathless: -5 },
+} as const
+export const SWIM = { cruise: 1.7, sprint: 2.6, burst: 3.4, radius: 0.35, lenientRadius: 0.32, eye: 0.15 } as const
 export const STAMINA_SECONDS = 12
 export const LOW_BATTERY = 0.15
 export const BATTERY_SECONDS = 230
@@ -141,7 +171,7 @@ export const DRAG = { chance: 0.35, seconds: 7, pace: 2.6, reach: 1.15, blackSec
 export const CARRY = { pace: 0.62, liftSeconds: 1.2, connectSeconds: 1.8, armLength: 0.6, fromWall: [0.34, 0.45, 0.6], haste: 35, fromDoor: 0.5, apart: { together: 40, alone: 22 }, farthest: { together: 90, alone: 50 }, noise: { step: 7, lower: 8, drop: 16 } } as const
 type Ailments = { held: boolean; wounded: boolean; drugged: boolean; laden: boolean }
 export const paceOf = ({ held, wounded, drugged, laden }: Ailments) => (held ? 0 : (wounded ? 0.88 : 1) * (drugged ? 0.62 : 1) * (laden ? CARRY.pace : 1))
-export const burstOf = (ailments: Ailments) => MOVE_BURST * paceOf(ailments) * (ailments.laden ? SPEED.walk / SPEED.sprint : 1)
+export const burstOf = (ailments: Ailments, burst = MOVE_BURST) => burst * paceOf(ailments) * (ailments.laden ? SPEED.walk / SPEED.sprint : 1)
 
 export const weaponRules = {
   knife: { reach: 1.7, windUp: 0.6, recover: 0.9, arc: 0.8 },
