@@ -2,6 +2,7 @@ import { MARK } from '../game/rules.ts'
 import { distanceToWalkable, nearestWalkable } from '../map/grid.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type PlayerStatus, isUnharmed } from '../game/state.ts'
+import { isInPond } from '../map/pond.ts'
 import type { Body } from '../map/world.ts'
 
 type HunterView = Body & { yaw: number }
@@ -11,7 +12,7 @@ export type MarkView = Body & { player: string; since: number }
 const WATCHING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['downed', 'dead', 'waiting'])
 
 export function markAt(place: Body): Body | null {
-  return distanceToWalkable(place) > MARK.slack ? null : nearestWalkable(place)
+  return isInPond(place) || distanceToWalkable(place) > MARK.slack ? null : nearestWalkable(place)
 }
 
 const isWalking = (player: Player) => isUnharmed(player) && player.taken !== 'possessed'
@@ -60,9 +61,9 @@ export class Lookouts {
   }
 
   private hunters({ id }: Player): HunterView[] {
-    const { monster, surgeon, follower, guardRobot, drone, possession, finale } = this.sim
+    const { monster, surgeon, follower, guardRobot, drone, possession, finale, diving } = this.sim
     const scene = finale?.view().scene
-    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), follower.view(id), guardRobot.view(), drone.view(), possession.view(), scene?.kind === 'toddler' ? scene : null]
+    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), follower.view(id), guardRobot.view(), drone.view(), possession.view(), scene?.kind === 'toddler' ? scene : null, diving.hunter()]
     return present.flatMap((hunter) => (hunter ? [{ floor: hunter.floor, x: hunter.x, z: hunter.z, yaw: hunter.yaw }] : []))
   }
 }

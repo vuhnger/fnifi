@@ -4,6 +4,7 @@ import { hasSecondChances, isBottleNight, nightOn } from '../../../shared/game/n
 import { type GameEvent, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import { roomById } from '../../../shared/map/building.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { Guide, Rescue } from '../../game/player/guide.ts'
 import type { EmoteWheel } from '../../game/player/emoteWheel.ts'
@@ -39,6 +40,7 @@ type Condition = Pick<HudState, 'spectating' | 'isReconnecting'> & { snapshot: P
 
 const { hud, prompts } = strings
 const WAKING_SECONDS = 3
+const LOW_AIR = 0.3
 
 function formatClock({ night, elapsed }: Snapshot) {
   const hours = isBottleNight(night) ? clockHours(elapsed) % 24 : DAWN_HOUR
@@ -56,6 +58,7 @@ function describeDowned(self: Condition['self'], helpKey: string, drinkKey: stri
 
 function spectatingOn(night: number) {
   if (isBottleNight(night)) return hud.spectating
+  if (nightOn(night).kind === 'pond') return hud.spectatingPond
   return hasSecondChances(night) ? hud.spectatingStage : hud.spectatingLast
 }
 
@@ -229,8 +232,11 @@ export class Hud {
   private updateBars({ self, stamina }: HudState, dt: number) {
     scaleTo(this.battery, self.battery)
     this.battery.parentElement!.classList.toggle('empty', self.battery < LOW_BATTERY)
-    scaleTo(this.lungs, stamina)
-    this.lungsBox.classList.toggle('on', stamina < 0.98)
+    const isDiving = isInPond(self)
+    scaleTo(this.lungs, isDiving ? self.air : stamina)
+    this.lungsBox.classList.toggle('on', isDiving || stamina < 0.98)
+    this.lungsBox.classList.toggle('air', isDiving)
+    this.lungsBox.classList.toggle('empty', isDiving && self.air < LOW_AIR)
     this.progress.classList.toggle('on', self.hold !== null)
     this.progress.classList.toggle('shared', self.hold?.isShared ?? false)
     scaleTo(this.bar, this.meter.update(self.hold, dt))

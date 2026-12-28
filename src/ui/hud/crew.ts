@@ -1,4 +1,5 @@
 import type { PlayerStatus, PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { type Rescue, needsHelp } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
@@ -6,6 +7,7 @@ import { createIcon, setIcon } from './icons.ts'
 import { WayLine } from './wayLine.ts'
 
 type Mate = Pick<PlayerView, 'id' | 'name' | 'status' | 'held'>
+type Diver = Mate & Pick<PlayerView, 'floor' | 'air'>
 type CrewState = { snapshot: Pick<Snapshot, 'players' | 'night'>; self: Pick<PlayerView, 'id' | 'floor' | 'x' | 'z'>; rescue: Rescue | null; rescueTurn: number }
 
 const { hud } = strings
@@ -14,6 +16,16 @@ const states: Partial<Record<PlayerStatus, string>> = { dead: hud.isGone, away: 
 export function describeMate(mate: Mate, night: number) {
   const state = needsHelp(mate, night) ? hud.needsHelp : states[mate.status]
   return state ? fill(state, { name: mate.name }) : mate.name
+}
+
+const airOf = (mate: Diver) => (isInPond(mate) && mate.status === 'active' ? Math.round(mate.air * 10) / 10 : null)
+
+function createBreath(mate: Diver) {
+  const air = airOf(mate)
+  if (air === null) return null
+  const breath = h('i', { class: 'breath' })
+  breath.style.setProperty('--air', String(air))
+  return breath
 }
 
 export class Crew {
@@ -37,10 +49,13 @@ export class Crew {
     this.updateList(others.filter((mate) => mate !== fallen), night)
   }
 
-  private updateList(mates: readonly Mate[], night: number) {
-    const key = night + mates.map(({ id, status, held }) => `${id}${status}${held}`).join()
+  private updateList(mates: readonly Diver[], night: number) {
+    const key = night + mates.map((mate) => {
+      const { id, status, held } = mate
+      return `${id}${status}${held}${airOf(mate)}`
+    }).join()
     if (key === this.shown) return
     this.shown = key
-    this.list.replaceChildren(...mates.map((mate) => h('li', { class: needsHelp(mate, night) ? 'downed' : mate.status }, describeMate(mate, night))))
+    this.list.replaceChildren(...mates.map((mate) => h('li', { class: needsHelp(mate, night) ? 'downed' : mate.status }, describeMate(mate, night), createBreath(mate))))
   }
 }

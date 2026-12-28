@@ -15,6 +15,7 @@ type Place = { icon: IconName; state: 'open' | 'busy' | 'done'; share: number; i
 export type Task = { icon: IconName; text: string; tone: Tone; share: number | null; left: number | null; places: Place[]; isOrdered: boolean }
 
 const HURRY_SECONDS = 20
+const LEVEL = 1.2
 
 const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
   trapped: ['trapped', 'danger'],
@@ -27,6 +28,8 @@ const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> 
   last: ['last', 'goal'],
   planet: ['planet', 'goal'],
   home: ['gate', 'goal'],
+  air: ['air', 'danger'],
+  grasped: ['trapped', 'danger'],
   power: ['power', 'calm'],
   deposit: ['machine', 'calm'],
   office: ['card', 'calm'],
@@ -40,6 +43,7 @@ const stageIcons: Record<Foe, readonly IconName[]> = {
   visit: ['person'],
   crowd: ['flashlight', 'flashlight', 'leave'],
   toddler: ['crank', 'flashlight', 'crank', 'leave'],
+  pond: ['downstairs', 'valve', 'flashlight', 'upstairs'],
 }
 
 function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
@@ -115,10 +119,17 @@ function describePlace(guide: Destination, self: Body) {
   return fill(strings.guide.tower, { floor: nameFloor(guide.place.floor) })
 }
 
-export function describeWay(guide: Destination, self: Body): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
+type Climb = { icon: 'upstairs' | 'downstairs'; text: string }
+
+function describeRise(climb = 0): Climb | null {
+  if (Math.abs(climb) < LEVEL) return null
+  return climb > 0 ? { icon: 'upstairs', text: strings.guide.above } : { icon: 'downstairs', text: strings.guide.below }
+}
+
+export function describeWay(guide: Destination & Pick<Way, 'climb'>, self: Body): { room: string; distance: number; climb: Climb | null } {
   const floors = Math.abs(guide.place.floor - self.floor)
   const isUp = guide.place.floor > self.floor
   const { up, down, farUp, farDown } = strings.guide
   const line = floors === 1 ? (isUp ? up : down) : isUp ? farUp : farDown
-  return { room: describePlace(guide, self), distance: Math.ceil(guide.distance), climb: floors === 0 ? null : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
+  return { room: describePlace(guide, self), distance: Math.ceil(guide.distance), climb: floors === 0 ? describeRise(guide.climb) : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
 }

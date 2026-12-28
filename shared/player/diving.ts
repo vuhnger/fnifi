@@ -161,6 +161,11 @@ export class Diving {
     return { pull: this.pull, maw: this.maw, pockets: [...this.pockets], valves: this.valves.map((valve) => ({ ...valve })), grips: this.grips.map((grip) => ({ ...grip })), lurker: this.lurker.view() }
   }
 
+  hunter() {
+    const { yaw, state, x, z } = this.lurker.view()
+    return this.isOpen && state !== 'lurk' ? { floor: POND_FLOOR, x, z, yaw } : null
+  }
+
   private canHold(player: Player, kind: string, subject: string | null) {
     if (kind === 'revive') return this.sim.isReviving(player)
     if (kind === 'valve') {

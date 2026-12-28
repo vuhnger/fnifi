@@ -99,6 +99,8 @@
     "giveUp": "Give up",
     "caught": "Caught",
     "fainted": "Passed out",
+    "drowned": "Drowned",
+    "drownedLine": "The pond is eighty centimetres deep. That is what the report says.",
     "faintedLine": "They found you outside room 3427. Nobody would go close enough to carry you.",
     "night": "Night",
     "outOf": "{count} of {total}",
@@ -194,6 +196,7 @@
     "outWith": "You got out. Watching through {name} until the night ends",
     "spectating": "Watching through {name}. A teammate can still help you up. You wake up by the entrance in {seconds} s",
     "spectatingLast": "Watching through {name}. Nobody wakes up a second time tonight",
+    "spectatingPond": "Watching through {name}. You wake up in Escape when they finish this part",
     "spectatingStage": "Watching through {name}. You wake up by the entrance when they finish this part",
     "needsHelp": "{name} needs help",
     "isGone": "{name} is gone",
@@ -218,6 +221,10 @@
     "office": "Unlock Foreningskontoret",
     "planet": "Answer the questions, quickly",
     "home": "Go back through the gate",
+    "air": "Get some air",
+    "grasped": "Get loose",
+    "above": "Above you",
+    "below": "Below you",
     "distance": "{distance} m",
     "up": "1 floor up",
     "down": "1 floor down",
@@ -353,6 +360,7 @@
     "machineOff": "Out of order tonight",
     "breaker": "Turn the power back on",
     "revive": "Help {name} up",
+    "pond": { "air": "Give {name} air", "valve": "Open the valve", "in": "Go into the water", "out": "Climb out" },
     "trapDisarm": "Take the trap apart",
     "trapFree": "Free {name}",
     "trapStruggle": "Work the wire loose",
@@ -450,6 +458,9 @@
     "dragged": "He is dragging {name} away.",
     "woke": "Your head is ringing.",
     "fainted": "The stench knocked you out.",
+    "drowned": "You are out of air.",
+    "drownedOther": "{name} is out of air.",
+    "air": "{name} gave you air.",
     "faintedOther": "{name} passed out from the stench outside Bliss.",
     "aired": "You came round in the corridor.",
     "radio": "{name} on the radio: {digits}",
@@ -659,6 +670,12 @@
       { "text": "Lead it to the blanket with light", "started": "It is up." },
       { "text": "Keep every music box playing", "started": "It is rubbing its eyes." },
       { "text": "Leave without waking it", "started": "It is asleep." }
+    ],
+    "pond": [
+      { "text": "Go into the pond from Escape", "started": "The water is up to the windows in Escape." },
+      { "text": "Open the valves", "started": "It was never this deep." },
+      { "text": "Shine on the hands", "started": "The water has stopped moving." },
+      { "text": "Get out of the water", "started": "The way up is open." }
     ]
   },
   "steps": {

@@ -1,4 +1,5 @@
-import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { goods } from '../../../shared/game/rules.ts'
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { isEmote } from '../../../shared/player/emotes.ts'
@@ -88,10 +89,14 @@ export class Actions {
     if (isEmote(command)) session.act({ type: 'emote', emote: command })
     if (command === 'light' && !self.laden) this.light = !this.light
     if (command === 'next' || command === 'previous') this.tool = nextTool(this.tool, command === 'next' ? 1 : -1, self.bag)
-    const use = command === 'throw' ? useTool(this.tool, self, walker) : null
-    if (use) session.act(use)
+    if (command === 'throw') this.useHeld(situation)
     if (command === 'relay' && canRelay(snapshot, this.aired)) session.act({ type: 'relay' })
     if (command === 'use') this.use(situation)
+  }
+
+  private useHeld({ session, self, walker }: Situation) {
+    const action = isInPond(walker.body) && !canDrink(self) ? ({ type: 'breathe' } as const) : useTool(this.tool, self, walker)
+    if (action) session.act(action)
   }
 
   private resist(command: Command, session: Session) {

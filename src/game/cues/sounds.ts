@@ -148,6 +148,10 @@ export class Sounds {
     this.illusions?.ownStep()
   }
 
+  ownStroke(isHurried: boolean) {
+    this.engine.play('wetClicks', { gain: isHurried ? 0.5 : 0.22, rate: 0.42 + Math.random() * 0.12 })
+  }
+
   ownLanding() {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }

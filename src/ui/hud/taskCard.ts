@@ -40,7 +40,7 @@ export class TaskCard {
     this.left.style.strokeDasharray = `${(task.share ?? 0).toFixed(3)} 2`
     this.countdown.hidden = task.left === null
     text(this.countdown, formatLeft(task.left ?? 0))
-    this.way.update(guide?.kind === 'trapped' ? null : guide, self, turn)
+    this.way.update(guide?.kind === 'trapped' || guide?.kind === 'grasped' ? null : guide, self, turn)
     this.updatePlaces(task)
   }
 

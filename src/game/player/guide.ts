@@ -6,18 +6,19 @@ import { hasRoom, BEERS, BREAKER, type Item, isBottle, sackedIn } from '../../..
 import { type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
+import { POND_EDGE } from '../../../shared/map/pond.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
 import { scenePlaces } from './figures.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
-export type GoalKind = 'trapped' | 'evade' | 'hide' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
+export type GoalKind = 'trapped' | 'evade' | 'hide' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home' | 'air' | 'grasped'
 export type Goal = { kind: GoalKind; places: readonly Body[] }
 type Progress = { distance: number; ahead: Body; path: readonly Body[] }
 type Spot = { place: Body; next: number; gap: number }
 type Route = Progress & { place: Body }
-export type Way = Route & { room: string }
+export type Way = Route & { room: string; climb?: number }
 export type Guide = Way & { planet?: PlanetName; kind: GoalKind }
 export type Rescue = Way & { player: string }
 
@@ -86,6 +87,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [true, 'objective', sites],
     [self.bag.includes('last'), 'last', [NEST]],
     [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
+    [finale?.foe === 'pond', 'stage', [POND_EDGE]],
     [!powered && isIdle, 'power', [BREAKER]],
     [stage === 'light' && monster.state !== 'absent', 'stage', [monster]],
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
