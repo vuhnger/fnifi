@@ -173,13 +173,14 @@ describe('a bottle of cava', () => {
     expect(player.bag).toEqual([])
   })
 
-  it('stops the Surgeon too', () => {
+  it('keeps the Surgeon away for longer than it stuns', () => {
     const { sim, player } = playing(SURGEON_NIGHT)
     player.body = { ...LOBBY }
     Object.assign(sim.surgeon, { body: { ...LOBBY, z: LOBBY.z + 3 }, yaw: 0, state: 'hunt', target: player.id, switchIn: 60 })
     expect(sim.surgeon.strikeBack(player.id, 'cava')).toBe(true)
-    tick(sim, CAVA.stunSeconds - 0.5)
-    expect(sim.surgeon.state).toBe('stunned')
+    tick(sim, 1.5)
+    tick(sim, CAVA.stunSeconds, () => expect(sim.surgeon.view()).toBeNull())
+    expect(player.status).toBe('active')
   })
 })
 
