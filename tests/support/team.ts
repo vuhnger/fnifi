@@ -30,6 +30,8 @@ const isOverlooked = (trap: number, player: string) => (trap * 7 + player.charCo
 const isFlustered = (opening: number, player: string) => (opening * 7 + player.charCodeAt(1) * 3) % 10 < 5
 
 export const teamSizes = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
+export const smallTeams = teamSizes.slice(0, 4)
+export const largeTeams = teamSizes.slice(4)
 export const siteKinds = Object.keys(siteRooms) as SiteKind[]
 
 type Goal = { key: string; at: Body; near: number; arrive: () => void }
