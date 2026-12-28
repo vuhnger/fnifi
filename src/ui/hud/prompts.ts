@@ -47,6 +47,11 @@ function describeTrap(target: TargetOf<'trap'>) {
   return target.use === 'struggle' ? prompts.trapStruggle : prompts.trapDisarm
 }
 
+function describePond({ use, name = '' }: TargetOf<'pond'>) {
+  const text = fill(prompts.pond[use], { name })
+  return use === 'in' || use === 'out' ? text : hold(text)
+}
+
 const describeStation = ({ planet }: TargetOf<'station'>) => (planet.question ? '' : universe.station.done)
 
 type Holdable = TargetOf<'toy' | 'breaker' | 'bike'>
@@ -63,6 +68,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'microwave': return describeMicrowave(target)
     case 'filamentPrinter': return prompts.filamentPrinter[target.stage]
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
+    case 'pond': return describePond(target)
     case 'trap': return hold(describeTrap(target))
     case 'exit': return prompts.exit[target.ready]
     case 'struggle':

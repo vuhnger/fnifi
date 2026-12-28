@@ -38,7 +38,7 @@ export class ResultScreens {
   lost(snapshot: Snapshot, seat: OwnSeat) {
     const total = lastKnownNight(snapshot.night)
     this.frame.print('lost', verdict(result[snapshot.loss ?? 'caught']),
-      h('p', {}, snapshot.loss === 'fainted' ? result.faintedLine : pick(Math.random, strings.caught)),
+      h('p', {}, snapshot.loss === 'fainted' ? result.faintedLine : snapshot.loss === 'drowned' ? result.drownedLine : pick(Math.random, strings.caught)),
       h('dl', {}, line(result.night, total ? fill(result.outOf, { count: snapshot.night, total }) : String(snapshot.night)), ...(snapshot.quota > 0 ? [line(result.returned, fill(result.outOf, { count: snapshot.deposited, total: snapshot.quota }))] : [])),
       this.onward(snapshot, seat, result.retry), row(result.giveUp, this.actions.quit))
   }

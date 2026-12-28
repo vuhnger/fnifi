@@ -9,6 +9,7 @@ import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
+import { isInPond } from '../../shared/map/pond.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World } from '../../shared/map/world.ts'
 import type { Shout } from '../../shared/player/shouts.ts'
@@ -309,15 +310,16 @@ export class Game {
       handleEvent(this.reactions, event, snapshot)
     }
     const correction = session.correction()
-    if (correction && !this.taken) this.relocate(correction)
+    if (correction && !this.taken) this.relocate(correction, self)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (this.isFrozen) return view.render(0)
     if (self) this.play({ film: filmedHall(snapshot), dt, session, snapshot, self, watched: this.lookout.watch(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !self.taken && !session.isReconnecting })
     this.sounds.tick(dt)
   }
 
-  private relocate(correction: Correction) {
-    const isElsewhere = isInSpace(correction.body) !== isInSpace(this.walker.body)
+  private relocate(correction: Correction, self: PlayerView | undefined) {
+    if (self?.held && isInPond(self)) return
+    const isElsewhere = isInSpace(correction.body) !== isInSpace(this.walker.body) || isInPond(correction.body) !== isInPond(this.walker.body)
     this.walker.correct(correction, this.world)
     if (isElsewhere) this.compass.refresh()
   }
@@ -484,6 +486,7 @@ export class Game {
     const { guardRobot, monster } = snapshot
     if (guardRobot?.state === 'seize' && guardRobot.target === self.id && monster.target !== self.id) walker.face(dt, guardRobot)
     if (!isActive || this.isSeated) return
+    if (isInPond(walker.body)) return this.swim(dt, self, snapshot)
     walker.tipsy = this.drunkenness(self)
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()
@@ -491,16 +494,23 @@ export class Game {
     if (walker.hasLanded) sounds.ownLanding()
   }
 
+  private swim(dt: number, self: PlayerView, { dive }: Snapshot) {
+    const { walker, controls, sounds, world } = this
+    if (self.held && isInPond(self)) return walker.beTowed(dt, self)
+    walker.pull = dive?.pull ?? 0
+    if (walker.step(dt, controls.intent(), world, paceOf(self))) sounds.ownStroke(walker.sprinting)
+  }
+
   private findTarget({ session, snapshot, self, isActive }: Moment) {
     if (!(isActive || self.taken === 'lifted') || this.paused || this.isSeated) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, answering: this.view.touches.answering,
+      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, dive: snapshot.dive, answering: this.view.touches.answering,
     })
   }
 
   private updateCompass({ dt, session, snapshot, self, isActive }: Moment) {
-    this.compass.update(dt, isActive, { body: this.walker.body, world: this.world, self, items: session.world.items, imagine: () => this.hallucination.fool(snapshot) })
+    this.compass.update(dt, isActive, { body: this.walker.body, height: this.walker.height, world: this.world, self, items: session.world.items, imagine: () => this.hallucination.fool(snapshot) })
   }
 
   private report({ dt, session, self, watched, isActive }: Moment) {
@@ -641,7 +651,7 @@ export class Game {
       tool: actions.tool,
       emotes: this.controls.emotes,
       aim: this.lookout.place,
-      pins: snapshot.lookout || isInSpace(walker.body) ? [] : snapshot.marks.map((mark) => pinMark(this.view.stage.camera, walker.body, mark)),
+      pins: snapshot.lookout || isInSpace(walker.body) || isInPond(walker.body) ? [] : snapshot.marks.map((mark) => pinMark(this.view.stage.camera, walker.body, mark)),
       watched: watched.id,
       relay: canRelay(snapshot, actions.aired),
       stamina: walker.stamina,

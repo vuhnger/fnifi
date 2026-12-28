@@ -81,6 +81,11 @@ const messages: EventHandlers<Audience, Message | null> = {
     if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.faintedOther, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 }
     return fatal ? null : { text: toasts.fainted, seconds: 5 }
   },
+  drowned: ({ player, fatal }, audience) => {
+    if (player !== audience.self) return { text: fill(fatal ? toasts.fatal : toasts.drownedOther, { name: nameOf(audience.snapshot.players, player) }), seconds: 5 }
+    return fatal ? null : { text: toasts.drowned, seconds: 5 }
+  },
+  air: ({ player, to }, audience) => (to === audience.self ? { text: fill(toasts.air, { name: nameOf(audience.snapshot.players, player) }), seconds: 4 } : null),
   revived: ({ player, spared }, { self, snapshot }) => (player === self && spared ? { text: hasFainted(self, snapshot) ? toasts.aired : toasts.mercy, seconds: 6 } : null),
   mourner: ({ player }, { self }) => (player === self ? { text: toasts.mourner, seconds: 6 } : null),
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(audience.snapshot.players, player), digits: [...digits].join(' ') }), seconds: 7 }),

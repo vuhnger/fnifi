@@ -1,6 +1,7 @@
 import { type Point, approach, bearing, clamp, wrapAngle } from '../../../shared/common/math.ts'
-import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS } from '../../../shared/game/rules.ts'
-import type { Correction } from '../../../shared/game/state.ts'
+import { EYE_CROUCHED, EYE_STANDING, JUMP, JUMP_HEIGHT, LEDGE, PLAYER_RADIUS, SPEED, STAMINA_SECONDS, SWIM } from '../../../shared/game/rules.ts'
+import type { Correction, Position } from '../../../shared/game/state.ts'
+import { POND_FLOOR, type WaterPoint, isInPond, swim } from '../../../shared/map/pond.ts'
 import { type Body, type World, groundAt } from '../../../shared/map/world.ts'
 
 export type Intent = { forward: number; strafe: number; sprint: boolean; crouch: boolean }
@@ -12,11 +13,13 @@ const LANDING_DIP = 0.14
 const LANDING_SECONDS = 0.1
 const HAULED = { pitch: 0.62 }
 const MOVED = { ease: 11, turn: 5 }
-const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62, ski: 2.4 }
+const STRIDE = { walk: 0.78, sprint: 1.15, crouch: 0.62, ski: 2.4, swim: 1.9 }
 const SKI_GRIP = 2
+const SWIM_GRIP = 1.9
+const TOW_RATE = 9
 const GRIP = { going: 11, stopping: 14 }
 const TIPSY = { grip: 4.5, veer: 0.34 }
-type Gait = keyof typeof STRIDE
+type Gait = Exclude<keyof typeof STRIDE, 'swim'>
 const SKI_INTENT: Intent = { forward: 1, strafe: 0, sprint: false, crouch: false }
 
 export class Walker {
@@ -34,6 +37,8 @@ export class Walker {
   eye = EYE_STANDING
   phase = 0
   sway = 0
+  pull = 0
+  private paddle = 0
   private vx = 0
   private vz = 0
   private rise = 0
@@ -41,20 +46,23 @@ export class Walker {
   private rested = 0
   private veered = 0
 
-  constructor(body: Body) {
+  constructor(body: Position) {
     this.body = { ...body }
+    this.place(body)
   }
 
-  place(body: Body, yaw = this.yaw) {
-    this.body = { ...body }
+  place(body: Position, yaw = this.yaw) {
+    this.body = { floor: body.floor, x: body.x, z: body.z }
     this.yaw = yaw
-    this.vx = this.vz = this.height = this.rise = 0
+    this.vx = this.vz = this.rise = 0
+    this.height = isInPond(body) ? (body.height ?? 0) : 0
   }
 
   correct({ body, asked }: Correction, world: World) {
     const x = this.body.x - asked.x
     const z = this.body.z - asked.z
-    if (asked.floor !== this.body.floor || Math.hypot(x, z) > MAX_LEAD) return this.place(body)
+    if (asked.floor !== this.body.floor || body.floor !== asked.floor || Math.hypot(x, z) > MAX_LEAD) return this.place(body)
+    if (isInPond(body)) return this.settle(body, { x, y: this.height - (asked.height ?? 0), z })
     this.body = world.move(body, x, z, PLAYER_RADIUS, JUMP_HEIGHT)
   }
 
@@ -71,6 +79,12 @@ export class Walker {
     this.speed = this.sway = 0
   }
 
+  beTowed(dt: number, { x, z, height }: Body & { height: number }) {
+    const ease = approach(dt, TOW_RATE)
+    this.settle({ ...this.body, height: this.height }, { x: (x - this.body.x) * ease, y: (height - this.height) * ease, z: (z - this.body.z) * ease })
+    this.vx = this.vz = this.rise = 0
+  }
+
   face(dt: number, at: Point) {
     const turn = approach(dt, MOVED.turn)
     this.yaw += wrapAngle(bearing(this.body, at) - this.yaw) * turn
@@ -78,6 +92,10 @@ export class Walker {
   }
 
   jump() {
+    if (isInPond(this.body)) {
+      this.paddle = 1
+      return
+    }
     if (this.height > 0 || this.landing > 0 || this.crouched) return
     this.rise = JUMP.speed
   }
@@ -88,6 +106,7 @@ export class Walker {
   }
 
   step(dt: number, wanted: Intent, world: World, share = 1): boolean {
+    if (isInPond(this.body)) return this.swim(dt, wanted, share)
     const intent = this.isSkiing ? SKI_INTENT : wanted
     const gait = this.chooseGait(intent)
     this.steer(dt, intent, SPEED[gait === 'ski' ? 'sprint' : gait] * share)
@@ -104,6 +123,34 @@ export class Walker {
     const steps = Math.floor(this.phase)
     if (this.height === 0) this.phase += travelled / STRIDE[gait]
     return !this.isSkiing && Math.floor(this.phase) > steps
+  }
+
+  private swim(dt: number, { forward, strafe, sprint, crouch }: Intent, share: number) {
+    this.crouched = false
+    this.sprinting = sprint && forward > 0
+    const lift = this.paddle - Number(crouch)
+    this.paddle = 0
+    const [sin, cos, level] = [Math.sin(this.yaw), Math.cos(this.yaw), Math.cos(this.pitch)]
+    const way = { x: sin * level * forward - cos * strafe, y: Math.sin(this.pitch) * forward + lift, z: cos * level * forward + sin * strafe }
+    const scale = (SWIM[this.sprinting ? 'sprint' : 'cruise'] * share) / Math.max(1, Math.hypot(way.x, way.y, way.z))
+    const grip = approach(dt, SWIM_GRIP)
+    this.vx += (way.x * scale - this.vx) * grip
+    this.vz += (way.z * scale - this.vz) * grip
+    this.rise += (way.y * scale - this.rise) * grip
+    const { x, z } = this.body
+    const before = this.height
+    this.settle({ ...this.body, height: before }, { x: this.vx * dt, y: (this.rise - this.pull) * dt, z: this.vz * dt })
+    this.speed = dt > 0 ? Math.hypot(this.body.x - x, this.height - before, this.body.z - z) / dt : 0
+    this.sway += (Math.min(1, this.speed / SWIM.sprint) - this.sway) * approach(dt, 3)
+    const strokes = Math.floor(this.phase)
+    this.phase += (this.speed * dt) / STRIDE.swim
+    return Math.floor(this.phase) > strokes
+  }
+
+  private settle({ x, z, height = 0 }: Position, by: WaterPoint) {
+    const at = swim({ x, y: height, z }, by, SWIM.radius)
+    this.body = { floor: POND_FLOOR, x: at.x, z: at.z }
+    this.height = at.y
   }
 
   private chooseGait(intent: Intent): Gait {

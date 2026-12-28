@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { headroomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { approach, bearing, clamp, distance, TAU, wrapAngle } from '../../../shared/common/math.ts'
-import { CONCUSSED_SECONDS, EYE_STANDING, measureDrunkenness } from '../../../shared/game/rules.ts'
+import { CONCUSSED_SECONDS, EYE_STANDING, SWIM, measureDrunkenness } from '../../../shared/game/rules.ts'
 import { type PlayerStatus, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { type Body, groundAt } from '../../../shared/map/world.ts'
 import type { Walker } from './walker.ts'
 
@@ -16,6 +17,7 @@ const EYE_SEATED = 1.2
 const ENTRANCED = { lean: 0.16, swaysPerSecond: 0.11, bob: 0.05, stridesPerSecond: 1.7, run: 5 }
 const SEIZED = { turn: 9, sink: 1.1, floor: 0.5 }
 const LIFTED = { lean: 0.14, swaysPerSecond: 0.45 }
+const AFLOAT = { lean: 0.035, swaysPerSecond: 0.13, lying: 0.45 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const TIPSY = { lean: 0.15, swaysPerSecond: 0.13, nod: 0.05, turn: 0.045 }
 const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
@@ -51,6 +53,11 @@ function entrancedPose({ body: { x, z }, yaw, pitch }: Walker, speed: number, is
   return { x, z, yaw, pitch, height: EYE_STANDING + stride * ENTRANCED.bob, lean: isCalm ? 0 : sway(time, ENTRANCED) }
 }
 
+function afloatPose({ body: { x, z }, yaw, pitch, height }: Walker, { status }: PlayerView, isCalm: boolean, time: number): Pose {
+  const drift = isCalm ? 0 : sway(time, AFLOAT)
+  return { x, z, yaw, pitch, height: height + SWIM.eye, lean: LYING.has(status) ? AFLOAT.lying : drift }
+}
+
 function ownPose(walker: Walker, self: PlayerView, isCalm: boolean, time: number): Pose {
   const { status, locker, taken, seat, speed } = self
   if (status === 'hidden' && locker !== null) return peekFrom(lockers[locker], walker)
@@ -75,7 +82,7 @@ export class Head {
 
   follow(dt: number, camera: THREE.Camera, walker: Walker, self: PlayerView, watched: PlayerView, isCalm: boolean) {
     const isOwn = watched === self
-    const pose = isOwn ? ownPose(walker, self, isCalm, this.time) : { ...watched, height: EYE_STANDING, lean: 0 }
+    const pose = isOwn ? (isInPond(walker.body) ? afloatPose : ownPose)(walker, self, isCalm, this.time) : { ...watched, height: isInPond(watched) ? watched.height + SWIM.eye : EYE_STANDING, lean: 0 }
     this.time += dt
     const tipsy = isOwn && !isCalm ? measureDrunkenness(self) : 0
     const stagger = isOwn && !isCalm ? sway(this.time, DIZZY) * dizziness(self) + sway(this.time, REELING) * this.vertigo + sway(this.time, TIPSY) * tipsy : 0

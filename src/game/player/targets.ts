@@ -5,6 +5,7 @@ import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
 import { BREAKER, type Item, hasRoom, REACH } from '../../../shared/game/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
+import { considerPond } from './pondTargets.ts'
 import { type Action, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
@@ -13,6 +14,7 @@ import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
 import { type World, groundAt, isBeside } from '../../../shared/map/world.ts'
+import { POND_EDGE, isInPond } from '../../../shared/map/pond.ts'
 import { displacementAt } from '../../render/engine/displacement.ts'
 
 const LYING_RADIUS = 0.95
@@ -33,6 +35,7 @@ export type Target =
   | { kind: 'breaker'; action: Action }
   | { kind: 'bike'; action: Action }
   | { kind: 'revive'; name: string; action: Action }
+  | { kind: 'pond'; use: 'air' | 'valve' | 'in' | 'out'; name?: string; action: Action }
   | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
   | { kind: 'trap'; use: 'free'; name: string; action: Action }
   | { kind: 'struggle'; action: Action }
@@ -47,10 +50,10 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
-export const isHold = (target: Target) => holds.has(target.kind)
+export const isHold = (target: Target) => holds.has(target.kind) || target.action.type === 'hold'
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
   if (kind === 'code' && (site.state === 'waiting' || site.state === 'denied')) return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
@@ -97,7 +100,7 @@ function findSpaceTarget(view: View, { universe }: Surroundings): Target | null 
 type Point = { floor: number; x: number; y: number; z: number }
 
 type Aim = { upright?: boolean; reach?: number }
-type Consider = (at: Point, radius: number, target: () => Target, aim?: Aim & { blocked?: boolean }) => void
+export type Consider = (at: Point, radius: number, target: () => Target, aim?: Aim & { blocked?: boolean }) => void
 
 const [eyeShift, targetShift] = [new Vector3(), new Vector3()]
 
@@ -124,13 +127,14 @@ function machineReady({ self, night, powered }: Surroundings, machine: number) {
 }
 
 function considerFixtures(consider: Consider, surroundings: Surroundings) {
-  const { self, powered, exitOpen, microwave, printer: { stage } } = surroundings
+  const { self, powered, exitOpen, microwave, dive, printer: { stage } } = surroundings
   for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(surroundings, machine), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (stage !== 'done') consider({ ...FILAMENT_PRINTER, y: 0 }, 0.4, () => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', ready: self.bag.includes('key') ? 'key' : exitOpen ? 'open' : 'locked', action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
+  if (dive) consider({ ...POND_EDGE, y: 0 }, 1.1, () => ({ kind: 'pond', use: 'in', action: { type: 'dive' } }), { upright: true, blocked: false })
 }
 
 function considerBike(consider: Consider, surroundings: Surroundings) {
@@ -166,31 +170,47 @@ function considerTouchables(consider: Consider, { floor }: View, { powered, answ
 
 const isGripped = ({ clung, taken }: PlayerView) => clung > 0 || taken === 'lifted'
 
+class Search {
+  best: Target | null = null
+  private lowest = Infinity
+  private readonly view: View
+  private readonly world: Surroundings['world']
+
+  constructor(view: View, world: Surroundings['world']) {
+    this.view = view
+    this.world = world
+  }
+
+  readonly consider: Consider = (at, radius, target, { blocked = true, ...aim } = {}) => {
+    const { view, world } = this
+    const score = aimScore(view, at, radius, aim)
+    if (score >= this.lowest) return
+    if (blocked && !world.clear(view.floor, view, at, 1.5)) return
+    this.lowest = score
+    this.best = target()
+  }
+}
+
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
   const { world, items, players, self, traps, objective } = surroundings
   const snare = traps.find(({ held }) => held === self.id)
   if (snare) return trapTarget(snare, self, players)
   if (isGripped(self)) return { kind: 'struggle', action: { type: 'struggle' } }
-  let best: Target | null = null
-  let lowest = Infinity
-
-  const consider: Consider = (at, radius, target, { blocked = true, ...aim } = {}) => {
-    const score = aimScore(view, at, radius, aim)
-    if (score >= lowest) return
-    if (blocked && !world.clear(view.floor, view, at, 1.5)) return
-    lowest = score
-    best = target()
+  const search = new Search(view, world)
+  const { consider } = search
+  if (isInPond(view)) {
+    considerPond(consider, view, surroundings)
+    return search.best
   }
-
   considerFriends(consider, view, surroundings)
-  if (lowest === Infinity) considerItems(consider, items)
+  if (!search.best) considerItems(consider, items)
   if (isInLift(view)) {
     const { x, y, z } = LIFT_PANEL
     for (const { floor, right, up } of liftButtons) {
       consider({ floor: view.floor, x: x - right, y: view.floor * FLOOR_HEIGHT + y + up, z }, 0.09, () => liftTarget(floor, surroundings, 'ride'), { blocked: false })
     }
-    return best
+    return search.best
   }
   for (const door of doors) {
     if (isWalledUp(world, door.id)) continue
@@ -213,6 +233,6 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   considerFixtures(consider, surroundings)
   considerBike(consider, surroundings)
   considerToys(consider, surroundings)
-  if (lowest === Infinity) considerTouchables(consider, view, surroundings)
-  return best
+  if (!search.best) considerTouchables(consider, view, surroundings)
+  return search.best
 }

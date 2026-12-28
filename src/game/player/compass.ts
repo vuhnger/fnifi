@@ -1,16 +1,19 @@
 import { approach, wrapAngle } from '../../../shared/common/math.ts'
 import type { PlayerView, Snapshot, WorldState } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { isInSpace } from '../../../shared/map/universe.ts'
 import { type Body, type World, isBeside } from '../../../shared/map/world.ts'
 import { type Guide, type Rescue, type Way, findGuide, findRescue, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
+import { findPondGuide, findPondRescue } from './pondGuide.ts'
 
 const GUIDE_SECONDS = 1
+const POND_SECONDS = 0.2
 const ARROW_RATE = 4
 const ARROW_REST = 1.2
 
-type Bearings = { body: Body; world: World; self: PlayerView; items: WorldState['items']; imagine: () => Snapshot }
+type Bearings = { body: Body; height: number; world: World; self: PlayerView; items: WorldState['items']; imagine: () => Snapshot }
 
-const follow = <Found extends Way>(way: Found, body: Body): Found => ({ ...way, ...followPath(body, way.path) })
+const follow = <Found extends Way>(way: Found, body: Body): Found => (isInPond(body) ? way : { ...way, ...followPath(body, way.path) })
 
 function steer(arrow: number, body: Body, { place, ahead }: Way, dt: number) {
   if (isBeside(body, place, ARROW_REST)) return arrow
@@ -31,7 +34,7 @@ export class Compass {
   update(dt: number, isActive: boolean, bearings: Bearings) {
     this.refreshIn -= dt
     if (!isActive || this.refreshIn <= 0) {
-      this.refreshIn = isActive ? GUIDE_SECONDS : 0
+      this.refreshIn = isActive ? (isInPond(bearings.body) ? POND_SECONDS : GUIDE_SECONDS) : 0
       if (isActive) this.choose(bearings)
       else this.guide = this.rescue = null
     }
@@ -46,8 +49,14 @@ export class Compass {
     }
   }
 
-  private choose({ body, world, self, items, imagine }: Bearings) {
+  private choose({ body, height, world, self, items, imagine }: Bearings) {
     const snapshot = imagine()
+    if (isInPond(body)) {
+      const at = { x: body.x, y: height, z: body.z }
+      this.guide = findPondGuide(at, snapshot, self)
+      this.rescue = findPondRescue(at, snapshot, self.id)
+      return
+    }
     const isAway = isInSpace(body)
     this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), world, this.guide)
     this.rescue = isAway ? null : findRescue(body, snapshot, self.id, world, this.rescue)
