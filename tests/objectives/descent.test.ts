@@ -454,6 +454,35 @@ describe('the connection', () => {
     expect(sim.descent.view(away.id).run?.level).toBe(2)
   })
 
+  it('waits for the only player inside when the connection drops, and gives a moment to get going', () => {
+    const { sim, players: [away, other] } = crew(2)
+    enter(sim, away)
+    operate(sim, other)
+    const { seed } = findRun(sim)
+    const at = { ...away.body }
+    for (let i = 0; i < 10 / FRAME; i++) sim.update(FRAME)
+    if (!isInside(away)) throw new Error('was caught before the connection dropped')
+    sim.disconnect(away.id)
+    const before = findRun(sim).processes
+    for (let i = 0; i < 60 / FRAME; i++) sim.update(FRAME)
+    expect(findRun(sim).processes.map(({ x, z }) => ({ x, z }))).toEqual(before.map(({ x, z }) => ({ x, z })))
+    sim.reconnect(away.id)
+    for (let i = 0; i < (DESCENT.calmSeconds - 0.5) / FRAME; i++) sim.update(FRAME)
+    expect(findRun(sim)).toMatchObject({ seed })
+    expect(away.body).toEqual(at)
+    expect(findRun(sim).processes.map(({ x, z }) => ({ x, z }))).toEqual(before.map(({ x, z }) => ({ x, z })))
+  })
+
+  it('ends the run when the only player inside is gone for good', () => {
+    const { sim, players: [gone] } = crew(2)
+    enter(sim, gone)
+    sim.disconnect(gone.id)
+    sim.update(0.1)
+    sim.removePlayer(gone.id)
+    sim.update(0.1)
+    expect(sim.descent.view().run).toBeNull()
+  })
+
   it('brings a player home who comes back after the run is over', () => {
     const { sim, players: [away, other] } = crew(2)
     enter(sim, away, other)

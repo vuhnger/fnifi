@@ -1,6 +1,7 @@
 import { type Point, distance } from '../common/math.ts'
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
 import { isBottleNight } from '../game/nights.ts'
+import { isExpectedBack } from '../game/presence.ts'
 import { refugeFrom } from '../game/refuge.ts'
 import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, cardsFor, wakesFor } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -55,7 +56,7 @@ export class Descent {
     if (!this.run) return
     if (this.sim.finale) for (const player of this.visitors()) this.bringBack(player)
     const crew = this.crew()
-    if (crew.length === 0) return this.finish()
+    if (crew.length === 0) return this.pause(this.run)
     this.tend(this.run, dt)
     for (const player of crew) if (player.hold?.kind === 'card') this.run.punches[Number(player.hold.subject)] = player.hold.progress
     if (this.run.age >= DESCENT.calmSeconds) this.resume(this.run, crew, dt)
@@ -70,6 +71,7 @@ export class Descent {
   private cross(player: Player) {
     if (this.run && isInReplica(player.body)) {
       if (this.isAt(player, this.run.replica.layout.terminal)) this.bringBack(player)
+      if (this.crew().length === 0) this.finish()
       return
     }
     if (!this.isOpen || this.lost.has(player.id) || !this.isBefore(player, TELETYPE_FRONT)) return
@@ -267,7 +269,9 @@ export class Descent {
     player.battery = Math.max(0, player.battery - DESCENT.charge)
     this.sim.noise(player.body, DESCENT.noise)
     this.sim.emit({ type: 'descent', act: 'caught', player: player.id })
-    if (this.crew().length === 0 && this.run) this.level = Math.max(1, this.run.level - 1)
+    if (this.crew().length > 0 || !this.run) return
+    this.level = Math.max(1, this.run.level - 1)
+    this.finish()
   }
 
   private bringBack(player: Player) {
@@ -279,6 +283,11 @@ export class Descent {
   private move(player: Player) {
     player.body = { ...this.exit }
     player.hold = null
+  }
+
+  private pause(run: Run) {
+    if (this.visitors().some(isExpectedBack)) run.age = 0
+    else this.finish()
   }
 
   private finish() {

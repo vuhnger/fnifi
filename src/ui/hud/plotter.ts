@@ -18,6 +18,7 @@ const INK = '#23262e'
 const FAINT = '#23262e59'
 const RED = '#b3261e'
 const LIGHT = '#f6cf5c'
+const PAPER = '#dbd8c4'
 
 function traceWalls({ walls }: Layout) {
   const path = new Path2D()
@@ -92,6 +93,10 @@ export class Plotter {
     pen.resetTransform()
     pen.fillStyle = color
     pen.font = `700 ${size * PIXELS_PER_METRE}px "Sometype Mono Variable", monospace`
+    pen.lineJoin = 'round'
+    pen.lineWidth = 0.3 * PIXELS_PER_METRE
+    pen.strokeStyle = PAPER
+    if (color !== FAINT) pen.strokeText(words, spot.x, spot.y)
     pen.fillText(words, spot.x, spot.y)
     pen.restore()
   }
