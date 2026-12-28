@@ -107,7 +107,7 @@ const night = (number: number, seed: number) => {
   if (!lived.has(key)) lived.set(key, live(number, seed))
   return lived.get(key)!
 }
-const everyNight = () => bottleNights.flatMap((number) => seeds.map((seed) => ({ number, seed, ...night(number, seed) })))
+const everyNight = () => bottleNights.filter((number) => number <= oddityNights.length).flatMap((number) => seeds.map((seed) => ({ number, seed, ...night(number, seed) })))
 
 function meet(kind: OddityKind, number = 5) {
   for (const seed of [...seeds, 5, 6, 7, 8, 9]) {

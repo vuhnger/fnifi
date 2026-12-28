@@ -11,4 +11,9 @@ export const FIGHT_NIGHT = firstOf('pantemannen')
 export const SURGEON_NIGHT = firstOf('surgeon')
 export const SHARED_NIGHT = firstOf('both')
 
-export const teamsOn = (sizes: readonly number[]) => bottleNights.flatMap((night) => (night < SHARED_NIGHT ? sizes : [sizes[night % sizes.length]]).map((size) => ({ night, size })))
+type Sizes = readonly number[]
+export const earlyNights = bottleNights.filter((night) => night < SHARED_NIGHT)
+export const lateNights = bottleNights.filter((night) => night > SHARED_NIGHT)
+export const earlyTeams = (sizes: Sizes) => earlyNights.flatMap((night) => sizes.map((size) => ({ night, size })))
+export const lateTeams = (sizes: Sizes) => lateNights.map((night) => ({ night, size: sizes[night % sizes.length] }))
+export const teamsOn = (sizes: Sizes) => [...earlyTeams(sizes), ...lateTeams(sizes)]

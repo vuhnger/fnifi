@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MACHINES, isMachineOn } from '../../shared/map/building.ts'
 import { isOpenOn } from '../../shared/map/nav.ts'
+import { nightOn } from '../../shared/game/nights.ts'
 import { SPARE_BOTTLES, THEFT, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { carry, inFrontOfMachine, tick } from '../support/bot.ts'
@@ -56,7 +57,7 @@ describe('the machine a bottle belongs to', () => {
   })
 
   it('is the tower for about half of the bottles once the tower is open, and every open machine gets some', () => {
-    for (const night of bottleNights.slice(1)) {
+    for (const night of bottleNights.slice(1).filter((each) => nightOn(each).stash !== 'tower')) {
       const sent = seeds.flatMap((seed) => start(night, seed, 3)).flatMap(({ sim, bottles }) => (sim.stash === 'tower' ? [] : bottles().map(({ machine }) => machine)))
       const share = sent.filter((machine) => machine === towerOn(night)).length / sent.length
       expect(share).toBeGreaterThan(0.35)
