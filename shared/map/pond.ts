@@ -34,7 +34,6 @@ export const pondVolumes: readonly Volume[] = [SHAFT, PIT, ...pondRooms, ...pond
 
 export const TABLE = { width: 1.9, depth: 0.85, height: 0.74 }
 export const pondTables = pondRooms.flatMap(({ x0, x1, y1, z0, z1 }) => [0.24, 0.76].flatMap((along) => [0.3, 0.7].map((aside): WaterPoint => ({ x: x0 + (x1 - x0) * along, y: y1, z: z0 + (z1 - z0) * aside }))))
-const obstacles: readonly Volume[] = pondTables.map(({ x, y, z }) => ({ x0: x - TABLE.width / 2, x1: x + TABLE.width / 2, y0: y - TABLE.height, y1: y, z0: z - TABLE.depth / 2, z1: z + TABLE.depth / 2 }))
 
 const middle = ({ x0, x1, z0, z1 }: Volume) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 })
 export const POCKET = { half: 1.5, depth: 0.95 }
@@ -49,6 +48,13 @@ export const valveSpots: readonly (WaterPoint & { yaw: number })[] = [
   { ...spot(-14.4, 8.4, 15.5), yaw: Math.PI / 2 },
 ]
 
+const boxAround = ({ x, z }: WaterPoint, y0: number, y1: number, width: number, depth: number): Volume => ({ x0: x - width / 2, x1: x + width / 2, y0, y1, z0: z - depth / 2, z1: z + depth / 2 })
+const VALVE_HALF = 0.45
+const obstacles: readonly Volume[] = [
+  ...pondTables.map((table) => boxAround(table, table.y - TABLE.height, table.y, TABLE.width, TABLE.depth)),
+  ...valveSpots.map((valve) => boxAround(valve, valve.y - VALVE_HALF, valve.y + VALVE_HALF, VALVE_HALF * 2, VALVE_HALF * 2)),
+]
+
 const GRIP_ASIDE = 4.6
 const gripsAt = (y: number) => [1, -1].flatMap((side) => [
   { ...spot(-GRIP_ASIDE * side, y, -SHAFT_HALF), yaw: 0 },
@@ -60,7 +66,6 @@ export const gripSpots: readonly (WaterPoint & { yaw: number })[] = [...gripsAt(
 
 export const bottleSpots: readonly (WaterPoint & { floor: Floor })[] = [...pondRooms, ...pondStairs].flatMap(({ x0, x1, y0, z0, z1 }) => [{ floor: POND_FLOOR, x: x0 + 1.1, y: y0 + 0.05, z: z0 + 1.3 }, { floor: POND_FLOOR, x: x1 - 1.2, y: y0 + 0.05, z: z1 - 1.1 }])
 export const LAIR = spot(0, 1.6, 0)
-export const MOUTH = spot(0, SURFACE, 0)
 export const ENTRY = { ...spot(0, SURFACE - 1.2, 6), yaw: Math.PI }
 
 export const isInPond = ({ floor }: { floor: Floor }) => floor === POND_FLOOR
@@ -70,21 +75,22 @@ const contains = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, m
   x >= x0 + margin && x <= x1 - margin && y >= y0 + margin && y <= y1 - margin && z >= z0 + margin && z <= z1 - margin
 const isWater = (point: WaterPoint, radius: number) => pondVolumes.some((each) => contains(each, point, radius)) && !obstacles.some((each) => contains(each, point, -radius))
 
-export const clampInto = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, radius: number): WaterPoint => ({
+const clampInto = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, radius: number): WaterPoint => ({
   x: clamp(x, x0 + radius, x1 - radius),
   y: clamp(y, y0 + radius, y1 - radius),
   z: clamp(z, z0 + radius, z1 - radius),
 })
 
-function pushFrom({ x0, x1, y0, z0, z1 }: Volume, point: WaterPoint, radius: number) {
-  if (point.x <= x0 - radius || point.x >= x1 + radius || point.z <= z0 - radius || point.z >= z1 + radius || point.y <= y0 - radius) return
+function pushFrom({ x0, x1, y0, y1, z0, z1 }: Volume, point: WaterPoint, radius: number) {
+  if (point.x <= x0 - radius || point.x >= x1 + radius || point.z <= z0 - radius || point.z >= z1 + radius || point.y <= y0 - radius || point.y >= y1 + radius) return
   const exits: WaterPoint[] = [
     { ...point, x: x0 - radius },
     { ...point, x: x1 + radius },
     { ...point, z: z0 - radius },
     { ...point, z: z1 + radius },
     { ...point, y: y0 - radius },
-  ]
+    { ...point, y: y1 + radius },
+  ].filter((exit) => pondVolumes.some((each) => contains(each, exit, radius)))
   Object.assign(point, closest(exits, (exit) => span(exit, point)))
 }
 
