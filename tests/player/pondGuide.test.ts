@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { PlayerView, Snapshot } from '../../shared/game/state.ts'
 import { ENTRY, POND_FLOOR, type WaterPoint, gripSpots, pockets, pondRooms, span, valveSpots } from '../../shared/map/pond.ts'
-import { spotOf } from '../../shared/player/swimming.ts'
+import { swimmerSpot } from '../../shared/player/swimming.ts'
 import { findPondGuide, findPondRescue } from '../../src/game/player/pondGuide.ts'
 import { describeWay } from '../../src/ui/hud/task.ts'
-import { type PondStage, crewOf, put, skipTo } from '../support/divers.ts'
+import { type PondStage, createCrew, put, skipTo } from '../support/divers.ts'
 
 const [north] = pondRooms
 const room = { x: (north.x0 + north.x1) / 2 + 3, y: 15, z: (north.z0 + north.z1) / 2 }
 const shaft = { x: ENTRY.x, y: 15, z: ENTRY.z }
 
 function look(stage: PondStage, at: WaterPoint, change: (snapshot: Snapshot, self: PlayerView) => void = () => undefined) {
-  const { sim, player } = crewOf(2)
+  const { sim, player } = createCrew(2)
   skipTo(sim, stage)
   put(sim, player, at)
   const snapshot = sim.snapshot('p0')
@@ -74,7 +74,7 @@ describe('the guide in the pond', () => {
 
 describe('the way to a teammate in the pond', () => {
   function call(status: PlayerView['status'], isDiving = true) {
-    const { sim, players } = crewOf(3)
+    const { sim, players } = createCrew(3)
     put(sim, players[0], shaft)
     if (isDiving) put(sim, players[1], room)
     else players[1].body = { floor: 1, x: 40, z: 6 }
@@ -85,7 +85,7 @@ describe('the way to a teammate in the pond', () => {
   it('is shown when they are down', () => {
     const { rescue, mate } = call('downed')
     expect(rescue).toMatchObject({ player: 'p1', place: { floor: POND_FLOOR } })
-    expect(rescue!.distance).toBeGreaterThanOrEqual(span(shaft, spotOf(mate)) - 0.01)
+    expect(rescue!.distance).toBeGreaterThanOrEqual(span(shaft, swimmerSpot(mate)) - 0.01)
   })
 
   it.each([['active', true], ['dead', true], ['downed', false]] as const)('is not shown when they are %s, in the water: %s', (status, isDiving) => {

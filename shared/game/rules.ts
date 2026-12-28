@@ -28,6 +28,7 @@ export const LEDGE = 0.35
 export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
 export const AIR = { seconds: 36, sprint: 1.7, held: 3, gaspSeconds: 4, fillSeconds: 3, bottle: 0.5, shareSeconds: 1.1, shareReach: 1.9, shareGap: 0.1, breaths: { alone: 2, perPlayer: 0.6 }, refillSeconds: 60, chargeSeconds: 10, revived: 0.6, bottles: { alone: 2, perPlayer: 1 }, bottleSeconds: 20 } as const
 export const VALVE = { counts: [3, 3, 4, 4, 5, 6, 6], seconds: { alone: 9, together: 15 }, helper: 0.6, reach: 1.9, blackSeconds: 5 } as const
+export const crewValue = ({ alone, together }: { alone: number; together: number }, size: number) => (size === 1 ? alone : together)
 export const GRIP = { counts: [2, 3, 4, 5, 6, 7, 8], range: 9, angle: 0.3, seconds: { alone: 2.6, together: 4 }, fadeSeconds: 8, regripSeconds: { alone: 50, together: 30 }, minimumBattery: 0.6, blackSeconds: 4 } as const
 export const MAW = { lowest: -4, highest: 19, wait: { first: 4, next: 12 }, rise: { alone: 0.9, together: 1.5 }, sink: 3, pull: 0.9, pullSeconds: 6 } as const
 export const LURKER = {

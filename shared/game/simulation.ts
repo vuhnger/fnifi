@@ -1065,7 +1065,7 @@ export class Simulation {
 
   private paceOf(player: Player, { kind, subject }: Hold) {
     if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
-    if (kind === 'valve') return this.diving.paceOf(Number(subject))
+    if (kind === 'valve') return this.diving.valvePace(Number(subject))
     if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
     return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds }[kind]

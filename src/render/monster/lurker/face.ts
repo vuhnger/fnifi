@@ -23,7 +23,7 @@ function bleach({ map }: THREE.MeshStandardMaterial) {
   return bleached
 }
 
-const headOf = (character: Character) => {
+const findHead = (character: Character) => {
   let found: THREE.SkinnedMesh | undefined
   character.root.traverse((object) => {
     if (object instanceof THREE.SkinnedMesh && (object.material as THREE.Material).name === 'head') found = object
@@ -31,7 +31,7 @@ const headOf = (character: Character) => {
   return found!
 }
 
-function gapeOf(character: Character) {
+function openJaw(character: Character) {
   character.mouth = 1.05
   character.update(0)
   const jaw = character.bone('MJaw')
@@ -49,13 +49,13 @@ export function createFace(assets: Assets): Face {
   character.play('idle', 0)
   character.update(0.4)
   character.root.updateMatrixWorld(true)
-  const skin = headOf(character)
+  const skin = findHead(character)
   skin.skeleton.update()
   const geometry = bakeSkin(skin)
   const eyes = ['LEye', 'REye'].map((name) => character.bone(name))
   const eyeSpots = eyes.map((eye) => eye.getWorldPosition(new THREE.Vector3()))
   const eyeShares = eyes.map((eye) => weighVertices(skin, eye))
-  gapeOf(character)
+  openJaw(character)
   skin.skeleton.update()
   geometry.morphAttributes.position = [bakeSkin(skin).attributes.position]
 

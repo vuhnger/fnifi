@@ -18,10 +18,10 @@ export function describeMate(mate: Mate, night: number) {
   return state ? fill(state, { name: mate.name }) : mate.name
 }
 
-const airOf = (mate: Diver) => (isInPond(mate) && mate.status === 'active' ? Math.round(mate.air * 10) / 10 : null)
+const airLeft = (mate: Diver) => (isInPond(mate) && mate.status === 'active' ? Math.round(mate.air * 10) / 10 : null)
 
 function createBreath(mate: Diver) {
-  const air = airOf(mate)
+  const air = airLeft(mate)
   if (air === null) return null
   const breath = h('i', { class: 'breath' })
   breath.style.setProperty('--air', String(air))
@@ -52,7 +52,7 @@ export class Crew {
   private updateList(mates: readonly Diver[], night: number) {
     const key = night + mates.map((mate) => {
       const { id, status, held } = mate
-      return `${id}${status}${held}${airOf(mate)}`
+      return `${id}${status}${held}${airLeft(mate)}`
     }).join()
     if (key === this.shown) return
     this.shown = key

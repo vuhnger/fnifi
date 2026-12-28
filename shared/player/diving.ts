@@ -1,13 +1,13 @@
 import { closest } from '../common/math.ts'
 import { createRng, pick, type Rng } from '../common/rng.ts'
-import { ACTION_REACH, AIR, MOVE_BURST, SWIM, VALVE, bottleKinds, isBottle } from '../game/rules.ts'
+import { ACTION_REACH, AIR, MOVE_BURST, SWIM, VALVE, bottleKinds, isBottle, crewValue } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { Action, Correction, DiveView, GripView, Input, ValveView } from '../game/state.ts'
 import { ENTRY, POCKET, POND_EDGE, POND_FLOOR, type WaterPoint, SURFACE, bottleSpots, isClearWater, isInPond, pockets, span, swim, valveSpots } from '../map/pond.ts'
 import { gap } from '../map/world.ts'
 import { Lurker } from '../monster/lurker.ts'
 import { takeAnyBottle } from './deliveries.ts'
-import { angleTo, effortOf, spotOf } from './swimming.ts'
+import { angleTo, swimEffort, swimmerSpot } from './swimming.ts'
 
 const ENTRY_GAP = 0.8
 const NEAR_SURFACE = 1.4
@@ -56,16 +56,16 @@ export class Diving {
   }
 
   isLighting(player: Player, target: WaterPoint, { range, angle }: { range: number; angle: number }) {
-    const from = spotOf(player)
+    const from = swimmerSpot(player)
     return player.status === 'active' && this.sim.isLit(player) && span(from, target) < range && angleTo(from, player, target) < angle && isClearWater(from, target)
   }
 
   isBreathing(player: Player) {
-    return player.height > SURFACE - SURFACE_HEAD || findPocket(spotOf(player)) >= 0
+    return player.height > SURFACE - SURFACE_HEAD || findPocket(swimmerSpot(player)) >= 0
   }
 
   isBeside(player: Player, other: Player) {
-    return isInPond(other.body) && span(spotOf(player), spotOf(other)) < ACTION_REACH
+    return isInPond(other.body) && span(swimmerSpot(player), swimmerSpot(other)) < ACTION_REACH
   }
 
   spoil(pocket: number) {
@@ -98,10 +98,9 @@ export class Diving {
     if (this.canHold(player, action.kind, subject)) player.hold = { kind: action.kind, progress: 0, subject }
   }
 
-  paceOf(id: number) {
+  valvePace(id: number) {
     const turning = this.handsOn(id).length
-    const { alone, together } = VALVE.seconds
-    return turning === 0 ? 0 : (1 + (turning - 1) * VALVE.helper) / (this.sim.players.size === 1 ? alone : together)
+    return turning === 0 ? 0 : (1 + (turning - 1) * VALVE.helper) / crewValue(VALVE.seconds, this.sim.players.size)
   }
 
   share(player: Player, to: string) {
@@ -118,12 +117,12 @@ export class Diving {
     player.gasp = 0
     player.air = Math.max(player.air, AIR.revived)
     if (!isInPond(player.body) || !player.recovering) return
-    const { x, y, z } = closest(pockets, (pocket) => span(pocket, spotOf(player)))!
+    const { x, y, z } = closest(pockets, (pocket) => span(pocket, swimmerSpot(player)))!
     this.place(player, { x, y: y - SWIM.radius, z })
   }
 
   move(player: Player, input: Input): Correction | null {
-    const from = spotOf(player)
+    const from = swimmerSpot(player)
     const asked = { x: input.x, y: input.height, z: input.z }
     const correct = () => ({ body: { ...player.body, height: player.height }, asked: { floor: input.floor, x: input.x, z: input.z, height: input.height } })
     if (player.status === 'active') Object.assign(player, { yaw: input.yaw, pitch: input.pitch, crouched: false, light: input.light })
@@ -131,13 +130,13 @@ export class Diving {
     if (input.floor !== POND_FLOOR) return correct()
     if (!canSwim) return span(from, asked) < TOLERANCE ? null : correct()
     const by = { x: asked.x - from.x, y: asked.y - from.y, z: asked.z - from.z }
-    const effort = effortOf(by, this.pull)
+    const effort = swimEffort(by, this.pull)
     if (effort > player.allowance) return correct()
     this.place(player, swim(from, by, SWIM.lenientRadius))
     player.allowance -= effort
     player.stride += effort
     if (player.hold && !this.canHold(player, player.hold.kind, player.hold.subject)) player.hold = null
-    return span(spotOf(player), asked) < TOLERANCE ? null : correct()
+    return span(swimmerSpot(player), asked) < TOLERANCE ? null : correct()
   }
 
   place(player: Player, { x, y, z }: WaterPoint) {
@@ -169,15 +168,15 @@ export class Diving {
     if (kind === 'revive') return this.sim.isReviving(player)
     if (kind === 'valve') {
       const id = Number(subject)
-      return this.valves.some((valve) => valve.id === id && valve.progress < 1) && span(spotOf(player), valveSpots[id]) < VALVE.reach
+      return this.valves.some((valve) => valve.id === id && valve.progress < 1) && span(swimmerSpot(player), valveSpots[id]) < VALVE.reach
     }
     const other = this.sim.players.get(subject ?? '')
     if (kind !== 'air' || !other || other === player || other.status !== 'active' || !isInPond(other.body)) return false
-    return span(spotOf(player), spotOf(other)) < AIR.shareReach && (player.bag.some(isBottle) || player.air > other.air + AIR.shareGap)
+    return span(swimmerSpot(player), swimmerSpot(other)) < AIR.shareReach && (player.bag.some(isBottle) || player.air > other.air + AIR.shareGap)
   }
 
   private climbOut(player: Player) {
-    if (span(spotOf(player), { ...ENTRY, y: SURFACE }) > ACTION_REACH || player.height < SURFACE - NEAR_SURFACE) return
+    if (span(swimmerSpot(player), { ...ENTRY, y: SURFACE }) > ACTION_REACH || player.height < SURFACE - NEAR_SURFACE) return
     player.hold = null
     player.body = { ...POND_EDGE }
     player.height = 0
@@ -195,11 +194,11 @@ export class Diving {
 
   private pickUp(player: Player, id: number) {
     const item = this.sim.supplies.items.find((entry) => entry.id === id)
-    if (item && isInPond(item) && span(spotOf(player), item) < ACTION_REACH) this.sim.receive(player, item)
+    if (item && isInPond(item) && span(swimmerSpot(player), item) < ACTION_REACH) this.sim.receive(player, item)
   }
 
   private ventilate(player: Player, dt: number) {
-    const pocket = findPocket(spotOf(player))
+    const pocket = findPocket(swimmerSpot(player))
     const isUp = player.height > SURFACE - SURFACE_HEAD
     if (isUp || pocket >= 0) player.battery = Math.min(1, player.battery + dt / AIR.chargeSeconds)
     player.air = Math.max(0, player.air - (dt / AIR.seconds) * (player.held ? AIR.held : player.speed > SWIM.cruise + 0.3 ? AIR.sprint : 1))
@@ -234,7 +233,7 @@ export class Diving {
       const hands = valve.progress < 1 ? this.handsOn(valve.id) : []
       valve.isTurning = hands.length > 0
       if (!valve.isTurning) continue
-      valve.progress = Math.min(1, valve.progress + this.paceOf(valve.id) * dt)
+      valve.progress = Math.min(1, valve.progress + this.valvePace(valve.id) * dt)
       const isOpen = valve.progress === 1
       for (const player of hands) player.hold = isOpen ? null : { ...player.hold!, progress: valve.progress }
       if (isOpen) this.sim.emit({ type: 'valve', id: valve.id })

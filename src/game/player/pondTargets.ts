@@ -7,7 +7,7 @@ import type { Consider, Surroundings, Target, View } from './targets.ts'
 const POND_LEVEL = POND_FLOOR * FLOOR_HEIGHT
 const RADIUS = { diver: 0.8, valve: 0.6, item: 0.35, ladder: 1.4 }
 
-const spotOf = ({ x, z, height }: PlayerView): WaterPoint => ({ x, y: height, z })
+const playerSpot = ({ x, z, height }: PlayerView): WaterPoint => ({ x, y: height, z })
 const canGive = ({ bag, air }: PlayerView, other: PlayerView) => bag.some(isBottle) || air > other.air + AIR.shareGap
 
 export function considerPond(consider: Consider, view: View, { self, players, items, dive }: Surroundings) {
@@ -17,8 +17,8 @@ export function considerPond(consider: Consider, view: View, { self, players, it
   }
   for (const player of players) {
     if (player.id === self.id || !isInPond(player)) continue
-    if (player.status === 'downed') offer(spotOf(player), RADIUS.diver, { kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } })
-    else if (player.status === 'active' && canGive(self, player) && player.air < 1 - AIR.shareGap) offer(spotOf(player), RADIUS.diver, { kind: 'pond', use: 'air', name: player.name, action: { type: 'hold', kind: 'air', player: player.id } })
+    if (player.status === 'downed') offer(playerSpot(player), RADIUS.diver, { kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } })
+    else if (player.status === 'active' && canGive(self, player) && player.air < 1 - AIR.shareGap) offer(playerSpot(player), RADIUS.diver, { kind: 'pond', use: 'air', name: player.name, action: { type: 'hold', kind: 'air', player: player.id } })
   }
   for (const { id, progress } of dive?.valves ?? []) if (progress < 1) offer(valveSpots[id], RADIUS.valve, { kind: 'pond', use: 'valve', action: { type: 'hold', kind: 'valve', valve: id } })
   for (const item of items) if (isInPond(item)) offer(item, RADIUS.item, { kind: 'item', item, action: { type: 'item', id: item.id } })

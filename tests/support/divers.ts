@@ -5,7 +5,7 @@ import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
 import { ENTRY, POND_EDGE, type WaterPoint, SURFACE, findRoute, gripSpots, isClearWater, isInPond, routeLength, pockets, span, swim, valveSpots } from '../../shared/map/pond.ts'
 import { findPocket } from '../../shared/player/diving.ts'
-import { spotOf } from '../../shared/player/swimming.ts'
+import { swimmerSpot } from '../../shared/player/swimming.ts'
 import { POND_NIGHT } from './nights.ts'
 
 export type PondStage = (typeof finaleStages.pond)[number]
@@ -21,7 +21,7 @@ const SHINE_FROM = 6.5
 
 const lookAt = (from: WaterPoint, to: WaterPoint): Look => ({ yaw: bearing(from, to), pitch: Math.atan2(to.y - from.y, Math.hypot(to.x - from.x, to.z - from.z)) })
 
-export function crewOf(size: number, seed = 1, isDiving = true) {
+export function createCrew(size: number, seed = 1, isDiving = true) {
   const sim = new Simulation(seed)
   const players = Array.from({ length: size }, (_, index) => sim.addPlayer(`p${index}`, `P${index}`)!)
   sim.startNight(POND_NIGHT)
@@ -35,10 +35,10 @@ export function dive(sim: Simulation, player: Player) {
   sim.act(player.id, { type: 'dive' })
 }
 
-export const stageOf = (sim: Simulation): PondStage => finaleStages.pond[sim.finale!.view().stage]
+export const currentStage = (sim: Simulation): PondStage => finaleStages.pond[sim.finale!.view().stage]
 
 export function skipTo(sim: Simulation, stage: PondStage) {
-  while (stageOf(sim) !== stage) sim.finale!.next()
+  while (currentStage(sim) !== stage) sim.finale!.next()
 }
 
 export function put(sim: Simulation, player: Player, at: WaterPoint) {
@@ -72,13 +72,13 @@ export class Divers {
 
   private act(player: Player) {
     if (!isInPond(player.body)) return dive(this.sim, player)
-    const at = spotOf(player)
+    const at = swimmerSpot(player)
     if (player.air < 0.35 && player.bag.some(isBottle)) this.sim.act(player.id, { type: 'breathe' })
     if ((player.held || player.air > 0.2) && this.faceLurker(player, at)) return
     if (player.held) return
     for (const item of this.sim.supplies.items) if (isInPond(item) && span(item, at) < 2.5 && hasRoom(player.bag, item.kind)) this.sim.act(player.id, { type: 'item', id: item.id })
     if (this.seekAir(player, at) || this.rescue(player, at)) return
-    this[stageOf(this.sim)](player, at)
+    this[currentStage(this.sim)](player, at)
   }
 
   private faceLurker(player: Player, at: WaterPoint) {
@@ -119,13 +119,13 @@ export class Divers {
     const haven = this.breaks.get(player.id)
     if (haven) {
       const isDry = span(at, haven) < 0.5 && !this.isFresh(haven)
-      if (player.air > 0.92 || (isDry && player.air > 0.4) || stageOf(this.sim) === 'surface') this.breaks.delete(player.id)
+      if (player.air > 0.92 || (isDry && player.air > 0.4) || currentStage(this.sim) === 'surface') this.breaks.delete(player.id)
       else this.swimTo(player, at, haven, player.air < 0.12)
       return this.breaks.has(player.id)
     }
     const places = [...pockets.filter((_, index) => this.sim.diving.isFull(index)).map((pocket) => ({ ...pocket, y: pocket.y - SWIM.radius })), { x: ENTRY.x, y: SURFACE, z: ENTRY.z }]
     const [nearest] = places.map((place) => ({ place, away: routeLength(at, findRoute(at, place)) })).sort((a, b) => a.away - b.away)
-    if (player.air > nearest.away / SWIM.cruise / AIR.seconds + MARGIN || stageOf(this.sim) === 'surface') return false
+    if (player.air > nearest.away / SWIM.cruise / AIR.seconds + MARGIN || currentStage(this.sim) === 'surface') return false
     this.breaks.set(player.id, nearest.place)
     return true
   }
@@ -138,13 +138,13 @@ export class Divers {
   private rescue(player: Player, at: WaterPoint) {
     const others = [...this.sim.players.values()].filter((other) => other !== player && isInPond(other.body))
     const downed = others.find((other) => other.status === 'downed' && !other.recovering)
-    const nearest = downed && this.able().sort((a, b) => span(spotOf(a), spotOf(downed)) - span(spotOf(b), spotOf(downed)))[0]
+    const nearest = downed && this.able().sort((a, b) => span(swimmerSpot(a), swimmerSpot(downed)) - span(swimmerSpot(b), swimmerSpot(downed)))[0]
     if (downed && nearest === player) {
-      if (span(at, spotOf(downed)) < 2) this.hold(player, { type: 'hold', kind: 'revive', player: downed.id })
-      else this.swimTo(player, at, spotOf(downed), true)
+      if (span(at, swimmerSpot(downed)) < 2) this.hold(player, { type: 'hold', kind: 'revive', player: downed.id })
+      else this.swimTo(player, at, swimmerSpot(downed), true)
       return true
     }
-    const breathless = others.find((other) => other.status === 'active' && other.air < 0.25 && player.air > 0.55 && span(at, spotOf(other)) < 1.8)
+    const breathless = others.find((other) => other.status === 'active' && other.air < 0.25 && player.air > 0.55 && span(at, swimmerSpot(other)) < 1.8)
     if (breathless) this.hold(player, { type: 'hold', kind: 'air', player: breathless.id })
     return breathless !== undefined
   }
@@ -165,8 +165,8 @@ export class Divers {
     const left = this.sim.diving.valves.filter(({ progress }) => progress < 1).map(({ id }) => id)
     const taken = new Map(this.able().filter((other) => other !== player && other.hold?.kind === 'valve').map((other) => [Number(other.hold!.subject), other]))
     const own = player.hold?.kind === 'valve' ? Number(player.hold.subject) : null
-    const costOf = (id: number) => routeLength(at, findRoute(at, valveSpots[id])) + (taken.has(id) ? 18 : 0)
-    const id = own ?? left.sort((a, b) => costOf(a) - costOf(b))[0]
+    const valveCost = (id: number) => routeLength(at, findRoute(at, valveSpots[id])) + (taken.has(id) ? 18 : 0)
+    const id = own ?? left.sort((a, b) => valveCost(a) - valveCost(b))[0]
     if (id === undefined) return
     if (span(at, valveSpots[id]) < 1.5) this.hold(player, { type: 'hold', kind: 'valve', valve: id })
     else this.swimTo(player, at, valveSpots[id])

@@ -3,7 +3,7 @@ import { LAIR, POND_FLOOR, valveSpots } from '../../shared/map/pond.ts'
 import { DepthSounds, exhale, plunge } from '../../src/audio/map/depths.ts'
 import { cuesFor } from '../../src/game/cues/cues.ts'
 import { uneaseInWater } from '../../src/game/fear/threat.ts'
-import { crewOf, put, skipTo } from '../support/divers.ts'
+import { createCrew, put, skipTo } from '../support/divers.ts'
 
 const FRAME = 0.1
 const deep = { floor: POND_FLOOR, x: 230, y: 212, z: 230 } as const
@@ -68,7 +68,7 @@ describe('the cues of the pond', () => {
 
 describe('unease in the pond', () => {
   function feel(change: Partial<{ state: string; maw: number; away: number }>) {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     skipTo(sim, 'valves')
     put(sim, player, { x: LAIR.x, y: 12, z: LAIR.z })
     const { dive, players } = sim.snapshot('p0')
@@ -88,7 +88,7 @@ describe('unease in the pond', () => {
   it('is high when the bottom rises', () => expect(feel({ maw: 2 })).toBeGreaterThan(0.8))
 
   it('is gone on land', () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     player.body = { floor: 0, x: 40, z: 15 }
     const { dive, players } = sim.snapshot('p0')
     expect(uneaseInWater(dive, players[0])).toBe(0)
