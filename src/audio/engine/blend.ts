@@ -6,6 +6,7 @@ export type Trait = { bus: BusName; gain: number; priority: number; near: number
 export type Claim = { priority: number; loudness: number }
 
 const RENDER_RATE = 24000
+const SOFT_RENDER_RATE = 16000
 const DULL_RENDER_RATE = 12000
 const dull: ReadonlySet<SoundName> = new Set([
   'bell', 'wrongHum', 'dread', 'ballast', 'fridges', 'mumble', 'flies', 'hvac', 'rollName', 'rollAnswer', 'counting', 'servo', 'robotDrive',
@@ -15,7 +16,16 @@ const dull: ReadonlySet<SoundName> = new Set([
   'agony', 'fallingScream', 'draggerScream', 'drag', 'bubbling', 'wetClicks', 'scuttle', 'nailTaps', 'squawk', 'meow', 'teethChatter', 'snowStep',
 ])
 
-export const renderRateOf = (name: SoundName) => (dull.has(name) ? DULL_RENDER_RATE : RENDER_RATE)
+const soft: ReadonlySet<SoundName> = new Set([
+  'bellow', 'chokedScream', 'manyScreams', 'spiderScream', 'tornScream', 'wail', 'childCrying', 'whimper', 'shoutDanger', 'sixSeven', 'cough', 'teethGrind', 'chitter', 'robot',
+  'footstep', 'monsterStep', 'hardStep', 'skitter', 'rattle', 'jointCrack', 'stab', 'tearing', 'boneSaw', 'springSnap', 'blood', 'chase', 'stingerCluster', 'stingerScrape',
+  'doorCreak', 'liftDoors', 'bikeBell', 'depositMotor', 'depositBeep', 'powerUp', 'microwaveDoor', 'microwavePing', 'flush', 'bookDrop', 'chain', 'panes',
+])
+
+export function renderRateOf(name: SoundName) {
+  if (dull.has(name)) return DULL_RENDER_RATE
+  return soft.has(name) ? SOFT_RENDER_RATE : RENDER_RATE
+}
 
 export const SILENCE = 0.0015
 export const VOICE_LIMIT = 12
