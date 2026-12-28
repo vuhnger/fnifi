@@ -23,6 +23,7 @@ export const CLIP_RATE = 12000
 export const CLIP_LENGTH = 4 * Math.ceil((CLIP_SECONDS * CLIP_RATE) / 3)
 
 const angle = z.number().finite().min(-1000).max(1000)
+const metres = z.number().finite().min(-200).max(300)
 const identifier = z.number().int().min(0).max(1e9)
 
 const name = z
@@ -59,6 +60,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('nest') }),
   z.strictObject({ type: z.literal('shout'), call: z.enum(shouts) }),
   z.strictObject({ type: z.literal('emote'), emote: z.enum(emotes) }),
+  z.strictObject({ type: z.literal('mark'), floor, x: metres, z: metres }),
   z.strictObject({ type: z.literal('throw'), yaw: angle, pitch: angle }),
   z.strictObject({ type: z.enum(['cava', 'printed']), yaw: angle }),
   z.strictObject({ type: z.literal('drink') }),
@@ -71,8 +73,8 @@ const action = z.union([
 
 const input = z.strictObject({
   floor: floor.or(z.literal(SPACE_FLOOR)),
-  x: z.number().finite().min(-200).max(300),
-  z: z.number().finite().min(-200).max(300),
+  x: metres,
+  z: metres,
   yaw: angle,
   pitch: angle,
   crouched: z.boolean(),

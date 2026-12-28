@@ -228,7 +228,7 @@ export abstract class Objective {
     const holder = this.holderOf(site)
     site.holder = holder?.id ?? null
     site.denied = Math.max(0, site.denied - dt)
-    if (holder && this.charges(site)) site.charge = Math.min(1, site.charge + dt / site.seconds)
+    if (holder && this.charges(site)) site.charge = Math.min(1, site.charge + (dt * this.sim.haste(holder)) / site.seconds)
     if (!holder && !this.keeps(site)) site.charge = 0
     const engaged = site.charge >= 1
     if (engaged !== site.engaged) {

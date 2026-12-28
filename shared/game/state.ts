@@ -9,11 +9,13 @@ import type { DepthsView, HauntEvent } from '../oddities/depths.ts'
 import type { PondView } from '../oddities/pond.ts'
 import type { SnapEvent } from '../player/camera.ts'
 import type { ShineEvent } from '../player/trail.ts'
-import type { Item, ItemKind, ThrownKind } from './rules.ts'
+import { type Item, type ItemKind, type ThrownKind } from './rules.ts'
+import { isBottleNight } from './nights.ts'
 import type { StashArea } from './stash.ts'
 import type { Condition } from './conditions.ts'
 import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
+import type { LookoutView, MarkView } from '../player/lookout.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
 import type { TouchEvent } from '../objects/touch.ts'
@@ -27,6 +29,7 @@ export type Ending = 'home' | 'heir' | 'morning' | 'daylight'
 export type LossReason = 'caught' | 'fainted'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
+export const canBeHelped = ({ status }: { status: PlayerStatus }, night: number) => status === 'downed' || (status === 'dead' && isBottleNight(night))
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[], player: string) => players.some(({ id, taken }) => id === player && taken === 'possessed')
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
@@ -64,7 +67,7 @@ export type PlayerView = Body & {
   seat: number | null
   concussed: number
   stench: number
-  hold: (Hold & { pace: number }) | null
+  hold: (Hold & { pace: number; isShared: boolean }) | null
   emote: EmoteView | null
   host: boolean
 }
@@ -174,6 +177,8 @@ export type Snapshot = {
   laptops: LaptopView[]
   universe: UniverseView
   depths: DepthsView | null
+  lookout: LookoutView | null
+  marks: MarkView[]
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -269,6 +274,7 @@ export type Action =
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
   | { type: 'emote'; emote: Emote }
+  | ({ type: 'mark' } & Body)
   | { type: 'throw'; yaw: number; pitch: number }
   | { type: 'cava' | 'printed'; yaw: number }
   | { type: 'drink' }
