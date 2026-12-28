@@ -1,5 +1,6 @@
 import { type Point, distance } from '../common/math.ts'
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
+import { isBottleNight } from '../game/nights.ts'
 import { refugeFrom } from '../game/refuge.ts'
 import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, cardsFor, wakesFor } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -158,13 +159,13 @@ export class Descent {
   }
 
   private announce() {
-    if (this.isAnnounced || this.sim.elapsed < DESCENT.announceSeconds) return
+    if (this.isAnnounced || !this.isOpen || this.sim.elapsed < DESCENT.announceSeconds) return
     this.isAnnounced = true
     this.sim.emit({ type: 'descent', act: 'found', player: null })
   }
 
   private get isOpen() {
-    return this.rest <= 0 && this.sim.finale === null
+    return this.rest <= 0 && this.sim.finale === null && isBottleNight(this.sim.night)
   }
 
   private get operator() {

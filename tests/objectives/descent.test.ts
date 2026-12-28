@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from '../../shared/common/math.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
-import { DESCENT, FIGHT_NIGHT, MAX_PLAYERS, SPEED, SURGEON_NIGHT, WOUND_SECONDS, cardsFor, wakesFor } from '../../shared/game/rules.ts'
+import { DESCENT, MAX_PLAYERS, SPEED, WOUND_SECONDS, cardsFor, wakesFor } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Action } from '../../shared/game/state.ts'
 import { START, roomAt } from '../../shared/map/building.ts'
@@ -11,6 +11,7 @@ import { type Fixture, findCenter } from '../../shared/map/replica.ts'
 import { CONSOLE_SEAT, REPLICA_FLOOR, TELETYPE_FRONT, isInReplica } from '../../shared/map/terminals.ts'
 import { type Wake, Process } from '../../shared/monster/process.ts'
 import { Walker } from '../../src/game/player/walker.ts'
+import { FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { FRAME, Visitor, crew, enter, operate, findRun, stand, walkTowards } from '../support/visitor.ts'
 
 const teams = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
@@ -380,7 +381,7 @@ describe('the rest of the night', () => {
       })
       return heard
     }
-    expect([hear(DESCENT.fromNight - 1, false), hear(DESCENT.fromNight, false), hear(DESCENT.fromNight, true)]).toEqual([0, 1, 0])
+    expect([hear(DESCENT.fromNight - 1, false), hear(DESCENT.fromNight, false), hear(DESCENT.fromNight, true), hear(SURGEON_NIGHT, false)]).toEqual([0, 1, 0, 0])
   })
 
   it('never hears or hunts anyone inside', () => {
@@ -408,6 +409,13 @@ describe('the rest of the night', () => {
     expect(players.some(isInside)).toBe(false)
     enter(sim, players[0])
     expect(isInside(players[0])).toBe(false)
+  })
+
+  it('stays shut on a night that is only a fight', () => {
+    const { sim, player } = crew(1, { night: SURGEON_NIGHT })
+    enter(sim, player)
+    expect(isInside(player)).toBe(false)
+    expect(sim.descent.view().isOpen).toBe(false)
   })
 
   it('starts every night outside, and every game from the top', () => {
