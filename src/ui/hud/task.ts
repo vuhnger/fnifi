@@ -5,6 +5,7 @@ import type { Body } from '../../../shared/map/world.ts'
 import type { GoalKind, Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
+import { describeDescent } from './descent.ts'
 import { describeLecture, shareOfLecture } from './lecture.ts'
 import { describeStep } from './objectives.ts'
 import { countBeers, describePub } from './pub.ts'
@@ -101,14 +102,17 @@ function describeGoal(kind: keyof typeof goals) {
   return createTask(icon, kind === 'hide' || kind === 'evade' ? '' : strings.guide[kind], tone)
 }
 
-export function describeTask({ objective, finale, players, possession }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession'>, self: string, guide: Guide | null): Task | null {
+export function describeTask({ objective, finale, players, possession, descent }: Pick<Snapshot, 'objective' | 'finale' | 'players' | 'possession' | 'descent'>, self: string, guide: Guide | null): Task | null {
   if (isPossessed(players, self)) return null
+  const player = players.find(({ id }) => id === self)
+  const visit = player && describeDescent(descent, player)
+  if (visit) return visit
   if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective?.pub) return objective.pub.stage === 'dark' ? null : describeEvening(objective, objective.pub, players, self)
   if (objective) return describeObjective(objective, players, self, guide)
   if (finale) return describeFinale(finale, players, self)
-  return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
+  return player?.status === 'active' ? describeGoal('collect') : null
 }
 
 type Destination = Pick<Way, 'place' | 'room' | 'distance'>

@@ -1,6 +1,7 @@
 import { approach, wrapAngle } from '../../../shared/common/math.ts'
 import type { PlayerView, Snapshot, WorldState } from '../../../shared/game/state.ts'
 import { isInPond } from '../../../shared/map/pond.ts'
+import { isInReplica } from '../../../shared/map/terminals.ts'
 import { isInSpace } from '../../../shared/map/universe.ts'
 import { type Body, type World, isBeside } from '../../../shared/map/world.ts'
 import { type Guide, type Rescue, type Way, findGuide, findRescue, findSpaceGuide, followPath, goalsFor, turnTowards } from './guide.ts'
@@ -57,8 +58,13 @@ export class Compass {
       this.rescue = findPondRescue(at, snapshot, self.id)
       return
     }
+    if (isInReplica(body)) {
+      this.guide = this.rescue = null
+      return
+    }
     const isAway = isInSpace(body)
-    this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), world, this.guide)
+    const goals = snapshot.descent.operator === self.id ? [] : goalsFor(snapshot, self, items)
+    this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goals, world, this.guide)
     this.rescue = isAway ? null : findRescue(body, snapshot, self.id, world, this.rescue)
   }
 }

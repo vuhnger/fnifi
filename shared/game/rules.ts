@@ -127,6 +127,8 @@ export const DEPTHS = {
   dragDistance: 35,
 } as const
 export const DESCENT = {
+  fromNight: 2,
+  announceSeconds: 40,
   restSeconds: 20,
   calmSeconds: 3,
   cardSeconds: 4,

@@ -6,13 +6,15 @@ import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/o
 import { BREAKER, type Item, hasRoom, REACH } from '../../../shared/game/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import { considerPond } from './pondTargets.ts'
-import { type Action, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
+import { CONSOLE, TELETYPE, isInReplica } from '../../../shared/map/terminals.ts'
+import { type Action, type DescentView, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { canReturn } from '../../../shared/player/deliveries.ts'
 import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
+import type { Fixture } from '../../../shared/map/replica.ts'
 import { type World, groundAt, isBeside } from '../../../shared/map/world.ts'
 import { POND_EDGE, isInPond } from '../../../shared/map/pond.ts'
 import { displacementAt } from '../../render/engine/displacement.ts'
@@ -20,6 +22,7 @@ import { displacementAt } from '../../render/engine/displacement.ts'
 const LYING_RADIUS = 0.95
 const BIKE_RADIUS = 0.8
 const TOY_RADIUS = 0.7
+const FIXTURE_RADIUS = 0.8
 
 type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
@@ -47,12 +50,17 @@ export type Target =
   | { kind: 'vending'; action: Extract<Action, { type: 'buy' }> }
   | { kind: 'touch'; touch: Exclude<TouchKind, 'vending'>; action: Action }
   | { kind: 'site'; site: SiteView; objective: ObjectiveKind; usable: boolean; action: Action }
+  | { kind: 'teletype'; ready: 'enter' | 'leave' | 'closed'; action: Action }
+  | { kind: 'console'; isManned: boolean; action: Action }
+  | { kind: 'punch'; isDone: boolean; action: Action }
+  | { kind: 'reader'; missing: number; isFed: boolean; action: Action }
+  | { kind: 'gateway'; isOpen: boolean; action: Action }
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; descent: DescentView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
 
-const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy', 'punch', 'reader'])
 export const isHold = (target: Target) => holds.has(target.kind) || target.action.type === 'hold'
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
@@ -97,6 +105,23 @@ function findSpaceTarget(view: View, { universe }: Surroundings): Target | null 
   return planet ? { kind: 'station', planet, action: { type: 'answer', question: planet.question?.id ?? 0, choice: 0 } } : null
 }
 
+function findReplicaTarget(view: View, { world: { replica }, descent: { run } }: Surroundings): Target | null {
+  if (!replica || !run) return null
+  const { terminal, punches, reader, stairs } = replica.layout
+  const room = replica.roomAt(view).id
+  const fixtures: { at: Fixture; target: Target }[] = [
+    { at: terminal, target: { kind: 'teletype', ready: 'leave', action: { type: 'teletype' } } },
+    { at: reader, target: { kind: 'reader', missing: run.needed - run.cards, isFed: run.isFed, action: { type: 'hold', kind: 'deck' } } },
+    { at: stairs, target: { kind: 'gateway', isOpen: run.isFed, action: { type: 'descend' } } },
+    ...punches.map((at, punch) => ({ at, target: { kind: 'punch', isDone: run.punches[punch] >= 1, action: { type: 'hold', kind: 'card', punch } } as const })),
+  ]
+  const [nearest] = fixtures
+    .filter(({ at }) => at.room === room)
+    .map(({ at, target }) => ({ target, score: aimScore(view, { ...at, floor: view.floor, y: 0 }, FIXTURE_RADIUS, { upright: true }) }))
+    .sort((a, b) => a.score - b.score)
+  return nearest?.score < Infinity ? nearest.target : null
+}
+
 type Point = { floor: number; x: number; y: number; z: number }
 
 type Aim = { upright?: boolean; reach?: number }
@@ -135,6 +160,11 @@ function considerFixtures(consider: Consider, surroundings: Surroundings) {
   consider({ ...EXIT, y: 0 }, 1.2, () => ({ kind: 'exit', ready: self.bag.includes('key') ? 'key' : exitOpen ? 'open' : 'locked', action: { type: 'exit' } }), { upright: true, reach: REACH + 0.5, blocked: false })
   if (self.bag.includes('last')) consider({ ...NEST, y: 0 }, 1.4, () => ({ kind: 'nest', action: { type: 'nest' } }), { upright: true, reach: REACH + 0.5 })
   if (dive) consider({ ...POND_EDGE, y: 0 }, 1.1, () => ({ kind: 'pond', use: 'in', action: { type: 'dive' } }), { upright: true, blocked: false })
+}
+
+function considerTerminals(consider: Consider, { descent: { isOpen, operator } }: Surroundings) {
+  consider({ ...TELETYPE, y: 0 }, FIXTURE_RADIUS, () => ({ kind: 'teletype', ready: isOpen ? 'enter' : 'closed', action: { type: 'teletype' } }), { upright: true, blocked: false })
+  consider({ ...CONSOLE, y: 0 }, FIXTURE_RADIUS, () => ({ kind: 'console', isManned: operator !== null, action: { type: 'console' } }), { upright: true, blocked: false })
 }
 
 function considerBike(consider: Consider, surroundings: Surroundings) {
@@ -207,6 +237,7 @@ class Search {
 
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
+  if (isInReplica(view)) return findReplicaTarget(view, surroundings)
   const { world, items, players, self, traps } = surroundings
   const snare = traps.find(({ held }) => held === self.id)
   if (snare) return trapTarget(snare, self, players)
@@ -239,6 +270,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   considerSites(consider, view, surroundings)
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
+  considerTerminals(consider, surroundings)
   considerBike(consider, surroundings)
   considerToys(consider, surroundings)
   if (!search.best) considerTouchables(consider, view, surroundings)

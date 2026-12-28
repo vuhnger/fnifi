@@ -172,10 +172,10 @@ export type RunView = {
   isFed: boolean
   processes: ProcessView[]
   shut: number[]
-  lit: number | null
+  lit: number[]
   plan: { live: number[]; bound: string[][]; untilWake: (number | null)[]; shutRest: number } | null
 }
-export type DescentView = { isOpen: boolean; level: number; isManned: boolean; run: RunView | null }
+export type DescentView = { isOpen: boolean; level: number; operator: string | null; run: RunView | null }
 
 export type Snapshot = {
   time: number
@@ -291,6 +291,7 @@ export type GameEvent =
   | { type: 'lurker'; act: LurkerState | 'freed'; player: string | null; x: number; y: number; z: number }
   | { type: 'maw'; act: 'rise' | 'sink' }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
+  | { type: 'descent'; act: 'found'; player: null }
   | { type: 'descent'; act: 'entered' | 'returned' | 'caught' | 'card' | 'blank' | 'fed' | 'descended' | 'doors' | 'lamp'; player: string }
   | OddityEvent
   | MournerTouch
@@ -319,7 +320,7 @@ export type Action =
   | { type: 'hold'; kind: 'card'; punch: number }
   | { type: 'hold'; kind: 'deck' }
   | { type: 'teletype' | 'console' | 'descend' }
-  | { type: 'command'; room: number; order: 'doors' | 'lamp' }
+  | { type: 'command'; room: string; order: 'doors' | 'lamp' }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay' }
   | { type: 'lower'; yaw: number }

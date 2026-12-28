@@ -14,6 +14,7 @@ const shapes = {
   cava: 'M10.5 2h3v7c0 2.5 3.5 3 3.5 7v5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5c0-4 3.5-4.5 3.5-7zM10.5 7h3M7 16h10',
   printed: `${BOTTLE}M7 13h10M7 16h10M7 19h10`,
   card: 'M3 6h18v12H3zM6 9h5v6H6zM14 10h4M14 13h4',
+  punched: 'M6 4h15v16H3V7zM8 8v3M8 14v3M12 8v3M16 11v3M16 16v1M12 14v3',
   last: `${BOTTLE}M7 14h10`,
   sack: 'M9 6L7 3h10l-2 3M9 6h6c4 3 5 7 5 11a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4c0-4 1-8 5-11zM10 12v5M14 11v6',
   key: 'M7.5 21a4.5 4.5 0 1 0 0-9a4.5 4.5 0 0 0 0 9zM10.7 13.3L20 4M15 9l3.5 3.5M18 6l2.5 2.5',
