@@ -61,6 +61,12 @@ describe('the instant camera', () => {
     expect(snap()?.him).toBeNull()
   })
 
+  it('shows the victim who follows', () => {
+    const { floor, x, z } = ada.body
+    Object.assign(sim.follower, { state: 'follow', victim: ada, body: { floor, x, z: z + 6 } })
+    expect(snap()?.him).toEqual({ yaw: SOUTH, distance: 6, foe: 'follower' })
+  })
+
   it('is heard by him', () => {
     placeHim(0, -CAMERA.noise / 2)
     const heard: number[] = []
@@ -78,7 +84,7 @@ describe('the instant camera', () => {
   })
 
   it('writes a distance only when he is there', () => {
-    expect(describeSnapshot({ him: { yaw: 0, distance: 33.6, isSurgeon: false }, trick: 'near', line: 0 })).toBe('34 m')
+    expect(describeSnapshot({ him: { yaw: 0, distance: 33.6, foe: 'monster' }, trick: 'near', line: 0 })).toBe('34 m')
     for (const trick of trickNames) for (const line of strings.snapshots[trick].keys()) expect(describeSnapshot({ him: null, trick, line })).not.toMatch(/\d m\b/)
   })
 })

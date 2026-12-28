@@ -7,7 +7,8 @@ import type { Body } from '../map/world.ts'
 
 export const trickNames = ['empty', 'guest', 'crowd', 'near', 'turned', 'double'] as const
 type Trick = (typeof trickNames)[number]
-export type SnapEvent = Body & { type: 'snap'; player: string; yaw: number; left: number; him: { yaw: number; distance: number; isSurgeon: boolean } | null; trick: Trick; line: number }
+type Photographed = 'monster' | 'surgeon' | 'follower'
+export type SnapEvent = Body & { type: 'snap'; player: string; yaw: number; left: number; him: { yaw: number; distance: number; foe: Photographed } | null; trick: Trick; line: number }
 
 export class Cameras {
   private readonly sim: Simulation
@@ -41,10 +42,10 @@ export class Cameras {
   }
 
   private find(body: Body, yaw: number): SnapEvent['him'] {
-    const { monster, surgeon } = this.sim
-    const seen = [monster, surgeon]
-      .filter((threat) => threat.state !== 'absent' && threat.body.floor === body.floor)
-      .map((threat) => ({ yaw: bearing(body, threat.body), distance: distance(threat.body, body), isSurgeon: threat === surgeon }))
+    const { monster, surgeon, follower } = this.sim
+    const seen = Object.entries({ monster, surgeon, follower })
+      .filter(([, threat]) => threat.state !== 'absent' && threat.body.floor === body.floor)
+      .map(([foe, threat]) => ({ yaw: bearing(body, threat.body), distance: distance(threat.body, body), foe: foe as Photographed }))
       .filter((sight) => sight.distance <= CAMERA.range && Math.abs(wrapAngle(sight.yaw - yaw)) <= CAMERA.halfView)
     return closest(seen, (sight) => sight.distance)
   }

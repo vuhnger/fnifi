@@ -191,6 +191,29 @@ export const SURGEON = {
   glimpseSeconds: 7,
 }
 
+export const FOLLOWER = {
+  firstSeconds: { alone: [150, 210] as [number, number], together: [110, 160] as [number, number] },
+  restSeconds: { alone: [90, 140] as [number, number], together: [85, 135] as [number, number] },
+  retrySeconds: 0.5,
+  samples: 12,
+  start: { nearest: 10, farthest: 14, cone: 1.5, path: 18 },
+  distance: 9,
+  slack: 1.5,
+  creepSeconds: { alone: 75, together: 50 },
+  patienceSeconds: 25,
+  pace: 3.4,
+  repathSeconds: 0.4,
+  loseDistance: 21,
+  nearest: 0.75,
+  reach: 1.7,
+  graspSeconds: 1.2,
+  graspReach: 2,
+  light: { seconds: 3, fade: 0.25, turn: 3 },
+  leaveSeconds: 12,
+  glimpse: { range: 16, cone: 0.6, seconds: 0.5, restSeconds: 4 },
+  chill: { steps: 4, from: 9 },
+}
+
 export const GUARD_ROBOT = {
   arrival: 80,
   walk: 2.2,

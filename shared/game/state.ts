@@ -101,12 +101,14 @@ export type ObjectiveView = {
 export type LectureStage = 'gather' | 'watch' | 'cut' | 'hunt'
 export type LectureView = { stage: LectureStage; floor: Floor; room: string; shown: number; missing: string[]; victim: string | null }
 
-export type Catcher = 'surgeon' | 'drone' | 'possessed'
+export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
 type FoeView<State> = Body & { yaw: number; speed: number; state: State; target: string | null }
 export type SurgeonView = FoeView<SurgeonState> & { weapon: SurgeonWeapon }
+export type FollowerState = 'absent' | 'follow' | 'lit' | 'reach' | 'leave'
+export type FollowerView = FoeView<FollowerState>
 export type GuardRobotState = 'absent' | 'round' | 'approach' | 'search' | 'seize' | 'receipt' | 'lock'
 export type GuardRobotView = FoeView<GuardRobotState> & { loot: readonly ItemKind[] }
 export type DroneState = 'absent' | 'hunt' | 'aim' | 'dive'
@@ -160,6 +162,8 @@ export type Snapshot = {
   penguins: PenguinsView | null
   lift: LiftView
   surgeon: SurgeonView | null
+  follower: FollowerView | null
+  chill: number
   guardRobot: GuardRobotView | null
   drone: DroneView | null
   possession: PossessionView | null
