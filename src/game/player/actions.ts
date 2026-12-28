@@ -1,6 +1,7 @@
 import { type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { isInPond } from '../../../shared/map/pond.ts'
 import { goods } from '../../../shared/game/rules.ts'
+import { ROOM_DIGITS } from '../../../shared/map/terminals.ts'
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { isEmote } from '../../../shared/player/emotes.ts'
 import { isShout } from '../../../shared/player/shouts.ts'
@@ -16,6 +17,8 @@ import type { Walker } from './walker.ts'
 type Situation = { session: Session; snapshot: Snapshot; self: PlayerView; walker: Walker; target: Target | null; isActive: boolean; isAttacked: boolean; isPaused: boolean }
 
 const numbered: ReadonlySet<Target['kind']> = new Set(['keypad', 'station', 'vending'])
+
+export const orders = ['doors', 'lamp'] as const
 
 export class Actions {
   light = true
@@ -58,13 +61,22 @@ export class Actions {
     }
   }
 
-  private enterCode({ session, self, target }: Situation) {
+  private enterCode({ session, snapshot, self, target }: Situation) {
     const { controls } = this
+    if (snapshot.descent.operator === self.id) return this.command(session)
     if (target?.kind === 'keypad' && controls.digits.length < CODE_DIGITS) return
     if (target?.kind === 'station') this.answer(session, target, Number(controls.digits[0]))
     if (target?.kind === 'vending') this.buy(session, target, Number(controls.digits[0]))
     if (target?.kind === 'keypad' && target.usable) session.act({ ...target.action, digits: controls.digits.slice(0, CODE_DIGITS) })
     if (!target || !numbered.has(target.kind)) this.selectTool(tools[Number(controls.digits.at(-1)) - 1], self.bag)
+    controls.digits = ''
+  }
+
+  private command(session: Session) {
+    const { controls } = this
+    if (controls.digits.length <= ROOM_DIGITS) return
+    const order = orders[Number(controls.digits[ROOM_DIGITS]) - 1]
+    if (order) session.act({ type: 'command', room: controls.digits.slice(0, ROOM_DIGITS), order })
     controls.digits = ''
   }
 

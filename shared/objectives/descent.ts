@@ -11,7 +11,7 @@ import { Process } from '../monster/process.ts'
 
 type CardHold = Extract<Action, { type: 'hold'; kind: 'card' | 'deck' }>
 type Order = Extract<Action, { type: 'command' }>
-type Run = { seed: number; level: number; replica: Replica; punches: number[]; live: ReadonlySet<number>; cards: number; needed: number; isFed: boolean; processes: Process[]; age: number; lit: number | null; lampLeft: number; shutLeft: number; shutRest: number }
+type Run = { seed: number; level: number; replica: Replica; punches: number[]; live: ReadonlySet<number>; cards: number; needed: number; isFed: boolean; processes: Process[]; age: number; lit: readonly number[]; lampLeft: number; shutLeft: number; shutRest: number }
 
 const APART = 0.55
 const ARRIVAL_ROW = 0.35
@@ -23,6 +23,7 @@ export class Descent {
   private level = 1
   private rest = 0
   private bottles = 0
+  private isAnnounced = false
   private readonly cleared = new Set<number>()
   private readonly lost = new Set<string>()
 
@@ -35,6 +36,7 @@ export class Descent {
     this.close()
     this.rest = 0
     this.bottles = 0
+    this.isAnnounced = this.sim.night < DESCENT.fromNight
     this.cleared.clear()
   }
 
@@ -45,6 +47,7 @@ export class Descent {
 
   update(dt: number) {
     this.rest = Math.max(0, this.rest - dt)
+    this.announce()
     if (!this.run) return
     if (this.sim.finale) for (const player of this.visitors()) this.bringBack(player)
     const crew = this.crew()
@@ -61,6 +64,7 @@ export class Descent {
     }
     if (!this.isOpen || this.lost.has(player.id) || !this.isBefore(player, TELETYPE_FRONT)) return
     this.run ??= this.start(this.level)
+    this.isAnnounced = true
     this.arrive(player, this.run)
     this.sim.emit({ type: 'descent', act: 'entered', player: player.id })
   }
@@ -72,12 +76,13 @@ export class Descent {
 
   command(player: Player, { room, order }: Order) {
     const { run } = this
-    if (!run || player !== this.operator || !run.replica.layout.rooms[room]?.number) return
+    const rooms = run?.replica.layout.rooms.flatMap(({ id, number }) => (id > 0 && number === room ? [id] : [])) ?? []
+    if (!run || player !== this.operator || rooms.length === 0) return
     if (order === 'lamp') {
-      run.lit = room
+      run.lit = rooms
       run.lampLeft = DESCENT.lampSeconds
     } else if (run.shutRest <= 0) {
-      run.replica.shutOnly([room])
+      run.replica.shutOnly(rooms)
       run.shutLeft = DESCENT.shutSeconds
       run.shutRest = DESCENT.shutSeconds + DESCENT.shutRestSeconds
     } else return
@@ -133,7 +138,7 @@ export class Descent {
     const player = viewer === undefined ? undefined : this.sim.players.get(viewer)
     const isOperator = player !== undefined && player === operator
     const isWatching = run && (isOperator || viewer === undefined || (player && isInReplica(player.body)))
-    return { isOpen, level: run?.level ?? level, isManned: operator !== null, run: isWatching ? this.describe(run, isOperator) : null }
+    return { isOpen, level: run?.level ?? level, operator: operator?.id ?? null, run: isWatching ? this.describe(run, isOperator) : null }
   }
 
   private describe(run: Run, isOperator: boolean): RunView {
@@ -147,9 +152,15 @@ export class Descent {
       isFed,
       processes: processes.map((process) => process.view()),
       shut: [...replica.shut],
-      lit,
+      lit: [...lit],
       plan: isOperator ? { live: [...live], bound: processes.map(({ bound }) => [...bound]), untilWake: processes.map(({ untilWake }) => untilWake), shutRest } : null,
     }
+  }
+
+  private announce() {
+    if (this.isAnnounced || this.sim.elapsed < DESCENT.announceSeconds) return
+    this.isAnnounced = true
+    this.sim.emit({ type: 'descent', act: 'found', player: null })
   }
 
   private get isOpen() {
@@ -186,7 +197,7 @@ export class Descent {
     const punchCount = needed + DESCENT.decoys
     const replica = new Replica(layOut(seed, level, punchCount))
     this.sim.world.replica = replica
-    return { seed, level, replica, punches: Array.from({ length: punchCount }, () => 0), live: new Set(shuffled(this.rng, [...Array(punchCount).keys()]).slice(0, needed)), cards: 0, needed, isFed: false, processes: [], age: 0, lit: null, lampLeft: 0, shutLeft: 0, shutRest: 0 }
+    return { seed, level, replica, punches: Array.from({ length: punchCount }, () => 0), live: new Set(shuffled(this.rng, [...Array(punchCount).keys()]).slice(0, needed)), cards: 0, needed, isFed: false, processes: [], age: 0, lit: [], lampLeft: 0, shutLeft: 0, shutRest: 0 }
   }
 
   private arrive(player: Player, { replica: { layout: { arrival } } }: Run) {
@@ -200,7 +211,7 @@ export class Descent {
     run.lampLeft -= dt
     run.shutLeft -= dt
     run.shutRest = Math.max(0, run.shutRest - dt)
-    if (run.lampLeft <= 0) run.lit = null
+    if (run.lampLeft <= 0) run.lit = []
     if (run.shutLeft <= 0) run.replica.shutOnly([])
   }
 

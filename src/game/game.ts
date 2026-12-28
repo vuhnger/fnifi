@@ -10,6 +10,7 @@ import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
+import { isInReplica } from '../../shared/map/terminals.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { type Body, World } from '../../shared/map/world.ts'
 import type { Shout } from '../../shared/player/shouts.ts'
@@ -33,6 +34,8 @@ import { separation } from './player/guide.ts'
 import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Projection } from './objectives/projection.ts'
+import { syncReplica } from './objectives/replicaSync.ts'
+import { recordLevel } from './session/depth.ts'
 import { Gaze } from './player/gaze.ts'
 import { Head } from './player/head.ts'
 import { Lookout } from './player/lookout.ts'
@@ -309,6 +312,7 @@ export class Game {
     const self = snapshot.players.find((player) => player.id === session.id)
     if (snapshot.phase !== this.phase || (snapshot.phase === 'playing' && snapshot.night !== this.night)) this.enter(snapshot, self)
     this.absorb(session)
+    this.visit(snapshot, self)
     for (const event of session.drain()) {
       this.sounds.hear(event, session.id)
       this.hud.hear(event, session.id, snapshot)
@@ -324,7 +328,7 @@ export class Game {
 
   private relocate(correction: Correction, self: PlayerView | undefined) {
     if (self?.held && isInPond(self)) return
-    const isElsewhere = isInSpace(correction.body) !== isInSpace(this.walker.body) || isInPond(correction.body) !== isInPond(this.walker.body)
+    const isElsewhere = correction.body.floor !== this.walker.body.floor || isInPond(correction.body) !== isInPond(this.walker.body)
     this.walker.correct(correction, this.world)
     if (isElsewhere) this.compass.refresh()
   }
@@ -392,6 +396,11 @@ export class Game {
     this.world.sync(world)
     this.view.building.openPassages(world.doors)
     this.view.items.sync(world.items)
+  }
+
+  private visit({ descent: { run } }: Snapshot, self: PlayerView | undefined) {
+    syncReplica(this.world, run)
+    if (run && self && isInReplica(self)) recordLevel(run.level)
   }
 
   private play(moment: Moment) {
@@ -509,7 +518,7 @@ export class Game {
     if (!(isActive || self.taken === 'lifted') || this.paused || this.isSeated) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, dive: snapshot.dive, answering: this.view.touches.answering,
+      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, descent: snapshot.descent, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, dive: snapshot.dive, answering: this.view.touches.answering,
     })
   }
 

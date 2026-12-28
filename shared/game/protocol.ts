@@ -27,6 +27,7 @@ export const CLIP_LENGTH = 4 * Math.ceil((CLIP_SECONDS * CLIP_RATE) / 3)
 const angle = z.number().finite().min(-1000).max(1000)
 const metres = z.number().finite().min(-200).max(300)
 const identifier = z.number().int().min(0).max(1e9)
+const fourDigits = z.string().regex(/^[0-9]{4}$/)
 
 const name = z
   .string()
@@ -57,8 +58,8 @@ const action = z.union([
   z.strictObject({ type: z.literal('hold'), kind: z.literal('card'), punch: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('deck') }),
   z.strictObject({ type: z.enum(['teletype', 'console', 'descend']) }),
-  z.strictObject({ type: z.literal('command'), room: identifier, order: z.enum(['doors', 'lamp']) }),
-  z.strictObject({ type: z.literal('code'), site: identifier, digits: z.string().regex(/^[0-9]{4}$/) }),
+  z.strictObject({ type: z.literal('command'), room: fourDigits, order: z.enum(['doors', 'lamp']) }),
+  z.strictObject({ type: z.literal('code'), site: identifier, digits: fourDigits }),
   z.strictObject({ type: z.literal('relay') }),
   z.strictObject({ type: z.literal('lower'), yaw: angle }),
   z.strictObject({ type: z.literal('release') }),

@@ -3,7 +3,7 @@ import { START, roomAt } from '../../shared/map/building.ts'
 import type { ItemKind } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { DOORSTEP } from '../../shared/map/bliss.ts'
-import type { FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
+import type { DescentView, FinaleView, PlayerView, GameEvent, SiteView, Snapshot } from '../../shared/game/state.ts'
 import type { Target } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeQuota } from '../../src/ui/hud/bottleCount.ts'
@@ -231,7 +231,8 @@ describe('the line about yourself', () => {
 })
 
 describe('the task card', () => {
-  const finale = (stage: number, progress = 0) => ({ objective: null, possession: null, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
+  const descent: DescentView = { isOpen: false, level: 1, operator: null, run: null }
+  const finale = (stage: number, progress = 0) => ({ objective: null, possession: null, descent, players: [], finale: { foe: 'pantemannen', stage, progress } as unknown as FinaleView })
 
   it('names every stage of the fight and says how far it is', () => {
     const tasks = strings.finale.pantemannen.map((_, stage) => describeTask(finale(stage), 'a', null)!)
@@ -256,7 +257,7 @@ describe('the task card', () => {
 
   it.each([['active', strings.guide.collect], ['hidden', undefined], ['downed', undefined]])('tells a player who is %s what to do before there is a bottle to point at', (status, text) => {
     const players = [{ id: 'a', status, bag: [] }] as unknown as PlayerView[]
-    expect(describeTask({ objective: null, finale: null, possession: null, players }, 'a', null)?.text).toBe(text)
+    expect(describeTask({ objective: null, finale: null, possession: null, descent, players }, 'a', null)?.text).toBe(text)
   })
 
   it('puts an urgent goal before the stage, and leaves it to the sounds to say that he is coming', () => {
@@ -271,7 +272,7 @@ describe('the task card', () => {
     expect(sim.objectives.launch('switches')).toBe(true)
     sim.update(0.05)
     const { objective, players } = sim.snapshot('a')
-    const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, possession: null, players }, 'a', null)!
+    const show = (change: Partial<SiteView>, left = objective!.limit / 2) => describeTask({ objective: { ...objective!, left, sites: [{ ...objective!.sites[0], ...change }, ...objective!.sites.slice(1)] }, finale: null, possession: null, descent, players }, 'a', null)!
     expect(show({})).toMatchObject({ icon: 'switch', tone: 'goal', share: 0.5 })
     expect(show({}).places.filter(({ isOwn }) => isOwn)).toHaveLength(1)
     expect(show({}, 5)).toMatchObject({ tone: 'danger', left: 5 })

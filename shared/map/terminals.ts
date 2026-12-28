@@ -3,6 +3,7 @@ import type { Floor } from './shapes.ts'
 import { SPACE_FLOOR } from './universe.ts'
 
 export const REPLICA_FLOOR = SPACE_FLOOR + 1
+export const ROOM_DIGITS = 4
 const DESK = { floor: 2, x: -17.92, yaw: WEST } as const
 
 export const TELETYPE = { ...DESK, z: -19.35 }

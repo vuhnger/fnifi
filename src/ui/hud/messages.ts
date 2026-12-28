@@ -10,6 +10,7 @@ import type { Body } from '../../../shared/map/world.ts'
 import type { Mark } from '../../../shared/player/trail.ts'
 import { type EventHandlers, handleEvent } from '../../game/cues/events.ts'
 import { fill, strings } from '../../locales/strings.ts'
+import { describeDescentEvent } from './descent.ts'
 import { nameOf } from './names.ts'
 import { describeAnswer } from './universe.ts'
 
@@ -91,6 +92,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   radio: ({ player, digits }, audience) => ({ text: fill(toasts.radio, { name: nameOf(audience.snapshot.players, player), digits: [...digits].join(' ') }), seconds: 7 }),
   left: ({ player }, audience) => ({ text: fill(toasts.left, { name: nameOf(audience.snapshot.players, player) }), seconds: 4 }),
   gate: ({ state, player }, { self }) => ((state === 'found' || state === 'moved') && (player === null || player === self) ? { text: universe.gate[state], seconds: 7 } : null),
+  descent: describeDescentEvent,
   answer: (event, { self }) => describeAnswer(event, self),
   shine: ({ player, marks }, { self }) => (player === self ? { text: describeTrail(marks), seconds: 5, isCaption: true } : null),
   touch: describeTouch,

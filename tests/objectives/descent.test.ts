@@ -16,6 +16,7 @@ import { FRAME, Visitor, crew, enter, operate, runOf, stand, walkTowards } from 
 const teams = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
 const isInside = (player: Player) => isInReplica(player.body)
 const layoutOf = (sim: Simulation) => sim.world.replica!.layout
+const numberOf = (sim: Simulation, room: number) => layoutOf(sim).rooms[room].number
 const eventsOf = (sim: Simulation) => sim.drain().flatMap((event) => (event.type === 'descent' ? [event.act] : []))
 
 function tick(sim: Simulation, seconds: number, each: () => void = () => {}) {
@@ -108,7 +109,7 @@ describe('the terminals', () => {
 
   it('seat only one player at the console, and let go when that player stands up, is taken or drops out', () => {
     const { sim, players: [first, second] } = crew(2)
-    const isManned = () => sim.descent.view().isManned
+    const isManned = () => sim.descent.view().operator !== null
     operate(sim, first)
     operate(sim, second)
     expect([first.seat !== null, second.seat]).toEqual([true, null])
@@ -311,7 +312,7 @@ describe('the console', () => {
 
   it('shuts one room at a time, and the doors open again by themselves', () => {
     const { sim, watching } = manned()
-    const order = (room: number) => sim.act(watching.id, { type: 'command', room, order: 'doors' })
+    const order = (room: number) => sim.act(watching.id, { type: 'command', room: numberOf(sim, room), order: 'doors' })
     order(1)
     order(2)
     expect(runOf(sim).shut).toEqual([1])
@@ -326,33 +327,62 @@ describe('the console', () => {
 
   it('lights one room for a while', () => {
     const { sim, watching } = manned()
-    sim.act(watching.id, { type: 'command', room: 3, order: 'lamp' })
-    expect(runOf(sim).lit).toBe(3)
+    sim.act(watching.id, { type: 'command', room: numberOf(sim, 3), order: 'lamp' })
+    expect(runOf(sim).lit).toEqual([3])
     tick(sim, DESCENT.lampSeconds + 0.2)
-    expect(runOf(sim).lit).toBeNull()
+    expect(runOf(sim).lit).toEqual([])
+  })
+
+  it('reaches every room that shares the number', () => {
+    const { sim, watching, inside } = manned()
+    while (runOf(sim).level < 6) clearLevel(sim, inside)
+    const { rooms } = layoutOf(sim)
+    const twins = rooms.filter(({ number }) => rooms.filter((room) => room.number === number).length > 1 && number !== '')
+    expect(twins.length).toBeGreaterThan(1)
+    const shared = rooms.filter(({ number }) => number === twins[0].number).map(({ id }) => id)
+    sim.act(watching.id, { type: 'command', room: twins[0].number, order: 'lamp' })
+    sim.act(watching.id, { type: 'command', room: twins[0].number, order: 'doors' })
+    expect(runOf(sim)).toMatchObject({ lit: shared, shut: shared })
   })
 
   it('obeys nobody else and no room that does not exist', () => {
     const { sim, inside, watching } = manned()
     for (const order of ['doors', 'lamp'] as const) {
-      sim.act(inside.id, { type: 'command', room: 1, order })
-      for (const room of [0, 999]) sim.act(watching.id, { type: 'command', room, order })
+      sim.act(inside.id, { type: 'command', room: numberOf(sim, 1), order })
+      for (const room of ['', '0000']) sim.act(watching.id, { type: 'command', room, order })
       sim.act(watching.id, { type: 'rise' })
-      sim.act(watching.id, { type: 'command', room: 1, order })
+      sim.act(watching.id, { type: 'command', room: numberOf(sim, 1), order })
       operate(sim, watching)
     }
-    expect(runOf(sim)).toMatchObject({ shut: [], lit: null })
+    expect(runOf(sim)).toMatchObject({ shut: [], lit: [] })
     expect(eventsOf(sim)).toEqual([])
   })
 
   it('shows the simulation to nobody who is neither in it nor at the console', () => {
     const { sim, watching } = manned()
     sim.act(watching.id, { type: 'rise' })
-    expect(sim.snapshot(watching.id).descent).toMatchObject({ level: 1, isManned: false, run: null })
+    expect(sim.snapshot(watching.id).descent).toMatchObject({ level: 1, operator: null, run: null })
   })
 })
 
 describe('the rest of the night', () => {
+  it('mentions the terminal once, and only to people who can reach it and have not found it', () => {
+    const hear = (night: number, isFound: boolean) => {
+      const { sim, players: [player] } = crew(1)
+      sim.startNight(night)
+      sim.monster.arrive = () => undefined
+      if (isFound) enter(sim, player)
+      sim.drain()
+      let heard = 0
+      tick(sim, DESCENT.announceSeconds * 2, () => {
+        player.status = 'active'
+        heard += eventsOf(sim).filter((act) => act === 'found').length
+      })
+      return heard
+    }
+    expect([hear(DESCENT.fromNight - 1, false), hear(DESCENT.fromNight, false), hear(DESCENT.fromNight, true)]).toEqual([0, 1, 0])
+  })
+
   it('never hears or hunts anyone inside', () => {
     const { sim, player } = crew(1)
     sim.layBottles()
@@ -447,18 +477,18 @@ describe('hostile messages', () => {
     const wrong = [
       { type: 'teletype', level: 9 },
       { type: 'descend', floor: 101 },
-      { type: 'command', room: 1 },
-      { type: 'command', room: -1, order: 'doors' },
-      { type: 'command', room: 1.5, order: 'lamp' },
-      { type: 'command', room: '1', order: 'lamp' },
-      { type: 'command', room: 1, order: 'explode' },
+      { type: 'command', room: '1211' },
+      { type: 'command', room: '-121', order: 'doors' },
+      { type: 'command', room: 1211, order: 'lamp' },
+      { type: 'command', room: '12111', order: 'lamp' },
+      { type: 'command', room: '1211', order: 'explode' },
       { type: 'hold', kind: 'card' },
       { type: 'hold', kind: 'card', punch: -1 },
       { type: 'hold', kind: 'card', punch: 1e12 },
       { type: 'hold', kind: 'deck', punch: 1 },
     ]
     for (const action of wrong) expect(act(action), JSON.stringify(action)).toBeNull()
-    for (const action of [{ type: 'teletype' }, { type: 'console' }, { type: 'descend' }, { type: 'command', room: 1, order: 'doors' }, { type: 'hold', kind: 'card', punch: 0 }, { type: 'hold', kind: 'deck' }]) expect(act(action)).not.toBeNull()
+    for (const action of [{ type: 'teletype' }, { type: 'console' }, { type: 'descend' }, { type: 'command', room: '1211', order: 'doors' }, { type: 'hold', kind: 'card', punch: 0 }, { type: 'hold', kind: 'deck' }]) expect(act(action)).not.toBeNull()
   })
 
   it('do nothing from the wrong floor, from out of reach, through a wall or too early', () => {
@@ -470,7 +500,7 @@ describe('hostile messages', () => {
     const corridor = centerOf(layoutOf(sim), layoutOf(sim).cells.indexOf(0))
     for (const body of [{ floor: 2, x, z }, { floor: REPLICA_FLOOR, ...corridor }]) {
       for (const player of [inside, outside]) {
-        for (const action of [...attempts, { type: 'command', room: 1, order: 'doors' } as const]) {
+        for (const action of [...attempts, { type: 'command', room: numberOf(sim, 1), order: 'doors' } as const]) {
           player.body = { ...body }
           sim.act(player.id, action)
           expect(player.hold).toBeNull()

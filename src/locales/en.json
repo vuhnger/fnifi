@@ -303,6 +303,50 @@
     "traceBelow": "He is {distance} m away, below you",
     "traceNone": "He is not in the building"
   },
+  "descent": {
+    "depth": "Level {level}. Deepest {deepest}.",
+    "tasks": {
+      "punch": "Punch the cards. They are in the rooms",
+      "feed": "Feed the cards to the reader by the stairs",
+      "descend": "Take the stairs down",
+      "guide": "You have the plan. They do not",
+      "wait": "Somebody has to log in at the teletype"
+    },
+    "prompts": {
+      "teletype": { "enter": "Log in", "leave": "Log out", "closed": "The teletype is busy" },
+      "console": "Sit down at the plotter",
+      "consoleTaken": "Somebody sits here",
+      "punch": "Punch the card",
+      "punched": "This card is punched",
+      "feed": "Feed the cards to the reader",
+      "hungry": "The reader wants {count} more",
+      "fed": "The reader has what it wants",
+      "gateOpen": "Take the stairs down",
+      "gateShut": "The gate is locked"
+    },
+    "toasts": {
+      "found": "A teletype has started typing in Terminalstua, floor {floor} of the master tower.",
+      "entered": { "own": "This is not quite Ifi.", "other": "{name} logged in." },
+      "returned": { "own": "The chair is still warm.", "other": "{name} logged out." },
+      "caught": { "own": "You wake up on the carpet in Terminalstua.", "other": "{name} woke up on the carpet in Terminalstua." },
+      "card": { "own": "", "other": "{name} has a card." },
+      "blank": { "own": "The card comes out blank.", "other": "" },
+      "fed": { "own": "A gate opens.", "other": "A gate opens." },
+      "descended": { "own": "Deeper.", "other": "Deeper." }
+    },
+    "plotter": {
+      "room": "Room",
+      "doors": "Shut the doors",
+      "lamp": "Turn on the light",
+      "unknown": "There is no such room",
+      "rest": "The doors answer in {seconds} s",
+      "card": "CARD",
+      "punch": "PUNCH",
+      "reader": "READER",
+      "stairs": "STAIRS",
+      "teletype": "LOG OUT"
+    }
+  },
   "prompts": {
     "items": {
       "bottle": "Take the bottle",

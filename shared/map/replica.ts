@@ -19,6 +19,7 @@ export type Fixture = Point & { yaw: number; room: number }
 export type ReplicaRoom = Omit<PlanRoom, 'cells' | 'kind'> & { kind: PlanRoom['kind'] | 'corridor'; number: string; area: Rect; cells: readonly number[] }
 export type Doorway = Segment & Point & { id: number; alongX: boolean; rooms: readonly [number, number] }
 export type Layout = {
+  seed: number
   level: number
   columns: number
   rows: number
@@ -133,6 +134,7 @@ export function layOut(seed: number, level: number, punchCount: number): Layout 
     return { id, x, z, alongX, rooms: [cells[cell], cells[cell + (alongX ? columns : 1)]], ...segmentAt({ x, z, alongX }, DOORWAY / 2) }
   })
   return {
+    seed,
     level,
     columns,
     rows,

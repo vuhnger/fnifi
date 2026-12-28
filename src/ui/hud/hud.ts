@@ -22,6 +22,7 @@ import { HoldMeter } from './holdMeter.ts'
 import { LookoutPlan } from './lookoutPlan.ts'
 import { MarkPins } from './markPins.ts'
 import { listFirstKeys } from '../keys.ts'
+import { describeDepth } from './descent.ts'
 import { describeFootage, describeTrance } from './lecture.ts'
 import { messageFor } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
@@ -29,6 +30,7 @@ import { BottleCount } from './bottleCount.ts'
 import { DeliveryList } from './deliveries.ts'
 import { describeTask } from './task.ts'
 import { TaskCard } from './taskCard.ts'
+import { Plotter } from './plotter.ts'
 import { Print } from './print.ts'
 import { hudScale } from './scale.ts'
 import { Toolbar } from './toolbar.ts'
@@ -89,6 +91,7 @@ export class Hud {
   private readonly deliveries = new DeliveryList()
   private readonly clock = h('p', { class: 'clock' })
   private readonly trace = h('p')
+  private readonly depth = h('p')
   private readonly question = new QuestionPanel()
   private readonly shop = new Shop()
   private readonly battery = h('i')
@@ -105,6 +108,7 @@ export class Hud {
   private readonly toast = h('p', { class: 'toast', role: 'status' })
   private readonly task = new TaskCard()
   private readonly plan = new FloorPlan()
+  private readonly plotter = new Plotter()
   private readonly crew = new Crew()
   private readonly lookout = new LookoutPlan()
   private readonly pins = new MarkPins()
@@ -123,11 +127,11 @@ export class Hud {
     this.lungsBox = h('div', { class: 'lungs' }, this.lungs)
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
-      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace), h('div', {}, this.task.root, this.toast), this.crew.root),
+      h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace, this.depth), h('div', {}, this.task.root, this.toast), this.crew.root),
       this.pins.root, this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.emotes.root,
       h('div', { class: 'bottom' },
         h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-        h('div', { class: 'centre' }, this.caption, this.question.root, this.shop.root, this.view, this.lookout.root, this.toolbar.root),
+        h('div', { class: 'centre' }, this.caption, this.question.root, this.shop.root, this.plotter.root, this.view, this.lookout.root, this.toolbar.root),
         h('div', { class: 'corner' }, this.print.root, this.plan.root)),
       this.lids,
       this.card, this.paper)
@@ -205,6 +209,8 @@ export class Hud {
     this.deliveries.update(snapshot, self)
     text(this.view, self.taken === 'possessed' ? describeTrance(snapshot.possession, nameKey(bindings.use)) : describeCondition(state, nameKey(bindings.help), nameKey(bindings.throw)))
     text(this.trace, snapshot.universe.planets.some(({ name, solved }) => name === 'earth' && solved >= QUESTIONS_PER_PLANET) ? describeTrace(snapshot, self) : '')
+    text(this.depth, describeDepth(snapshot.descent, self, state.target))
+    this.plotter.update(dt, state)
     this.shop.update(state.target?.kind === 'vending', snapshot, self)
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
     this.updateBars(state, dt)

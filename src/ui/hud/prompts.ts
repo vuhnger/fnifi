@@ -3,6 +3,7 @@ import type { PlayerView } from '../../../shared/game/state.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Target } from '../../game/player/targets.ts'
 import { fill, strings } from '../../locales/strings.ts'
+import { canUseFixture, describeFixture } from './descent.ts'
 import { siteText } from './objectives.ts'
 
 type Carrier = Pick<PlayerView, 'bag' | 'deliveries'>
@@ -78,7 +79,8 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
     case 'station': return describeStation(target)
-    default: return ''
+    case 'vending': return ''
+    default: return describeFixture(target)
   }
 }
 
@@ -96,6 +98,11 @@ export function canUse(target: Target) {
     case 'station':
     case 'vending':
     case 'keypad': return false
+    case 'teletype':
+    case 'console':
+    case 'punch':
+    case 'reader':
+    case 'gateway': return canUseFixture(target)
     default: return true
   }
 }
