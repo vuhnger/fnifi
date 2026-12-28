@@ -58,7 +58,7 @@ export class RoomScreens {
   lobby(snapshot: Snapshot, seat: OwnSeat) {
     if (this.frame.root.dataset.screen === 'look') return
     const { players } = snapshot
-    const key = JSON.stringify([this.settings.voice, ...players.map(({ id, name, host, status, look }) => [id, name, host, status, look])])
+    const key = JSON.stringify([this.actions.voice(), ...players.map(({ id, name, host, status, look }) => [id, name, host, status, look])])
     if (key === this.seatKey) return
     this.seatKey = key
     const host = players.find((player) => player.host)
@@ -68,7 +68,7 @@ export class RoomScreens {
       seat.code && this.copier(seat.code),
       h('ol', {}, ...players.map((player) => h('li', { class: player.id === seat.id ? 'self' : '' }, this.face(player), player.status === 'away' ? fill(strings.hud.isAway, { name: player.name }) : player.name))),
       createStep(host, seat.id, room.start, this.actions.proceed),
-      createVoiceRow(this.settings, this.actions),
+      createVoiceRow(this.actions),
       row(looks.title, () => this.dress(() => {
         this.frame.root.dataset.screen = this.seatKey = ''
       })),

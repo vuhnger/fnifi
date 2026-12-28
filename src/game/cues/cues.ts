@@ -146,7 +146,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   cough: (event, { self }) => [['cough', event.player === self ? { gain: 0.8 } : at(event, 1.5)]],
   shout: (event, { self }) => [[shoutSounds[event.call], event.player === self ? { gain: 0.6 } : at(event, 1.6)]],
   emote: (event, { self }) => emoteCues[event.emote](event.player === self ? { gain: 0.6 } : at(event, 1.6)),
-  lookalike: (event) => [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]],
+  lookalike: (event, { self }) => (event.act === 'lunged' && event.player === self ? scareCues.rush(event) : [['inhaledSpeech', { ...at(event, 1.6), rate: 0.7 }]]),
   sack: (event) => (event.act === 'hinted' ? [['clink', { gain: 0.35, rate: 0.8 }], ['clink', { gain: 0.25, rate: 0.7 }, 0.5]] : [['clink', { ...at(event), gain: 1.4 }], ['clatter', { ...at(event), gain: 0.4, rate: 1.4 }, 0.25]]),
   haunt: (event, { self }) => {
     if (event.player !== self) return []

@@ -56,14 +56,16 @@ export const ROW = { strokeSeconds: [1.25, 1.05, 0.9, 0.8], pullShare: 0.45 } as
 export const EMOTE = { seconds: { sixSeven: 2.4, ski: 3, row: 4 }, restSeconds: { sixSeven: 2, ski: 20, row: 2 }, noise: { sixSeven: 6, ski: 0, row: 6 } } as const
 export const MIMIC = { nearest: 7, restSeconds: { least: 50, most: 100 } } as const
 export const LOOKALIKE = {
-  perNight: 2,
-  restSeconds: { least: 80, most: 170 },
-  retrySeconds: 8,
-  range: { nearest: 8, farthest: 22 },
+  silent: { perNight: 2, restSeconds: { least: 80, most: 170 } },
+  recorded: { perNight: 5, restSeconds: { least: 25, most: 60 } },
+  retrySeconds: 4,
+  calls: 2,
+  callSeconds: 8,
+  range: { nearest: 7, farthest: 16 },
   teammateDistance: 20,
   noticeDistance: 6,
   touchDistance: 2,
-  litSeconds: 2.5,
+  staredSeconds: 5,
   turnSeconds: 1.6,
   unseenSeconds: { before: 30, after: 4 },
 } as const

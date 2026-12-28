@@ -67,7 +67,7 @@
     "host": "the host",
     "leave": "Leave the room",
     "voice": {
-      "title": "Let the game hear your voice",
+      "title": "Record your voice when you call out",
       "on": "On",
       "off": "Off",
       "blocked": "The browser blocks the microphone"

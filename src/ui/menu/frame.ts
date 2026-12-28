@@ -2,6 +2,7 @@ import type { Look } from '../../../shared/player/look.ts'
 import type { PlayerView } from '../../../shared/game/state.ts'
 import type { Settings } from '../../game/session/settings.ts'
 import { readKey } from '../../game/player/bindings.ts'
+import type { Game } from '../../game/game.ts'
 import type { Framing } from '../../render/player/portrait.ts'
 import { detectCard } from '../../render/engine/quality.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -16,6 +17,7 @@ export type MenuActions = {
   proceed(): void
   resume(): void
   quit(): void
+  voice(): Game['voice']
   lendVoice(isLent: boolean): Promise<void>
   dress(look: Look): void
   portray(canvas: HTMLCanvasElement, look: Look, framing: Framing): void
@@ -39,13 +41,10 @@ export const warnAboutCard = () => !detectCard() && h('p', { class: 'stamp', rol
 export const createStep = (host: PlayerView | undefined, self: string, label: string, proceed: () => void) =>
   host?.id === self ? row(label, proceed) : h('p', { role: 'status' }, fill(room.waiting, { name: host?.name ?? room.host }))
 
-export function createVoiceRow(settings: Settings, actions: MenuActions) {
-  const describe = () => (settings.voice ? room.voice.on : room.voice.off)
+export function createVoiceRow(actions: MenuActions) {
+  const describe = () => room.voice[actions.voice()]
   const button = row(room.voice.title, () => {
-    const isLent = !settings.voice
-    void actions.lendVoice(isLent).then(() => {
-      button.lastChild!.textContent = isLent && !settings.voice ? room.voice.blocked : describe()
-    })
+    void actions.lendVoice(actions.voice() !== 'on').then(() => (button.lastChild!.textContent = describe()))
   }, describe())
   return button
 }

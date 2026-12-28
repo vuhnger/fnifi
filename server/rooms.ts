@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { diff, settle } from '../shared/common/delta.ts'
 import type { Look } from '../shared/player/look.ts'
-import type { Lure } from '../shared/player/shouts.ts'
+import type { Shout } from '../shared/player/shouts.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/game/protocol.ts'
 import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/game/rules.ts'
 import { Simulation } from '../shared/game/simulation.ts'
@@ -26,6 +26,7 @@ export class Room {
   readonly code: string
   readonly sim: Simulation
   private readonly members = new Map<string, Member>()
+  private readonly clips = new Map<string, Map<Shout, string>>()
   private sinceSnapshot = 0
   private sentRevision = -1
   private idle = 0
@@ -86,6 +87,7 @@ export class Room {
 
   leave(id: string) {
     this.members.delete(id)
+    this.dropClips(id)
     this.sim.removePlayer(id)
   }
 
@@ -110,8 +112,18 @@ export class Room {
     this.sim.act(id, action)
   }
 
-  passClip(player: string, call: Lure, clip: string) {
-    for (const [id, member] of this.members) if (id !== player && !member.isBehind()) member.send?.({ t: 'clip', player, call, clip })
+  keepClip(id: string, call: Shout, clip: string) {
+    this.clips.set(id, (this.clips.get(id) ?? new Map<Shout, string>()).set(call, clip))
+    this.sim.voices.learn(id, call)
+  }
+
+  dropClips(id: string) {
+    this.clips.delete(id)
+    this.sim.voices.forget(id)
+  }
+
+  private lendVoice(event: GameEvent): GameEvent {
+    return event.type === 'mimic' ? { ...event, clip: this.clips.get(event.player)?.get(event.call) } : event
   }
 
   proceed(id: string) {
@@ -124,7 +136,7 @@ export class Room {
     this.releaseSeats(dt)
     if (this.deserted) return
     this.sim.update(dt)
-    const events = this.sim.drain()
+    const events = this.sim.drain().map((event) => this.lendVoice(event))
     for (const member of this.members.values()) if (member.send) member.events.push(...events)
     this.sinceSnapshot += dt
     if (this.sinceSnapshot < 1 / SNAPSHOT_RATE) return

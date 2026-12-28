@@ -11,7 +11,7 @@ import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY } from '../../
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World } from '../../shared/map/world.ts'
-import { type Shout, isLure } from '../../shared/player/shouts.ts'
+import type { Shout } from '../../shared/player/shouts.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
 import { swellAt } from '../audio/monster/groans.ts'
@@ -78,7 +78,7 @@ export class Game {
   private readonly attack: Attack
   private readonly compass = new Compass()
   session: Session | null = null
-  private readonly microphone = new Microphone()
+  private readonly microphone = new Microphone(() => this.session?.mute())
   private readonly sounds: Sounds
   private readonly hud: Hud
   private readonly settings: Settings
@@ -129,6 +129,10 @@ export class Game {
     shout: ({ player, call }) => {
       this.view.actors.shout(player, call)
       if (player === this.session?.id) void this.recordShout(call)
+    },
+    lookalike: ({ act, player }) => {
+      const figure = act === 'lunged' && player === this.session?.id && this.view.actors.releaseLookalike()
+      if (figure) this.view.scares.lunge(figure, this.view.stage.camera.position)
     },
     touch: (event) => this.view.touches.play(event),
     mishap: (event) => this.view.mishaps.play(event),
@@ -199,18 +203,24 @@ export class Game {
     this.view.seat(session.code === null ? 0 : MAX_PLAYERS - 1)
     await this.view.warm()
     this.sounds.begin(Math.floor(Math.random() * 1e9))
-    if (session.code !== null && this.settings.voice) void this.lendVoice(true)
+    if (session.code !== null && this.settings.voice) void this.microphone.open()
+    else session.mute()
+  }
+
+  get voice() {
+    return this.microphone.state
   }
 
   async lendVoice(isLent: boolean) {
-    if (!isLent) this.microphone.close()
-    this.settings.voice = isLent && await this.microphone.open()
+    this.settings.voice = isLent
     saveSettings(this.settings)
+    if (isLent) return this.microphone.open()
+    this.microphone.close()
+    this.session?.mute()
   }
 
   private async recordShout(call: Shout) {
     const { session } = this
-    if (!isLure(call)) return
     const clip = await this.microphone.record()
     if (clip) session?.sendClip(call, clip)
   }
@@ -282,7 +292,7 @@ export class Game {
     if (snapshot.phase !== this.phase || (snapshot.phase === 'playing' && snapshot.night !== this.night)) this.enter(snapshot, self)
     this.absorb(session)
     for (const event of session.drain()) {
-      this.sounds.hear(event, session.id, session.clips)
+      this.sounds.hear(event, session.id)
       this.hud.hear(event, session.id, snapshot)
       handleEvent(this.reactions, event, snapshot)
     }

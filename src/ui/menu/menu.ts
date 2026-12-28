@@ -95,7 +95,7 @@ export class Menu {
       h('nav', {},
         escapeRow(paused.resume, this.actions.resume),
         seat.notes.length > 0 && row(paused.notes, () => this.found(seat.notes, back), String(seat.notes.length)),
-        seat.code !== null && createVoiceRow(this.settings, this.actions),
+        seat.code !== null && createVoiceRow(this.actions),
         row(menu.controls, () => this.settingScreens.controls(back)),
         row(menu.options, () => this.settingScreens.options(back)),
         row(paused.quit, this.actions.quit)))
