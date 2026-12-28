@@ -48,14 +48,22 @@ const look = (px: number, py: number, pz: number, tx: number, ty: number, tz: nu
   controls.update()
 }
 const animate: ((dt: number) => void)[] = []
+const warmUp = Number(query.get('time') ?? 0.9)
+const LAP = 2.4
 
-function stand(name: CharacterName, clip: ClipName, x: number, speed: number, yaw = 0) {
+function stand(name: CharacterName, clip: ClipName, x: number, speed: number, yaw = 0, z = 0) {
   const character = name === 'pantemannen' ? new Pantemannen(assets) : new Character(assets, name)
   character.root.position.x = x
   character.root.rotation.y = yaw
   character.play(clip, 0)
   scene.add(character.root)
-  animate.push((dt) => character.update(dt, speed))
+  let ahead = -speed * warmUp
+  animate.push((dt) => {
+    ahead += speed * dt
+    if (ahead > LAP / 2) ahead -= LAP
+    character.root.position.set(x + Math.sin(yaw) * ahead, character.root.position.y, z + Math.cos(yaw) * ahead)
+    character.update(dt, speed)
+  })
   return character
 }
 
@@ -85,10 +93,9 @@ if (view === 'monster') {
   const near = view === 'faces'
   variants.forEach((variant, index) => {
     const column = near ? index % 3 : index
-    const figure = stand('pantemannen', near ? 'idle' : 'shamble', (column - (near ? 1 : 2.5)) * (near ? 0.8 : 1.15), index * 0.37)
+    const figure = stand('pantemannen', near ? 'idle' : 'shamble', (column - (near ? 1 : 2.5)) * (near ? 0.8 : 1.15), index * 0.37, 0, near && index >= 3 ? 0.5 : 0)
     ;(figure as Pantemannen).become(variant)
     if (near) figure.root.position.y = index < 3 ? 0.62 : 0
-    if (near && index >= 3) figure.root.position.z = 0.5
     figure.mouth = near && variant === 'stare' ? 0.8 : 0
   })
   if (near) look(0, 2.05, 2.9, 0, 2.0, 0)
@@ -152,7 +159,7 @@ const step = (dt: number) => {
   for (const update of animate) update(dt)
   renderer.render(scene, camera)
 }
-for (let time = 0; time < Number(query.get('time') ?? 0.9); time += 0.05) for (const update of animate) update(0.05)
+for (let time = 0; time < warmUp; time += 0.05) for (const update of animate) update(0.05)
 step(0)
 document.body.dataset.ready = 'true'
 addEventListener('hashchange', () => {

@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import type { MonsterView } from '../../../shared/game/state.ts'
-import { perform, strideAt } from '../characters/acting.ts'
+import { perform } from '../characters/acting.ts'
 import type { Assets } from '../engine/assets.ts'
 import { type Footfall, place, Stride } from '../characters/motion.ts'
+import { strideAt } from './movement/movement.ts'
 import { Pantemannen } from './pantemannen.ts'
 import type { Surgeon } from './surgeon.ts'
 import type { Variant } from './variants.ts'
@@ -30,7 +31,7 @@ export class Phantom {
     body.root.visible = true
     body.crawl(view.cling > 0 ? 1 : 0, Math.max(0, view.cling))
     perform(body, view, view, dt, eye, isSeen)
-    if (view.cling <= 0 && stride.step(view.speed * dt, strideAt(view.speed))) onStep({ monster: true, x: view.x, y: body.root.position.y, z: view.z, speed: view.speed })
+    if (view.cling <= 0 && stride.step(view.speed * dt, strideAt(view.speed) / 2)) onStep({ monster: true, x: view.x, y: body.root.position.y, z: view.z, speed: view.speed })
   }
 
   pose(dt: number, view: MonsterView, surgeon: Surgeon, eye: THREE.Vector3) {

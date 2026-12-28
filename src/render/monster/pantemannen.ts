@@ -1,8 +1,10 @@
 import * as THREE from 'three'
+import type { ClipName } from '../engine/assets.ts'
 import type { Bike } from '../characters/bike.ts'
 import type { Cast } from '../characters/character.ts'
 import { Creature } from './creature.ts'
 import { limbs, step } from '../characters/gait.ts'
+import { Movement } from './movement/movement.ts'
 import { wearRags } from './rags.ts'
 import { threadbare } from './threadbare.ts'
 import { shapes } from './variants.ts'
@@ -18,6 +20,7 @@ const world = new THREE.Quaternion()
 const swing = new THREE.Quaternion()
 const none = new THREE.Quaternion()
 const HANG = 0.5
+const STRIDES: ReadonlySet<ClipName> = new Set(['walk', 'shamble', 'run', 'hunt'])
 export const HAUL = { stoop: 0.62, spread: 0.13, height: 0.58, reach: 0.4 }
 const ARCH = 0.58
 
@@ -28,6 +31,10 @@ export class Pantemannen extends Creature {
   private crawling = 0
   private surface = 0
   private hauling = false
+  private pending = 0
+  private speed = 0
+  private readonly movement: Movement
+  gallop = 0
   variant: Variant
 
   constructor(assets: Cast, variant: Variant = 'stare') {
@@ -37,6 +44,7 @@ export class Pantemannen extends Creature {
       this.posed.set(bone, bone.quaternion.clone())
     })
     this.variant = variant
+    this.movement = new Movement(this, assets.clips)
     wearRags(this)
     this.become(variant)
   }
@@ -58,19 +66,35 @@ export class Pantemannen extends Creature {
     this.pace *= -1
   }
 
+  override play(name: ClipName, fade?: number) {
+    if (name !== this.current) this.release()
+    super.play(name, fade)
+  }
+
   override update(dt: number, speed = 0) {
     this.travelled += speed * dt
+    this.pending += dt
+    this.speed = speed
     super.update(dt, speed)
   }
 
+  protected override release() {
+    this.movement.release()
+  }
+
   protected pose() {
-    if (this.shape.reversed) this.tilt(this.bone(''), Math.PI, UP)
-    if (this.crawling > 0) this.scuttle()
-    else {
+    const { shape, current, frenzy, gallop, speed, pending: dt, prey: eye } = this
+    this.pending = 0
+    if (shape.reversed) this.tilt(this.bone(''), Math.PI, UP)
+    if (this.crawling < 1) {
+      const isStriding = !shape.reversed && !this.hauling && current !== null && STRIDES.has(current)
+      this.movement.hold()
       this.gesticulation.bendTrunk(this)
       this.stand()
-      if (!this.hauling) this.gesticulation.raiseHands(this)
+      this.movement.pose(dt, isStriding, { shape, frenzy, gallop, speed, eye })
     }
+    if (this.crawling > 0) this.scuttle()
+    else if (!this.hauling) this.gesticulation.raiseHands(this)
     if (this.hauling) this.gripAnkles()
   }
 

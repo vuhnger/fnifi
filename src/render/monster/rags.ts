@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TAU } from '../../../shared/common/math.ts'
 import type { Creature } from './creature.ts'
-import { across, alongArm, isArm, isSkull, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
+import { across, alongArm, isArm, isTrunk, offset, ring, smooth, swingWithLegs } from '../characters/drapery.ts'
 import { Tailor } from './garment.ts'
 import { merged, rod } from '../engine/shapes.ts'
 import { bindMatrix } from '../characters/skin.ts'
@@ -12,51 +12,63 @@ import type { Side } from '../characters/limb.ts'
 type Joints = THREE.Vector3[]
 
 export const BLAZER = 0x4b4438
-const LINING = 0x6b6252
 const JUMPER = 0x343b31
 const HOODIE = 0x3b3e40
 export const TROUSERS = 0x3f3d39
-const BEANIE = 0x39352f
 const STRING = 0x5c5445
 const CARRIER = 0x8d8f86
 
 const COLLAR = 0.1
 const NAPE = 1.545
 const WAIST = 0.955
+const CHEST = 1.08
+const CHEST_ROWS = 19
+const LAPEL = 3
+const FOLD = 0.018
+const SHOULDER = 0.175
 
-const { lerp, smoothstep } = THREE.MathUtils
+const { clamp, lerp, smoothstep } = THREE.MathUtils
 const lefts = { L: 1, R: -1 }
 
 const weave = (fabric: number, edge: (along: number, angle: number) => number = () => WHOLE) =>
   (along: number, angle: number): [number, number] => threadAt(fabric, angle, edge(along, angle))
 
-const hemOf = (angle: number) => 0.735 + 0.035 * Math.sin(angle + 0.5) - 0.03 * Math.cos(angle * 2 + 0.7) + 0.012 * Math.sin(angle * 5)
+const hemAt = (angle: number) => 0.36 + 0.045 * Math.sin(angle + 0.2) + 0.02 * Math.sin(angle * 5)
 
 function hang(y: number, angle: number) {
   const loose = smoothstep(1.53 - y, 0, 0.12)
   const skirt = smoothstep(1.08 - y, 0, 0.36)
+  const flare = smoothstep(0.9 - y, 0, 0.5) * 0.05
   const folds = Math.sin(angle * 7 + y * 5) * 0.6 + Math.sin(angle * 4 + 1.3 - y * 9) * 0.5 + Math.sin(angle * 13 + y * 11) * 0.25
   const slump = Math.exp(-(((y - 1.0) / 0.07) ** 2)) * 0.014
-  return 0.012 + loose * 0.022 + slump + skirt * 0.045 + folds * (0.006 * loose + skirt * 0.013)
+  return 0.012 + loose * 0.022 + slump + flare + skirt * 0.045 + folds * (0.006 * loose + skirt * 0.013)
 }
 
-function widenBelow(radii: number[][], heightOf: (i: number) => number) {
-  for (let i = 1; i < radii.length; i++) if (heightOf(i) < 0.95) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
+function widenBelow(radii: number[][], heightAt: (i: number) => number) {
+  for (let i = 1; i < radii.length; i++) if (heightAt(i) < 0.95) radii[i] = radii[i].map((radius, j) => Math.max(radius, radii[i - 1][j]))
 }
 
-function drapeBlazer(tailor: Tailor) {
-  const rows = 22
-  const columns = 40
-  const heightOf = (along: number, angle: number) => (along === 0 ? NAPE - 0.045 : lerp(NAPE + 0.02 * Math.cos(angle + Math.PI), hemOf(angle), ((along * (rows - 1) - 1) / (rows - 2)) ** 1.15))
-  const gapOf = (y: number, side: number) => 0.2 + 0.3 * smoothstep(y, 1.12, 1.5) + 0.42 * smoothstep(1.12 - y, 0, 0.3) + side * 0.07
-  const lapelOf = (y: number) => 0.05 + 0.42 * smoothstep(y, 1.1, 1.36) - 0.25 * smoothstep(y, 1.41, 1.43)
+function drapeCoat(tailor: Tailor) {
+  const rows = 29
+  const columns = 42
+  const heightAt = (along: number, angle: number) => {
+    const row = along * (rows - 1)
+    if (row < 1) return NAPE - 0.045 - 0.035 * smoothstep(Math.cos(angle), 0.55, 0.95) + 0.006 * Math.sin(angle * 9)
+    if (row <= CHEST_ROWS) return lerp(NAPE - 0.02 * Math.cos(angle), CHEST, (row - 1) / (CHEST_ROWS - 1))
+    return lerp(CHEST, hemAt(angle), (row - CHEST_ROWS) / (rows - 1 - CHEST_ROWS))
+  }
+  const gapAt = (y: number, side: number) => 0.2 + 0.3 * smoothstep(y, 1.12, 1.5) + 0.24 * smoothstep(1.12 - y, 0, 0.5) + side * 0.07
+  const lapelAt = (y: number) => 0.05 + 0.42 * smoothstep(y, 1.06, 1.38) - 0.2 * smoothstep(y, 1.4, 1.46)
+  const turnedAt = (j: number) => {
+    const from = LAPEL - Math.min(j, columns - 1 - j)
+    return (from < 0 ? from + 1 : from) / LAPEL
+  }
   const angleOf = (along: number, share: number) => {
-    const y = heightOf(along, 0)
+    const y = heightAt(along, 0)
     const j = Math.round(share * (columns - 1))
-    const [left, right] = [gapOf(y, 1), TAU - gapOf(y, -1)]
-    if (j === 0) return left + lapelOf(y)
-    if (j === columns - 1) return right - lapelOf(y)
-    return lerp(left, right, (j - 1) / (columns - 3))
+    const [left, right] = [gapAt(y, 1), TAU - gapAt(y, -1)]
+    if (turnedAt(j) > 0) return j < LAPEL ? left + lapelAt(y) * turnedAt(j) : right - lapelAt(y) * turnedAt(j)
+    return lerp(left, right, clamp((j - LAPEL - 1) / (columns - 3 - LAPEL * 2), 0, 1))
   }
   tailor.drape({
     color: BLAZER,
@@ -66,42 +78,27 @@ function drapeBlazer(tailor: Tailor) {
     holds: isTrunk,
     frame: (along, share) => {
       const angle = angleOf(along, share)
-      return ring(heightOf(along, angle))(angle)
+      return ring(heightAt(along, angle))(angle)
     },
     shape: (radii) => {
-      widenBelow(radii, (i) => heightOf(i / (rows - 1), Math.PI))
-      smooth(radii, 2, false)
+      widenBelow(radii, (i) => heightAt(i / (rows - 1), Math.PI))
+      smooth(radii, 4, false)
       radii.forEach((row, i) => row.forEach((radius, j) => {
         const along = i / (rows - 1)
         const angle = angleOf(along, j / (columns - 1))
-        const y = heightOf(along, angle)
+        const y = heightAt(along, angle)
         const open = smoothstep(NAPE - y, 0, 0.1)
         const collar = COLLAR + 0.02 * Math.cos(angle)
-        row[j] = Math.max(collar, lerp(collar, radius, open)) + hang(y, angle)
+        row[j] = Math.max(collar, lerp(collar, Math.min(radius, SHOULDER), open)) + hang(y, angle) + FOLD * smoothstep(turnedAt(j), -0.7, 0.35)
       }))
-      radii.forEach((row) => {
-        row[0] = Math.max(row[0], row[2]) + 0.014
-        row[columns - 1] = Math.max(row[columns - 1], row[columns - 3]) + 0.014
-      })
+      for (const row of radii) for (const fold of [LAPEL, columns - 2 - LAPEL]) row[fold] = row[fold + 1] = Math.max(row[fold], row[fold + 1])
       radii[0] = radii[1].map((radius, j) => Math.max(radius + 0.03, radii[2][j] + 0.012))
     },
     grip: swingWithLegs,
     weave: (along, share) => {
       const angle = angleOf(along, share)
-      return weave(FABRIC.tweed, () => (along === 0 ? WHOLE : heightOf(along, angle) - hemOf(angle)))(along, angle)
+      return weave(FABRIC.tweed, () => (along === 0 ? WHOLE : heightAt(along, angle) - hemAt(angle)))(along, angle)
     },
-  })
-  tailor.drape({
-    color: LINING,
-    rows: 4,
-    columns: 12,
-    from: 2.5,
-    to: 4.6,
-    holds: isTrunk,
-    frame: (along, angle) => ring(hemOf(angle) + 0.05 - along * (0.11 + 0.06 * Math.sin(angle * 3)))(angle),
-    shape: (radii) => radii.forEach((row, i) => row.forEach((radius, j) => (row[j] = Math.max(radius, 0.15) + 0.05 - i * 0.004))),
-    grip: swingWithLegs,
-    weave: weave(FABRIC.twill, (along) => (1 - along) * 0.12),
   })
   tailor.drape({
     color: BLAZER,
@@ -178,7 +175,7 @@ function drapeSleeves(tailor: Tailor, [shoulder, elbow, wrist]: Joints, side: Si
 function drapeTrousers(tailor: Tailor, legs: Record<Side, Joints>) {
   tailor.drape({
     color: TROUSERS,
-    rows: 7,
+    rows: 5,
     columns: 24,
     holds: (part, at) => /Pelvis|Thigh|Spine$/.test(part) && at.y < 1.06,
     frame: (along, angle) => ring(lerp(1.02, 0.79, along))(angle),
@@ -192,7 +189,7 @@ function drapeTrousers(tailor: Tailor, legs: Record<Side, Joints>) {
   for (const side of ['L', 'R'] as const) {
     const [thigh, calf, foot] = legs[side]
     const hem = side === 'L' ? 0.035 : 0.085
-    const heightOf = (along: number, angle: number) => lerp(0.9, hem + 0.02 * Math.sin(angle * 2 + lefts[side]), along)
+    const heightAt = (along: number, angle: number) => lerp(0.9, hem + 0.02 * Math.sin(angle * 2 + lefts[side]), along)
     const middleOf = (y: number) => (y > calf.y ? calf.clone().lerp(thigh, (y - calf.y) / (thigh.y - calf.y)) : foot.clone().lerp(calf, (y - foot.y) / (calf.y - foot.y)))
     tailor.drape({
       color: TROUSERS,
@@ -200,7 +197,7 @@ function drapeTrousers(tailor: Tailor, legs: Record<Side, Joints>) {
       columns: 14,
       holds: (part, at) => (part.startsWith(`${side}_`) && /Thigh|Calf|Foot/.test(part) && at.z < 0.09) || (part === 'Pelvis' && at.x * lefts[side] > 0),
       frame: (along, angle) => {
-        const y = heightOf(along, angle)
+        const y = heightAt(along, angle)
         const { x, z } = middleOf(y)
         return ring(y, z, x)(angle)
       },
@@ -256,31 +253,6 @@ function drapeHood(tailor: Tailor) {
   })
 }
 
-function drapeBeanie(tailor: Tailor) {
-  tailor.drape({
-    color: BEANIE,
-    rows: 10,
-    columns: 24,
-    holds: isSkull,
-    frame: (along, angle) => {
-      const rim = lerp(-0.2, 0.3, (1 + Math.cos(angle)) / 2) + 0.07 * Math.sin(angle)
-      const height = lerp(rim, Math.PI / 2, Math.max(0, along * 9 - 1) / 8)
-      return { origin: new THREE.Vector3(0, 1.705, 0.015), out: across(angle).multiplyScalar(Math.cos(height)).setY(Math.sin(height)) }
-    },
-    shape: (radii) => {
-      smooth(radii, 1)
-      offset(radii, (along, angle) => {
-        const cuff = along < 0.05 ? 0 : along < 0.4 ? 0.01 : 0.005
-        const slack = smoothstep(along, 0.45, 0.85) * (0.008 - 0.014 * Math.cos(angle))
-        return cuff + slack + 0.003 * Math.sin(angle * 9 + along * 5) * along
-      })
-      const crown = radii.at(-1)!
-      crown.fill(crown.reduce((sum, radius) => sum + radius, 0) / crown.length)
-    },
-    weave: weave(FABRIC.knit),
-  })
-}
-
 function drapeCarrier(tailor: Tailor, [, , foot]: Joints) {
   tailor.drape({
     color: CARRIER,
@@ -300,10 +272,9 @@ function cutRags(creature: Creature) {
   const legsOf = (side: Side) => jointsOf(side, ['Thigh', 'Calf', 'Foot'])
   drapeTrousers(tailor, { L: legsOf('L'), R: legsOf('R') })
   drapeJumper(tailor)
-  drapeBlazer(tailor)
+  drapeCoat(tailor)
   for (const side of ['L', 'R'] as const) drapeSleeves(tailor, jointsOf(side, ['UpperArm', 'Forearm', 'Hand']), side)
   drapeHood(tailor)
-  drapeBeanie(tailor)
   drapeCarrier(tailor, legsOf('L'))
   return tailor.sew()
 }

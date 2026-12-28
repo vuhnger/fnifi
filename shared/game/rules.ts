@@ -110,6 +110,7 @@ export const LURE_SECONDS = 45
 export const MOURNERS = { speed: 2.1, reach: 0.95, torchSeconds: 6, restSeconds: 25 }
 
 export const STALK = { firstSeconds: [35, 70], restSeconds: [60, 110], retrySeconds: 0.5, range: { nearest: 6, farthest: 26 }, distance: { first: 9, last: 2 }, creepSeconds: 28, strikeDistance: 2.6, seconds: 42, pace: 3.3, repathSeconds: 0.4, sight: { lit: 18, dark: 7 }, cone: 0.7, seenSeconds: 0.35, vanishChance: 0.5, bolt: 11, boltSeconds: 2.5, samples: 40, routes: 5, refuge: 30 } as const
+export const GALLOP = { fromNight: 3, chance: 0.5, after: [1.5, 3.5] } as const
 export const FOG_SIGHT = 0.7
 export const FLOOD_NOISE = 1.8
 export const COMPANY_SECONDS = 40
