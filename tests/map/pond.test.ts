@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isOutOfReach } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
-import { SWIM } from '../../shared/game/rules.ts'
+import { SWIM, VALVE } from '../../shared/game/rules.ts'
 import { ENTRY, POCKET, POND_FLOOR, SHAFT, SURFACE, type WaterPoint, bottleSpots, findRoute, gripSpots, isClearWater, pockets, pondRooms, span, swim, valveSpots } from '../../shared/map/pond.ts'
 
 const goals = Object.entries({ pocket: pockets, valve: valveSpots, grip: gripSpots, bottle: bottleSpots, entry: [ENTRY] }).flatMap(([name, spots]) => spots.map(({ x, y, z }) => ({ name, spot: { x, y, z } })))
@@ -38,6 +38,15 @@ describe('the pond', () => {
       const at = swim(from, by, SWIM.radius)
       expect(swim(at, STILL, SWIM.radius)).toEqual(at)
       expect(at.y).toBeLessThanOrEqual(SURFACE + 1)
+    }
+  })
+
+  it.each(valveSpots.map((valve, id) => ({ id, ...valve })))('lets nobody swim into valve $id', ({ yaw, ...valve }) => {
+    const front = { x: valve.x + Math.sin(yaw) * 2, y: valve.y, z: valve.z + Math.cos(yaw) * 2 }
+    for (const from of [front, { ...front, y: valve.y + 1.2 }, { ...front, y: valve.y - 1.2 }]) {
+      const at = swim(from, { x: valve.x - from.x, y: valve.y - from.y, z: valve.z - from.z }, SWIM.radius)
+      expect(span(at, valve)).toBeGreaterThan(0.75)
+      expect(span(at, valve)).toBeLessThan(VALVE.reach)
     }
   })
 
