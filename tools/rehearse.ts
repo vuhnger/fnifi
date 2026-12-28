@@ -87,7 +87,7 @@ const readPage = (page: Page) => page.evaluate(() => {
     isPlaying: document.querySelector('.hud')?.checkVisibility() ?? false,
     turn: parseFloat(document.querySelector<SVGElement>('.task .arrow')?.style.rotate ?? '') || 0,
     prompt: textOf('.prompt.on'),
-    crew: document.querySelectorAll('.crew li').length,
+    crew: document.querySelectorAll('.crew li, .crew .rescue:not([hidden])').length,
     troubles: [textOf('[role=alert]'), textOf('.spectating')],
   }
 })
