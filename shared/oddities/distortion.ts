@@ -5,7 +5,7 @@ const WRONGNESS = [0, 0.3, 0.56, 0.85, 1.15, 1.27, 1.4, 1.55]
 export const WORST_NIGHT = WRONGNESS.length
 export const NIGHT_PARTS = 4
 
-export const decayOf = (night: number) => Math.min(night, WORST_NIGHT)
+export const decayNight = (night: number) => Math.min(night, WORST_NIGHT)
 
 export function wrongnessOf(night: number) {
   const place = clamp(night, 1, WORST_NIGHT) - 1
