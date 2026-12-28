@@ -2,7 +2,7 @@ import { type Floor, type Opening, type Rect, type Wall, FLOOR_HEIGHT, WALL_THIC
 import { type Prop, props } from './furniture/furniture.ts'
 import { type Point, clamp, distance } from '../common/math.ts'
 import { JUMP_HEIGHT, LEDGE, LENIENT_RADIUS } from '../game/rules.ts'
-import { type Segment, areaOf, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
+import { type Segment, findArea, crosses, crossesRect, pushFromRect, pushFromSegment, touches } from './collision.ts'
 import type { Replica } from './replica.ts'
 import { isInReplica } from './terminals.ts'
 import { isInSpace, keepInSpace } from './universe.ts'
@@ -41,11 +41,11 @@ function bucketAt(key: number) {
 }
 
 
-const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: areaOf(wall) }))
+const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: findArea(wall) }))
 const highWalls = walls.filter((wall) => !LOW.has(wall.kind))
 const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.collider }] : []))
 
-for (const wall of walls) eachBucket(wall.floor, areaOf(wall), (bucket) => bucket.walls.push(wall))
+for (const wall of walls) eachBucket(wall.floor, findArea(wall), (bucket) => bucket.walls.push(wall))
 for (const { prop, area } of obstacles) eachBucket(prop.floor, area, (bucket) => bucket.props.push(prop))
 
 const doorSegment = (door: Opening): Segment =>
@@ -54,7 +54,7 @@ const doorSegment = (door: Opening): Segment =>
     : { x1: door.x, z1: door.z - door.width / 2, x2: door.x, z2: door.z + door.width / 2 }
 
 const doorSegments = passages.map(doorSegment)
-for (const passage of passages) eachBucket(passage.floor, areaOf(doorSegment(passage)), (bucket) => bucket.openings.push(passage))
+for (const passage of passages) eachBucket(passage.floor, findArea(doorSegment(passage)), (bucket) => bucket.openings.push(passage))
 const passagesOn = new Map(floors.map((floor) => [floor, passages.flatMap((passage, i) => (passage.floor === floor ? [i] : []))]))
 const isGlazed = passages.map((passage) => 'kind' in passage && passage.kind === 'double')
 
@@ -153,7 +153,7 @@ export class World {
 
   clear(floor: Floor, a: Point, b: Point, eyeHeight: number): boolean {
     if (isInReplica({ floor })) return this.replica?.clear(a, b) ?? false
-    const sight = areaOf({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
+    const sight = findArea({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
     return !(
       opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
       doorSegments.some((segment, i) => passages[i].floor === floor && !this.doorOpen[i] && !isGlazed[i] && crosses(a, b, segment)) ||

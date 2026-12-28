@@ -10,7 +10,7 @@ export const QUARTER = 1.05
 const sizes: Record<Dressing, readonly [width: number, depth: number]> = { desk: [1, 0.6], chair: [0.45, 0.45], cabinet: [0.9, 0.45], shelf: [1, 0.35], bench: [1, 0.4] }
 const EMPTY_CORRIDOR = 0.88
 
-export const cornersOf = ({ x, z }: Point): Corner[] => [-1, 1].flatMap((sideX) => [-1, 1].map((sideZ) => ({ x: x + sideX * QUARTER, z: z + sideZ * QUARTER, sideX, sideZ })))
+export const listCorners = ({ x, z }: Point): Corner[] => [-1, 1].flatMap((sideX) => [-1, 1].map((sideZ) => ({ x: x + sideX * QUARTER, z: z + sideZ * QUARTER, sideX, sideZ })))
 
 function stand(model: Dressing, { x, z }: Point, yaw: number): Furnishing {
   const [width, depth] = sizes[model]
@@ -27,7 +27,7 @@ function setDesk(rng: Rng, { x, z }: Corner): Furnishing[] {
 }
 
 export function furnishCell(rng: Rng, kind: string, center: Point, isTaken: (corner: Corner) => boolean): Furnishing[] {
-  const free = cornersOf(center).filter((corner) => !isTaken(corner))
+  const free = listCorners(center).filter((corner) => !isTaken(corner))
   if (kind === 'corridor') return rng() < EMPTY_CORRIDOR ? [] : free.slice(0, 1).map((corner) => stand('bench', { x: corner.x, z: corner.z + corner.sideZ * 0.3 }, corner.sideZ < 0 ? 0 : NORTH))
   if (kind === 'office' || kind === 'stairs') {
     const [first, second] = shuffled(rng, free)

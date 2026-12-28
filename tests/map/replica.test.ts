@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { type Point, distance } from '../../shared/common/math.ts'
 import { ACTION_REACH, PLAYER_RADIUS, SPEED } from '../../shared/game/rules.ts'
 import { heightAt, isOutOfReach } from '../../shared/map/building.ts'
-import { type Layout, Replica, cellAt, centerOf, layOut } from '../../shared/map/replica.ts'
+import { type Layout, Replica, cellAt, findCenter, layOut } from '../../shared/map/replica.ts'
 import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { World } from '../../shared/map/world.ts'
 
 const seeds = Array.from({ length: 520 }, (_, seed) => seed * 7919)
-const levelOf = (index: number) => 1 + (index % 9)
+const levelNumber = (index: number) => 1 + (index % 9)
 const punchesOn = (level: number) => (level < 4 ? 4 : 7)
-const drawAll = <T>(check: (layout: Layout, seed: number) => T) => seeds.map((seed, index) => check(layOut(seed, levelOf(index), punchesOn(levelOf(index))), seed))
+const drawAll = <T>(check: (layout: Layout, seed: number) => T) => seeds.map((seed, index) => check(layOut(seed, levelNumber(index), punchesOn(levelNumber(index))), seed))
 
 function walk(replica: Replica, from: Point, to: Point, near: number) {
   const point = { ...from }
@@ -94,7 +94,7 @@ describe('walking in a replica', () => {
     world.replica!.shutOnly([room])
     expect(distance(cross(), far)).toBeGreaterThan(0.9)
     expect(world.clear(REPLICA_FLOOR, near, far, 1.6)).toBe(false)
-    const inside = centerOf(layout, layout.rooms[room].cells[0])
+    const inside = findCenter(layout, layout.rooms[room].cells[0])
     expect(world.replica!.next(inside, layout.arrival)).toBeNull()
     world.replica!.shutOnly([])
   })

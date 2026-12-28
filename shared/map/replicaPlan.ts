@@ -13,9 +13,9 @@ export type Link = { to: number; door: number }
 export type Links = readonly (readonly Link[])[]
 export type Plan = { columns: number; rows: number; cells: number[]; rooms: PlanRoom[]; doors: Set<number>; cuts: Set<number>; well: number }
 
-export const eastOf = (cell: number) => cell * 2
-export const southOf = (cell: number) => cell * 2 + 1
-export const edgesOf = (cell: number, columns: number) => [eastOf(cell), eastOf(cell - 1), southOf(cell), southOf(cell - columns)]
+export const eastEdge = (cell: number) => cell * 2
+export const southEdge = (cell: number) => cell * 2 + 1
+export const listEdges = (cell: number, columns: number) => [eastEdge(cell), eastEdge(cell - 1), southEdge(cell), southEdge(cell - columns)]
 
 export function spread(links: Links, from: number, isOpen: (door: number) => boolean = () => true): number[] {
   const steps = links.map(() => Infinity)
@@ -70,9 +70,9 @@ function hangDoors(rng: Rng, { columns, rooms, doors }: Plan) {
   for (const { id, band, from, width, cells } of rooms) {
     const anywhere = () => Math.floor(rng() * width)
     const sides = rng() < 0.55 ? ['north', 'south'] : [rng() < 0.5 ? 'north' : 'south']
-    for (const side of sides) doors.add(southOf(side === 'north' ? cells[anywhere()] - columns : cells[width + anywhere()]))
+    for (const side of sides) doors.add(southEdge(side === 'north' ? cells[anywhere()] - columns : cells[width + anywhere()]))
     const next = rooms[id]
-    if (next?.band === band && next.from === from + width && rng() < 0.3) doors.add(eastOf(cells[width - 1 + (rng() < 0.5 ? width : 0)]))
+    if (next?.band === band && next.from === from + width && rng() < 0.3) doors.add(eastEdge(cells[width - 1 + (rng() < 0.5 ? width : 0)]))
   }
 }
 
@@ -86,8 +86,8 @@ export function linkCells({ columns, rows, cells, doors, cuts, well }: Plan): Li
     links[to].push({ to: from, door })
   }
   for (let cell = 0; cell < cells.length; cell++) {
-    if (cell % columns < columns - 1) join(cell, cell + 1, eastOf(cell))
-    if (cell < (rows - 1) * columns) join(cell, cell + columns, southOf(cell))
+    if (cell % columns < columns - 1) join(cell, cell + 1, eastEdge(cell))
+    if (cell < (rows - 1) * columns) join(cell, cell + columns, southEdge(cell))
   }
   return links
 }
@@ -96,7 +96,7 @@ const isWhole = (plan: Plan) => spread(linkCells(plan), 0).every((steps, cell) =
 
 function blockCorridors(rng: Rng, plan: Plan, level: number) {
   const { columns, cells, cuts } = plan
-  const edges = cells.flatMap((room, cell) => (room === CORRIDOR && cell % columns < columns - 1 && cells[cell + 1] === CORRIDOR ? [eastOf(cell)] : []))
+  const edges = cells.flatMap((room, cell) => (room === CORRIDOR && cell % columns < columns - 1 && cells[cell + 1] === CORRIDOR ? [eastEdge(cell)] : []))
   for (const edge of shuffled(rng, edges).slice(0, Math.min(5, level - 1))) {
     cuts.add(edge)
     if (!isWhole(plan)) cuts.delete(edge)
@@ -111,7 +111,7 @@ function placeStairs(rng: Rng, plan: Plan) {
   const steps = spread(linkCells(plan), start.cells[0])
   const farthest = rooms.filter((room) => room !== start).sort((a, b) => steps[b.cells[0]] - steps[a.cells[0]])
   for (const room of farthest.slice(0, 3)) {
-    for (const cell of shuffled(rng, room.cells.filter((entry) => !edgesOf(entry, columns).some((edge) => doors.has(edge))))) {
+    for (const cell of shuffled(rng, room.cells.filter((entry) => !listEdges(entry, columns).some((edge) => doors.has(edge))))) {
       plan.well = cell
       room.kind = 'stairs'
       if (isWhole(plan)) return true

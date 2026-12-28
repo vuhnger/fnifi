@@ -1,6 +1,6 @@
 import { createRng } from '../../../../shared/common/rng.ts'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
-import { CELL, WALL, type Layout, type ReplicaRoom, centerOf, isOnPlan, roomIn } from '../../../../shared/map/replica.ts'
+import { CELL, WALL, type Layout, type ReplicaRoom, findCenter, isOnPlan, roomIn } from '../../../../shared/map/replica.ts'
 import { type Corner, Sheet } from './sheet.ts'
 
 type Palette = { dado: number; wall: number; floor: number; check: number }
@@ -148,7 +148,7 @@ function layFloor(layout: Layout) {
   const size = CELL / CHECKS
   layout.cells.forEach((_, cell) => {
     if (cell === layout.well) return
-    const { x, z } = centerOf(layout, cell)
+    const { x, z } = findCenter(layout, cell)
     const { floor: plain, check } = palettes[roomIn(layout, { x, z }).kind]
     for (let index = 0; index < CHECKS * CHECKS; index++) {
       const [column, row] = [index % CHECKS, Math.floor(index / CHECKS)]
@@ -163,7 +163,7 @@ export function buildShell(layout: Layout) {
   for (const piece of cutPieces(layout)) masonry.raise(piece)
   for (const { x1, z1, alongX, x2, z2 } of layout.doorways) masonry.bridge({ x: x1, z: z1, alongX, length: alongX ? x2 - x1 : z2 - z1 })
   layout.cells.forEach((_, cell) => {
-    const { x, z } = centerOf(layout, cell)
+    const { x, z } = findCenter(layout, cell)
     masonry.walls.quad([x - CELL / 2, CEILING_HEIGHT, z - CELL / 2], [CELL, 0, 0], [0, 0, CELL], 0xa9a690)
   })
   return { walls: masonry.walls, floor: layFloor(layout), glow: masonry.glow }

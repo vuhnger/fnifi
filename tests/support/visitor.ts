@@ -1,7 +1,7 @@
 import { type Point, distance } from '../../shared/common/math.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Input } from '../../shared/game/state.ts'
-import { type Fixture, type Replica, centerOf } from '../../shared/map/replica.ts'
+import { type Fixture, type Replica, findCenter } from '../../shared/map/replica.ts'
 import { CONSOLE_SEAT, TELETYPE_FRONT } from '../../shared/map/terminals.ts'
 import { PLAYER_RADIUS, SPEED } from '../../shared/game/rules.ts'
 
@@ -28,7 +28,7 @@ export function operate(sim: Simulation, player: Player) {
   sim.act(player.id, { type: 'console' })
 }
 
-export const runOf = (sim: Simulation) => sim.descent.view().run!
+export const findRun = (sim: Simulation) => sim.descent.view().run!
 export const stand = (player: Player): Input => ({ ...player.body, yaw: player.yaw, pitch: 0, crouched: false, height: 0, light: true })
 
 export function stepTo(sim: Simulation, player: Player, to: Point, speed: number = SPEED.walk) {
@@ -54,7 +54,7 @@ export class Visitor {
     const { sim, player } = this
     const replica = sim.world.replica!
     const { layout } = replica
-    const run = runOf(sim)
+    const run = findRun(sim)
     if (run.isFed) return this.use(layout.stairs, () => sim.act(player.id, { type: 'descend' }))
     if (run.cards >= run.needed) return this.work(replica, [layout.reader], () => sim.act(player.id, { type: 'hold', kind: 'deck' }))
     const left = layout.punches.filter((_, index) => run.punches[index] < 1)
@@ -62,7 +62,7 @@ export class Visitor {
   }
 
   private dangerAt(replica: Replica, at: Point) {
-    return Math.min(...runOf(this.sim).processes.filter(({ wake }) => wake === 'still').map((process) => replica.lengthTo(process, at)), Infinity)
+    return Math.min(...findRun(this.sim).processes.filter(({ wake }) => wake === 'still').map((process) => replica.lengthTo(process, at)), Infinity)
   }
 
   private work(replica: Replica, fixtures: readonly Fixture[], use: (fixture: Fixture) => void) {
@@ -74,7 +74,7 @@ export class Visitor {
     const field = fixtures.map((fixture) => replica.stepsFrom(fixture))
     const cells = replica.layout.cells.map((_, cell) => cell).filter((cell) => field[0][cell] < Infinity)
     const far = (cell: number) => Math.min(...field.map((steps) => steps[cell]))
-    this.refuge = centerOf(replica.layout, cells.sort((a, b) => far(b) - far(a))[0])
+    this.refuge = findCenter(replica.layout, cells.sort((a, b) => far(b) - far(a))[0])
   }
 
   private lure(replica: Replica, refuge: Point) {

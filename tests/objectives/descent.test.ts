@@ -7,17 +7,17 @@ import type { Action } from '../../shared/game/state.ts'
 import { START, roomAt } from '../../shared/map/building.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath, isOpenOn } from '../../shared/map/nav.ts'
-import { type Fixture, centerOf } from '../../shared/map/replica.ts'
+import { type Fixture, findCenter } from '../../shared/map/replica.ts'
 import { CONSOLE_SEAT, REPLICA_FLOOR, TELETYPE_FRONT, isInReplica } from '../../shared/map/terminals.ts'
 import { type Wake, Process } from '../../shared/monster/process.ts'
 import { Walker } from '../../src/game/player/walker.ts'
-import { FRAME, Visitor, crew, enter, operate, runOf, stand, walkTowards } from '../support/visitor.ts'
+import { FRAME, Visitor, crew, enter, operate, findRun, stand, walkTowards } from '../support/visitor.ts'
 
 const teams = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)
 const isInside = (player: Player) => isInReplica(player.body)
-const layoutOf = (sim: Simulation) => sim.world.replica!.layout
-const numberOf = (sim: Simulation, room: number) => layoutOf(sim).rooms[room].number
-const eventsOf = (sim: Simulation) => sim.drain().flatMap((event) => (event.type === 'descent' ? [event.act] : []))
+const findLayout = (sim: Simulation) => sim.world.replica!.layout
+const roomNumber = (sim: Simulation, room: number) => findLayout(sim).rooms[room].number
+const drainActs = (sim: Simulation) => sim.drain().flatMap((event) => (event.type === 'descent' ? [event.act] : []))
 
 function tick(sim: Simulation, seconds: number, each: () => void = () => {}) {
   for (let time = 0; time < seconds; time += FRAME) {
@@ -33,7 +33,7 @@ const standAt = (player: Player, { x, z }: Fixture) => {
 function release(sim: Simulation, wake: Wake, prey: readonly Player[], cellsAway = 6) {
   const { layout } = sim.world.replica!
   const steps = sim.world.replica!.stepsFrom(prey[0].body)
-  const process = new Process(0, wake, prey.map(({ id }) => id), centerOf(layout, steps.indexOf(cellsAway)))
+  const process = new Process(0, wake, prey.map(({ id }) => id), findCenter(layout, steps.indexOf(cellsAway)))
   const run = sim.descent['run']!
   run.processes = [process]
   run.age = DESCENT.calmSeconds
@@ -43,7 +43,7 @@ function release(sim: Simulation, wake: Wake, prey: readonly Player[], cellsAway
 function pace(sim: Simulation, player: Player, speed: number = SPEED.walk) {
   const { layout } = sim.world.replica!
   const home = { ...player.body }
-  const corridor = centerOf(layout, layout.cells.indexOf(0))
+  const corridor = findCenter(layout, layout.cells.indexOf(0))
   let goal: { x: number; z: number } = corridor
   return () => {
     if (distance(player.body, goal) < 0.5) goal = goal === corridor ? home : corridor
@@ -52,7 +52,7 @@ function pace(sim: Simulation, player: Player, speed: number = SPEED.walk) {
 }
 
 function finishLevel(sim: Simulation, limit = 400) {
-  const { level } = runOf(sim)
+  const { level } = findRun(sim)
   const visitors = [...sim.players.values()].filter(isInside).map((player) => new Visitor(sim, player))
   const isThere = () => sim.descent.view().run?.level === level
   for (let time = 0; time < limit && isThere(); time += FRAME) {
@@ -63,7 +63,7 @@ function finishLevel(sim: Simulation, limit = 400) {
 
 function clearLevel(sim: Simulation, player: Player) {
   sim.descent['run']!.isFed = true
-  standAt(player, layoutOf(sim).stairs)
+  standAt(player, findLayout(sim).stairs)
   sim.act(player.id, { type: 'descend' })
 }
 
@@ -85,7 +85,7 @@ describe('the terminals', () => {
     expect(sim.phase).toBe('playing')
     expect(sim.standing()).toEqual([])
     for (const player of players) {
-      standAt(player, layoutOf(sim).terminal)
+      standAt(player, findLayout(sim).terminal)
       sim.act(player.id, { type: 'teletype' })
     }
     expect(players.map(({ body }) => body)).toEqual(players.map(() => TELETYPE_FRONT))
@@ -202,7 +202,7 @@ describe('what lives there', () => {
       const { sim, player } = crew(1, { seed })
       enter(sim, player)
       tick(sim, DESCENT.calmSeconds + 0.2, () => sim.applyInput(player.id, stand(player)))
-      for (const process of runOf(sim).processes) expect(sim.world.replica!.lengthTo(process, player.body), `seed ${seed}`).toBeGreaterThan(14)
+      for (const process of findRun(sim).processes) expect(sim.world.replica!.lengthTo(process, player.body), `seed ${seed}`).toBeGreaterThan(14)
     }
   })
 
@@ -219,7 +219,7 @@ describe('a level', () => {
     const { sim, players } = crew(count, { seed: 20 + count })
     enter(sim, ...players)
     finishLevel(sim, 260)
-    expect(eventsOf(sim)).toContain('descended')
+    expect(drainActs(sim)).toContain('descended')
   })
 
   it.each([1, 2, 3])('can be finished alone on level %i', (level) => {
@@ -233,14 +233,14 @@ describe('a level', () => {
   it('keeps what was done on a punch when the player lets go', () => {
     const { sim, player } = crew(1)
     enter(sim, player)
-    standAt(player, layoutOf(sim).punches[0])
+    standAt(player, findLayout(sim).punches[0])
     sim.act(player.id, { type: 'hold', kind: 'card', punch: 0 })
     tick(sim, 1)
-    const reached = runOf(sim).punches[0]
+    const reached = findRun(sim).punches[0]
     expect(reached).toBeGreaterThan(0.2)
     sim.act(player.id, { type: 'release' })
     tick(sim, 1)
-    expect(runOf(sim).punches[0]).toBe(reached)
+    expect(findRun(sim).punches[0]).toBe(reached)
     sim.act(player.id, { type: 'hold', kind: 'card', punch: 0 })
     expect(player.hold?.progress).toBe(reached)
   })
@@ -252,12 +252,12 @@ describe('a level', () => {
     const { live } = sim.descent.view(watching.id).run!.plan!
     expect(live).toHaveLength(cardsFor(1, 2))
     expect(sim.descent.view(inside.id).run!.plan).toBeNull()
-    layoutOf(sim).punches.forEach((punch, index) => {
+    findLayout(sim).punches.forEach((punch, index) => {
       standAt(inside, punch)
       sim.descent.complete(inside, { kind: 'card', progress: 1, subject: String(index) })
-      expect(eventsOf(sim).at(-1)).toBe(live.includes(index) ? 'card' : 'blank')
+      expect(drainActs(sim).at(-1)).toBe(live.includes(index) ? 'card' : 'blank')
     })
-    expect(runOf(sim).cards).toBe(cardsFor(1, 2))
+    expect(findRun(sim).cards).toBe(cardsFor(1, 2))
   })
 
   it('takes everybody down together and gets deeper every time', () => {
@@ -265,7 +265,7 @@ describe('a level', () => {
     enter(sim, ...players)
     for (let level = 2; level < 12; level++) {
       clearLevel(sim, players[level % 3])
-      expect(runOf(sim)).toMatchObject({ level, cards: 0, isFed: false })
+      expect(findRun(sim)).toMatchObject({ level, cards: 0, isFed: false })
       expect(players.every(isInside)).toBe(true)
       sim.update(0.1)
     }
@@ -285,17 +285,17 @@ describe('a level', () => {
     enter(sim, player)
     clearLevel(sim, player)
     clearLevel(sim, player)
-    standAt(player, layoutOf(sim).terminal)
+    standAt(player, findLayout(sim).terminal)
     sim.act(player.id, { type: 'teletype' })
     tick(sim, DESCENT.restSeconds + 1)
     enter(sim, player)
-    expect(runOf(sim).level).toBe(3)
+    expect(findRun(sim).level).toBe(3)
     release(sim, 'still', [player], 2)
     tick(sim, 4)
     expect(isInside(player)).toBe(false)
     tick(sim, DESCENT.restSeconds + 1)
     enter(sim, player)
-    expect(runOf(sim).level).toBe(2)
+    expect(findRun(sim).level).toBe(2)
   })
 })
 
@@ -312,50 +312,50 @@ describe('the console', () => {
 
   it('shuts one room at a time, and the doors open again by themselves', () => {
     const { sim, watching } = manned()
-    const order = (room: number) => sim.act(watching.id, { type: 'command', room: numberOf(sim, room), order: 'doors' })
+    const order = (room: number) => sim.act(watching.id, { type: 'command', room: roomNumber(sim, room), order: 'doors' })
     order(1)
     order(2)
-    expect(runOf(sim).shut).toEqual([1])
+    expect(findRun(sim).shut).toEqual([1])
     tick(sim, DESCENT.shutSeconds + 0.2)
-    expect(runOf(sim).shut).toEqual([])
+    expect(findRun(sim).shut).toEqual([])
     order(2)
-    expect(runOf(sim).shut).toEqual([])
+    expect(findRun(sim).shut).toEqual([])
     tick(sim, DESCENT.shutRestSeconds)
     order(2)
-    expect(runOf(sim).shut).toEqual([2])
+    expect(findRun(sim).shut).toEqual([2])
   })
 
   it('lights one room for a while', () => {
     const { sim, watching } = manned()
-    sim.act(watching.id, { type: 'command', room: numberOf(sim, 3), order: 'lamp' })
-    expect(runOf(sim).lit).toEqual([3])
+    sim.act(watching.id, { type: 'command', room: roomNumber(sim, 3), order: 'lamp' })
+    expect(findRun(sim).lit).toEqual([3])
     tick(sim, DESCENT.lampSeconds + 0.2)
-    expect(runOf(sim).lit).toEqual([])
+    expect(findRun(sim).lit).toEqual([])
   })
 
   it('reaches every room that shares the number', () => {
     const { sim, watching, inside } = manned()
-    while (runOf(sim).level < 6) clearLevel(sim, inside)
-    const { rooms } = layoutOf(sim)
+    while (findRun(sim).level < 6) clearLevel(sim, inside)
+    const { rooms } = findLayout(sim)
     const twins = rooms.filter(({ number }) => rooms.filter((room) => room.number === number).length > 1 && number !== '')
     expect(twins.length).toBeGreaterThan(1)
     const shared = rooms.filter(({ number }) => number === twins[0].number).map(({ id }) => id)
     sim.act(watching.id, { type: 'command', room: twins[0].number, order: 'lamp' })
     sim.act(watching.id, { type: 'command', room: twins[0].number, order: 'doors' })
-    expect(runOf(sim)).toMatchObject({ lit: shared, shut: shared })
+    expect(findRun(sim)).toMatchObject({ lit: shared, shut: shared })
   })
 
   it('obeys nobody else and no room that does not exist', () => {
     const { sim, inside, watching } = manned()
     for (const order of ['doors', 'lamp'] as const) {
-      sim.act(inside.id, { type: 'command', room: numberOf(sim, 1), order })
+      sim.act(inside.id, { type: 'command', room: roomNumber(sim, 1), order })
       for (const room of ['', '0000']) sim.act(watching.id, { type: 'command', room, order })
       sim.act(watching.id, { type: 'rise' })
-      sim.act(watching.id, { type: 'command', room: numberOf(sim, 1), order })
+      sim.act(watching.id, { type: 'command', room: roomNumber(sim, 1), order })
       operate(sim, watching)
     }
-    expect(runOf(sim)).toMatchObject({ shut: [], lit: [] })
-    expect(eventsOf(sim)).toEqual([])
+    expect(findRun(sim)).toMatchObject({ shut: [], lit: [] })
+    expect(drainActs(sim)).toEqual([])
   })
 
   it('shows the simulation to nobody who is neither in it nor at the console', () => {
@@ -376,7 +376,7 @@ describe('the rest of the night', () => {
       let heard = 0
       tick(sim, DESCENT.announceSeconds * 2, () => {
         player.status = 'active'
-        heard += eventsOf(sim).filter((act) => act === 'found').length
+        heard += drainActs(sim).filter((act) => act === 'found').length
       })
       return heard
     }
@@ -441,7 +441,7 @@ describe('the connection', () => {
     const { sim, players: [away, other] } = crew(2)
     enter(sim, away, other)
     sim.disconnect(away.id)
-    standAt(other, layoutOf(sim).terminal)
+    standAt(other, findLayout(sim).terminal)
     sim.act(other.id, { type: 'teletype' })
     sim.update(0.1)
     sim.reconnect(away.id)
@@ -462,7 +462,7 @@ describe('the connection', () => {
     enter(sim, player)
     walker.correct(sim.applyInput(player.id, { ...stand(player), ...walker.body })!, sim.world)
     expect(walker.body).toEqual(player.body)
-    standAt(player, layoutOf(sim).terminal)
+    standAt(player, findLayout(sim).terminal)
     walker.place(player.body)
     sim.act(player.id, { type: 'teletype' })
     walker.correct(sim.applyInput(player.id, { ...stand(player), ...walker.body })!, sim.world)
@@ -494,13 +494,13 @@ describe('hostile messages', () => {
   it('do nothing from the wrong floor, from out of reach, through a wall or too early', () => {
     const { sim, players: [inside, outside] } = crew(2)
     enter(sim, inside)
-    const { punches, reader, stairs, terminal, arrival } = layoutOf(sim)
+    const { punches, reader, stairs, terminal, arrival } = findLayout(sim)
     const { x, z } = punches[0]
     const attempts: Action[] = [{ type: 'hold', kind: 'card', punch: 0 }, { type: 'hold', kind: 'card', punch: 99 }, { type: 'hold', kind: 'deck' }, { type: 'descend' }]
-    const corridor = centerOf(layoutOf(sim), layoutOf(sim).cells.indexOf(0))
+    const corridor = findCenter(findLayout(sim), findLayout(sim).cells.indexOf(0))
     for (const body of [{ floor: 2, x, z }, { floor: REPLICA_FLOOR, ...corridor }]) {
       for (const player of [inside, outside]) {
-        for (const action of [...attempts, { type: 'command', room: numberOf(sim, 1), order: 'doors' } as const]) {
+        for (const action of [...attempts, { type: 'command', room: roomNumber(sim, 1), order: 'doors' } as const]) {
           player.body = { ...body }
           sim.act(player.id, action)
           expect(player.hold).toBeNull()
@@ -513,7 +513,7 @@ describe('hostile messages', () => {
       for (const action of attempts) sim.act(inside.id, action)
       expect(inside.hold).toBeNull()
     }
-    expect(runOf(sim)).toMatchObject({ level: 1, isFed: false })
+    expect(findRun(sim)).toMatchObject({ level: 1, isFed: false })
     inside.body = { floor: REPLICA_FLOOR, ...arrival }
     expect(sim.applyInput(inside.id, { ...stand(inside), x: arrival.x + 12 })).not.toBeNull()
     expect(sim.applyInput(inside.id, { ...stand(inside), floor: 0 })).not.toBeNull()

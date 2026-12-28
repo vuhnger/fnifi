@@ -4,7 +4,7 @@ import { refugeFrom } from '../game/refuge.ts'
 import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, cardsFor, wakesFor } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { Action, DescentView, Hold, RunView } from '../game/state.ts'
-import { Replica, centerOf, layOut } from '../map/replica.ts'
+import { Replica, findCenter, layOut } from '../map/replica.ts'
 import { CONSOLE_SEAT, REPLICA_FLOOR, TELETYPE_FRONT, isInReplica } from '../map/terminals.ts'
 import { type Body, isBeside } from '../map/world.ts'
 import { Process } from '../monster/process.ts'
@@ -238,7 +238,7 @@ export class Descent {
     const fields = (crew.length > 0 ? crew.map(({ body }) => body) : [layout.arrival]).map((body) => replica.stepsFrom(body))
     const nearest = layout.cells.map((_, cell) => Math.min(...fields.map((steps) => steps[cell])))
     const farthest = Math.max(...nearest.filter((steps) => steps < Infinity))
-    return centerOf(layout, pick(this.rng, nearest.flatMap((steps, cell) => (steps < Infinity && steps >= farthest * APART ? [cell] : []))))
+    return findCenter(layout, pick(this.rng, nearest.flatMap((steps, cell) => (steps < Infinity && steps >= farthest * APART ? [cell] : []))))
   }
 
   private reward(level: number) {

@@ -1,5 +1,5 @@
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
-import { CELL, type Layout, centerOf } from '../../../../shared/map/replica.ts'
+import { CELL, type Layout, findCenter } from '../../../../shared/map/replica.ts'
 import { at, merged, rod, slab } from '../../engine/shapes.ts'
 
 const STEPS = 10
@@ -13,7 +13,7 @@ const IRON = 0x2a2d2c
 const HALF = CELL / 2
 const BARS = 22
 
-export const wellOf = (layout: Layout) => ({ ...centerOf(layout, layout.well), yaw: layout.stairs.yaw })
+export const findWell = (layout: Layout) => ({ ...findCenter(layout, layout.well), yaw: layout.stairs.yaw })
 
 export const WAY_OUT = { x: 0, y: 1.05 - DEPTH, z: HALF - 0.13, width: 1.15, height: 2.1 }
 
