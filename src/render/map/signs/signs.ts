@@ -5,6 +5,7 @@ import { STAGE_DOOR } from '../../../../shared/map/pub.ts'
 import { canvasOf, drawingOf, textureOf } from '../../engine/canvas.ts'
 import { createExitPicture } from './exitPicture.ts'
 import { PLATE_RATIO, plateSpots } from './plateSpots.ts'
+import { WAY_SIGN, cellOf, createWayPicture, waySpots } from './wayfinding.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
 
@@ -65,6 +66,14 @@ function doorPlates() {
 }
 export type Plates = ReturnType<typeof doorPlates>['plates']
 
+const createCasing = () => new THREE.MeshStandardMaterial({ color: 0x1c1f20, roughness: 0.6 })
+
+function createRod(y: number, casing: THREE.Material) {
+  const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, CEILING_HEIGHT - y - 0.1, 0.02), casing)
+  rod.position.y = (CEILING_HEIGHT - y) / 2 + 0.05
+  return rod
+}
+
 function exitSigns() {
   const spots: (ExitSign & { alongX: boolean })[] = [
     { floor: 0, x: 92.5, y: 2.72, z: 2.2, alongX: true },
@@ -85,24 +94,48 @@ function exitSigns() {
   const picture = createExitPicture()
   const material = new THREE.MeshBasicMaterial({ map: picture.texture })
   material.color.setScalar(1.5)
-  const casing = new THREE.MeshStandardMaterial({ color: 0x1c1f20, roughness: 0.6 })
+  const casing = createCasing()
   const boxGeometry = new THREE.BoxGeometry(0.44, 0.23, 0.05)
   const faceGeometry = new THREE.PlaneGeometry(0.4, 0.2)
   const group = new THREE.Group()
   for (const { floor, x, y, z, alongX } of spots) {
     const sign = new THREE.Group()
-    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, CEILING_HEIGHT - y - 0.1, 0.02), casing)
-    rod.position.y = (CEILING_HEIGHT - y) / 2 + 0.05
     const front = new THREE.Mesh(faceGeometry, material)
     front.position.z = 0.027
     const back = new THREE.Mesh(faceGeometry, material)
     back.position.z = -0.027
     back.rotation.y = Math.PI
-    sign.add(new THREE.Mesh(boxGeometry, casing), rod, front, back)
+    sign.add(new THREE.Mesh(boxGeometry, casing), createRod(y, casing), front, back)
     facing(sign, floor, x, y, z, alongX ? 0 : 1, alongX ? 1 : 0)
     group.add(sign)
   }
   return { group, spots, setNight: picture.setNight }
+}
+
+function waySigns() {
+  const { width, height, y } = WAY_SIGN
+  const picture = createWayPicture()
+  const material = new THREE.MeshBasicMaterial({ map: picture.texture })
+  const casing = createCasing()
+  const box = new THREE.BoxGeometry(width + 0.04, height + 0.04, 0.04)
+  const group = new THREE.Group()
+  for (const { floor, x, z, nx, nz, arrow, isHung } of waySpots) {
+    const sign = new THREE.Group()
+    const face = new THREE.Mesh(plate(width, height, cellOf(arrow)), material)
+    face.position.z = 0.022
+    sign.add(new THREE.Mesh(box, casing), face)
+    if (isHung) {
+      for (const side of [-1, 1]) {
+        const rod = createRod(y + height / 2 - 0.1, casing)
+        rod.position.x = side * width * 0.4
+        rod.position.y += height / 2 - 0.1
+        sign.add(rod)
+      }
+    }
+    facing(sign, floor, x, y, z, nx, nz)
+    group.add(sign)
+  }
+  return { group, setNight: picture.setNight }
 }
 
 function nearestPlaster(floor: Floor, from: { x: number; z: number }) {
@@ -142,7 +175,8 @@ function floorNumbers() {
 export function buildSigns() {
   const group = new THREE.Group()
   const exits = exitSigns()
+  const ways = waySigns()
   const { group: doorSigns, plates } = doorPlates()
-  group.add(doorSigns, exits.group, floorNumbers())
-  return { group, exits: exits.spots, plates, setExits: exits.setNight }
+  group.add(doorSigns, exits.group, ways.group, floorNumbers())
+  return { group, exits: exits.spots, plates, setNight: (night: number) => (exits.setNight(night), ways.setNight(night)) }
 }

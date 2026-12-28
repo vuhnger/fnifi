@@ -2,6 +2,7 @@ import { type Door, type Room, type Wall, WALL_THICKNESS, doors, roomAt, roomByI
 import { DOOR_HEIGHT } from '../../../../shared/map/shapes.ts'
 import { strings } from '../../../locales/strings.ts'
 import { leafKindOf } from '../shell/leaves.ts'
+import { hasWaySign } from './wayfinding.ts'
 
 type PlateSpot = { inner: Room; name: string; floor: Door['floor']; x: number; y: number; z: number; nx: number; nz: number; width: number }
 
@@ -55,5 +56,6 @@ export const plateSpots: PlateSpot[] = labelled.flatMap(({ door, inner, name }) 
   if (!place) return []
   const { along, y, width } = place
   const [nx, nz] = alongX ? [0, facing] : [facing, 0]
+  if (y === ABOVE_HEIGHT && hasWaySign(door, nx, nz)) return []
   return [{ inner, name, floor, x: x + (alongX ? along : facing * PROUD), y, z: z + (alongX ? facing * PROUD : along), nx, nz, width }]
 })

@@ -153,6 +153,7 @@
     "Textures and models: Poly Haven",
     "Pantemannen is fictional."
   ],
+  "signs": { "tower": "Master tower", "machine": "Bottle machine", "floor": "Floor {floor}" },
   "machines": ["in the canteen", "on floor 2", "on floor 3", "on floor 1 of the master tower", "on floor 4 of the master tower", "on floor 7 of the master tower", "on floor 10 of the master tower"],
   "hud": {
     "night": "Night {night}",
@@ -210,6 +211,7 @@
     "last": "Give it to him, or a machine",
     "power": "Turn the power back on",
     "deposit": "Deliver your bottles",
+    "tower": "Master tower, floor {floor}",
     "collect": "Find bottles",
     "office": "Unlock Foreningskontoret",
     "planet": "Answer the questions, quickly",

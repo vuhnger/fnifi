@@ -6,7 +6,7 @@ import { createIcon, setIcon } from './icons.ts'
 import { WayLine } from './wayLine.ts'
 
 type Mate = Pick<PlayerView, 'id' | 'name' | 'status' | 'held'>
-type CrewState = { snapshot: { players: Snapshot['players'] }; self: Pick<PlayerView, 'id' | 'floor'>; rescue: Rescue | null; rescueTurn: number }
+type CrewState = { snapshot: { players: Snapshot['players'] }; self: Pick<PlayerView, 'id' | 'floor' | 'x' | 'z'>; rescue: Rescue | null; rescueTurn: number }
 
 const { hud } = strings
 const states: Partial<Record<PlayerStatus, string>> = { dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
@@ -32,7 +32,7 @@ export class Crew {
     if (fallen) {
       setIcon(this.icon, fallen.held ? 'trapped' : 'revive')
       text(this.name, describeMate(fallen))
-      this.way.update(rescue, self.floor, rescueTurn)
+      this.way.update(rescue, self, rescueTurn)
     }
     this.updateList(others.filter((mate) => mate !== fallen))
   }

@@ -1,4 +1,7 @@
 import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
+import { isTowerSpot } from '../../../shared/game/rules.ts'
+import { nameFloor } from '../../../shared/map/shapes.ts'
+import type { Body } from '../../../shared/map/world.ts'
 import type { GoalKind, Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
@@ -82,10 +85,17 @@ export function describeTask({ objective, finale, players, possession }: Pick<Sn
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
 }
 
-export function describeWay(guide: Way, floor: number): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
-  const floors = Math.abs(guide.place.floor - floor)
-  const isUp = guide.place.floor > floor
+const isOnTowerFloor = (guide: Way, self: Body) => self.floor === guide.place.floor && isTowerSpot(self)
+
+function describePlace(guide: Way, self: Body) {
+  if (!isTowerSpot(guide.place) || isOnTowerFloor(guide, self)) return nameGoal(guide)
+  return fill(strings.guide.tower, { floor: nameFloor(guide.place.floor) })
+}
+
+export function describeWay(guide: Way, self: Body): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
+  const floors = Math.abs(guide.place.floor - self.floor)
+  const isUp = guide.place.floor > self.floor
   const { up, down, farUp, farDown } = strings.guide
   const line = floors === 1 ? (isUp ? up : down) : isUp ? farUp : farDown
-  return { room: nameGoal(guide), distance: Math.ceil(guide.distance), climb: floors === 0 ? null : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
+  return { room: describePlace(guide, self), distance: Math.ceil(guide.distance), climb: floors === 0 ? null : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
 }

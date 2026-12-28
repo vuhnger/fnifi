@@ -1,3 +1,4 @@
+import type { Body } from '../../../shared/map/world.ts'
 import type { Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, svg, text } from '../dom.ts'
@@ -18,11 +19,11 @@ export class WayLine {
     this.arrow.classList.add('arrow')
   }
 
-  update(way: Way | null, floor: number, turn: number) {
+  update(way: Way | null, self: Body, turn: number) {
     this.root.hidden = way === null
     this.arrow.classList.toggle('on', way !== null)
     if (!way) return
-    const { room, distance, climb } = describeWay(way, floor)
+    const { room, distance, climb } = describeWay(way, self)
     this.stairs.classList.toggle('on', climb !== null)
     if (climb) setIcon(this.stairs, climb.icon)
     text(this.climb, climb?.text ?? '')
