@@ -326,6 +326,15 @@ describe('the console', () => {
     expect(findRun(sim).shut).toEqual([2])
   })
 
+  it('keeps the plan from the dead, who only see what those inside see', () => {
+    const { sim, players: [inside, watching, lost, busy] } = crew(4)
+    operate(sim, watching)
+    enter(sim, inside)
+    lost.status = 'dead'
+    expect(sim.snapshot(lost.id).descent.run).toMatchObject({ level: 1, plan: null })
+    expect(sim.snapshot(busy.id).descent.run).toBeNull()
+  })
+
   it('lights one room for a while', () => {
     const { sim, watching } = manned()
     sim.act(watching.id, { type: 'command', room: roomNumber(sim, 3), order: 'lamp' })

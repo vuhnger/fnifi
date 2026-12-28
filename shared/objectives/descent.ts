@@ -4,7 +4,7 @@ import { isBottleNight } from '../game/nights.ts'
 import { refugeFrom } from '../game/refuge.ts'
 import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, cardsFor, wakesFor } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import type { Action, DescentView, Hold, RunView } from '../game/state.ts'
+import { type Action, type DescentView, type Hold, type RunView, isUnharmed } from '../game/state.ts'
 import { Replica, findCenter, layOut } from '../map/replica.ts'
 import { CONSOLE_SEAT, REPLICA_FLOOR, TELETYPE_FRONT, isInReplica } from '../map/terminals.ts'
 import { type Body, isBeside } from '../map/world.ts'
@@ -138,7 +138,7 @@ export class Descent {
     const { run, operator, isOpen, level } = this
     const player = viewer === undefined ? undefined : this.sim.players.get(viewer)
     const isOperator = player !== undefined && player === operator
-    const isWatching = run && (isOperator || viewer === undefined || (player && isInReplica(player.body)))
+    const isWatching = run && (isOperator || viewer === undefined || (player && (isInReplica(player.body) || !isUnharmed(player))))
     return { isOpen, level: run?.level ?? level, operator: operator?.id ?? null, run: isWatching ? this.describe(run, isOperator) : null }
   }
 

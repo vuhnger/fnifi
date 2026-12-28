@@ -8,6 +8,7 @@ import { syncReplica } from '../../src/game/objectives/replicaSync.ts'
 import { Actions } from '../../src/game/player/actions.ts'
 import type { Command, Controls } from '../../src/game/player/controls.ts'
 import { type Surroundings, findTarget } from '../../src/game/player/targets.ts'
+import { Lookout } from '../../src/game/player/lookout.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { deepestLevel, recordLevel } from '../../src/game/session/depth.ts'
 import type { Session } from '../../src/game/session/session.ts'
@@ -121,7 +122,7 @@ describe('typing at the console', () => {
     const room = findRun(sim) && sim.world.replica!.layout.rooms[2].number
     const controls = { digits: '', using: false, emotes: { close: vi.fn() }, commands: (): Command[] => [] }
     const act = vi.fn()
-    const actions = new Actions(controls as unknown as Controls, { dismiss: () => false } as unknown as Hud, vi.fn())
+    const actions = new Actions(controls as unknown as Controls, { dismiss: () => false } as unknown as Hud, new Lookout(), vi.fn())
     const type = (digits: string) => {
       controls.digits = digits
       const snapshot = sim.snapshot(ben.id)

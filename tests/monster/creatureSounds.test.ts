@@ -351,7 +351,7 @@ describe('the machine under the surprise', () => {
   it('lets the others hear who is typing, and nobody upstairs', () => {
     const studio = createStudio()
     const sounds = new ProcessSounds(studio.engine)
-    const typist = { ...inside, hold: { kind: 'card' as const, progress: 0.2, subject: '0', pace: 1 } }
+    const typist = { ...inside, hold: { kind: 'card' as const, progress: 0.2, subject: '0', pace: 1, isShared: false } }
     sounds.update(run, [typist], { ...inside, floor: 2 }, null)
     expect(studio.started).toEqual([])
     sounds.update({ ...run, processes: [] }, [typist], inside, null)
