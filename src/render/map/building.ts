@@ -125,7 +125,7 @@ export class Building {
     this.memes.setNight(night)
     this.machines.setNight(night)
     this.outside.onlookers.setNight(night)
-    this.signs.setExits(night)
+    this.signs.setNight(night)
     scrawlOnPlates(this.signs.plates, night)
   }
 

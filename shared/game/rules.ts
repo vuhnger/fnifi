@@ -1,4 +1,4 @@
-import { type Floor, isUnderground, roomAt, stairAt } from '../map/building.ts'
+import { type Floor, MACHINES, isMachineOn, isUnderground, roomAt, stairAt } from '../map/building.ts'
 import { type Spot, spots } from '../map/furniture/furniture.ts'
 import { clamp } from '../common/math.ts'
 import { distanceToWalkable } from '../map/grid.ts'
@@ -395,6 +395,7 @@ export function isTowerSpot({ floor, x, z }: Body) {
   const room = roomAt(floor, x, z)
   return room !== null && isInTower(room)
 }
+export const towerMachineOn = (night: number) => MACHINES.find((machine) => isTowerSpot(machine) && isMachineOn(night, machine))
 
 export const clockHours = (elapsed: number) => (elapsed / NIGHT_SECONDS) * DAWN_HOUR
 export const latenessAt = (elapsed: number) => clamp((elapsed - NIGHT_SECONDS) / LATE.worstAfter, 0, 1)

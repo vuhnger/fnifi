@@ -1,4 +1,5 @@
-import { FILAMENT_PRINTER, MICROWAVE } from '../../../shared/map/building.ts'
+import { isTowerSpot } from '../../../shared/game/rules.ts'
+import { FILAMENT_PRINTER, MACHINES, MICROWAVE, isMachineOn } from '../../../shared/map/building.ts'
 import { CLIP_RATE } from '../../../shared/game/protocol.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
 import type { GameEvent, PlayerView, Snapshot } from '../../../shared/game/state.ts'
@@ -42,6 +43,7 @@ export class Sounds {
   private readonly shots: ShotQueue
   private readonly microwave: MachineHum
   private readonly printer: MachineHum
+  private readonly machines: { machine: (typeof MACHINES)[number]; hum: MachineHum }[]
   private readonly dj: DjSounds
   private scape: Soundscape | null = null
   private illusions: Illusions | null = null
@@ -80,6 +82,7 @@ export class Sounds {
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MachineHum(this.engine, 'microwaveHum', MICROWAVE)
     this.printer = new MachineHum(this.engine, 'printing', FILAMENT_PRINTER)
+    this.machines = MACHINES.filter(isTowerSpot).map((machine) => ({ machine, hum: new MachineHum(this.engine, 'fridges', machine) }))
     this.dj = new DjSounds(this.engine)
   }
 
@@ -112,6 +115,7 @@ export class Sounds {
     this.guardRobot?.end()
     this.microwave.end()
     this.printer.end()
+    for (const { hum } of this.machines) hum.end()
     this.dj.end()
     this.drone.end()
     this.weeping?.end()
@@ -151,6 +155,7 @@ export class Sounds {
     this.calls?.update(dt, monster, state.night, occluded)
     this.microwave.update(microwave.stage === 'running' && state.powered, state)
     this.printer.update(printer.stage === 'printing', state)
+    for (const { machine, hum } of this.machines) hum.update(state.powered && isMachineOn(state.night, machine) && Math.abs(machine.floor - state.floor) <= 1, state)
     this.dj.update(elapsed, state.powered, state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.guardRobot?.update(dt, guardRobot, state)

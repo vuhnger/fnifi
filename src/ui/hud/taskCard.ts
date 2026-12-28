@@ -1,3 +1,4 @@
+import type { Body } from '../../../shared/map/world.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import { fill } from '../../locales/strings.ts'
 import { h, restart, svg, text } from '../dom.ts'
@@ -5,7 +6,7 @@ import { createIcon, setIcon } from './icons.ts'
 import type { Task } from './task.ts'
 import { WayLine } from './wayLine.ts'
 
-type Bearing = { guide: Guide | null; self: { floor: number }; turn: number }
+type Bearing = { guide: Guide | null; self: Body; turn: number }
 
 const CIRCLE = 'M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0-88'
 
@@ -39,7 +40,7 @@ export class TaskCard {
     this.left.style.strokeDasharray = `${(task.share ?? 0).toFixed(3)} 2`
     this.countdown.hidden = task.left === null
     text(this.countdown, formatLeft(task.left ?? 0))
-    this.way.update(guide?.kind === 'trapped' ? null : guide, self.floor, turn)
+    this.way.update(guide?.kind === 'trapped' ? null : guide, self, turn)
     this.updatePlaces(task)
   }
 

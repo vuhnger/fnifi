@@ -1,18 +1,34 @@
 import * as THREE from 'three'
 import { type Floor, FLOOR_HEIGHT, MACHINES, isMachineOn } from '../../../shared/map/building.ts'
-import { BREAKER } from '../../../shared/game/rules.ts'
+import { BREAKER, towerMachineOn } from '../../../shared/game/rules.ts'
+import { nameFloor } from '../../../shared/map/shapes.ts'
+import { fill, strings } from '../../locales/strings.ts'
 import { canvasOf, drawingOf, textureOf } from '../engine/canvas.ts'
 import { mergeGeometries } from '../engine/geometry.ts'
 
 const FLOORS_IN_VIEW = 2
 
+function drawDisplay({ context, texture }: ReturnType<typeof drawingOf>, text: string) {
+  context.fillStyle = text ? '#0c2417' : '#020303'
+  context.fillRect(0, 0, 256, 160)
+  context.fillStyle = '#9dffc4'
+  context.font = `700 ${text.length > 8 ? 34 : 70}px "Courier New", monospace`
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(text, 128, 82, 236)
+  texture.needsUpdate = true
+}
+
 export class MachineFaces {
   readonly root = new THREE.Group()
   readonly mouths: THREE.Vector3[]
   private readonly display = drawingOf(256, 160)
+  private readonly pointer = drawingOf(256, 160)
   private readonly fronts: THREE.Group[]
   private readonly lights: THREE.Group[]
   private readonly ring = new THREE.MeshBasicMaterial()
+  private readonly pointers: THREE.Group[]
+  private elsewhere = ''
   private shown = ''
 
   constructor() {
@@ -26,11 +42,13 @@ export class MachineFaces {
     })
     this.root.add(...this.fronts)
     this.mouths = this.fronts.map((group) => group.localToWorld(new THREE.Vector3(0, 1.02, 0)))
-    this.lights = this.fronts.map((front) => {
-      const lights = new THREE.Group()
-      front.add(lights)
-      return lights
+    const addGroups = () => this.fronts.map((front) => {
+      const group = new THREE.Group()
+      front.add(group)
+      return group
     })
+    this.lights = addGroups()
+    this.pointers = addGroups()
     const addTo = (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => groups.forEach((group) => group.add(new THREE.Mesh(geometry, material)))
     addTo(this.fronts, new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 }), new THREE.PlaneGeometry(0.96, 0.3).translate(0, 1.77, 0.002))
     const trim = [
@@ -41,7 +59,9 @@ export class MachineFaces {
     addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 }), mergeGeometries(trim.map((geometry) => ({ geometry, matrix: new THREE.Matrix4() }))))
     addTo(this.fronts, new THREE.MeshBasicMaterial({ color: 0x010101 }), new THREE.CircleGeometry(0.1, 32).translate(0, 1.02, 0.004))
     addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), new THREE.PlaneGeometry(0.8, 0.45).translate(0, 0.38, 0.002))
-    addTo(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), new THREE.PlaneGeometry(0.44, 0.275).translate(0, 1.4, 0.016))
+    const screen = new THREE.PlaneGeometry(0.44, 0.275).translate(0, 1.4, 0.016)
+    addTo(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), screen)
+    addTo(this.pointers, new THREE.MeshBasicMaterial({ map: this.pointer.texture }), screen)
     addTo(this.lights, this.ring, new THREE.RingGeometry(0.135, 0.145, 40).translate(0, 1.02, 0.004))
     this.show('0 / 0', true)
   }
@@ -58,7 +78,13 @@ export class MachineFaces {
   }
 
   setNight(night: number) {
-    for (const [index, machine] of MACHINES.entries()) this.lights[index].visible = isMachineOn(night, machine)
+    const machine = towerMachineOn(night)
+    this.elsewhere = machine ? fill(strings.signs.floor, { floor: nameFloor(machine.floor) }) : ''
+    drawDisplay(this.pointer, this.elsewhere)
+    for (const [index, other] of MACHINES.entries()) {
+      this.lights[index].visible = isMachineOn(night, other)
+      this.pointers[index].visible = !this.lights[index].visible
+    }
   }
 
   showNear(floor: Floor) {
@@ -70,15 +96,8 @@ export class MachineFaces {
     this.ring.color.set(powered ? 0x38e07a : 0x0a120d)
     if (next === this.shown) return
     this.shown = next
-    const { context, texture } = this.display
-    context.fillStyle = next ? '#0c2417' : '#020303'
-    context.fillRect(0, 0, 256, 160)
-    context.fillStyle = '#9dffc4'
-    context.font = `700 ${next.length > 8 ? 34 : 70}px "Courier New", monospace`
-    context.textAlign = 'center'
-    context.textBaseline = 'middle'
-    context.fillText(next, 128, 82, 236)
-    texture.needsUpdate = true
+    drawDisplay(this.display, next)
+    drawDisplay(this.pointer, powered ? this.elsewhere : '')
   }
 }
 

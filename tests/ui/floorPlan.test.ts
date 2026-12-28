@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type Guide, turnTowards } from '../../src/game/player/guide.ts'
 import { isNearGoal, placeOnPlan, warp } from '../../src/ui/hud/floorPlan.ts'
+import { isTowerSpot } from '../../shared/game/rules.ts'
+import { MACHINES, START } from '../../shared/map/building.ts'
+import type { Body } from '../../shared/map/world.ts'
 import { describeWay } from '../../src/ui/hud/task.ts'
 
 const body = { floor: 1, x: 40, z: 9 }
@@ -41,7 +44,7 @@ describe('floor plan', () => {
 })
 
 describe('the way', () => {
-  it('names the room and rounds the distance up', () => expect(describeWay(guideTo({}), 1)).toEqual({ room: 'Smalltalk', distance: 13, climb: null }))
+  it('names the room and rounds the distance up', () => expect(describeWay(guideTo({}), body)).toEqual({ room: 'Smalltalk', distance: 13, climb: null }))
 
   it.each([
     [0, { icon: 'upstairs', text: '1 floor up' }],
@@ -49,5 +52,12 @@ describe('the way', () => {
     [2, { icon: 'downstairs', text: '1 floor down' }],
     [-1, { icon: 'upstairs', text: '2 floors up' }],
     [4, { icon: 'downstairs', text: '3 floors down' }],
-  ])('counts the stairs from floor %i', (floor, climb) => expect(describeWay(guideTo({}), floor).climb).toEqual(climb))
+  ])('counts the stairs from floor %i', (floor, climb) => expect(describeWay(guideTo({}), { ...body, floor }).climb).toEqual(climb))
+
+  it.each(MACHINES.filter(isTowerSpot))('names the master tower and the floor of the machine on floor index $floor until the player stands there', (machine) => {
+    const guide = guideTo({ kind: 'deposit', room: 'Maskinhallen', place: machine })
+    const nameFrom = (self: Body) => describeWay(guide, self).room
+    expect([START, { ...START, floor: machine.floor }, { ...machine, floor: machine.floor + 1 }].map(nameFrom)).toEqual(Array(3).fill(`Master tower, floor ${machine.floor + 1}`))
+    expect(nameFrom({ ...machine, z: machine.z + 1 })).toBe('Maskinhallen')
+  })
 })
