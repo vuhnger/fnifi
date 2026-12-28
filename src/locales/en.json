@@ -341,10 +341,9 @@
       "unknown": "There is no such room",
       "rest": "The doors answer in {seconds} s",
       "card": "CARD",
-      "punch": "PUNCH",
       "reader": "READER",
       "stairs": "STAIRS",
-      "teletype": "LOG OUT"
+      "teletype": "OUT"
     }
   },
   "prompts": {
