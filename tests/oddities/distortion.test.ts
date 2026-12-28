@@ -38,6 +38,12 @@ describe('how wrong a night is', () => {
 })
 
 describe('the bent building', () => {
+  it.each(['basic', 'lambert', 'phong', 'standard', 'physical'] as const)('bends a %s surface, so that nothing drifts away from the wall it hangs on', (name) => {
+    const { uniforms, vertexShader } = THREE.ShaderLib[name]
+    expect(Object.keys(uniforms)).toContain('displacements')
+    expect(vertexShader).toContain('displace((modelMatrix * site).xyz)')
+  })
+
   it('never folds, even in the middle of a swell on the last night', () => {
     for (const swell of [-1, 1]) {
       bend(wrongnessOf(LAST_NIGHT), 3, false, swell)
