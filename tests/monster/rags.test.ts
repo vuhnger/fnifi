@@ -1,10 +1,8 @@
-import { readFile } from 'node:fs/promises'
 import * as THREE from 'three'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Pantemannen } from '../../src/render/monster/pantemannen.ts'
 import { bindMatrix } from '../../src/render/characters/skin.ts'
+import { loadPantemannen } from '../support/model.ts'
 import { FABRIC, FABRIC_STEP } from '../../src/render/monster/threadbare.ts'
 
 const TRIANGLE_LIMIT = 8_000
@@ -23,14 +21,11 @@ describe('the clothes of the Pantemann', () => {
   let bare: { geometry: THREE.BufferGeometry; count: number }
 
   beforeAll(async () => {
-    Object.assign(globalThis, { self: globalThis })
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-    loader.register(() => ({ name: 'blank', loadTexture: () => Promise.resolve(new THREE.Texture()) }))
-    const { buffer, byteOffset, byteLength } = await readFile('public/assets/characters/pantemannen.glb')
-    model = (await loader.parseAsync(buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer, '')).scene
+    const cast = await loadPantemannen()
+    model = cast.characters.pantemannen
     const { geometry } = bodyOf(model)
     bare = { geometry, count: geometry.index!.count }
-    body = bodyOf(new Pantemannen({ characters: { pantemannen: model }, clips: {} } as never).root)
+    body = bodyOf(new Pantemannen(cast).root)
   }, 60_000)
 
   it('are sewn from finite points that follow his bones completely', () => {

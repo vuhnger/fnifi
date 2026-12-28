@@ -34,7 +34,7 @@ export class Character {
   private readonly bones = new Map<string, THREE.Object3D>()
   private readonly jawRest = new THREE.Quaternion()
   private readonly assets: Cast
-  private current: ClipName | null = null
+  protected current: ClipName | null = null
   mouth = 0
   protected pace = 1
 

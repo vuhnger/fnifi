@@ -1,8 +1,9 @@
-import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, passages, roomAt } from '../map/building.ts'
+import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, passages, roomAt, stairAt } from '../map/building.ts'
 import { clingable } from './climbing.ts'
 import { Crawler, HANGING, HUNTING, ROAMING, SEARCHING, clingOf, landingUnder, spotOf } from './crawler.ts'
 import { bodyOn, perchAbove } from '../map/crawlways.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
+import { gallopStart } from './gallop.ts'
 import { Shifter, breeds, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
@@ -103,6 +104,7 @@ export class Monster extends Walker {
   private walkingLeft = 0
   private quarry: { player: Player; distance: number } | null = null
   private isScaling = false
+  private gallopFrom = Infinity
 
   constructor(sim: Simulation, rng: Rng, seed: number) {
     super(sim, rng)
@@ -141,8 +143,13 @@ export class Monster extends Walker {
     return enrage(this.sim.rules, this.anger)
   }
 
+  private get isGalloping() {
+    const { floor, x, z } = this.body
+    return this.state === 'chase' && this.sim.elapsed >= this.gallopFrom && this.form === 'man' && this.grip === 'none' && !this.riding && !stairAt(floor, x, z)
+  }
+
   view(): MonsterView {
-    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, berserk: this.hunted !== null && !this.isSilent, form: this.form, ...(gaits[this.form].scales ? { side: this.crawler.side, breed: this.shifter.breed ?? breeds[0] } : {}) }
+    return { ...this.body, yaw: this.yaw, speed: this.speed, state: this.state, riding: this.riding, target: this.target, cling: this.cling, berserk: this.hunted !== null && !this.isSilent, form: this.form, ...(this.isGalloping ? { isGalloping: true } : {}), ...(gaits[this.form].scales ? { side: this.crawler.side, breed: this.shifter.breed ?? breeds[0] } : {}) }
   }
 
   arrive() {
@@ -810,6 +817,7 @@ export class Monster extends Walker {
     this.lastSeen = { ...player.body }
     this.knownLocker = null
     if (!fresh) return
+    this.gallopFrom = gallopStart(this.sim.night, this.sim.elapsed)
     if (this.isBold && this.grip === 'none' && !this.riding && clingable(this.body) && this.rng() < 0.4) this.crouch(between(this.rng, 3, 6))
     this.sim.emit({ type: 'voice', line: 'spot' })
     this.sim.emit({ type: 'chase', player: player.id })

@@ -69,7 +69,7 @@ export type PlayerView = Body & {
   host: boolean
 }
 
-export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; side?: Side; breed?: Breed; berserk: boolean; form: Form }
+export type MonsterView = FoeView<MonsterState> & { riding: boolean; cling: number; side?: Side; breed?: Breed; berserk: boolean; form: Form; isGalloping?: boolean }
 type BikeView = Body & { yaw: number; isLooted: boolean }
 
 export type SiteView = Body & {

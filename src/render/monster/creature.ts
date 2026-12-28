@@ -91,12 +91,19 @@ export abstract class Creature extends Character {
     this.watching = at ? strength : 0
   }
 
+  protected get prey() {
+    return this.watching ? this.watched : null
+  }
+
   protected abstract pose(): void
+
+  protected release() {}
 
   override update(dt: number, speed = 0) {
     this.time += dt * (1 + this.frenzy * FRENZIED_NERVES)
     this.owed += dt
     if (this.owed < this.shape.stutter * Math.min(1, speed)) return
+    this.release()
     super.update(this.owed, speed)
     this.owed = 0
     this.bone('').position.y += (this.shape.leg - 1) * 0.86

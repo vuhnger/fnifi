@@ -8,7 +8,6 @@ import type { Pose } from '../engine/track.ts'
 
 const NEAR = 7
 const SPRINT_SPEED = 4.2
-const LONG_STRIDE_FROM = 3
 const gape: Partial<Record<MonsterState, number>> = { attack: 1, drag: 1, chase: 0.55 }
 
 function chooseClip(state: MonsterState, isRiding: boolean, speed: number): ClipName {
@@ -20,8 +19,6 @@ function chooseClip(state: MonsterState, isRiding: boolean, speed: number): Clip
   if (state === 'chase' || state === 'retreat') return speed < SPRINT_SPEED ? 'hunt' : 'run'
   return state === 'patrol' ? 'shamble' : 'walk'
 }
-
-export const strideAt = (speed: number) => (speed > LONG_STRIDE_FROM ? 1.4 : 0.72)
 
 export function perform(monster: Pantemannen | Grafted, { state, riding, berserk }: Pick<MonsterView, 'state' | 'riding' | 'berserk'>, pose: Pose, dt: number, eye: THREE.Vector3, isSeen: boolean) {
   place(monster.root, pose)

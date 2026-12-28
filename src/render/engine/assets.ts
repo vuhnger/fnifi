@@ -30,9 +30,9 @@ export type Assets = {
   memes: HTMLImageElement
 }
 
-type RawClips = Record<string, { duration: number; tracks: { bone: string; path: string; times: number[]; values: number[] }[] }>
+export type RawClips = Record<string, { duration: number; tracks: { bone: string; path: string; times: number[]; values: number[] }[] }>
 
-function toClips(raw: RawClips): Clips {
+export function toClips(raw: RawClips): Clips {
   const clips = Object.entries(raw).map(([name, { duration, tracks }]) => {
     const converted = tracks.map(({ bone, path, times, values }) => {
       const target = THREE.PropertyBinding.sanitizeNodeName(bone)
