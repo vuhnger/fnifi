@@ -7,7 +7,7 @@ const DROP = 0.2
 const RUN = 0.29
 const DEPTH = STEPS * DROP + 0.4
 const CONCRETE = 0x7f7d76
-const NOSING = 0x2c2b29
+const NOSING = 0xd2c78f
 const WALLS = 0x5e5c55
 const IRON = 0x2a2d2c
 const HALF = CELL / 2
@@ -19,8 +19,8 @@ export const WAY_OUT = { x: 0, y: 1.05 - DEPTH, z: HALF - 0.13, width: 1.15, hei
 
 export const createStairwell = () => merged([
   ...Array.from({ length: STEPS }, (_, step) => [
-    slab(CONCRETE, -HALF, -DEPTH, -HALF + step * RUN, HALF, -(step + 1) * DROP + DROP * 0.02, -HALF + (step + 1) * RUN),
-    slab(NOSING, -HALF, -(step + 1) * DROP, -HALF + (step + 1) * RUN - 0.05, HALF, -(step + 1) * DROP + DROP * 0.03, -HALF + (step + 1) * RUN + 0.004),
+    slab(CONCRETE, -HALF, -DEPTH, -HALF + step * RUN, HALF, -(step + 1) * DROP, -HALF + (step + 1) * RUN),
+    slab(NOSING, -HALF, -(step + 1) * DROP - 0.03, -HALF + (step + 1) * RUN - 0.06, HALF, -(step + 1) * DROP + 0.015, -HALF + (step + 1) * RUN + 0.01),
   ]).flat(),
   slab(CONCRETE, -HALF, -DEPTH - 0.1, -HALF, HALF, -DEPTH, HALF),
   slab(WALLS, -HALF, -DEPTH, -HALF, -HALF + 0.1, 0, HALF),
