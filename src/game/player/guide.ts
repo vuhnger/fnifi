@@ -2,7 +2,7 @@ import { EXIT, MACHINES, NEST, descents, isMachineOn, isUnderground, roomAt } fr
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
-import { hasRoom, BEERS, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
+import { hasRoom, BEERS, BREAKER, type Item, PLAYER_RADIUS, isBottle, sackedIn } from '../../../shared/game/rules.ts'
 import { type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
@@ -173,7 +173,7 @@ function findRoute(from: Body, { floor, x, z }: Body, world: World): Route[] {
 
 function isUsablePath(from: Body, path: readonly Body[], world: World) {
   const { place, gap } = nearestOn(path, from)
-  const isNear = place.floor === from.floor && gap <= OFF_PATH && walkableLine(from.floor, from, place)
+  const isNear = place.floor === from.floor && (gap < 2 * PLAYER_RADIUS || (gap <= OFF_PATH && walkableLine(from.floor, from, place)))
   if (!isNear && !mouthsAround(from).some((mouth) => isSamePlace(mouth, place))) return false
   return !path.some((cell, i) => i > 0 && world.barred(path[i - 1], cell))
 }
