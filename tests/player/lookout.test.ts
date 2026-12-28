@@ -82,6 +82,13 @@ describe('the lookout', () => {
     expect(sim.snapshot(player.id).lookout!.hunters).toEqual([{ ...LOBBY, yaw: 1 }])
   })
 
+  it('sees the Lecturer as a hunter', () => {
+    const { sim, players: [player] } = gather(3)
+    sim.capture(player)
+    sim.lecturer.write({ ...LOBBY, yaw: 1 })
+    expect(sim.snapshot(player.id).lookout!.hunters).toEqual([{ ...LOBBY, yaw: 1 }])
+  })
+
   it('sees the follower only as the snapshot shows it', () => {
     const { sim, players: [player, friend] } = gather(3)
     sim.capture(player)

@@ -77,10 +77,7 @@ const nights: readonly Night[] = [
   { ...fight, kind: 'surgeon', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], mourners: 6 },
   { ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'mimic', 'lookalike', 'guardRobot', 'glimpse', 'crawler', 'intrusion', 'bold', 'follower'], mourners: 7, conditions: ['fog', 'flood'] },
   { ...fight, kind: 'both', rules: lateHunt, ease: [1.6, 1.5, 0.5], dangers: ['glimpse', 'crawler', 'bold'] },
-  {
-    ...bottles, dangers: ['stalker', 'ambush', 'sacks', 'drone', 'mimic', 'guardRobot', 'crawler', 'intrusion', 'bold', 'follower'], errands: [['switches', 'delivery'], ['lecture'], ['call', 'code'], ['shutter']], ending: 'morning',
-    rules: { ...late, blackouts: [90, 240, 390] },
-  },
+  { ...fight, kind: 'lecturer', rules: hunt, ease: [0, 0, 0], dangers: ['glimpse', 'crawler', 'bold'], ending: 'morning' },
   {
     ...bottles, dangers: ['stalker', 'mimic', 'lookalike', 'crawler', 'follower'], forms: ['man', 'spider'], mourners: 6, conditions: ['fog'], errands: [['rounds'], ['rollcall'], ['call', 'delivery']], destinations: ['tower'], key: 'dumpster',
     rules: { ...late, run: 4.65, sight: 15, hearing: 1.4, blackouts: [], thief: false },

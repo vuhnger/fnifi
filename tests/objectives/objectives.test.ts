@@ -636,7 +636,7 @@ describe('targeting a site', () => {
 
 describe('the words', () => {
   it('cover every objective and site without dashes', () => {
-    const lines = [...objectiveKinds.flatMap((kind) => Object.values(strings.objectives[kind])), ...siteKinds.flatMap((kind) => Object.values(siteText[kind])), ...siteKinds.flatMap((kind) => Object.values(strings.steps[kind]))]
+    const lines = [...objectiveKinds.flatMap((kind) => Object.values(strings.objectives[kind])), ...Object.values(siteText).flatMap((texts) => Object.values(texts)), ...Object.values(strings.steps).flatMap((step) => (typeof step === 'string' ? step : Object.values(step)))]
     expect(lines.every((line) => line.length > 0 && !/[\u2013\u2014*]/.test(line))).toBe(true)
   })
 

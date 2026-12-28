@@ -224,9 +224,15 @@ const coversDoorway = (floor: Floor, area: Rect, y: number, height: number) => h
 
 const holds = (room: Room, x: number, z: number) => roomAt(room.floor, x, z)?.id === room.id
 
+const INSET = 0.06
+
 function fits(room: Room, area: Rect) {
-  const inset = 0.06
-  return [area.x0 + inset, area.x1 - inset].every((x) => [area.z0 + inset, area.z1 - inset].every((z) => holds(room, x, z)))
+  return [area.x0 + INSET, area.x1 - INSET].every((x) => [area.z0 + INSET, area.z1 - INSET].every((z) => holds(room, x, z)))
+}
+
+function hangs(room: Room, model: PropModel, x: number, z: number, yaw: number) {
+  const reach = SIZES[model][0] / 2 - INSET
+  return [-reach, reach].every((aside) => holds(room, x + Math.cos(yaw) * aside, z - Math.sin(yaw) * aside))
 }
 
 export const backed = (floor: Floor, x: number, z: number) =>
@@ -236,7 +242,7 @@ export function place(room: Room, model: PropModel, x: number, z: number, yaw = 
   const solid = SIZES[model][3]
   if (!holds(room, x, z)) return false
   if (y === 0 ? blocksWay(room.floor, area) : coversDoorway(room.floor, area, y, height)) return false
-  if ((y > 0 || solid) && !fits(room, area)) return false
+  if (y > 0 ? !hangs(room, model, x, z, yaw) : solid && !fits(room, area)) return false
   if (y === 0 && solid && props.some((other) => other.floor === room.floor && other.collider && overlaps(area, other.collider, 0.02))) return false
   props.push({ id: props.length, model, floor: room.floor, x, y, z, yaw, collider: solid && y === 0 ? area : null, height, room: room.id })
   return true

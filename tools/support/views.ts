@@ -30,6 +30,8 @@ export const VIEWS = {
   hall: 'objectives/lecture.html#stage=watch',
   footage: 'objectives/lecture.html#stage=cut&seconds=5',
   demon: 'objectives/lecture.html#stage=hunt&seconds=4',
+  grading: 'objectives/grading.html#night=9&backs=1&aside=-2.6&x=79.6&z=-3.9&yaw=3.4',
+  rage: 'objectives/grading.html#night=9&state=rage&players=1&away=2.2&aside=0.3',
   pub: 'objectives/pub.html#stage=guests&players=1&beam=1&x=108.4&z=-4.4&yaw=-2',
   spider: 'oddities/haunt.html#form=spider&beam=1',
   crowd: 'monster/crowd.html#stage=leave&seconds=0.2&x=110&z=16.4&yaw=-1.57&beam=1',

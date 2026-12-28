@@ -1,5 +1,5 @@
 import { angleOff, closest } from '../common/math.ts'
-import { CAVA, LECTURER } from '../game/rules.ts'
+import { CAVA, LECTURER, PROWL } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { EventOf, LecturerState, LecturerView } from '../game/state.ts'
 import { findDoorstep } from '../player/hiding.ts'
@@ -17,6 +17,7 @@ export class Lecturer extends Walker {
   private target: Player | null = null
   private knownHider: Player | null = null
   private wasStruck = false
+  private fury = 0
 
   protected get rushing() {
     return true
@@ -52,11 +53,29 @@ export class Lecturer extends Walker {
     if (this.state !== state) this.enter(state)
   }
 
-  hunt(prey: Player | null, seconds: number) {
+  hunt(prey: Player | null, seconds: number, fury = 0) {
+    this.fury = fury
     this.target = prey
     this.huntLeft = seconds
     this.wasStruck = false
     this.enter('rage')
+  }
+
+  comeHunting(seconds: number) {
+    const [player] = this.sim.standing()
+    if (!player) return false
+    this.reset()
+    this.body = { ...player.body }
+    const place = this.hideout(PROWL.distance)
+    if (!place) return false
+    this.body = { ...place }
+    this.hunt(this.nearestTo(place), seconds)
+    return true
+  }
+
+  collapse() {
+    this.stunSeconds = this.huntLeft = LECTURER.stunSeconds
+    this.enter('stunned')
   }
 
   leave() {
@@ -76,10 +95,9 @@ export class Lecturer extends Walker {
   strikeBack(isCava: boolean) {
     this.wasStruck = true
     if (isCava) this.cripple()
-    if (!this.isHunting) return true
+    if (!this.isHunting) return
     this.stunSeconds = isCava ? CAVA.stunSeconds : LECTURER.stunSeconds
     this.enter('stunned')
-    return true
   }
 
   update(dt: number) {
@@ -110,7 +128,9 @@ export class Lecturer extends Walker {
 
   private rage(dt: number) {
     if (this.target) this.face(this.target.body, dt, LECTURER.turn)
-    if (this.since > LECTURER.rageSeconds) this.choose()
+    if (this.since < LECTURER.rageSeconds) return
+    if (this.target?.status === 'active' && this.sim.standing().includes(this.target)) this.enter('hunt')
+    else this.choose()
   }
 
   private choose() {
@@ -129,7 +149,7 @@ export class Lecturer extends Walker {
     const { target } = this
     if (!target || !this.sim.standing().includes(target)) return this.choose()
     if (target.status === 'hidden' && this.knownHider !== target) return this.enter('search')
-    const speed = this.isWatched() ? LECTURER.walk : LECTURER.run
+    const speed = (this.isWatched() ? LECTURER.walk : LECTURER.run) * (1 + this.fury * LECTURER.fury.speed)
     const doorstep = findDoorstep(target)
     if (gap(this.body, doorstep) < LECTURER.reach && this.canReach(target)) return this.enter('attack')
     if (this.isRepathDue(dt, LECTURER.repathSeconds)) this.travel(doorstep)
@@ -143,12 +163,14 @@ export class Lecturer extends Walker {
   private attack(dt: number) {
     const { target } = this
     if (target) this.face(target.body, dt, LECTURER.turn)
-    if (this.since < LECTURER.windUpSeconds) return
+    if (this.since < LECTURER.windUpSeconds - this.fury * LECTURER.fury.windUpSeconds) return
     const isHit = target !== null && this.sim.standing().includes(target) && gap(this.body, findDoorstep(target)) < LECTURER.reach && this.canReach(target)
     this.announce(isHit ? 'hit' : 'miss')
     if (!isHit) return this.enter('search')
     this.sim.capture(target, 'caught', 'lecturer')
-    this.leave()
+    if (this.fury === 0) return this.leave()
+    this.huntLeft *= LECTURER.sated
+    this.enter('search')
   }
 
   view(): LecturerView | null {

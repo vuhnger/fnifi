@@ -368,7 +368,28 @@ export const GUESTS = {
   strikes: 3,
 } as const
 export const ASSIGNMENT = { pages: { alone: 3, together: 2 }, apart: { together: 22, alone: 18 }, takeSeconds: 0.8, handInSeconds: 1.6, gatherSeconds: 60, boardReach: 2.8, answerSeconds: 32, secondsPerPart: 4, huntSeconds: 32 } as const
-export const LECTURER = { run: 4.7, walk: 2.4, reach: 1.25, windUpSeconds: 0.5, rageSeconds: 2.6, stunSeconds: 3, leaveSeconds: 0.7, repathSeconds: 0.3, searchSeconds: 3, seenCone: 0.6, sawHideRange: 9, turn: 5 } as const
+export const LECTURER = { run: 4.7, walk: 2.4, reach: 1.25, windUpSeconds: 0.5, rageSeconds: 2.6, stunSeconds: 3, leaveSeconds: 0.7, repathSeconds: 0.3, searchSeconds: 3, seenCone: 0.6, sawHideRange: 9, turn: 5, sated: 0.3, fury: { speed: 0.06, windUpSeconds: 0.1 } } as const
+export const LECTURER_ARRIVAL = { first: { alone: 45, together: 30 }, late: { alone: 75, together: 60 }, last: { alone: 14, together: 8 } } as const
+export const PROWL = { distance: 15, seconds: 24, restSeconds: 26 } as const
+export const GRADING = {
+  rounds: { alone: 3, together: 4 },
+  seconds: 3600,
+  signSeconds: 6,
+  interruptedAt: 0.3,
+  writeSeconds: [6, 9.5] as [number, number],
+  graceSeconds: 1,
+  stareSeconds: 3.6,
+  straySeconds: 20,
+  struckSeconds: 9,
+  answerSeconds: 16,
+  huntSeconds: { least: 9.5, each: 2.5 },
+  angrySeconds: 3,
+  restSeconds: 3.5,
+  calmest: 3,
+  hurry: 0.14,
+  ambushDistance: 5,
+  bottles: 6,
+}
 export const KIDNAPPING = { doorAt: 1.4, enterAt: 2, walkSeconds: 4, grabSeconds: 1, haulSeconds: 3.4, restSeconds: 0.9, armLength: 1 }
 export const POSSESSION = {
   seconds: 55,

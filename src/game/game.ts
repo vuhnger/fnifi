@@ -21,6 +21,7 @@ import { Microphone } from '../audio/player/microphone.ts'
 import type { Assets } from '../render/engine/assets.ts'
 import { beamLength, beamLengthInWater, exposureReach } from '../render/player/beam.ts'
 import { type GraphicsChoice, View } from '../render/view.ts'
+import { blackboard } from '../../shared/objectives/grades.ts'
 import type { Hud } from '../ui/hud/hud.ts'
 import { cueArrangement } from './cues/arrangementCues.ts'
 import { showBackdrop, updateBackdrop } from './backdrop.ts'
@@ -131,6 +132,9 @@ export class Game {
     stalker: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
     lecturer: ({ act, floor, x, z }) => {
       if (act === 'write' || act === 'leave') this.disturbLamps(floor, x, z, 1.8)
+    },
+    grades: ({ act }) => {
+      if (act === 'restamp' || act === 'called') this.disturbLamps(blackboard.floor, blackboard.x, blackboard.z, 1.1)
     },
     radio: ({ digits }) => (this.actions.aired = digits),
     throw: (event) => {
@@ -561,7 +565,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, self, watched, film } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, replica, breath, pub } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, exam, space, replica, breath, pub } = this.view
     const eye = stage.camera.position
     this.develop(snapshot.night)
     stage.dread = this.tension
@@ -574,6 +578,7 @@ export class Game {
     building.lamps.scene = snapshot.finale?.scene ?? null
     building.showPond(snapshot.pond, snapshot.players)
     building.showPub(snapshot.objective?.pub ?? null, dt)
+    building.lamps.lightBoard(!!snapshot.objective?.grades)
     building.showPenguins(snapshot.penguins, snapshot.players)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
@@ -594,6 +599,7 @@ export class Game {
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
     pub.update(dt, snapshot.objective, snapshot.players, self, stage.camera, (id, share, glass) => actors.sip(id, share, glass))
     load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.rootOf(id), this.time)
+    exam.show(dt, snapshot.objective, watched)
     if (film) actors.film()
     this.hallucination.draw(dt, snapshot.night, eye)
     traps.update(dt, snapshot.traps, eye)

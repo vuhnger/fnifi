@@ -3,7 +3,7 @@ import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
 import { hasRoom, BEERS, BREAKER, type Item, PLAYER_RADIUS, isBottle, sackedIn } from '../../../shared/game/rules.ts'
-import { type AssignmentView, type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
+import { type AssignmentView, type GradesView, type ObjectiveView, type PlayerView, type PubView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import { POND_EDGE } from '../../../shared/map/pond.ts'
@@ -39,7 +39,10 @@ function placesToHandIn({ stage, isFull }: AssignmentView, sites: readonly SiteV
   return stage === 'gather' ? sites.filter(({ kind }) => kind === 'tray') : []
 }
 
-function sitesFor({ roll, lecture, pub, assignment, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+const placesToSign = ({ isOpen, missing, called }: GradesView, sites: readonly SiteView[]) => (called || (isOpen && missing.length > 0) ? [] : sites)
+
+function sitesFor({ roll, lecture, pub, assignment, grades, sites, named }: ObjectiveView, self: PlayerView): readonly SiteView[] {
+  if (grades) return placesToSign(grades, sites)
   if (assignment) return placesToHandIn(assignment, sites)
   if ((lecture && self.seat !== null) || (pub && hasDrunkUp(pub, self.id))) return []
   if (roll) return roll.isOpen && !roll.missing.includes(self.id) ? [] : sites
@@ -70,6 +73,11 @@ const keyGoals = (self: PlayerView, players: readonly PlayerView[], items: reado
   [players.some(hasKey), 'meet', [EXIT]],
 ]
 
+const examPlaces = ({ assignment }: ObjectiveView, self: PlayerView): readonly Body[] => {
+  if (assignment?.stage === 'hunt') return lockers
+  return assignment?.stage === 'board' && assignment.called === self.id ? [assignment] : []
+}
+
 export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly Item[]): Goal[] {
   const { monster, surgeon, drone, players, powered, exitOpen, objective, finale, deposited, quota, possession } = snapshot
   const stage = stageOf(snapshot)
@@ -83,13 +91,13 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const returns = bottles + sackedIn(self.bag)
   const machines = machinesFor(self, snapshot.night)
   const missing = quota - deposited
-  const sites = objective ? sitesFor(objective, self) : []
+  const [sites, examined] = objective ? [sitesFor(objective, self), examPlaces(objective, self)] : [[], []]
   const goals: [boolean, GoalKind, readonly Body[]][] = [
     [self.held && self.clung === 0, 'trapped', [self]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
-    [possession !== null || objective?.assignment?.stage === 'hunt', 'objective', lockers],
-    [objective?.assignment?.stage === 'board' && objective.assignment.called === self.id, 'objective', objective?.assignment ? [objective.assignment] : []],
+    [possession !== null, 'objective', lockers],
+    [true, 'objective', examined],
     [true, 'objective', sites.filter(({ assigned }) => assigned === self.id)],
     [true, 'objective', sites],
     [self.bag.includes('last'), 'last', [NEST]],

@@ -276,10 +276,13 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
 .sheet { position: absolute; left: 1.5rem; top: 50%; translate: 0 -50%; rotate: -0.8deg; width: min(21rem, 38cqw); padding: 1.5rem 1.4rem 1.3rem; background: #d9d6cb; color: #1b1b1d; text-shadow: none; text-align: left; font: 400 max(0.95rem, var(--legible))/1.3 Georgia, 'Times New Roman', serif; display: none; gap: 0.6rem; box-shadow: 0 0.6rem 2rem #0009; }
 .sheet.on { display: grid; }
 .sheet .course, .sheet h2, .sheet .deadline { text-align: center; }
-.sheet h2 { font: 400 1.35em/1.1 Georgia, 'Times New Roman', serif; }
+.sheet h2 { font: 400 1.35em/1.1 Georgia, 'Times New Roman', serif; text-wrap: balance; }
 .sheet .deadline { font-style: italic; }
 .sheet ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.sheet li { display: grid; gap: 0.05rem; }
+.sheet li.own { display: grid; gap: 0.05rem; }
+.sheet li:not(.own) { display: flex; gap: 0.5em; }
+.sheet strong { flex: none; }
+.sheet.brief p { display: none; }
 .sheet li:not(.own) span { opacity: 0.55; font-style: italic; }
 .shop ol { grid-template-columns: 1fr; }
 .shop .unavailable { opacity: 0.4; }
@@ -314,7 +317,13 @@ kbd { font: inherit; font-weight: 700; background: var(--paper); color: var(--in
   .question { padding: 0.7rem 1rem; gap: 0.35rem; }
   .question pre { font-size: 1rem; line-height: 1.25; }
   .task li { width: 2rem; height: 2rem; padding: 0.3rem; }
+  .sheet { padding: 0.9rem 1rem; gap: 0.35rem; }
 }
+@container (max-height: 44rem) or ((max-height: 60rem) and (min-width: 48rem)) {
+  .sheet { width: min(17rem, 32cqw); top: auto; bottom: 3.6rem; translate: none; }
+  .sheet.on ~ .bottom .question { width: min(34rem, 56cqw); translate: max(0px, 2.5rem + min(17rem, 32cqw) + min(17rem, 28cqw) - 50cqw); }
+}
+@container (max-width: 48rem) and (min-height: 44rem) { .sheet { top: auto; bottom: 19.5rem; translate: none; } }
 @container (max-height: 40rem) {
   .corner { grid-auto-flow: column; align-items: end; }
   .print { width: 8rem; }

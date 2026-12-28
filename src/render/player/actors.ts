@@ -133,6 +133,7 @@ export class Actors {
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
+    for (const { friend } of seated) friend.wearGrade(snapshot.objective?.grades?.worn.find(({ player }) => player === friend.id)?.grade)
     this.own.update(dt, audience, time, eye, isOwnView, () => undefined)
     if (audience && snapshot.players.length === 1) this.possessed.wear(audience.look)
     this.pantemannen.update(dt, snapshot, time, eye, seen)

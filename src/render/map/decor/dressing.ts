@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { distance } from '../../../../shared/common/math.ts'
 import { FLOOR_HEIGHT, type Room, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { type Prop, type PropModel, props, spots } from '../../../../shared/map/furniture/furniture.ts'
+import { teacherDesk } from '../../../../shared/objectives/grades.ts'
 import { chunkOf } from '../../engine/batch.ts'
 import { at, merged, rod, slab } from '../../engine/shapes.ts'
 import { placement } from '../props/props.ts'
@@ -133,7 +134,7 @@ export function buildDressing(material: THREE.Material) {
     }
   }
   fittings.forEach((spot, index) => add(spot.floor, dressWall(spot, index)))
-  for (const prop of props) if (TABLES.has(prop.model)) add(prop.floor, dressTable(prop))
+  for (const prop of props) if (TABLES.has(prop.model) && prop !== teacherDesk) add(prop.floor, dressTable(prop))
   return [...piles].map(([chunk, shapes]) => {
     const mesh = new THREE.Mesh(merged(shapes), material)
     mesh.receiveShadow = true

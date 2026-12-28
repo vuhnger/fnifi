@@ -27,6 +27,7 @@ const shapes = {
   register: 'M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1c3-2 7-2 10-1V5c-3-1-7-1-10 1zM12 6v14M5 9.5h4M5 13.5h4M15 9.5h4M15 13.5h4',
   page: 'M5 2h10l4 4v16H5zM15 2v4h4M8.5 11h7M8.5 14.5h7M8.5 18h4',
   tray: 'M2 13h5l1.5 3h7L17 13h5v8H2zM6 13V3h12v10M9 7h6M9 10h6',
+  protocol: 'M4 3h16v18H4zM4 8h16M4 12.5h16M4 17h16M14 3v18',
   seat: 'M6 3v10h11v-3M6 13v8M17 13v8M6 17h11M6 6h4v7',
   glass: 'M6 3h12l-1.5 18h-9zM6.4 8h11.2M10 12v5M14 12v5',
   person: 'M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0z',

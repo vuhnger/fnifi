@@ -11,8 +11,8 @@ import { nightOn } from '../game/nights.ts'
 import { CARRY } from '../game/rules.ts'
 import { launchRollCall } from './rollCall.ts'
 import { launchShutterDrop } from './shutterDrop.ts'
-import { type Destination, type Placement, walkBetween } from './sites.ts'
-import type { ObjectiveKind, PlannedKind, SiteKind } from '../game/state.ts'
+import { type Destination, type PlacedKind, type Placement, walkBetween } from './sites.ts'
+import type { ObjectiveKind, PlannedKind } from '../game/state.ts'
 
 const repeat = <T>(value: T, length: number) => Array.from({ length }, () => value)
 
@@ -38,11 +38,11 @@ function launchVault(setting: Setting) {
 
 export const launchers: Record<PlannedKind, (setting: Setting) => Objective | null> = {
   switches: (setting) => {
-    const sites = placePair(setting, repeat<SiteKind>('switch', setting.sim.standing().length === 4 ? 3 : 2), 40, 30)
+    const sites = placePair(setting, repeat<PlacedKind>('switch', setting.sim.standing().length === 4 ? 3 : 2), 40, 30)
     return sites && new Errands(setting, 'switches', sites, repeat(1.5, sites.length))
   },
   rounds: (setting) => {
-    const sites = placePair(setting, repeat<SiteKind>('clock', Math.max(3, setting.sim.standing().length + 1)), 22, 18)
+    const sites = placePair(setting, repeat<PlacedKind>('clock', Math.max(3, setting.sim.standing().length + 1)), 22, 18)
     return sites && new Errands(setting, 'rounds', sites, repeat(0.8, sites.length), 0.5)
   },
   code: launchCode,

@@ -8,7 +8,7 @@ import { finaleStages } from '../../shared/game/state.ts'
 import { planFor } from '../../shared/objectives/plays.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
-import { nightRules, bottleNights, SHARED_NIGHT, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
+import { nightRules, bottleNights, SHARED_NIGHT, FIGHT_NIGHT, SURGEON_NIGHT, LECTURER_NIGHT } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 
 function leave(sim: Simulation) {
@@ -51,7 +51,7 @@ describe('the nights from the fight to the ninth', () => {
     leave(sim)
     expect(sim.snapshot()).toMatchObject({ phase: 'won', night: SHARED_NIGHT, ending: null })
     sim.proceed('p0')
-    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: SHARED_NIGHT + 1, quota: quotaFor(9, size), surgeon: null, finale: null })
+    expect(sim.snapshot()).toMatchObject({ phase: 'playing', night: LECTURER_NIGHT, quota: 0, surgeon: null, finale: { foe: 'lecturer', stage: 0 } })
   })
 
   it('keep the later nights secret until the false ending has broken', () => {
@@ -102,7 +102,7 @@ describe('the seventh night', () => {
   })
 })
 
-it('counts every night but the Surgeon\'s two as a night for bottles', () => {
-  expect(bottleNights.slice(0, 7)).toEqual([1, 2, 3, 4, 5, 7, 9])
-  expect([SURGEON_NIGHT, SHARED_NIGHT].map(isBottleNight)).toEqual([false, false])
+it('counts no night with only a fight as a night for bottles', () => {
+  expect(bottleNights.slice(0, 7)).toEqual([1, 2, 3, 4, 5, 7, 10])
+  expect([SURGEON_NIGHT, SHARED_NIGHT, LECTURER_NIGHT].map(isBottleNight)).toEqual([false, false, false])
 })

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
-import { type Torso, createBackpack } from './backpack.ts'
+import { BACKPACK_DEPTH, type Torso, createBackpack } from './backpack.ts'
 import { Character, type Cast } from '../characters/character.ts'
 import { mergeInPlace } from '../engine/geometry.ts'
 import { type Skull, createBeanie, createCap, createHeadband, createHood, createPompom } from './headwear.ts'
@@ -23,12 +23,14 @@ const builds: { torso: Torso; skull: Skull }[] = [
 const PONYTAIL: Box[] = [[0.7, 0.65, 1, 1], [0.6, 0.76, 1, 1], [0.48, 0.84, 1, 1]]
 const hidden: Partial<Record<string, Box[]>> = { '1/3': PONYTAIL, '2/1': CAP, '2/2': CAP }
 const SWEATER = 0x22304d
+const PIN = { below: 0.24, gap: 0.03 }
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6)
 
 export class Wearer extends Character {
   private readonly owned: { dispose(): void }[]
   private readonly casters: THREE.Object3D[] = []
   private isCasting = true
+  private readonly back = new THREE.Group()
 
   constructor(assets: Cast, chosen: Look) {
     super(assets, `student${chosen.figure + 1}` as 'student1')
@@ -39,6 +41,10 @@ export class Wearer extends Character {
     const boxes = hidden[`${look.figure}/${look.headwear}`]
     if (boxes) this.hide(boxes)
     const { torso, skull } = builds[look.figure]
+    this.back.position.set(0, torso.shoulder - PIN.below, torso.back - PIN.gap - (look.bag ? BACKPACK_DEPTH : 0))
+    this.root.add(this.back)
+    this.back.updateMatrixWorld()
+    this.bone('Spine2').attach(this.back)
     this.wearHeadwear(look, skull)
     for (const { geometry, material } of createGlasses(look.glasses, skull)) this.fasten('Head', geometry, material, true, false)
     const beard = createBeard(look.beard, skull)
@@ -81,6 +87,10 @@ export class Wearer extends Character {
     this.root.traverse((object) => {
       if (object instanceof THREE.SkinnedMesh && (object.material as THREE.Material).name === 'head') object.geometry = withoutParts(object.geometry, boxes)
     })
+  }
+
+  pinOnBack(sheet: THREE.Object3D) {
+    this.back.add(sheet)
   }
 
   private fasten(boneName: string, geometry: THREE.BufferGeometry, material: THREE.Material, isFromBone: boolean, castShadow = true) {

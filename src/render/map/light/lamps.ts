@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { SceneView, ToddlerView } from '../../../../shared/game/state.ts'
 import { type Door, FLOOR_HEIGHT, type Floor, roomAt } from '../../../../shared/map/building.ts'
+import { GRADING_HALL } from '../../../../shared/objectives/grades.ts'
 import { wrongnessOf } from '../../../../shared/oddities/distortion.ts'
 import { approach, clamp } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
@@ -99,6 +100,7 @@ export class Lamps {
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
   private powered = true
   private dimmed: Dimming | null = null
+  private isBoardLit = false
   time = 0
   private count = 0
   private spill = 0
@@ -131,7 +133,7 @@ export class Lamps {
     const share = LIT_SHARE[night - 1] ?? 0.5
     for (const lamp of this.ceiling) {
       Object.assign(lamp, toneOf(lamp.area, wrongnessOf(night)), { shown: -1 })
-      lamp.mood = drawMoodIn(lamp, share, rng())
+      lamp.mood = lamp.isAtBoard ? 'steady' : drawMoodIn(lamp, share, rng())
     }
     this.recolor()
   }
@@ -142,6 +144,12 @@ export class Lamps {
 
   setPower(on: boolean) {
     this.powered = on
+  }
+
+  lightBoard(isLit: boolean) {
+    if (isLit === this.isBoardLit) return
+    this.isBoardLit = isLit
+    if (isLit) for (const slot of this.slots) Object.assign(slot, { lamp: null, next: null, fade: 0 })
   }
 
   dim(dimmed: Dimming | null) {
@@ -208,7 +216,7 @@ export class Lamps {
       const lamp = this.ceiling[index]!
       if (Math.abs(lamp.floor - floor) > 1 || Math.abs(lamp.x - x) > PANEL_REACH) continue
       this.setLevel(lamp, index, this.levelOf(lamp) * this.measureShare(lamp, 'ceiling'))
-      if (!this.powered || lamp.mood === 'dead') continue
+      if (lamp.mood === 'dead' || this.isOff(lamp)) continue
       this.addNear(lamp, floor, x, y, z, 0)
       this.spill += lamp.level * Math.exp(-lamp.distance / 4.5)
     }
@@ -228,8 +236,13 @@ export class Lamps {
     if (lamp.distance < REACH) this.near.push(lamp)
   }
 
+  private isOff({ isAtBoard, room }: Lamp) {
+    if (!this.powered) return true
+    return this.isBoardLit ? room === GRADING_HALL.room && !isAtBoard : !!isAtBoard
+  }
+
   private levelOf(lamp: Lamp) {
-    if (!this.powered) return 0
+    if (this.isOff(lamp)) return 0
     if (this.isDisturbed(lamp)) return Math.sin(this.time * 47 + lamp.seed) + Math.sin(this.time * 31) > 1.1 && this.outage.left < 1.4 ? 0.9 : 0
     if (lamp.mood === 'dead') return 0
     if (lamp.mood === 'steady') return (0.94 + Math.sin(this.time * 11 + lamp.seed) * 0.03) * swayOf(lamp, this.time)

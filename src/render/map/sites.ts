@@ -7,7 +7,7 @@ import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
 import { Coursework } from '../objectives/coursework.ts'
 import { Register } from './register.ts'
 
-const loose = ['load', 'register', 'seat', 'glass', 'page', 'tray'] as const
+const loose = ['load', 'register', 'seat', 'glass', 'page', 'tray', 'protocol'] as const
 type StandingKind = Exclude<SiteKind, (typeof loose)[number]>
 type StandingSite = SiteView & { kind: StandingKind }
 

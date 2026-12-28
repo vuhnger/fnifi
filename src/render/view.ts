@@ -24,6 +24,7 @@ import { PondDepths } from './map/pond/pond.ts'
 import { Space } from './map/space/space.ts'
 import { Stage } from './engine/stage.ts'
 import { Laptops } from './objects/laptops.ts'
+import { Exam } from './objectives/exam.ts'
 import { Load } from './objects/load.ts'
 import { MishapField } from './oddities/mishaps/mishaps.ts'
 import { TouchField } from './objects/touches/touches.ts'
@@ -51,6 +52,7 @@ export class View {
   readonly traps = new Traps()
   readonly laptops = new Laptops()
   readonly load = new Load()
+  readonly exam = new Exam()
   readonly touches = new TouchField()
   readonly mishaps = new MishapField()
   readonly trail = new GlowTrail()
@@ -105,7 +107,7 @@ export class View {
     this.phantom = new Phantom(assets)
     this.prepared = this.oddities.prepare(this.stage.renderer)
     this.actors = new Actors(assets, this.prototypes, 0, onStep)
-    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.pub.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.breath.root, this.space.root, this.pond.root, this.pond.hatch, this.replica.root, this.actors.root)
+    scene.add(this.building.root, this.items.root, this.sites.root, this.scares.root, this.oddities.root, this.lectureScreen.root, this.lecturer.root, this.pub.root, this.mourners.root, this.girl.mesh, this.echoes.root, this.phantom.body.root, this.traps.root, this.laptops.root, this.load.root, this.exam.root, this.touches.root, this.mishaps.root, this.trail.mesh, this.breath.root, this.space.root, this.pond.root, this.pond.hatch, this.replica.root, this.actors.root)
     this.accents = this.shareLights()
     addEventListener('resize', () => this.stage.resize())
   }

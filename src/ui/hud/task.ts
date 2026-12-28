@@ -1,10 +1,11 @@
-import { type AssignmentStage, type AssignmentView, type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type PubView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
+import { type AssignmentStage, type AssignmentView, type FinaleView, type Foe, type GradesView, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type PubView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
 import { isTowerSpot } from '../../../shared/game/rules.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Body } from '../../../shared/map/world.ts'
 import type { GoalKind, Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { describeAssignment } from './assignment.ts'
+import { describeGrades } from './grades.ts'
 import type { IconName } from './icons.ts'
 import { describeDescent } from './descent.ts'
 import { describeLecture, shareOfLecture } from './lecture.ts'
@@ -47,6 +48,7 @@ const stageIcons: Record<Foe, readonly IconName[]> = {
   crowd: ['flashlight', 'flashlight', 'leave'],
   toddler: ['crank', 'flashlight', 'crank', 'leave'],
   pond: ['downstairs', 'valve', 'flashlight', 'upstairs'],
+  lecturer: ['power', 'protocol', 'leave'],
 }
 
 function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
@@ -96,6 +98,12 @@ function describeCoursework({ left, limit, sites }: ObjectiveView, assignment: A
   return { ...createTask(icon, text, left < HURRY_SECONDS ? 'danger' : 'goal', left / limit), left, places }
 }
 
+function describeExam(view: GradesView, players: readonly PlayerView[], self: string): Task {
+  const { round, rounds, called, left } = view
+  const places = Array.from({ length: rounds }, (_, index): Place => ({ icon: 'protocol', state: index < round ? 'done' : 'open', share: 0, isOwn: index === round }))
+  return { ...createTask(called ? 'terminal' : 'protocol', describeGrades(view, players, self), called === self ? 'danger' : 'goal'), left: called ? left : null, places }
+}
+
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, left: null, places: [], isOrdered: false })
 
 function listVoters({ scene }: FinaleView, players: readonly PlayerView[], self: string): Place[] {
@@ -124,6 +132,7 @@ export function describeTask({ objective, finale, players, possession, descent }
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective?.pub) return objective.pub.stage === 'dark' ? null : describeEvening(objective, objective.pub, players, self)
   if (objective?.assignment) return describeCoursework(objective, objective.assignment, players, self)
+  if (objective?.grades) return describeExam(objective.grades, players, self)
   if (objective) return describeObjective(objective, players, self, guide)
   if (finale) return describeFinale(finale, players, self)
   return player?.status === 'active' ? describeGoal('collect') : null

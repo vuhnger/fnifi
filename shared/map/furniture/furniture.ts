@@ -147,7 +147,7 @@ function library(room: Room, rng: Rng) {
 function auditorium(room: Room, rng: Rng) {
   const [area] = room.rects
   const center = middle(area)
-  place(room, 'board', 73.2, -8.86, 0.276, 0.85)
+  place(room, 'board', 79.02, -8.76, 0.294, 0.85)
   for (let row = 0; row < 6; row++) {
     for (const column of [-1.5, -0.5, 0.5, 1.5]) {
       const x = center.x + column * 3.25 + Math.sign(column) * 0.7
@@ -157,6 +157,7 @@ function auditorium(room: Room, rng: Rng) {
     }
   }
   place(room, 'lectern', center.x - 5, -6.2, 0)
+  place(room, 'seminarTable', 79.1, -6.55, 0)
   spot(room, center.x - 4.6, -6.2, 1.09)
   locker(room, area.x0 + 0.42, 4.6, Math.PI / 2)
 }

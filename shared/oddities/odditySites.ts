@@ -15,7 +15,7 @@ const inFront = ({ x, z, yaw }: Point & { yaw: number }, side: number, distance:
 
 const inRoom = (room: string, floor: Floor, model: Prop['model']) => props.filter((prop) => prop.room === room && prop.floor === floor && prop.model === model)
 const doorsOf = (floor: Floor, room: string) => doors.filter((door) => door.floor === floor && door.rooms.includes(room))
-const lectureHalls = rooms.filter((room) => (room.kind === 'seminar' || room.kind === 'auditorium') && props.some((prop) => prop.room === room.id && prop.floor === room.floor && (prop.model === 'whiteboard' || prop.model === 'board')))
+const lectureHalls = rooms.filter((room) => (room.kind === 'seminar' || room.kind === 'auditorium') && props.some((prop) => prop.room === room.id && prop.floor === room.floor && prop.model === 'whiteboard'))
 
 export function seatsOf(floor: Floor, room: string): Seat[] {
   const chairs = inRoom(room, floor, 'chair').map(({ x, z, yaw }) => ({ x, z, yaw }))
@@ -49,7 +49,7 @@ function liftSites(): Site[] {
 
 function boardSites(front: number): Site[] {
   return lectureHalls.flatMap((room) => {
-    const board = inRoom(room.id, room.floor, 'board')[0] ?? inRoom(room.id, room.floor, 'whiteboard')[0]
+    const board = inRoom(room.id, room.floor, 'whiteboard')[0]
     return board ? [{ floor: room.floor, ...inFront(board, 0, front), yaw: board.yaw, room: room.id, variant: 0 }] : []
   })
 }
