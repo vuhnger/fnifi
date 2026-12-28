@@ -10,7 +10,7 @@ import { BAG_SIZE, BREAKER, EYE_STANDING, MAX_PLAYERS, PLAYER_RADIUS, REACH, TRA
 import { SURGEON_NIGHT } from './nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
-import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canDrink, finaleStages } from '../../shared/game/state.ts'
+import { type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canBeHelped, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { inFrontOfMachine, jumpOnto } from './bot.ts'
 
@@ -333,7 +333,7 @@ export class Team {
   }
 
   private rescue(player: Player): Goal | null {
-    const downed = [...this.sim.players.values()].find((other) => other.status === 'downed' && !this.isShunned(`revive${other.id}`))
+    const downed = [...this.sim.players.values()].find((other) => canBeHelped(other, this.sim.night) && !this.isShunned(`revive${other.id}`))
     if (!downed) return null
     const able = this.sim.standing().filter((other) => !this.idle.has(other.id))
     const closest = able.sort((a, b) => gap(a.body, downed.body) - gap(b.body, downed.body))[0]
