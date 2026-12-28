@@ -298,7 +298,7 @@ export class Team {
   private wayOut(player: Player): Goal | null {
     const { sim } = this
     const key = sim.supplies.items.find((item) => item.kind === 'key')
-    if (key && this.isNearest(player, key)) return this.fetch(player, key)
+    if (key && this.porter(sim.unharmed(), `item${key.id}`, key) === player) return this.fetch(player, key)
     return sim.exitOpen || player.bag.includes('key') ? this.exit(player) : null
   }
 
@@ -373,8 +373,7 @@ export class Team {
     const load = sites.find((site) => site.kind === 'load' && site.state !== 'engaged')
     const able = this.ableToHelp()
     if (!load || able.length === 0) return undefined
-    const porter = able.find(({ id }) => this.walks.get(id)?.key === `site${load.id}`) ?? able.sort((a, b) => gap(a.body, load) - gap(b.body, load))[0]
-    return porter === player ? load : undefined
+    return this.porter(able, `site${load.id}`, load) === player ? load : undefined
   }
 
   private lockFor(player: Player, objective: ObjectiveView) {
@@ -400,8 +399,8 @@ export class Team {
     return { key: `item${item.id}`, at: item, near: 1.9, arrive: () => this.sim.act(player.id, { type: 'item', id: item.id }) }
   }
 
-  private isNearest(player: Player, place: Body) {
-    return this.sim.unharmed().every((other) => gap(player.body, place) <= gap(other.body, place))
+  private porter(able: readonly Player[], key: string, place: Body) {
+    return able.find(({ id }) => this.walks.get(id)?.key === key) ?? able.toSorted((a, b) => gap(a.body, place) - gap(b.body, place))[0]
   }
 
   private isShunned(key: string) {
