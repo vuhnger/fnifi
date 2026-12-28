@@ -9,7 +9,6 @@ import type { Task } from './task.ts'
 
 type DescentEvent = Extract<GameEvent, { type: 'descent' }>
 type Visitor = Pick<PlayerView, 'id' | 'floor'>
-type Fixture = Extract<Target, { kind: 'teletype' | 'console' | 'punch' | 'reader' | 'gateway' }>
 
 const { descent } = strings
 const { tasks, toasts, prompts } = descent
@@ -37,7 +36,7 @@ export function describeDescentEvent({ act, player }: DescentEvent, { self, snap
   return text ? { text, seconds: 5 } : null
 }
 
-export function describeFixture(target: Fixture) {
+export function describeFixture(target: Target) {
   switch (target.kind) {
     case 'teletype': return prompts.teletype[target.ready]
     case 'console': return target.isManned ? prompts.consoleTaken : prompts.console
@@ -46,6 +45,7 @@ export function describeFixture(target: Fixture) {
     case 'reader':
       if (target.isFed) return prompts.fed
       return target.missing > 0 ? fill(prompts.hungry, { count: target.missing }) : fill(strings.hud.holding, { action: prompts.feed })
+    default: return ''
   }
 }
 
