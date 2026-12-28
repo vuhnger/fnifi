@@ -6,6 +6,8 @@ import { regionFrom } from '../../shared/map/nav.ts'
 import { EYE_STANDING } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent, MonsterView } from '../../shared/game/state.ts'
+import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
+import { SPACE_FLOOR } from '../../shared/map/universe.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { teamOf } from '../support/team.ts'
 import { carry } from '../support/bot.ts'
@@ -73,6 +75,10 @@ function aloft(seed: number, length: number) {
 }
 
 describe('crawling', () => {
+  it('has no ceiling outside the building', () => {
+    for (const floor of [REPLICA_FLOOR, SPACE_FLOOR]) expect(clingable({ floor, x: 55, z: 15.4 })).toBe(false)
+  })
+
   it.each([1, 2, 3])('never happens to the man on night %i', (night) => {
     hiddenNight(3, night, ({ after, events }) => {
       if (after.form !== 'spider') expect(after.cling).toBe(-1)

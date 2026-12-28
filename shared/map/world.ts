@@ -40,7 +40,6 @@ function bucketAt(key: number) {
   return created
 }
 
-
 const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: findArea(wall) }))
 const highWalls = walls.filter((wall) => !LOW.has(wall.kind))
 const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.collider }] : []))
