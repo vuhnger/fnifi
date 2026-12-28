@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Floor } from '../../../shared/map/building.ts'
 import type { PenguinsView } from '../../../shared/oddities/penguins.ts'
 import type { PondView } from '../../../shared/oddities/pond.ts'
-import { decayOf, wrongnessOf } from '../../../shared/oddities/distortion.ts'
+import { decayNight, wrongnessOf } from '../../../shared/oddities/distortion.ts'
 import { approach } from '../../../shared/common/math.ts'
 import type { MicrowaveView, PlayerView } from '../../../shared/game/state.ts'
 import { Areas } from './areas/areas.ts'
@@ -121,7 +121,7 @@ export class Building {
     this.wrongness = decay.value = this.wrongnessGoal
     this.finish.stain(this.wrongness)
     this.machines.setNight(night)
-    const worst = decayOf(night)
+    const worst = decayNight(night)
     this.lamps.setNight(worst)
     this.landmarks.setNight(worst)
     this.memes.setNight(worst)

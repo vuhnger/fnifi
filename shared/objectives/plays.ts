@@ -59,14 +59,14 @@ export const launchers: Record<PlannedKind, (setting: Setting) => Objective | nu
 const staysPut = new Set<PlannedKind>(['vault', 'shutter', 'rollcall', 'lecture'])
 const keepsTogether = new Set<PlannedKind>(['rounds', 'rollcall', 'lecture'])
 
-const oneOf = <T>(rng: Setting['rng'], options: readonly T[]) => (options.length > 1 ? pick(rng, options) : options[0])
+const choose = <T>(rng: Setting['rng'], options: readonly T[]) => (options.length > 1 ? pick(rng, options) : options[0])
 
 export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   const { errands, isShuffled } = nightOn(night)
   const plan: PlannedKind[] = []
   for (const [index, kinds] of errands.entries()) {
     const mustSplit = index === errands.length - 1 && plan.every((kind) => keepsTogether.has(kind))
-    plan.push(oneOf(rng, mustSplit ? kinds.filter((kind) => !keepsTogether.has(kind)) : kinds))
+    plan.push(choose(rng, mustSplit ? kinds.filter((kind) => !keepsTogether.has(kind)) : kinds))
   }
   if (!isShuffled) return plan
   const deck = shuffled(rng, plan)
@@ -74,4 +74,4 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   return [opener, ...deck.filter((kind) => kind !== opener)]
 }
 
-export const destinationFor = (rng: Setting['rng'], night: number): Destination | null => oneOf(rng, nightOn(night).destinations) ?? null
+export const destinationFor = (rng: Setting['rng'], night: number): Destination | null => choose(rng, nightOn(night).destinations) ?? null
