@@ -1,21 +1,113 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, START } from '../../shared/map/building.ts'
-import { finaleStages } from '../../shared/game/state.ts'
-import { BURN, CAVA, LURE_SECONDS } from '../../shared/game/rules.ts'
+import { type MonsterView, finaleStages } from '../../shared/game/state.ts'
+import { BURN, CAVA, LURE_SECONDS, RAID, RETURN, STALK } from '../../shared/game/rules.ts'
+import { nightOn } from '../../shared/game/nights.ts'
+import type { Simulation } from '../../shared/game/simulation.ts'
+import { lockers } from '../../shared/map/furniture/furniture.ts'
+import { gap } from '../../shared/map/world.ts'
 import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
+import { FIGHT_NIGHT, findNights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 import { unlockEntrance } from '../support/bot.ts'
 
 const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
 
-function fightOf(size: number, seed: number, stage = 0) {
-  const { sim, team } = teamOf(size, seed, 5)
+function fightOf(size: number, seed: number, stage = 0, night = FIGHT_NIGHT) {
+  const { sim, team } = teamOf(size, seed, night)
   sim.layBottles()
   unlockEntrance(sim)
   sim.standing()[0].body = { ...EXIT }
   while (sim.finale!.view().stage < stage) sim.finale!.next()
   return { sim, team }
 }
+
+type Return = { from: MonsterView; to: MonsterView; away: number; nearest: number }
+
+function returnsIn(sim: Simulation, play: (each: () => boolean) => void) {
+  const returns: Return[] = []
+  const seen: MonsterView[] = []
+  const stage = sim.finale!.view().stage
+  let from = sim.monster.view()
+  let away = 0
+  play(() => {
+    if (sim.finale?.view().stage !== stage) return true
+    const view = sim.monster.view()
+    if (view.state === 'absent') away += 0.1
+    else {
+      if (away > 0) returns.push({ from, to: view, away, nearest: Math.min(...sim.standing().map(({ body }) => gap(body, view))) })
+      away = 0
+      from = view
+    }
+    seen.push(view)
+    return false
+  })
+  return { returns, seen }
+}
+
+describe('the raids in the dark', () => {
+  const fights = [1, 3, 7].flatMap((size) => [1, 2, 3, 4].map((seed) => {
+    const { sim, team } = fightOf(size, seed, stageOf('light'))
+    return returnsIn(sim, (each) => team.play(300, each))
+  }))
+  const returns = fights.flatMap((fight) => fight.returns)
+
+  it('bring him back as somebody else every time, until all three have come', { timeout: 60_000 }, () => {
+    expect(returns.length).toBeGreaterThan(fights.length * 2)
+    for (const { from, to } of returns) expect(to.form).not.toBe(from.form)
+    expect(new Set(returns.map(({ to }) => to.form))).toEqual(new Set(['man', 'spider', 'giant']))
+  })
+
+  it('never use the same door twice in a row', () => {
+    for (const { returns } of fights) {
+      for (const [index, { to }] of returns.slice(1).entries()) expect(gap(to, returns[index].to)).toBeGreaterThan(1)
+    }
+  })
+
+  it('start far enough away to react, and soon', () => {
+    for (const { nearest, away } of returns) {
+      expect(nearest).toBeGreaterThan(RETURN.range.nearest - 1)
+      expect(away).toBeLessThan(RAID.hiddenSeconds.light[1] + RAID.patienceSeconds + 1)
+    }
+    expect(returns.filter(({ to }) => to.state === 'chase').length / returns.length).toBeGreaterThan(0.9)
+  })
+
+  it('keep him on the floor, where the lights reach him', () => {
+    const hunts = fights.flatMap((fight) => fight.seen).filter(({ form, state }) => form === 'spider' && state === 'chase')
+    expect(hunts.length).toBeGreaterThan(50)
+    for (const { cling } of hunts) expect(cling).toBeLessThanOrEqual(0)
+  })
+
+  it.each([...findNights('pantemannen'), ...findNights('both')])('come on night %i too', (night) => {
+    const found = [1, 2, 3, 4].flatMap((seed) => {
+      const { sim, team } = nightOn(night).kind === 'both' ? teamOf(3, seed, night) : fightOf(3, seed, stageOf('light'), night)
+      return returnsIn(sim, (each) => team.play(300, each)).returns
+    })
+    expect(found.filter(({ to }) => to.state === 'chase').length).toBeGreaterThan(3)
+    expect(new Set(found.map(({ to }) => to.form)).size).toBeGreaterThan(1)
+  })
+
+  it('go on when everybody hides', () => {
+    const { sim } = fightOf(2, 1, stageOf('light'))
+    sim.capture = () => undefined
+    sim.standing().forEach((player, index) => Object.assign(player, { status: 'hidden', locker: lockers[index].id, body: { ...lockers[index] } }))
+    const found = returnsIn(sim, (each) => {
+      for (let time = 0; time < 90 && !each(); time += 0.1) sim.update(0.1)
+    })
+    expect(found.returns.length).toBeGreaterThan(1)
+  })
+
+  it('begin with a flight from the lights as soon as they have burned him enough', () => {
+    const { sim } = fightOf(1, 1, stageOf('light'))
+    const [player] = sim.standing()
+    sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
+    Object.assign(player, { body: { floor: 0, x: 92, z: 13 }, yaw: Math.PI, light: true, battery: 1 })
+    while (sim.finale!.view().progress < 1 / BURN.rounds) sim.finale!.update(0.1)
+    let time = 0
+    for (; time < 10 && sim.monster.state !== 'absent'; time += 0.1) sim.update(0.1)
+    expect(time).toBeLessThan(STALK.boltSeconds + 1)
+  })
+})
 
 describe('the fight with Pantemannen', () => {
   const seeds = Array.from({ length: 40 }, (_, index) => index + 41)

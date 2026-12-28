@@ -29,6 +29,7 @@ export class Shifter {
   form: Form = 'man'
   breed: Breed | null = null
   private left = 0
+  private isKept = false
   private beat: Beat = { moving: true, left: 0 }
   private readonly rng: Rng
 
@@ -39,18 +40,29 @@ export class Shifter {
 
   reset() {
     this.form = 'man'
+    this.isKept = false
     this.left = between(this.rng, ...KEEP_SECONDS.man) / 2
     this.beat = { moving: true, left: 0 }
   }
 
+  keep(form: Form | null) {
+    this.isKept = form !== null
+    if (form) this.become(form)
+  }
+
+  private become(form: Form) {
+    this.form = form
+    if (form === 'spider') this.breed = pick(this.rng, breeds.filter((breed) => breed !== this.breed))
+    this.left = between(this.rng, ...KEEP_SECONDS[form === 'man' ? 'man' : 'other'])
+    this.beat = { moving: true, left: 0 }
+  }
+
   update(dt: number, night: number, state: MonsterState, isFinale: boolean, isUnseen: () => boolean) {
+    if (this.isKept) return false
     this.left -= dt
     const others: Form[] = this.form !== 'man' ? ['man'] : isFinale ? [] : nightOn(night).forms.filter((form) => form !== 'man')
     if ((this.left > 0 && !isFinale) || others.length === 0 || !SHIFTING_STATES.includes(state) || !isUnseen()) return false
-    this.form = pick(this.rng, others)
-    if (this.form === 'spider') this.breed = pick(this.rng, breeds.filter((breed) => breed !== this.breed))
-    this.left = between(this.rng, ...KEEP_SECONDS[this.form === 'man' ? 'man' : 'other'])
-    this.beat = { moving: true, left: 0 }
+    this.become(pick(this.rng, others))
     return true
   }
 

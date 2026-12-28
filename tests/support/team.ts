@@ -20,6 +20,7 @@ const RUN = 4.6
 const FEAR = 9
 const DANGER = 20
 const REACTION_SECONDS = 0.45
+const TURN_SECONDS = 0.8
 const AIM_ERROR = 0.2
 const DARK_SECONDS = 9
 const GUARD_ROBOT_GAP = 12
@@ -62,6 +63,7 @@ export class Team {
   private readonly searched = new Map<string, number>()
   private heard: string | null = null
   private exposedFor = 0
+  private outFor = 0
   private openings = 0
 
   constructor(sim: Simulation) {
@@ -74,6 +76,7 @@ export class Team {
       this.listen()
       if (this.sim.surgeon.isExposed && this.exposedFor === 0) this.openings++
       this.exposedFor = this.sim.surgeon.isExposed ? this.exposedFor + STEP : 0
+      this.outFor = this.sim.monster.state === 'absent' ? 0 : this.outFor + STEP
       this.takeTurns()
       this.sim.update(STEP)
       for (const event of this.sim.drain()) this.remember(event)
@@ -193,6 +196,7 @@ export class Team {
 
   private shine(player: Player) {
     const { monster, world } = this.sim
+    if (this.outFor < TURN_SECONDS) return
     const distance = gap(player.body, monster.body)
     if (distance > 9 || !world.clear(player.body.floor, player.body, monster.body, 1.4)) return this.walk(player, { key: 'foe', at: monster.body, near: 8, arrive: () => {} })
     const yaw = Math.atan2(monster.body.x - player.body.x, monster.body.z - player.body.z)

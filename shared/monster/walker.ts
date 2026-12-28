@@ -5,7 +5,7 @@ import { type PathCost, doorAt, isWalkable, nearestWalkable, walkableLine } from
 import { entryTo, isOpenOn, regionFrom } from '../map/nav.ts'
 import { findWay } from '../map/aisles.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT, MUFFLED } from '../game/rules.ts'
+import { CAVA, EYE_CROUCHED, EYE_STANDING, JUMP_HEIGHT, MUFFLED, STALK } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { findDoorstep } from '../player/hiding.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../map/bliss.ts'
@@ -31,6 +31,7 @@ export abstract class Walker {
   speed = 0
   riding = false
   drag = 1
+  lastEntrance: number | null = null
   protected wounds = 0
   protected path: Body[] = []
   protected step = 0
@@ -119,6 +120,16 @@ export abstract class Walker {
 
   protected openSpots(count: number) {
     return Array.from({ length: count }, () => this.randomSpot()).filter((spot) => this.isOpen(spot))
+  }
+
+  protected runAway() {
+    const away = (spot: Body) => this.playerDistance(spot) - gap(spot, this.body)
+    return this.openSpots(STALK.samples).sort((a, b) => away(b) - away(a)).slice(0, STALK.routes).some((spot) => this.strollTo(spot) && this.leadsAway())
+  }
+
+  private leadsAway() {
+    const before = this.playerDistance(this.body)
+    return this.path.slice(0, LOOK_AHEAD).every((node) => this.playerDistance(node) > before - 0.5)
   }
 
   protected blurred({ floor, x, z }: Body, blur: number): Body {

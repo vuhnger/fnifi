@@ -4,10 +4,11 @@ import { doorsOf } from './sites.ts'
 import { closest, distance } from '../common/math.ts'
 import { pick } from '../common/rng.ts'
 import { launchers } from './plays.ts'
-import { BAIT, BEACON_SECONDS, LAST_ARRIVAL, RELEASE_SECONDS } from '../game/rules.ts'
+import { BAIT, BEACON_SECONDS, LAST_ARRIVAL, RAID, RELEASE_SECONDS } from '../game/rules.ts'
 import { nightOn } from '../game/nights.ts'
 import type { Simulation } from '../game/simulation.ts'
 import type { MonsterState, PlannedKind } from '../game/state.ts'
+import { Raids } from '../monster/raids.ts'
 import { roomAt } from '../map/building.ts'
 import { gap } from '../map/world.ts'
 
@@ -19,10 +20,12 @@ const isAlone = (sim: Simulation) => sim.players.size === 1
 class DarkStage extends TaskStage {
   private arrival: number
   private beacon = 0
+  private readonly raids: Raids
 
   constructor(sim: Simulation) {
     super(sim, launchers.switches)
     this.arrival = isAlone(sim) ? LAST_ARRIVAL.monster.alone : LAST_ARRIVAL.monster.together
+    this.raids = new Raids(sim, RAID.hiddenSeconds.dark)
     sim.setPower(false)
     sim.supplies.restock('bottle', BAIT.bottles)
   }
@@ -35,7 +38,7 @@ class DarkStage extends TaskStage {
 
   private stalkLights(dt: number) {
     const { monster } = this.sim
-    if (monster.state === 'absent') monster.summon()
+    this.raids.update(dt)
     this.beacon -= dt
     if (this.beacon > 0) return
     this.beacon = isAlone(this.sim) ? BEACON_SECONDS.alone : BEACON_SECONDS.together
@@ -47,7 +50,7 @@ class DarkStage extends TaskStage {
 
   end() {
     super.end()
-    if (this.sim.monster.state === 'absent') this.sim.monster.summon()
+    this.raids.end()
   }
 }
 
