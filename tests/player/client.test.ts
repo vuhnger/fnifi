@@ -7,6 +7,7 @@ import { seatLook } from '../../shared/player/look.ts'
 import { distance } from '../../shared/common/math.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
+import { LAST_NIGHT } from '../../shared/game/nights.ts'
 import { BAG_SIZE, SPEED, STAMINA_SECONDS } from '../../shared/game/rules.ts'
 import { nightRules } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
@@ -36,6 +37,7 @@ describe('proceed', () => {
     sim.phase = 'lost'
     sim.proceed('host')
     expect([sim.phase, sim.night]).toEqual(['playing', 2])
+    sim.startNight(LAST_NIGHT)
     sim.phase = 'ending'
     sim.proceed('host')
     expect(sim.phase).toBe('lobby')

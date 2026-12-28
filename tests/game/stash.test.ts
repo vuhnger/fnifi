@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { roomAt } from '../../shared/map/building.ts'
 import { SPARE_BOTTLES, isBottle, isTowerSpot } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
+import { nightOn } from '../../shared/game/nights.ts'
 import { type StashArea, stashOn } from '../../shared/game/stash.ts'
 import { isOpenOn } from '../../shared/map/nav.ts'
-import { bottleNights } from '../support/nights.ts'
+import { bottleNights, earlyNights, lateNights } from '../support/nights.ts'
 import { gap } from '../../shared/map/world.ts'
 import { teamSizes } from '../support/team.ts'
 
@@ -20,11 +21,12 @@ function start(seed: number, night: number, size: number) {
 }
 
 describe('a stash of bottles', () => {
-  it('sends a team to the library once and to the tower once, never on the first night', () => {
+  it('sends a team to the library once and to the tower once, never on the first night, and later only where the table says', () => {
     for (const seed of seeds) {
-      const areas = bottleNights.map((night) => stashOn(seed, night, 3))
+      const areas = earlyNights.map((night) => stashOn(seed, night, 3))
       expect(areas[0]).toBeNull()
       expect(areas.filter(Boolean).sort()).toEqual(['library', 'tower'])
+      for (const night of lateNights) expect(stashOn(seed, night, 3)).toBe(nightOn(night).stash)
     }
     expect(new Set(seeds.map((seed) => bottleNights.findIndex((night) => stashOn(seed, night, 3) === 'tower'))).size).toBeGreaterThan(1)
   })
