@@ -13,7 +13,7 @@ const dull: ReadonlySet<SoundName> = new Set([
   'weeping', 'lecture', 'pipes', 'clocks', 'pipeKnock', 'surfacing', 'bleat', 'maskBreath', 'stingerDrop', 'crawl', 'heartbeat', 'djSet', 'knock', 'longStep', 'knuckles',
   'liftDing', 'chuckle', 'breathing', 'clatter', 'shoutHelp', 'shoutCome', 'shoutRow', 'powerDown', 'wireTwang', 'doorSlam', 'inhaledSpeech', 'microwaveHum', 'dollCrying',
   'propellers', 'explosion', 'ratchet', 'giantScream', 'spineCreak', 'hollowMoan', 'longBreath', 'gurgle', 'metalMoan', 'scratching', 'giggle', 'patter', 'hello', 'murmur', 'announcement', 'musicBox', 'printing', 'grinding', 'lockerOpen', 'lockerClose', 'doorLocked',
-  'agony', 'fallingScream', 'draggerScream', 'drag', 'bubbling', 'wetClicks', 'scuttle', 'nailTaps', 'squawk', 'meow', 'teethChatter', 'snowStep', 'exhale', 'plunge',
+  'agony', 'fallingScream', 'draggerScream', 'drag', 'bubbling', 'wetClicks', 'scuttle', 'nailTaps', 'squawk', 'meow', 'teethChatter', 'snowStep', 'exhale', 'plunge', 'hammering', 'keypunch',
 ])
 
 const soft: ReadonlySet<SoundName> = new Set([
@@ -60,6 +60,7 @@ const loopTraits: Record<LoopName, Trait> = {
   maskBreath: effect(0.85, 3, 2.4), saw: effect(0.9, 3, 4.5), bubbling: effect(0.6, 1, 2.6), microwaveHum: effect(0.55, 1, 2.4), printing: effect(0.5, 1, 2.4), djSet: effect(0.5, 1, 2.4), flies: effect(0.55, 2, 2.6),
   weeping: effect(0.7, 1, 3), childCrying: effect(0.9, 2, 3), dollCrying: effect(0.7, 2, 2.6),
   fridges: ambient(0.4), fans: ambient(0.34), clocks: ambient(0.3), panes: ambient(0.42), pages: ambient(0.3), ballast: ambient(0.36), pipes: ambient(0.46),
+  hammering: effect(1, 4, 3.4), keypunch: effect(0.5, 1, 2),
 }
 
 export const traits: Record<SoundName, Trait> = { ...oneShotTraits, ...loopTraits }

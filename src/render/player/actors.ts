@@ -122,6 +122,7 @@ export class Actors {
       this.impostors.push(snapshot)
       this.possessed.push(snapshot)
       this.toddler.push(snapshot)
+      this.processes.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, isInPond(view) ? { ...view, y: swimLevel(view) } : view)
       if (audience) this.own.track.push(snapshot.time, audience)
     }

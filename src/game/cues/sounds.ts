@@ -15,6 +15,7 @@ import { GestureSounds } from '../../audio/monster/gestures.ts'
 import { Groans } from '../../audio/monster/groans.ts'
 import { Illusions } from '../../audio/oddities/illusions.ts'
 import { occlusionBetween, spotAbove as at } from '../../audio/engine/places.ts'
+import { ProcessSounds } from '../../audio/monster/process.ts'
 import { DroneSounds } from '../../audio/monster/drone.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MachineHum } from '../../audio/objects/machineHum.ts'
@@ -33,6 +34,7 @@ import { Crying } from '../../audio/oddities/crying.ts'
 import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
+import type { Replica } from '../../../shared/map/replica.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
 import { type TimedSound, blastSounds, devouringSounds, deathSounds, drowningSounds, freezingSounds, operationSounds } from './deaths.ts'
@@ -58,6 +60,8 @@ export class Sounds {
   private readonly gestures: GestureSounds
   private readonly groans: Groans
   private readonly drone: DroneSounds
+  private readonly process: ProcessSounds
+  private isVisiting = false
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private follower: FollowerSounds | null = null
@@ -88,6 +92,7 @@ export class Sounds {
     this.gestures = new GestureSounds(this.engine)
     this.groans = new Groans(this.engine)
     this.drone = new DroneSounds(this.engine)
+    this.process = new ProcessSounds(this.engine)
     this.shots = new ShotQueue(this.engine)
     this.microwave = new MachineHum(this.engine, 'microwaveHum', MICROWAVE)
     this.printer = new MachineHum(this.engine, 'printing', FILAMENT_PRINTER)
@@ -133,6 +138,7 @@ export class Sounds {
     for (const { hum } of this.machines) hum.end()
     this.dj.end()
     this.drone.end()
+    this.process.end()
     this.weeping?.end()
     this.crying?.end()
     this.toddler?.end()
@@ -160,7 +166,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, finale, objective, traps, microwave, printer, dive, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { y: number; lungs: number; isDry: boolean; isHushed: boolean; isPossessed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, finale, objective, traps, microwave, printer, dive, elapsed, time, descent: { run }, players }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { y: number; lungs: number; isDry: boolean; isHushed: boolean; isPossessed: boolean; replica: Replica | null }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -182,6 +188,8 @@ export class Sounds {
     this.depths?.update(dt, { ...state, dive })
     this.guardRobot?.update(dt, guardRobot, state)
     this.drone.update(drone, state)
+    this.isVisiting = run !== null
+    this.process.update(run, players, state, state.replica)
     this.possessed?.update(dt, possession, state, state.isPossessed)
     this.crowd?.update(dt, finale?.scene ?? null, state)
     this.toddler?.update(dt, finale?.scene ?? null, state)
@@ -242,7 +250,7 @@ export class Sounds {
 
   hear(event: GameEvent, self: string) {
     if (event.type === 'mimic' && event.clip) return this.engine.playClip('shoutCome', decodeClip(event.clip), CLIP_RATE, { ...at(event, 1.6), rate: CLIP_SPEED })
-    for (const cue of cuesFor(event, { self, monster: this.monster })) this.shots.add(...cue)
+    for (const cue of cuesFor(event, { self, monster: this.monster, isVisiting: this.isVisiting })) this.shots.add(...cue)
     if (event.type === 'chase') this.ring()
     else if (event.type === 'drone' && event.act === 'blast') this.engine.hush(BLAST_HUSH_SECONDS)
     else if (event.type === 'voice') this.calls?.answer(event.line)

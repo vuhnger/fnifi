@@ -650,7 +650,7 @@ export class Game {
     sounds.engine.listener(x, y, z, walker.yaw, walker.pitch)
     sounds.update(dt, snapshot, {
       night: snapshot.night, powered: snapshot.powered && !isInPond(watched), tension: this.tension, chased: isChasing, floor, x, y, z, lungs: watched.air, isDry: pond.isDry(ears),
-      room: roomAt(floor, x, z)?.kind ?? 'corridor', stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench, isHushed: this.view.building.areas.isHushed, isPossessed: self.taken === 'possessed',
+      room: isInReplica({ floor }) ? 'nest' : (roomAt(floor, x, z)?.kind ?? 'corridor'), replica: world.replica, stamina: walker.stamina, hidden: self.status === 'hidden', stench: self.stench, isHushed: this.view.building.areas.isHushed, isPossessed: self.taken === 'possessed',
     }, occlusion)
     const { moved } = this.view.building.areas.arrangements
     if (moved) sounds.engine.play(...cueArrangement(moved))
