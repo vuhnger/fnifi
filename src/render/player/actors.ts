@@ -88,7 +88,8 @@ export class Actors {
 
   update(dt: number, snapshot: Snapshot, selfId: string, eye: THREE.Vector3, delay: number, seen: boolean, watchedId = selfId) {
     this.impostors.seat(snapshot)
-    const audience = snapshot.objective?.lecture ? snapshot.players.find((player) => player.id === selfId) : undefined
+    const isOwnView = watchedId === selfId
+    const audience = snapshot.objective?.lecture || !isOwnView ? snapshot.players.find((player) => player.id === selfId) : undefined
     const seated = this.seat(snapshot.players.filter((player) => player.id !== selfId))
     if (snapshot.time !== this.latest) {
       this.latest = snapshot.time
@@ -104,7 +105,7 @@ export class Actors {
     }
     const time = this.clock.update(dt, snapshot.time, delay)
     for (const { friend, view } of seated) friend.update(dt, view, time, eye, friend.id === watchedId, this.onStep)
-    this.own.update(dt, audience, time, eye, true, () => undefined)
+    this.own.update(dt, audience, time, eye, isOwnView, () => undefined)
     if (audience && snapshot.players.length === 1) this.possessed.wear(audience.look)
     this.pantemannen.update(dt, snapshot, time, eye, seen)
     this.surgeon.update(dt, snapshot, time, eye, seen)

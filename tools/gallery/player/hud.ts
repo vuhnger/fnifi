@@ -51,14 +51,14 @@ if (query.has('hunted')) Object.assign(snapshot.monster, { state: 'chase', targe
 const self = snapshot.players.find(({ id }) => id === SELF)!
 const world = new World()
 const guide = findGuide(self, goalsFor(snapshot, self, sim.worldState().items), world)
-const rescue = findRescue(self, snapshot.players, SELF, world)
+const rescue = findRescue(self, snapshot, SELF, world)
 const turnTo = (way: Way | null) => (way ? turnTowards(self, self.yaw, way.ahead) : 0)
 const hud = new Hud({ ...loadSettings(), hudSize: number('size', 1) })
 document.body.append(hud.root)
 hud.show(true)
 hud.update(0.1, {
   world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: turnTo(guide), rescue, rescueTurn: turnTo(rescue),
-  digits: '', tool: 'bottle', emotes: new EmoteWheel(), relay: false, stamina: 1, attacked: false, spectating: null, isReconnecting: false,
+  digits: '', tool: 'bottle', emotes: new EmoteWheel(), relay: false, stamina: 1, attacked: false, spectating: null, watched: SELF, aim: self, pins: [], isReconnecting: false,
 })
 await Promise.allSettled([...document.fonts].map((font) => font.load()))
 for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()

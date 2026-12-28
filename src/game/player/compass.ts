@@ -50,6 +50,6 @@ export class Compass {
     const snapshot = imagine()
     const isAway = isInSpace(body)
     this.guide = isAway ? findSpaceGuide(body, snapshot.universe) : findGuide(body, goalsFor(snapshot, self, items), world, this.guide)
-    this.rescue = isAway ? null : findRescue(body, snapshot.players, self.id, world, this.rescue)
+    this.rescue = isAway ? null : findRescue(body, snapshot, self.id, world, this.rescue)
   }
 }

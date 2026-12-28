@@ -3,7 +3,7 @@ import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { walkableLine } from '../../../shared/map/grid.ts'
 import { findPath, mouthsAround } from '../../../shared/map/nav.ts'
 import { hasRoom, BREAKER, type Item, isBottle, sackedIn } from '../../../shared/game/rules.ts'
-import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../../shared/game/state.ts'
+import { type ObjectiveView, type PlayerView, type SiteView, type Snapshot, canBeHelped, finaleStages } from '../../../shared/game/state.ts'
 import { OFFICE_DOORSTEP } from '../../../shared/objects/studentOffice.ts'
 import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
@@ -40,7 +40,7 @@ function sitesFor({ roll, lecture, sites, named }: ObjectiveView, self: PlayerVi
   return sites.filter((site) => isUsable(site, named, self.id) && (site.kind !== 'desk' || self.laden))
 }
 
-export const needsHelp = ({ status, held }: Pick<PlayerView, 'status' | 'held'>) => status === 'downed' || held
+export const needsHelp = (mate: Pick<PlayerView, 'status' | 'held'>, night: number) => canBeHelped(mate, night) || mate.held
 
 const isFacedOff = (stage: ReturnType<typeof stageOf>) => stage === 'light' || stage === 'disarm' || stage === 'escape'
 
@@ -195,8 +195,8 @@ export function findGuide(from: Body, goals: readonly Goal[], world: World, prev
   return null
 }
 
-export function findRescue(from: Body, players: readonly PlayerView[], self: string, world: World, previous: Rescue | null = null): Rescue | null {
-  const mates = players.filter((mate) => mate.id !== self && needsHelp(mate))
+export function findRescue(from: Body, { players, night }: Pick<Snapshot, 'players' | 'night'>, self: string, world: World, previous: Rescue | null = null): Rescue | null {
+  const mates = players.filter((mate) => mate.id !== self && needsHelp(mate, night))
   const way = findWay(from, mates, world, previous)
   if (!way) return null
   const [{ id }] = mates.sort((a, b) => separation(way.place, a) - separation(way.place, b))

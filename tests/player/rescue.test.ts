@@ -87,7 +87,7 @@ describe('the way to a teammate', () => {
   const [near, far] = [{ ...START, x: START.x - 4 }, MACHINES[1]]
   const { players } = sim.snapshot(SELF)
   const place = (id: string, changed: Partial<PlayerView>): PlayerView => ({ ...players.find((player) => player.id === id)!, ...changed })
-  const find = (...mates: PlayerView[]) => findRescue(START, [place(SELF, troubles.downed), ...mates], SELF, new World())
+  const find = (...mates: PlayerView[]) => findRescue(START, { players: [place(SELF, troubles.downed), ...mates], night: 1 }, SELF, new World())
 
   it('leads to nobody while everybody is fine', () => expect(find(place('p1', near))).toBeNull())
 
@@ -106,11 +106,13 @@ describe('the way to a teammate', () => {
 
 describe('the crew list', () => {
   const mate = { id: 'b', name: 'Bo', status: 'active', held: false } as const
+  it('asks for help for the dead while they can still be helped', () => expect(describeMate({ ...mate, status: 'dead' }, FIGHT_NIGHT)).toBe(strings.hud.needsHelp.replace('{name}', 'Bo')))
+
   it.each([
     [mate, 'Bo'],
     [{ ...mate, status: 'downed' }, strings.hud.needsHelp],
     [{ ...mate, held: true }, strings.hud.needsHelp],
     [{ ...mate, status: 'dead' }, strings.hud.isGone],
     [{ ...mate, status: 'away' }, strings.hud.isAway],
-  ] as const)('describes %o', (state, text) => expect(describeMate(state)).toBe(text.replace('{name}', 'Bo')))
+  ] as const)('describes %o', (state, text) => expect(describeMate(state, SURGEON_NIGHT)).toBe(text.replace('{name}', 'Bo')))
 })

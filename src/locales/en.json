@@ -192,7 +192,7 @@
     "gone": "You are gone",
     "out": "You got out. Wait for the others",
     "outWith": "You got out. Watching through {name} until the night ends",
-    "spectating": "Watching through {name}. You wake up by the entrance in {seconds} s",
+    "spectating": "Watching through {name}. A teammate can still help you up. You wake up by the entrance in {seconds} s",
     "spectatingLast": "Watching through {name}. Nobody wakes up a second time tonight",
     "spectatingStage": "Watching through {name}. You wake up by the entrance when they finish this part",
     "needsHelp": "{name} needs help",
@@ -201,6 +201,7 @@
     "isWaiting": "{name} joins the next night",
     "waiting": "You start when the next night begins",
     "waitingWith": "You start when the next night begins. Watching through {name}",
+    "lookout": { "mark": "{key}  Mark a place", "rest": "Mark again in {seconds} s", "mate": "{keys}  Change teammate", "floor": "{keys}  Change floor" },
     "reconnecting": "The connection dropped. Getting you back"
   },
   "guide": {
