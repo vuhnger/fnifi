@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT } from '../../shared/map/building.ts'
-import { DISARM_BOTTLES, MAX_PLAYERS, SURGEON, weaponCount, weaponRules, GLIMPSE_AT } from '../../shared/game/rules.ts'
-import { firstWith, SURGEON_NIGHT } from '../support/nights.ts'
+import { DISARM_BOTTLES, MAX_PLAYERS, RETURN, SURGEON, weaponCount, weaponRules, GLIMPSE_AT } from '../../shared/game/rules.ts'
+import { firstWith, findNights, SURGEON_NIGHT } from '../support/nights.ts'
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
+import { type Body, gap } from '../../shared/map/world.ts'
 import { tick } from '../support/bot.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 
-function meeting(state: SurgeonState, size = 2, distance = 4) {
-  const { sim } = teamOf(size, 1, SURGEON_NIGHT)
+function meeting(state: SurgeonState, size = 2, distance = 4, night = SURGEON_NIGHT) {
+  const { sim } = teamOf(size, 1, night)
   sim.standing().forEach((player, index) => (player.body = { ...LOBBY, x: LOBBY.x + index * 0.7, z: LOBBY.z + distance }))
   const [player] = sim.standing()
   Object.assign(sim.surgeon, { body: { ...LOBBY }, yaw: 0, state, target: player.id, switchIn: 60 })
@@ -56,6 +57,35 @@ describe('the Surgeon', () => {
       expect(before - surgeon.armament, state).toBe(lost)
       expect(surgeon.state).toBe('stunned')
     }
+  })
+
+  it.each(['charge', 'attack', 'hunt', 'stalk'] as const)('is gone at once when a bottle hits during a %s, and comes back out of sight', (state) => {
+    for (const kind of ['bottle', 'cava'] as const) {
+      const { sim, surgeon, player } = meeting(state, 1)
+      surgeon.strikeBack(player.id, kind)
+      const until = (isDone: () => boolean) => {
+        let time = 0
+        for (; time < 30 && !isDone(); time += 0.05) sim.update(0.05)
+        return time
+      }
+      expect(until(() => surgeon.state === 'absent'), kind).toBeLessThan(SURGEON.flinchSeconds + SURGEON.dashSeconds + 0.2)
+      expect(player.status).toBe('active')
+      const left: Body = surgeon.body
+      const [least, most] = SURGEON.struckSeconds.alone[kind]
+      const away = until(() => surgeon.state !== 'absent')
+      expect(away).toBeGreaterThan(least - 0.1)
+      expect(away).toBeLessThan(most + 2)
+      expect(gap(surgeon.body, left)).toBeGreaterThan(RETURN.apart)
+      expect(gap(surgeon.body, player.body)).toBeGreaterThan(RETURN.range.nearest)
+      expect(surgeon.isUnseenAt(surgeon.body, [player])).toBe(true)
+    }
+  })
+
+  it.each([...findNights('surgeon'), ...findNights('both')])('is gone at once on night %i', (night) => {
+    const { sim, surgeon, player } = meeting('hunt', 1, 4, night)
+    surgeon.strikeBack(player.id, 'bottle')
+    tick(sim, SURGEON.flinchSeconds + SURGEON.dashSeconds + 0.2)
+    expect(surgeon.state).toBe('absent')
   })
 
   it('carries more weapons against a bigger team, and never more than there are bottles', () => {
