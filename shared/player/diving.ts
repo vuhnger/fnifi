@@ -12,13 +12,12 @@ import { angleTo, effortOf, spotOf } from './swimming.ts'
 const ENTRY_GAP = 0.8
 const NEAR_SURFACE = 1.4
 const TOLERANCE = 0.35
-const POCKET_HEAD = 0.62
 const SURFACE_HEAD = 0.3
 
 type Breath = Extract<Action, { kind: 'air' | 'valve' }>
 
 export function findPocket({ x, y, z }: WaterPoint) {
-  return pockets.findIndex((pocket) => Math.abs(x - pocket.x) < POCKET.half && Math.abs(z - pocket.z) < POCKET.half && y > pocket.y - POCKET_HEAD && y < pocket.y)
+  return pockets.findIndex((pocket) => Math.abs(x - pocket.x) < POCKET.half && Math.abs(z - pocket.z) < POCKET.half && y > pocket.y - POCKET.depth && y < pocket.y)
 }
 
 export class Diving {

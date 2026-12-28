@@ -2,7 +2,7 @@ import { clamp, closest } from '../common/math.ts'
 import type { Floor } from './shapes.ts'
 
 export type WaterPoint = { x: number; y: number; z: number }
-type Volume = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
+export type Volume = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
 type Portal = WaterPoint & { sides: readonly [number, number] }
 
 export const POND_FLOOR = 50
@@ -18,20 +18,19 @@ const STILL: WaterPoint = { x: 0, y: 0, z: 0 }
 const volume = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Volume => ({ x0: POND_CENTER.x + x0, x1: POND_CENTER.x + x1, y0, y1, z0: POND_CENTER.z + z0, z1: POND_CENTER.z + z1 })
 const spot = (x: number, y: number, z: number): WaterPoint => ({ x: POND_CENTER.x + x, y, z: POND_CENTER.z + z })
 const opposite = ({ x0, x1, y0, y1, z0, z1 }: Volume): Volume => ({ x0: 2 * POND_CENTER.x - x1, x1: 2 * POND_CENTER.x - x0, y0, y1, z0: 2 * POND_CENTER.z - z1, z1: 2 * POND_CENTER.z - z0 })
-export const across = <Place extends { x: number; z: number }>(place: Place): Place => ({ ...place, x: 2 * POND_CENTER.x - place.x, z: 2 * POND_CENTER.z - place.z })
 const both = (halves: Volume[]) => [...halves, ...halves.map(opposite)]
 
-export const PIT = volume(-5, 5, 0, 4.5, -5, 5)
+const PIT = volume(-5, 5, 0, 4.5, -5, 5)
 export const SHAFT = volume(-SHAFT_HALF, SHAFT_HALF, 3, SURFACE + HEADROOM, -SHAFT_HALF, SHAFT_HALF)
 export const pondRooms = both([volume(-6, 6, 13, 17, -20.6, -8.6), volume(8.6, 20.6, 6, 10, -6, 6)])
-export const pondStairs = both([volume(9.5, 14.5, 6, 17, -18, -13)])
+const pondStairs = both([volume(9.5, 14.5, 6, 17, -18, -13)])
 export const pondDoorways = both([
   volume(-1.6, 1.6, 13.4, 16.4, -9.8, -6.8),
   volume(6.8, 9.8, 6.4, 9.4, -1.6, 1.6),
   volume(4.8, 10.7, 13.4, 16.4, -16.5, -14.5),
   volume(11, 13, 6.4, 9.4, -14.2, -4.8),
 ])
-const volumes: readonly Volume[] = [SHAFT, PIT, ...pondRooms, ...pondStairs, ...pondDoorways]
+export const pondVolumes: readonly Volume[] = [SHAFT, PIT, ...pondRooms, ...pondStairs, ...pondDoorways]
 
 export const TABLE = { width: 1.9, depth: 0.85, height: 0.74 }
 export const pondTables = pondRooms.flatMap(({ x0, x1, y1, z0, z1 }) => [0.24, 0.76].flatMap((along) => [0.3, 0.7].map((aside): WaterPoint => ({ x: x0 + (x1 - x0) * along, y: y1, z: z0 + (z1 - z0) * aside }))))
@@ -69,7 +68,7 @@ export const span = (a: WaterPoint, b: WaterPoint) => Math.hypot(a.x - b.x, a.y 
 
 const contains = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, margin = 0) =>
   x >= x0 + margin && x <= x1 - margin && y >= y0 + margin && y <= y1 - margin && z >= z0 + margin && z <= z1 - margin
-const isWater = (point: WaterPoint, radius: number) => volumes.some((each) => contains(each, point, radius)) && !obstacles.some((each) => contains(each, point, -radius))
+const isWater = (point: WaterPoint, radius: number) => pondVolumes.some((each) => contains(each, point, radius)) && !obstacles.some((each) => contains(each, point, -radius))
 
 export const clampInto = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, radius: number): WaterPoint => ({
   x: clamp(x, x0 + radius, x1 - radius),
@@ -90,7 +89,7 @@ function pushFrom({ x0, x1, y0, z0, z1 }: Volume, point: WaterPoint, radius: num
 }
 
 function keepInWater(point: WaterPoint, radius: number) {
-  Object.assign(point, closest(volumes.map((each) => clampInto(each, point, radius)), (allowed) => span(allowed, point)))
+  Object.assign(point, closest(pondVolumes.map((each) => clampInto(each, point, radius)), (allowed) => span(allowed, point)))
   for (const obstacle of obstacles) pushFrom(obstacle, point, radius)
 }
 
@@ -125,11 +124,11 @@ function portalBetween(a: Volume, b: Volume, sides: [number, number]): Portal[] 
   const [z0, z1] = [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)]
   return x0 < x1 && y0 < y1 && z0 < z1 ? [{ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, sides }] : []
 }
-const portals = volumes.flatMap((a, i) => volumes.slice(i + 1).flatMap((b, j) => portalBetween(a, b, [i, i + 1 + j])))
+const portals = pondVolumes.flatMap((a, i) => pondVolumes.slice(i + 1).flatMap((b, j) => portalBetween(a, b, [i, i + 1 + j])))
 
 const volumesAt = (point: WaterPoint) => {
-  const inside = volumes.flatMap((each, index) => (contains(each, point, CLEARANCE) ? [index] : []))
-  return inside.length > 0 ? inside : [volumes.indexOf(closest(volumes, (each) => span(clampInto(each, point, CLEARANCE), point))!)]
+  const inside = pondVolumes.flatMap((each, index) => (contains(each, point, CLEARANCE) ? [index] : []))
+  return inside.length > 0 ? inside : [pondVolumes.indexOf(closest(pondVolumes, (each) => span(clampInto(each, point, CLEARANCE), point))!)]
 }
 
 export function findRoute(from: WaterPoint, to: WaterPoint): WaterPoint[] {

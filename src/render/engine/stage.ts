@@ -5,8 +5,8 @@ import { approach } from '../../../shared/common/math.ts'
 import type { Assets } from './assets.ts'
 import { withDepthMaterials } from './depth.ts'
 import { followEye } from './displacement.ts'
-import { createParticles } from './geometry.ts'
 import { GradeEffect } from './grade.ts'
+import { createMotes } from './motes.ts'
 import type { Photo } from './photo.ts'
 import { type Build, type Quality, type QualityName, buildOf, pixelRatioFor, qualities } from './quality.ts'
 import { ambience } from './look.ts'
@@ -15,10 +15,14 @@ import './shading.ts'
 
 export type { QualityName }
 
-const DUST_MOTES = 420
-const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4 }
-const DARKNESS = 0.065
-const FOG = 0.17
+const DUST = { count: 420, color: [0.55, 0.5, 0.42], fall: 0.03, drift: 0.4, size: 5, reach: 3, ambient: 0 } as const
+const AMBIENCE = { night: 0.16, camera: 2.6, space: 2.4, pond: 1.1 }
+const WARM = 0xfff1dc
+const MEDIA = {
+  clear: { density: 0.065, color: 0x060707, torch: WARM, power: 1 },
+  fog: { density: 0.17, color: 0x262e2f, torch: WARM, power: 1 },
+  water: { density: 0.085, color: 0x10291f, torch: 0xa9dcc6, power: 3 },
+} as const
 const SOFT = { most: 0.35, steps: 3 }
 
 function cookie() {
@@ -37,32 +41,6 @@ function cookie() {
   return textureOf(canvas)
 }
 
-function dust() {
-  const uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, beam: { value: 0 } }
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms,
-    vertexShader: `
-      uniform float time; uniform vec3 eye; uniform float beam;
-      varying float shine;
-      void main() {
-        vec3 place = position * 6.0 + vec3(sin(time * 0.13 + position.y * 30.0), -time * 0.03, cos(time * 0.11 + position.x * 30.0)) * vec3(0.4, 1.0, 0.4);
-        place = eye - 3.0 + mod(place - eye, 6.0);
-        vec4 view = viewMatrix * vec4(place, 1.0);
-        float cone = smoothstep(0.86, 0.98, dot(normalize(view.xyz), vec3(0.0, 0.0, -1.0)));
-        shine = beam * cone * smoothstep(0.35, 0.9, -view.z) * smoothstep(3.6, 1.5, -view.z);
-        gl_PointSize = clamp(5.0 / -view.z, 1.0, 5.0);
-        gl_Position = projectionMatrix * view;
-      }`,
-    fragmentShader: `
-      varying float shine;
-      void main() { gl_FragColor = vec4(vec3(0.55, 0.5, 0.42) * shine * smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * 0.5, 1.0); }`,
-  })
-  return { points: createParticles(DUST_MOTES, material), uniforms }
-}
-
 const plainLook = (beat: number) => `saturate(0.55) contrast(1.06) brightness(${(1 - beat * 0.15).toFixed(2)})`
 
 export class Stage {
@@ -76,12 +54,12 @@ export class Stage {
   private composer: EffectComposer | null = null
   private occlusion: N8AOPostPass | null = null
   private effects: boolean
-  private readonly fog = new THREE.FogExp2(0x060707, DARKNESS)
+  private readonly fog = new THREE.FogExp2(MEDIA.clear.color, MEDIA.clear.density)
   private readonly vignette = new VignetteEffect({ darkness: 0.78, offset: 0.2 })
   private readonly noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false })
   private readonly fringe = new ChromaticAberrationEffect({ offset: new THREE.Vector2(), radialModulation: true, modulationOffset: 0.3 })
   private readonly grade = new GradeEffect()
-  private readonly dust = dust()
+  private readonly dust = createMotes(DUST)
   private readonly aim = new THREE.Quaternion()
   private readonly direction = new THREE.Vector3()
   private readonly drawn = new WeakSet<object>()
@@ -91,6 +69,7 @@ export class Stage {
   beam = 0
   throw = 12
   private iris = 210
+  private power = 1
   dread = 0
   beat = 0
   focus = 0
@@ -109,7 +88,7 @@ export class Stage {
     this.setAmbience('night')
     this.scene.fog = this.fog
 
-    this.torch = new THREE.SpotLight(0xfff1dc, 0, 38, 0.56, 0.6, 1.45)
+    this.torch = new THREE.SpotLight(WARM, 0, 38, 0.56, 0.6, 1.45)
     this.torch.map = cookie()
     this.torch.shadow.camera.near = 0.15
     this.torch.shadow.bias = -0.0006
@@ -127,9 +106,12 @@ export class Stage {
     this.scene.environmentIntensity = ambience.value = AMBIENCE[name]
   }
 
-  setFog(isThick: boolean) {
-    this.fog.density = isThick ? FOG : DARKNESS
-    this.fog.color.setHex(isThick ? 0x262e2f : 0x060707)
+  setMedium(name: keyof typeof MEDIA) {
+    const { density, color, torch, power } = MEDIA[name]
+    this.fog.density = density
+    this.fog.color.setHex(color)
+    this.torch.color.setHex(torch)
+    this.power = power
   }
 
   wear({ effects, torch }: Build) {
@@ -283,13 +265,11 @@ export class Stage {
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
     this.iris += (this.irisFor(this.throw) - this.iris) * approach(dt, 7)
-    this.torch.intensity = this.beam * this.iris
+    this.torch.intensity = this.beam * this.iris * this.power
     this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3
     this.bounce.position.copy(this.camera.position).addScaledVector(this.direction, 0.9)
-    this.dust.uniforms.time.value = this.time
-    this.dust.uniforms.eye.value.copy(this.camera.position)
-    this.dust.uniforms.beam.value = this.beam
+    this.dust.update(this.time, this.camera.position, this.beam)
     this.vignette.darkness = 0.78 + this.dread * 0.25 + this.beat * 0.3
     this.noise.blendMode.opacity.value = 0.13 + this.dread * 0.25
     this.fringe.offset.setScalar(0.0006 + this.dread * 0.0035 + this.beat * 0.012 + this.daze * 0.014)

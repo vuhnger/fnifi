@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import type { PlayerView, Snapshot } from '../../../shared/game/state.ts'
+import { isInPond } from '../../../shared/map/pond.ts'
 import { Clock } from '../engine/track.ts'
 import type { Assets } from '../engine/assets.ts'
 import { createBike } from '../characters/bike.ts'
@@ -19,6 +20,7 @@ import { SurgeonActor } from '../monster/surgeonActor.ts'
 import { GuardRobotActor } from '../monster/guardRobotActor.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
 import { Friend } from './friend.ts'
+import { swimLevel } from './swimmer.ts'
 
 export class Actors {
   readonly root = new THREE.Group()
@@ -116,7 +118,7 @@ export class Actors {
       this.impostors.push(snapshot)
       this.possessed.push(snapshot)
       this.toddler.push(snapshot)
-      for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
+      for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, isInPond(view) ? { ...view, y: swimLevel(view) } : view)
       if (audience) this.own.track.push(snapshot.time, audience)
     }
     const time = this.clock.update(dt, snapshot.time, delay)
