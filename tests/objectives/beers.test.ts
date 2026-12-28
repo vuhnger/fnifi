@@ -318,6 +318,17 @@ describe('after the last glass', () => {
     expect(most).toBe(size >= GUESTS.secondFrom ? 2 : 1)
   })
 
+  it('shows the risen to lookouts only', () => {
+    const { sim, beers } = openPub(3)
+    reach(sim, beers, 'guests')
+    run(sim, 40, () => viewPub(sim).risen.length > 0)
+    sim.capture(sim.players.get('p1')!)
+    const risen = viewPub(sim).risen.map(({ floor, x, z, yaw }) => ({ floor, x, z, yaw }))
+    expect(risen.length).toBeGreaterThan(0)
+    expect(sim.snapshot('p1').lookout!.hunters).toEqual(risen)
+    expect(sim.snapshot('p0').lookout).toBeNull()
+  })
+
   it('never hurries after somebody who sneaks, and is slower than them', () => {
     expect(GUESTS.drift).toBeLessThan(SPEED.crouch)
     for (const seed of seeds) {
