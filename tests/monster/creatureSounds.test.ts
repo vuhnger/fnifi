@@ -3,13 +3,15 @@ import { FLOOR_HEIGHT, roomAt } from '../../shared/map/building.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
 import { DRAINED_LOOK } from '../../shared/player/look.ts'
-import type { DroneView, FollowerView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView } from '../../shared/game/state.ts'
+import type { DroneView, FollowerView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView, RunView } from '../../shared/game/state.ts'
+import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
 import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
 import { ShotQueue } from '../../src/audio/engine/queue.ts'
+import { ProcessSounds } from '../../src/audio/monster/process.ts'
 import { DroneSounds } from '../../src/audio/monster/drone.ts'
 import { FollowerSounds } from '../../src/audio/monster/follower.ts'
 import { SurgeonSounds, trapSounds } from '../../src/audio/monster/surgeon.ts'
@@ -326,6 +328,36 @@ describe('the drone', () => {
     const studio = createStudio()
     new DroneSounds(studio.engine).update({ ...drone, x: listener.x - 80 }, listener)
     expect(studio.started).toEqual([])
+  })
+})
+
+describe('the machine under the surprise', () => {
+  const inside = { floor: REPLICA_FLOOR, x: 170, z: 120 }
+  const process = { id: 0, wake: 'still' as const, x: 176, z: 120, yaw: 0, speed: 3, strike: 0 }
+  const run: RunView = { seed: 1, level: 1, punches: [0], cards: 0, needed: 1, isFed: false, processes: [process], shut: [], lit: [], plan: null }
+
+  it('hammers only while something runs and stops the moment it stands', () => {
+    const studio = createStudio()
+    const sounds = new ProcessSounds(studio.engine)
+    sounds.update({ ...run, processes: [{ ...process, speed: 0 }] }, [], inside, null)
+    expect(studio.started).toEqual([])
+    sounds.update(run, [], inside, null)
+    sounds.update(run, [], inside, null)
+    expect([studio.started, studio.stopped]).toEqual([['hammering'], []])
+    sounds.update({ ...run, processes: [{ ...process, speed: 0 }] }, [], inside, null)
+    expect(studio.stopped).toEqual(['hammering'])
+  })
+
+  it('lets the others hear who is typing, and nobody upstairs', () => {
+    const studio = createStudio()
+    const sounds = new ProcessSounds(studio.engine)
+    const typist = { ...inside, hold: { kind: 'card' as const, progress: 0.2, subject: '0', pace: 1 } }
+    sounds.update(run, [typist], { ...inside, floor: 2 }, null)
+    expect(studio.started).toEqual([])
+    sounds.update({ ...run, processes: [] }, [typist], inside, null)
+    expect(studio.started).toEqual(['keypunch'])
+    sounds.end()
+    expect(studio.stopped).toEqual(['keypunch'])
   })
 })
 

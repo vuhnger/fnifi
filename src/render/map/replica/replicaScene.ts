@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import type { RunView } from '../../../../shared/game/state.ts'
-import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
+import { CEILING_HEIGHT, heightAt } from '../../../../shared/map/building.ts'
 import { type Fixture, type Layout, CELL, Replica, centerOf, layOut } from '../../../../shared/map/replica.ts'
-import { isInReplica } from '../../../../shared/map/terminals.ts'
+import { CONSOLE, TELETYPE, isInReplica } from '../../../../shared/map/terminals.ts'
 import type { Floor } from '../../../../shared/map/shapes.ts'
 import { approach } from '../../../../shared/common/math.ts'
 import type { Assets } from '../../engine/assets.ts'
@@ -12,7 +12,7 @@ import type { Shading } from '../../engine/quality.ts'
 import { merged, slab } from '../../engine/shapes.ts'
 import { createFurniture } from './furniture.ts'
 import { LampLight } from './lampLight.ts'
-import { createPunch, createReader, createTeletype } from './machines.ts'
+import { createPlotter, createPunch, createReader, createTeletype } from './machines.ts'
 import { Plates } from './plates.ts'
 import { GROUND, type Sheet, planPoint } from './sheet.ts'
 import { buildShell } from './shell.ts'
@@ -39,7 +39,8 @@ const RISE_RATE = 1.6
 const tint = new THREE.Color()
 const turned = new THREE.Matrix4()
 
-const placed = (geometry: THREE.BufferGeometry, { x, z, yaw }: Placed) => geometry.clone().applyMatrix4(turned.makeRotationY(yaw).setPosition(x, GROUND, z))
+const placed = (geometry: THREE.BufferGeometry, { x, z, yaw }: Placed, y = GROUND) => geometry.clone().applyMatrix4(turned.makeRotationY(yaw).setPosition(x, y, z))
+const atDesk = (geometry: THREE.BufferGeometry, spot: typeof TELETYPE | typeof CONSOLE) => placed(geometry, spot, heightAt(spot.floor, spot.x, spot.z))
 
 function onPlan(geometry: THREE.BufferGeometry) {
   const { position, normal } = geometry.attributes
@@ -50,6 +51,8 @@ function onPlan(geometry: THREE.BufferGeometry) {
 
 export class ReplicaScene {
   readonly root = new THREE.Group()
+  private readonly level = new THREE.Group()
+  private readonly terminals: THREE.Mesh
   private readonly light = new LampLight()
   private readonly plates = new Plates()
   private readonly furniture = createFurniture()
@@ -78,11 +81,13 @@ export class ReplicaScene {
     }
     this.shutters = new Shutters(props)
     this.grille = new THREE.Mesh(createGrille(), props)
-    this.root.add(...Object.values(this.meshes), this.shutters.mesh, this.grille)
+    this.level.add(...Object.values(this.meshes), this.shutters.mesh, this.grille)
+    this.terminals = new THREE.Mesh(merged([atDesk(this.machines.teletype, TELETYPE), atDesk(createPlotter(), CONSOLE)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }))
+    this.root.add(this.level, this.terminals)
     this.root.traverse((object) => (object.receiveShadow = true))
-    for (const mesh of [this.meshes.walls, this.meshes.props, this.grille]) mesh.castShadow = true
+    for (const mesh of [this.meshes.walls, this.meshes.props, this.grille, this.terminals]) mesh.castShadow = true
     this.build(new Replica(layOut(1, 1, 1)))
-    this.root.visible = false
+    this.level.visible = this.terminals.visible = false
   }
 
   wear(look: Shading) {
@@ -90,8 +95,9 @@ export class ReplicaScene {
   }
 
   update(dt: number, floor: Floor, replica: Replica | null, run: RunView | null) {
-    this.root.visible = replica !== null && run !== null && isInReplica({ floor })
-    if (!replica || !run || !this.root.visible) return
+    this.terminals.visible = floor === TELETYPE.floor
+    this.level.visible = replica !== null && run !== null && isInReplica({ floor })
+    if (!replica || !run || !this.level.visible) return
     if (replica.layout.seed !== this.seed) this.build(replica)
     this.show(replica, run)
     this.shutters.update(dt, replica)

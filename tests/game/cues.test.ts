@@ -7,6 +7,14 @@ const spot = { floor: 1 as const, x: 5, z: 6, yaw: 0, ref: -1 }
 const namesFor = (...args: Parameters<typeof cuesFor>) => cuesFor(...args).map(([name]) => name)
 
 describe('the sounds of an event', () => {
+  it('keeps the surprise to those who are in it', () => {
+    const fed = { type: 'descent', act: 'fed', player: 'b' } as const
+    expect(namesFor(fed, ears)).toEqual([])
+    expect(namesFor(fed, { ...ears, isVisiting: true })).toContain('haul')
+    expect(namesFor({ type: 'descent', act: 'entered', player: 'b' }, { ...ears, isVisiting: true })).toEqual([])
+    expect(namesFor({ type: 'descent', act: 'entered', player: 'a' }, ears)).toContain('powerDown')
+  })
+
   it('plays a scare only for the player it is meant for', () => {
     expect(namesFor({ type: 'scare', kind: 'rush', player: 'a', ...spot }, ears)).toEqual(['scream', 'stingerCluster'])
     expect(namesFor({ type: 'scare', kind: 'rush', player: 'b', ...spot }, ears)).toEqual([])

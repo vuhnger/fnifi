@@ -40,14 +40,14 @@ export class Plotter {
 
   update(dt: number, { world: { replica }, snapshot, self, digits }: PlotterView) {
     const { run, operator } = snapshot.descent
-    const isShown = operator === self.id && run?.plan != null && replica !== null
-    this.root.classList.toggle('on', isShown)
+    const plan = operator === self.id ? run?.plan : null
+    this.root.classList.toggle('on', Boolean(plan && replica))
     this.wait -= dt
-    if (!isShown) return
-    this.type(replica, run.plan!, digits)
+    if (!run || !plan || !replica) return
+    this.type(replica, plan, digits)
     if (this.wait > 0) return
     this.wait = REDRAW_SECONDS
-    this.draw(replica, run, run.plan!, snapshot.players)
+    this.draw(replica, run, plan, snapshot.players)
   }
 
   private type({ layout }: Replica, { shutRest }: Plan, digits: string) {

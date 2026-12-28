@@ -9,12 +9,13 @@ import type { OneShotName, SoundOptions } from '../../audio/engine/engine.ts'
 import { type Listener, spotAbove as at } from '../../audio/engine/places.ts'
 import { LAIR, gripSpots, valveSpots } from '../../../shared/map/pond.ts'
 import { spotUnder } from '../../audio/map/depths.ts'
+import { ownDescentCues, sharedDescentCues } from './descentCues.ts'
 import { type EventHandlers, handleEvent } from './events.ts'
 import { mishapCues } from './mishapCues.ts'
 import { touchCues } from './touchCues.ts'
 
 type Cue = [name: OneShotName, options: SoundOptions, wait?: number]
-type Ears = { self: string; monster: SoundOptions }
+type Ears = { self: string; monster: SoundOptions; isVisiting?: boolean }
 
 export const FALSE_STEPS = { count: 7, seconds: 0.62 }
 
@@ -230,6 +231,10 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   theft: ({ act, player }, { self }) => {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]
     return act === 'taken' && player === self ? [['pickup', { gain: 0.6 }], ['clink', { gain: 0.6 }, 0.2]] : []
+  },
+  descent: ({ act, player }, { self, isVisiting }) => {
+    const sounds = (player === self && ownDescentCues[act]) || (isVisiting && sharedDescentCues[act]) || []
+    return sounds.map(([name, gain, rate, wait = 0]) => [name, { gain, rate }, wait])
   },
   mishap: (event) => mishapCues[event.kind].map(([name, gain, height, rate = 1, wait = 0]) => [name, { ...at(event, height), gain, rate }, wait]),
   touch: (event) => touchCues[event.outcome].map(([name, gain, rate = 1, wait = 0]) => [name, { ...at(event), gain, rate }, wait]),
