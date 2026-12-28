@@ -98,11 +98,6 @@ export function canUse(target: Target) {
     case 'station':
     case 'vending':
     case 'keypad': return false
-    case 'teletype':
-    case 'console':
-    case 'punch':
-    case 'reader':
-    case 'gateway': return canUseFixture(target)
-    default: return true
+    default: return canUseFixture(target)
   }
 }

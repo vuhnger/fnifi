@@ -15,7 +15,7 @@ export type Plan = { columns: number; rows: number; cells: number[]; rooms: Plan
 
 export const eastEdge = (cell: number) => cell * 2
 export const southEdge = (cell: number) => cell * 2 + 1
-export const listEdges = (cell: number, columns: number) => [eastEdge(cell), eastEdge(cell - 1), southEdge(cell), southEdge(cell - columns)]
+const listEdges = (cell: number, columns: number) => [eastEdge(cell), eastEdge(cell - 1), southEdge(cell), southEdge(cell - columns)]
 
 export function spread(links: Links, from: number, isOpen: (door: number) => boolean = () => true): number[] {
   const steps = links.map(() => Infinity)
@@ -45,6 +45,12 @@ function divideBand(rng: Rng, columns: number, level: number): Span[] {
   return spans
 }
 
+function createRoom({ from, width }: Span, id: number, band: number, columns: number): PlanRoom {
+  const corner = (band * BAND + 1) * columns + from
+  const cells = [0, columns].flatMap((below) => Array.from({ length: width }, (_, offset) => corner + below + offset))
+  return { id, band, from, width, kind: width === 1 ? 'office' : width === 2 ? 'seminar' : 'reading', cells }
+}
+
 function layRooms(rng: Rng, level: number): Plan {
   const columns = Math.min(MOST_COLUMNS, 9 + Math.floor((level - 1) / 2))
   const bands = level < DEEPER ? 2 : MOST_BANDS
@@ -55,25 +61,22 @@ function layRooms(rng: Rng, level: number): Plan {
   let spans = divideBand(rng, columns, level)
   for (let band = 0; band < bands; band++) {
     if (band > 0 && rng() > sameness) spans = divideBand(rng, columns, level)
-    for (const { from, width } of spans) {
-      const corner = (band * BAND + 1) * columns + from
-      const inside = [0, columns].flatMap((below) => Array.from({ length: width }, (_, offset) => corner + below + offset))
-      const id = rooms.length + 1
-      for (const cell of inside) cells[cell] = id
-      rooms.push({ id, band, from, width, kind: width === 1 ? 'office' : width === 2 ? 'seminar' : 'reading', cells: inside })
-    }
+    for (const span of spans) rooms.push(createRoom(span, rooms.length + 1, band, columns))
   }
+  for (const room of rooms) for (const cell of room.cells) cells[cell] = room.id
   return { columns, rows, cells, rooms, doors: new Set(), cuts: new Set(), well: -1 }
 }
 
+function chooseDoors(rng: Rng, { band, from, width, cells }: PlanRoom, next: PlanRoom | undefined, columns: number) {
+  const anywhere = () => Math.floor(rng() * width)
+  const sides = rng() < 0.55 ? ['north', 'south'] : [rng() < 0.5 ? 'north' : 'south']
+  const chosen = sides.map((side) => southEdge(side === 'north' ? cells[anywhere()] - columns : cells[width + anywhere()]))
+  if (next?.band === band && next.from === from + width && rng() < 0.3) chosen.push(eastEdge(cells[width - 1 + (rng() < 0.5 ? width : 0)]))
+  return chosen
+}
+
 function hangDoors(rng: Rng, { columns, rooms, doors }: Plan) {
-  for (const { id, band, from, width, cells } of rooms) {
-    const anywhere = () => Math.floor(rng() * width)
-    const sides = rng() < 0.55 ? ['north', 'south'] : [rng() < 0.5 ? 'north' : 'south']
-    for (const side of sides) doors.add(southEdge(side === 'north' ? cells[anywhere()] - columns : cells[width + anywhere()]))
-    const next = rooms[id]
-    if (next?.band === band && next.from === from + width && rng() < 0.3) doors.add(eastEdge(cells[width - 1 + (rng() < 0.5 ? width : 0)]))
-  }
+  for (const room of rooms) for (const door of chooseDoors(rng, room, rooms[room.id], columns)) doors.add(door)
 }
 
 export function linkCells({ columns, rows, cells, doors, cuts, well }: Plan): Links {

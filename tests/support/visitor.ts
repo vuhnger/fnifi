@@ -31,7 +31,7 @@ export function operate(sim: Simulation, player: Player) {
 export const findRun = (sim: Simulation) => sim.descent.view().run!
 export const stand = (player: Player): Input => ({ ...player.body, yaw: player.yaw, pitch: 0, crouched: false, height: 0, light: true })
 
-export function stepTo(sim: Simulation, player: Player, to: Point, speed: number = SPEED.walk) {
+function stepTo(sim: Simulation, player: Player, to: Point, speed: number = SPEED.walk) {
   const away = distance(player.body, to)
   const stride = Math.min(away, speed * FRAME)
   const next = away > 0 ? sim.world.move(player.body, ((to.x - player.body.x) / away) * stride, ((to.z - player.body.z) / away) * stride, PLAYER_RADIUS) : player.body

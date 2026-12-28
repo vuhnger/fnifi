@@ -4,7 +4,7 @@ import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, 
 import { Cameras } from '../player/camera.ts'
 import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
-import { Descent } from '../objectives/descent.ts'
+import { Descent, isForDescent } from '../objectives/descent.ts'
 import { Director } from './director.ts'
 import { Diving } from '../player/diving.ts'
 import { Drone } from '../monster/drone.ts'
@@ -536,6 +536,7 @@ export class Simulation {
     else if (player.taken === 'possessed') return true
     else if (action.type === 'shout') this.shouting.shout(player, action.call)
     else if (action.type === 'command') this.descent.command(player, action)
+    else if (action.type === 'mark') this.lookouts.mark(player, action)
     else if (action.type === 'rise' && !this.kidnapping.isActive) this.rise(player)
     else return false
     return true
@@ -557,11 +558,11 @@ export class Simulation {
   act(id: string, action: Action) {
     const player = this.players.get(id)
     if (!player || this.phase !== 'playing') return
-    if (action.type === 'mark') return this.lookouts.mark(player, action)
     if (this.actRestrained(player, action) || player.taken || player.seat) return
     if (action.type === 'drink') return this.drink(player)
     if (!this.canDo(player, action)) return
     if (this.actApart(player, action)) return
+    if (isForDescent(action)) return this.descent.act(player, action)
     switch (action.type) {
       case 'item':
         return this.pickUp(player, action.id)
@@ -577,12 +578,6 @@ export class Simulation {
         return this.printer.start(player)
       case 'gate':
         return this.universe.cross(player)
-      case 'teletype':
-        return this.descent.cross(player)
-      case 'console':
-        return this.descent.operate(player)
-      case 'descend':
-        return this.descent.descend(player)
       case 'answer':
         return this.universe.answer(player, action.question, action.choice)
       case 'exit':

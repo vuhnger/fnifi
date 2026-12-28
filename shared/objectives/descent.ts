@@ -12,10 +12,13 @@ import { Process } from '../monster/process.ts'
 
 type CardHold = Extract<Action, { type: 'hold'; kind: 'card' | 'deck' }>
 type Order = Extract<Action, { type: 'command' }>
+type Step = Extract<Action, { type: 'teletype' | 'console' | 'descend' }>
 type Run = { seed: number; level: number; replica: Replica; punches: number[]; live: ReadonlySet<number>; cards: number; needed: number; isFed: boolean; processes: Process[]; age: number; lit: readonly number[]; lampLeft: number; shutLeft: number; shutRest: number }
 
 const APART = 0.55
 const ARRIVAL_ROW = 0.35
+
+export const isForDescent = (action: Action): action is Step => action.type === 'teletype' || action.type === 'console' || action.type === 'descend'
 
 export class Descent {
   private readonly sim: Simulation
@@ -58,7 +61,13 @@ export class Descent {
     if (this.run.age >= DESCENT.calmSeconds) this.resume(this.run, crew, dt)
   }
 
-  cross(player: Player) {
+  act(player: Player, { type }: Step) {
+    if (type === 'teletype') this.cross(player)
+    else if (type === 'console') this.operate(player)
+    else this.descend(player)
+  }
+
+  private cross(player: Player) {
     if (this.run && isInReplica(player.body)) {
       if (this.isAt(player, this.run.replica.layout.terminal)) this.bringBack(player)
       return
@@ -70,7 +79,7 @@ export class Descent {
     this.sim.emit({ type: 'descent', act: 'entered', player: player.id })
   }
 
-  operate(player: Player) {
+  private operate(player: Player) {
     if (this.operator || !this.isBefore(player, CONSOLE_SEAT.stand)) return
     this.sim.sit(player, CONSOLE_SEAT)
   }
@@ -90,7 +99,7 @@ export class Descent {
     this.sim.emit({ type: 'descent', act: order, player: player.id })
   }
 
-  descend(player: Player) {
+  private descend(player: Player) {
     const { run } = this
     if (!run?.isFed || !isInReplica(player.body) || !this.isAt(player, run.replica.layout.stairs)) return
     this.reward(run.level)

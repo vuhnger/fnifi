@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { distance } from '../../../../shared/common/math.ts'
-import { CELL, MOST_CELLS, ORIGIN, type Layout, type Replica, cellAt, findCenter } from '../../../../shared/map/replica.ts'
+import { CELL, MOST_CELLS, ORIGIN, type Layout, type Replica, findCell, findCenter } from '../../../../shared/map/replica.ts'
 import { ease } from '../../engine/shapes.ts'
 
 const TEXELS = 8
@@ -51,6 +51,6 @@ export class LampLight {
   }
 
   private sees(replica: Replica, layout: Layout, cell: number, lamp: { x: number; z: number }, spot: { x: number; z: number }) {
-    return cellAt(layout, spot) === cell || replica.clear(lamp, spot)
+    return findCell(layout, spot) === cell || replica.clear(lamp, spot)
   }
 }

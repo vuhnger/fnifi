@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Point, distance } from '../../shared/common/math.ts'
 import { ACTION_REACH, PLAYER_RADIUS, SPEED } from '../../shared/game/rules.ts'
 import { heightAt, isOutOfReach } from '../../shared/map/building.ts'
-import { type Layout, Replica, cellAt, findCenter, layOut } from '../../shared/map/replica.ts'
+import { type Layout, Replica, findCell, findCenter, layOut } from '../../shared/map/replica.ts'
 import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { World } from '../../shared/map/world.ts'
 
@@ -73,9 +73,9 @@ describe('walking in a replica', () => {
     let body = { floor: REPLICA_FLOOR, ...layout.arrival }
     for (let step = 0; step < 6000; step++) {
       const angle = Math.floor(step / 45) * 2.4
-      const before = cellAt(layout, body)
+      const before = findCell(layout, body)
       body = world.move(body, Math.sin(angle) * 0.25, Math.cos(angle) * 0.25, PLAYER_RADIUS)
-      const after = cellAt(layout, body)
+      const after = findCell(layout, body)
       expect(after).not.toBe(layout.well)
       if (after !== before) expect(layout.links[before].some(({ to }) => to === after)).toBe(true)
     }
