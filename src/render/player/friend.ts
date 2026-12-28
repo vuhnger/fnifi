@@ -72,7 +72,7 @@ export class Friend {
   }
 
   imitate() {
-    return this.character && this.plate && new LookalikeFigure(this.character.root, this.plate, this.assets.clips.idle)
+    return this.character && this.plate && new LookalikeFigure(this.character.root, this.plate, this.assets.clips)
   }
 
   private wear(view: PlayerView) {

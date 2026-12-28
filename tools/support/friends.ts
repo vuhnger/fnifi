@@ -1,16 +1,24 @@
+import { setTimeout } from 'node:timers/promises'
 import type { Browser, Page } from 'playwright'
 import type { Rooms } from '../../server/rooms.ts'
+import { LOOKALIKE } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { Sounds } from '../../src/game/cues/sounds.ts'
 import type { NetSession } from '../../src/game/session/session.ts'
+import type { Scares } from '../../src/render/monster/scares.ts'
 import { readInvite } from '../../src/ui/menu/invite.ts'
 import { createRoom, joinRoom, openGame, strings, waitUntilReady } from './lobby.ts'
 
 type Probe = { fnifi: { session: NetSession; view: { stage: { render(): void } } } }
-type Ears = { fnifi: { phase: string | null; sounds: Sounds }; played: number }
+type Ears = { fnifi: { phase: string | null; sounds: Sounds; view: { scares: Scares } }; played: { x: number; z: number } | null; hasLunged: boolean }
 type Line = { fnifi: { session: { socket: WebSocket; isReconnecting: boolean } } }
 
 const STEP_MS = 30_000
+const APART = { caller: { floor: 1, x: 92, z: 8 }, listener: { floor: 1, x: 56, z: 14 } }
+
+async function waitUntil(isDone: () => boolean) {
+  for (const deadline = Date.now() + STEP_MS; !isDone(); await setTimeout(50)) if (Date.now() > deadline) throw new Error('waited too long')
+}
 
 async function open(browser: Browser, address: string) {
   const page = await openGame(browser, address)
@@ -47,24 +55,38 @@ async function checkVoice(page: Page) {
   await row.filter({ hasText: strings.room.voice.on }).waitFor({ timeout: STEP_MS })
 }
 
-async function borrowVoice(host: Page, friend: Page, sim: Simulation) {
-  const { id: player } = await seen(host)
+async function meetCopy(host: Page, friend: Page, sim: Simulation) {
+  const [{ id: caller }, { id: listener }] = await Promise.all([seen(host), seen(friend)])
   await host.waitForFunction(() => (window as unknown as Ears).fnifi.phase === 'playing', null, { timeout: STEP_MS })
   await host.keyboard.press('KeyZ')
-  await friend.waitForFunction((id) => (window as unknown as Probe).fnifi.session.clips.find(id, 'come') !== null, player, { timeout: STEP_MS })
+  await waitUntil(() => sim.voices.has(caller))
   await friend.evaluate(() => {
     const ears = window as unknown as Ears
-    const { engine } = ears.fnifi.sounds
-    const play = engine.playClip.bind(engine)
-    ears.played = 0
-    engine.playClip = (name, samples, ...rest) => {
-      play(name, samples, ...rest)
-      ears.played = Math.max(...samples)
+    const { sounds: { engine }, view: { scares } } = ears.fnifi
+    const { playClip } = engine
+    const { lunge } = scares
+    Object.assign(ears, { played: null, hasLunged: false })
+    engine.playClip = (name, samples, rate, options) => {
+      playClip.call(engine, name, samples, rate, options)
+      if (Math.max(...samples) > 0.5) ears.played = { x: options!.x!, z: options!.z! }
+    }
+    scares.lunge = (...cast) => {
+      lunge.apply(scares, cast)
+      ears.hasLunged = true
     }
   })
-  const { floor, x, z } = sim.snapshot(player).players[0]
-  sim.emit({ type: 'mimic', player, call: 'come', floor, x, z })
-  await friend.waitForFunction(() => (window as unknown as Ears).played > 0.5, null, { timeout: STEP_MS })
+  sim.players.get(caller)!.body = { ...APART.caller }
+  sim.players.get(listener)!.body = { ...APART.listener }
+  sim.lookalike.update(LOOKALIKE.recorded.restSeconds.most, [])
+  await waitUntil(() => sim.lookalike.view() !== null)
+  const { player, floor, x, z } = sim.lookalike.view()!
+  if (player !== caller) throw new Error('the copy is of somebody else')
+  await friend.waitForFunction((spot) => {
+    const { played } = window as unknown as Ears
+    return played !== null && Math.hypot(played.x - spot.x, played.z - spot.z) < 0.1
+  }, { x, z }, { timeout: STEP_MS })
+  sim.players.get(listener)!.body = { floor, x, z }
+  await friend.waitForFunction(() => (window as unknown as Ears).hasLunged, null, { timeout: STEP_MS })
 }
 
 export async function playWithFriend(browser: Browser, rooms: Rooms, base: string) {
@@ -84,9 +106,9 @@ export async function playWithFriend(browser: Browser, rooms: Rooms, base: strin
     step = 'start the night'
     await host.getByRole('button', { name: strings.room.start }).click()
     await Promise.all([waitForFriend(host, 'active'), waitForFriend(friend, 'active')])
-    step = 'hear a borrowed voice'
+    step = 'hear the recording from a copy and meet it'
     const { sim } = rooms.find(readInvite(new URL(host.url()).search)!)!
-    await borrowVoice(host, friend, sim)
+    await meetCopy(host, friend, sim)
     const before = await seen(friend)
     step = 'come back after a reload'
     await friend.goto('about:blank')

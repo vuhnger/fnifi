@@ -12,7 +12,7 @@ import type { ShineEvent } from '../player/trail.ts'
 import type { Item, ItemKind, ThrownKind } from './rules.ts'
 import type { StashArea } from './stash.ts'
 import type { Condition } from './conditions.ts'
-import type { Lure, Shout } from '../player/shouts.ts'
+import type { Shout } from '../player/shouts.ts'
 import type { Emote, EmoteView } from '../player/emotes.ts'
 import type { Question } from '../objectives/questions.ts'
 import type { MishapEvent } from '../oddities/mishaps.ts'
@@ -209,8 +209,8 @@ export type GameEvent =
   | { type: 'fainted'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
-  | { type: 'lookalike'; floor: Floor; x: number; z: number }
-  | { type: 'mimic'; player: string; call: Lure; floor: Floor; x: number; z: number }
+  | { type: 'lookalike'; act: 'gone' | 'lunged'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'mimic'; player: string; call: Shout; clip?: string; floor: Floor; x: number; z: number }
   | { type: 'emote'; player: string; emote: Emote; floor: Floor; x: number; z: number }
   | { type: 'revived'; player: string; spared: boolean }
   | { type: 'power'; on: boolean }

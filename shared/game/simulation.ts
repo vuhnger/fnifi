@@ -91,6 +91,7 @@ import { Surgeon } from '../monster/surgeon.ts'
 import { StudentOffice } from '../objects/studentOffice.ts'
 import { Theft } from '../player/theft.ts'
 import { Touches } from '../objects/touch.ts'
+import { Voices } from '../player/voices.ts'
 import { Trail } from '../player/trail.ts'
 import { Traps } from '../objects/traps.ts'
 import { Turns } from '../monster/turns.ts'
@@ -149,7 +150,8 @@ export class Simulation {
   private readonly ambush: Ambush
   private readonly stalking: Stalking
   private readonly mimic: Mimic
-  private readonly lookalike: Lookalike
+  readonly voices = new Voices()
+  readonly lookalike: Lookalike
   readonly abduction: Abduction
   readonly kidnapping: Kidnapping
   readonly possession: Possession
@@ -272,6 +274,7 @@ export class Simulation {
     if (!player) return
     this.supplies.drop(listLoads(player), this.universe.returnFrom(player.body))
     this.players.delete(id)
+    this.voices.forget(id)
     passHost(this.players.values())
     this.settle()
   }

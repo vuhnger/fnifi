@@ -5,7 +5,7 @@ import { type LookPart, lookChoices, lookParts } from '../player/look.ts'
 import { STEPS_TOP } from '../map/pub.ts'
 import { LAST_NIGHT } from './nights.ts'
 import { JUMP_HEIGHT, goods } from './rules.ts'
-import { type Lure, lures, shouts } from '../player/shouts.ts'
+import { shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
 import { SPACE_FLOOR } from '../map/universe.ts'
@@ -93,7 +93,8 @@ const clientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('dress'), look: lookSchema }),
   z.strictObject({ t: z.literal('input'), input, corrections: identifier }),
   z.strictObject({ t: z.literal('act'), action }),
-  z.strictObject({ t: z.literal('clip'), call: z.enum(lures), clip: z.base64().length(CLIP_LENGTH) }),
+  z.strictObject({ t: z.literal('clip'), call: z.enum(shouts), clip: z.base64().length(CLIP_LENGTH) }),
+  z.strictObject({ t: z.literal('mute') }),
   z.strictObject({ t: z.literal('proceed') }),
   z.strictObject({ t: z.literal('leave') }),
 ])
@@ -106,7 +107,6 @@ export type ServerMessage =
   | { t: 'refused'; reason: JoinFailure }
   | { t: 'snapshot'; change?: Change; events: GameEvent[] }
   | { t: 'world'; world: WorldState }
-  | { t: 'clip'; player: string; call: Lure; clip: string }
   | ({ t: 'correct' } & Correction)
 
 export function parseClientMessage(raw: string) {

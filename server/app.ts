@@ -25,10 +25,11 @@ const JOIN_DEADLINE_MS = 10 * 60_000
 
 type Seat = { room: Room; id: string }
 
-function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' | 'input' | 'act' | 'clip' | 'proceed' }>) {
+function relay({ room, id }: Seat, message: Extract<ClientMessage, { t: 'dress' | 'input' | 'act' | 'clip' | 'mute' | 'proceed' }>) {
   if (message.t === 'input') room.input(id, message.input, message.corrections)
   else if (message.t === 'act') room.act(id, message.action)
-  else if (message.t === 'clip') room.passClip(id, message.call, message.clip)
+  else if (message.t === 'clip') room.keepClip(id, message.call, message.clip)
+  else if (message.t === 'mute') room.dropClips(id)
   else if (message.t === 'dress') room.dress(id, message.look)
   else room.proceed(id)
 }

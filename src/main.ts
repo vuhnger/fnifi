@@ -111,6 +111,7 @@ const menu = new Menu(settings, {
     showRoom(null)
     menu.home()
   },
+  voice: () => game?.voice ?? 'off',
   lendVoice: async (isLent) => game?.lendVoice(isLent),
   dress: (look) => game?.session?.dress(look),
   portray: (canvas, look, framing) => portraits?.draw(canvas, look, framing),

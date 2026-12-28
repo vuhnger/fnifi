@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Room, Rooms } from '../../server/rooms.ts'
 import { seatLook } from '../../shared/player/look.ts'
-import { REPLACED, type ServerMessage } from '../../shared/game/protocol.ts'
+import { CLIP_LENGTH, REPLACED, type ServerMessage } from '../../shared/game/protocol.ts'
 import { RETURN_SECONDS } from '../../shared/game/rules.ts'
 import type { PlayerStatus } from '../../shared/game/state.ts'
 import { NetSession } from '../../src/game/session/session.ts'
@@ -107,6 +107,26 @@ describe('coming back over the network', () => {
     expect(thief.closed).toBe(false)
     expect(thief.snapshot.players.map((player) => player.id)).toEqual([id])
     thief.leave()
+  })
+
+  it.each([
+    ['forgets the recordings of a player who switched the microphone off while the line was down', true],
+    ['keeps the recordings of a player who did not', false],
+  ])('%s', async (_, isMuted) => {
+    server = await launchServer()
+    const session = await NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1 }, null)
+    const { voices } = server.rooms.find(session.code)!.sim
+    session.sendClip('come', 'A'.repeat(CLIP_LENGTH))
+    await expect.poll(() => voices.has(session.id)).toBe(true)
+    const { socket } = session as unknown as { socket: WebSocket }
+    socket.close()
+    await expect.poll(() => socket.readyState).toBe(WebSocket.CLOSED)
+    if (isMuted) session.mute()
+    await expect.poll(() => session.isReconnecting).toBe(false)
+    session.proceed()
+    await expect.poll(() => session.snapshot.phase).toBe('playing')
+    expect(voices.has(session.id)).toBe(!isMuted)
+    session.leave()
   })
 })
 

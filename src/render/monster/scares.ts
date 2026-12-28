@@ -14,11 +14,13 @@ import { DEVOUR_SECONDS } from './deaths/devouringTimes.ts'
 import { OperatingRoom } from './deaths/operatingRoom.ts'
 import { createOperations, type OperationName } from './deaths/operations.ts'
 import { Pantemannen } from './pantemannen.ts'
+import type { LookalikeFigure } from '../oddities/lookalike.ts'
 import { type Scare, Sights } from './sights.ts'
 import { Surgeon } from './surgeon.ts'
 
 export const FACE_SECONDS = 3.2
 const FACE_LIGHT_REACH = 2.4
+const LUNGE = { seconds: 1.4, light: 0.9 }
 const BLAST_ROOM = 1.5
 
 export class Scares {
@@ -66,6 +68,19 @@ export class Scares {
     if (this.busy) return
     if (scare.kind === 'roll') this.bottles.roll(scare.floor, scare.x, scare.z, camera.position)
     else this.sights.play(scare, camera)
+  }
+
+  lunge(figure: LookalikeFigure, eye: THREE.Vector3) {
+    if (this.busy) return figure.dispose()
+    this.root.add(figure.root)
+    this.effects.add(LUNGE.seconds, (dt) => {
+      figure.charge(dt, eye)
+      this.faceLight.position.copy(eye)
+      this.faceLight.intensity = LUNGE.light
+    }, () => {
+      figure.dispose()
+      this.faceLight.intensity = 0
+    })
   }
 
   throw(event: Throw) {

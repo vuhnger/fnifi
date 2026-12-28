@@ -29,7 +29,6 @@ import { Weeping } from '../../audio/oddities/weeping.ts'
 import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
-import type { Clips } from '../session/clips.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
 import { type TimedSound, blastSounds, devouringSounds, deathSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
@@ -207,9 +206,8 @@ export class Sounds {
     this.shots.add(scream, { gain: 1.1 }, wait)
   }
 
-  hear(event: GameEvent, self: string, clips?: Clips) {
-    const clip = event.type === 'mimic' && clips?.find(event.player, event.call)
-    if (clip) return this.engine.playClip('shoutCome', decodeClip(clip), CLIP_RATE, { ...at(event, 1.6), rate: CLIP_SPEED })
+  hear(event: GameEvent, self: string) {
+    if (event.type === 'mimic' && event.clip) return this.engine.playClip('shoutCome', decodeClip(event.clip), CLIP_RATE, { ...at(event, 1.6), rate: CLIP_SPEED })
     for (const cue of cuesFor(event, { self, monster: this.monster })) this.shots.add(...cue)
     if (event.type === 'chase') this.ring()
     else if (event.type === 'drone' && event.act === 'blast') this.engine.hush(BLAST_HUSH_SECONDS)

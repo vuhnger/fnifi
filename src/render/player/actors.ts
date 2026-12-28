@@ -71,6 +71,12 @@ export class Actors {
     this.friends.find((friend) => friend.id === id)?.shout(call)
   }
 
+  releaseLookalike() {
+    const { lookalike } = this
+    this.lookalike = null
+    return lookalike
+  }
+
   private seat(others: PlayerView[]) {
     const free = this.friends.filter((friend) => !others.some((view) => view.id === friend.id))
     for (const view of others) if (!this.friends.some((friend) => friend.id === view.id)) free.shift()?.meet(view.id)

@@ -34,6 +34,13 @@ describe('a borrowed voice', () => {
     expect(['come', 'help']).toContain(call.call)
   })
 
+  it('says what that somebody has recorded', () => {
+    const { sim, listen } = haunt()
+    sim.voices.learn('b', 'danger')
+    const calls = listen(MIMIC.restSeconds.most * 3)
+    expect(new Set(calls.map(({ player, call }) => `${player} ${call}`))).toEqual(new Set(['b danger']))
+  })
+
   it('rests between the calls', () => {
     const calls = haunt().listen(MIMIC.restSeconds.most * 3)
     expect(calls.length).toBeGreaterThanOrEqual(3)

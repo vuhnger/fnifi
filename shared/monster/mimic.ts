@@ -1,8 +1,8 @@
 import { distance } from '../common/math.ts'
 import { hasDanger } from '../game/nights.ts'
 import { MIMIC } from '../game/rules.ts'
-import { type Rng, between, createRng, pick } from '../common/rng.ts'
-import { isInEarshot, lures } from '../player/shouts.ts'
+import { type Rng, between, createRng } from '../common/rng.ts'
+import { isInEarshot } from '../player/shouts.ts'
 import type { Simulation } from '../game/simulation.ts'
 
 export class Mimic {
@@ -25,9 +25,9 @@ export class Mimic {
     if (!hasDanger(night, 'mimic') || finale || hasTruce || (monster.state !== 'patrol' && monster.state !== 'idle')) return
     this.untilCall -= dt
     if (this.untilCall > 0) return
-    const player = this.chooseVoice()
-    if (!player) return
-    this.sim.emit({ type: 'mimic', player, call: pick(this.rng, lures), ...monster.body })
+    const voice = this.chooseVoice()
+    if (!voice) return
+    this.sim.emit({ type: 'mimic', ...voice, ...monster.body })
     this.reset()
   }
 
@@ -36,7 +36,7 @@ export class Mimic {
     const players = this.sim.standing()
     const listeners = players.filter((player) => isInEarshot(body, player.body))
     if (listeners.length === 0 || listeners.some((player) => distance(body, player.body) < MIMIC.nearest)) return null
-    const absent = players.filter((player) => !listeners.includes(player))
-    return absent.length > 0 ? pick(this.rng, absent).id : null
+    const absent = players.filter((player) => !listeners.includes(player)).map(({ id }) => id)
+    return absent.length > 0 ? this.sim.voices.borrow(this.rng, absent) : null
   }
 }

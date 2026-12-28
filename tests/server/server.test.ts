@@ -129,41 +129,80 @@ describe('server', () => {
     const clip = 'A'.repeat(CLIP_LENGTH)
 
     async function gather() {
-      const { port } = await launch()
+      const { port, rooms } = await launch()
       const [ada, bo, eve] = await Promise.all([connect(port), connect(port), connect(port)])
       ada.send({ t: 'create', name: 'Ada' })
       const { code, id } = await ada.next('joined')
       bo.send({ t: 'join', name: 'Bo', code })
       eve.send({ t: 'create', name: 'Eve' })
-      await Promise.all([bo.next('joined'), eve.next('joined')])
-      const receivedClips = ({ inbox }: typeof ada) => inbox.filter(({ t }) => t === 'clip')
-      return { ada, bo, eve, id, port, receivedClips }
+      const [{ token }, eveSeat] = await Promise.all([bo.next('joined'), eve.next('joined')])
+      ada.send({ t: 'proceed' })
+      eve.send({ t: 'proceed' })
+      await Promise.all([bo, eve].map((client) => client.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')))
+      const { sim } = rooms.find(code)!
+      const copy = (room = sim, player = id) => room.emit({ type: 'mimic', ...room.voices.borrow(() => 0, [player]), ...START })
+      const learnt = () => expect.poll(() => sim.voices.has(id))
+      return { ada, bo, eve, id, code, token, port, copy, learnt, elsewhere: rooms.find(eveSeat.code)!.sim }
     }
 
-    it('reach the others in the room and nobody else', async () => {
-      const { ada, bo, eve, id, receivedClips } = await gather()
-      ada.send({ t: 'clip', call: 'help', clip })
-      expect(await bo.next('clip')).toMatchObject({ player: id, call: 'help', clip })
-      await Promise.all([ada.next('snapshot'), eve.next('snapshot')])
-      expect([...receivedClips(ada), ...receivedClips(eve)]).toEqual([])
+    const nextCall = async ({ next }: Awaited<ReturnType<typeof connect>>) => {
+      const isCall = ({ type }: { type: string }) => type === 'mimic'
+      const { events } = await next('snapshot', (message) => message.events.some(isCall))
+      return events.find((event) => event.type === 'mimic')!
+    }
+
+    it('come back from a copy to everybody in the room and nobody else', async () => {
+      const { ada, bo, eve, id, copy, learnt, elsewhere } = await gather()
+      ada.send({ t: 'clip', call: 'danger', clip })
+      await learnt().toBe(true)
+      copy()
+      expect(await nextCall(bo)).toMatchObject({ player: id, call: 'danger', clip })
+      copy(elsewhere, id)
+      expect(await nextCall(eve)).not.toHaveProperty('clip')
+      expect(JSON.stringify(eve.inbox)).not.toContain(clip)
+    })
+
+    it('reach somebody who joins late or comes back', async () => {
+      const { ada, bo, code, token, port, copy, learnt } = await gather()
+      ada.send({ t: 'clip', call: 'come', clip })
+      await learnt().toBe(true)
+      bo.socket.close()
+      const [back, late] = await Promise.all([connect(port), connect(port)])
+      back.send({ t: 'return', code, token })
+      late.send({ t: 'join', name: 'Late', code })
+      await Promise.all([back.next('joined'), late.next('joined')])
+      copy()
+      expect(await Promise.all([back, late].map(nextCall))).toMatchObject([{ clip }, { clip }])
+    })
+
+    it.each(['mute', 'leave'] as const)('are gone after a %s', async (t) => {
+      const { ada, bo, copy, learnt } = await gather()
+      ada.send({ t: 'clip', call: 'come', clip })
+      await learnt().toBe(true)
+      ada.send({ t })
+      await learnt().toBe(false)
+      copy()
+      expect(await nextCall(bo)).not.toHaveProperty('clip')
     })
 
     it('are dropped when they come too fast, without losing the player', async () => {
-      const { ada, bo, receivedClips } = await gather()
-      for (let i = 0; i < 20; i++) ada.send({ t: 'clip', call: 'come', clip })
-      ada.send({ t: 'proceed' })
-      await bo.next('snapshot', ({ snapshot }) => snapshot.phase === 'playing')
-      expect(receivedClips(bo).length).toBeGreaterThan(0)
-      expect(receivedClips(bo).length).toBeLessThanOrEqual(5)
+      const { ada, bo, id, copy, learnt } = await gather()
+      const last = 'B'.repeat(CLIP_LENGTH)
+      for (let i = 0; i < 20; i++) ada.send({ t: 'clip', call: 'come', clip: i < 19 ? clip : last })
+      await learnt().toBe(true)
+      ada.send({ t: 'act', action: { type: 'shout', call: 'come' } })
+      await bo.next('snapshot', ({ events }) => events.some((event) => event.type === 'shout' && event.player === id))
+      copy()
+      expect(await nextCall(bo)).toMatchObject({ clip })
     })
 
     it('go nowhere from somebody without a seat', async () => {
-      const { bo, port, receivedClips } = await gather()
+      const { port, learnt } = await gather()
       const stranger = await connect(port)
       stranger.send({ t: 'clip', call: 'come', clip })
       stranger.send({ t: 'join', name: 'Mallory', code: 'ZZZZZZ' })
       await stranger.next('refused')
-      expect(receivedClips(bo)).toEqual([])
+      await learnt().toBe(false)
     })
 
     it.each([
@@ -171,7 +210,7 @@ describe('server', () => {
       ['too long', { call: 'come', clip: `${clip}AAAA` }, 1008],
       ['far too long', { call: 'come', clip: clip.repeat(2) }, 1009],
       ['not base64', { call: 'come', clip: '!'.repeat(CLIP_LENGTH) }, 1008],
-      ['another shout', { call: 'danger', clip }, 1008],
+      ['no known shout', { call: 'sing', clip }, 1008],
       ['in the name of somebody else', { call: 'come', clip, player: 'b' }, 1008],
     ])('hang up when they are %s', async (_, message, reason) => {
       const { ada } = await gather()
