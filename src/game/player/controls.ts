@@ -21,6 +21,7 @@ export class Controls {
   private turn = { x: 0, y: 0 }
   private wheel = 0
   private enabled = false
+  private wasLocked = false
 
   constructor(surface: HTMLElement, settings: Settings) {
     this.surface = surface
@@ -55,7 +56,8 @@ export class Controls {
     })
     surface.addEventListener('wheel', (event) => this.locked && this.scroll(event), { passive: true })
     document.addEventListener('pointerlockchange', () => {
-      if (this.enabled && !this.locked) this.queue.push('pause')
+      if (this.enabled && this.wasLocked && !this.locked) this.queue.push('pause')
+      this.wasLocked = this.locked
     })
   }
 
