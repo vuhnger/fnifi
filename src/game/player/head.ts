@@ -25,9 +25,11 @@ const LYING: ReadonlySet<PlayerStatus> = new Set<PlayerStatus>(['downed', 'dead'
 
 const position = new THREE.Vector3()
 
-export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: PlayerView) {
-  if (!WATCHING.has(self.status)) return self
-  return players.find((player) => isUnharmed(player) && player.taken !== 'possessed') ?? self
+export const listWalkers = (players: readonly PlayerView[]) => players.filter((player) => isUnharmed(player) && player.taken !== 'possessed')
+
+export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: PlayerView, chosen: string | null = null) {
+  const walkers = listWalkers(players)
+  return walkers.find(({ id }) => id === chosen) ?? (WATCHING.has(self.status) ? walkers[0] : undefined) ?? self
 }
 
 function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {

@@ -5,7 +5,7 @@ import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
 import { BREAKER, type Item, hasRoom, REACH } from '../../../shared/game/rules.ts'
 import { GATE, SPACE_GATE, isInSpace, planets } from '../../../shared/map/universe.ts'
-import type { Action, LiftView, ObjectiveKind, MicrowaveView, ObjectiveView, PlanetView, PlayerView, PrinterView, SiteView, Snapshot, TrapView, UniverseView } from '../../../shared/game/state.ts'
+import { type Action, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { canReturn } from '../../../shared/player/deliveries.ts'
@@ -134,9 +134,9 @@ function considerBike(consider: Consider, surroundings: Surroundings) {
   if (canLoot(surroundings.self, surroundings)) consider({ ...surroundings.bike, y: 0 }, BIKE_RADIUS, () => ({ kind: 'bike', action: { type: 'hold', kind: 'bike' } }), { upright: true })
 }
 
-function considerFriends(consider: Consider, view: View, { self, players }: Surroundings) {
+function considerFriends(consider: Consider, view: View, { self, players, night }: Surroundings) {
   for (const player of players) {
-    if (player.id === self.id || player.status !== 'downed') continue
+    if (player.id === self.id || !canBeHelped(player, night)) continue
     if (!isBeside(view, player, REACH)) continue
     consider({ ...player, floor: view.floor, y: groundAt(player.floor, player.x, player.z) + 0.3 }, LYING_RADIUS, () => ({ kind: 'revive', name: player.name, action: { type: 'hold', kind: 'revive', player: player.id } }))
   }

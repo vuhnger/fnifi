@@ -7,6 +7,7 @@ import type { Hud } from '../../ui/hud/hud.ts'
 import { canRelay } from '../session/relay.ts'
 import type { Session } from '../session/session.ts'
 import type { Command, Controls } from './controls.ts'
+import type { Lookout } from './lookout.ts'
 import { type Target, isHold } from './targets.ts'
 import { type Tool, heldTool, isCarried, nextTool, tools, useTool } from './tools.ts'
 import type { Walker } from './walker.ts'
@@ -22,11 +23,13 @@ export class Actions {
   private isHolding = false
   private readonly controls: Controls
   private readonly hud: Hud
+  private readonly lookout: Lookout
   private readonly pause: () => void
 
-  constructor(controls: Controls, hud: Hud, pause: () => void) {
+  constructor(controls: Controls, hud: Hud, lookout: Lookout, pause: () => void) {
     this.controls = controls
     this.hud = hud
+    this.lookout = lookout
     this.pause = pause
   }
 
@@ -79,6 +82,7 @@ export class Actions {
 
   private perform(command: Command, situation: Situation) {
     const { session, snapshot, self, walker } = situation
+    this.lookout.obey(command, snapshot, self)
     if (command === 'jump' && self.status === 'active' && !self.held && !self.taken && self.seat === null) walker.jump()
     if (isShout(command)) session.act({ type: 'shout', call: command })
     if (isEmote(command)) session.act({ type: 'emote', emote: command })
@@ -94,11 +98,12 @@ export class Actions {
     if (command === 'use' && !this.hud.dismiss()) session.act({ type: 'struggle' })
   }
 
-  private use({ session, self, target }: Situation) {
+  private use({ session, snapshot, self, target }: Situation) {
     if (this.hud.dismiss()) {
       this.controls.using = false
       return
     }
+    if (snapshot.lookout) return session.act({ type: 'mark', ...this.lookout.place })
     if (self.status === 'hidden') return session.act({ type: 'unhide' })
     if (self.seat !== null) return session.act({ type: 'rise' })
     if (!target || numbered.has(target.kind) || (target.kind === 'site' && !target.usable) || (target.kind === 'locker' && target.isLaden)) return

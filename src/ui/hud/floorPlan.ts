@@ -14,7 +14,7 @@ const SIZE = 176
 const RADIUS = 14
 const NEAR = 30
 const REDRAW_SECONDS = 1 / 15
-const LIT = '#d9d6c6'
+export const LIT = '#d9d6c6'
 const FIRST_SHAKY_NIGHT = 2
 const SHAKY_HANDS = [0.5, -0.6]
 const LONGEST_STRAIGHT = 0.9
@@ -45,7 +45,7 @@ function drawLine(drawing: Path2D, from: Point, to: Point, night: number, hand =
   }
 }
 
-function drawFloor(floor: Floor, night: number, hand = 0) {
+export function drawFloor(floor: Floor, night: number, hand = 0) {
   const key = [floor, night, hand].join()
   const drawing = drawings.get(key) ?? new Path2D()
   if (!drawings.has(key)) for (const { x1, z1, x2, z2 } of walls.filter((wall) => wall.floor === floor)) drawLine(drawing, { x: x1, z: z1 }, { x: x2, z: z2 }, night, hand)
@@ -53,7 +53,7 @@ function drawFloor(floor: Floor, night: number, hand = 0) {
   return drawing
 }
 
-function drawOpenings(floor: Floor, world: World, night: number) {
+export function drawOpenings(floor: Floor, world: World, night: number) {
   const drawing = new Path2D()
   for (const { id, x, z, alongX, width } of passages.filter((passage) => passage.floor === floor)) {
     if (isWalledUp(world, id)) continue

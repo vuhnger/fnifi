@@ -85,14 +85,16 @@ export function describeTask({ objective, finale, players, possession }: Pick<Sn
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
 }
 
-const isOnTowerFloor = (guide: Way, self: Body) => self.floor === guide.place.floor && isTowerSpot(self)
+type Destination = Pick<Way, 'place' | 'room' | 'distance'>
 
-function describePlace(guide: Way, self: Body) {
+const isOnTowerFloor = (guide: Destination, self: Body) => self.floor === guide.place.floor && isTowerSpot(self)
+
+function describePlace(guide: Destination, self: Body) {
   if (!isTowerSpot(guide.place) || isOnTowerFloor(guide, self)) return nameGoal(guide)
   return fill(strings.guide.tower, { floor: nameFloor(guide.place.floor) })
 }
 
-export function describeWay(guide: Way, self: Body): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
+export function describeWay(guide: Destination, self: Body): { room: string; distance: number; climb: { icon: 'upstairs' | 'downstairs'; text: string } | null } {
   const floors = Math.abs(guide.place.floor - self.floor)
   const isUp = guide.place.floor > self.floor
   const { up, down, farUp, farDown } = strings.guide

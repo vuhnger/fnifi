@@ -33,7 +33,9 @@ import { Intro, type Screen } from './intro/intro.ts'
 import { Hallucination } from './fear/hallucination.ts'
 import { Projection } from './objectives/projection.ts'
 import { Gaze } from './player/gaze.ts'
-import { Head, watchedPlayer } from './player/head.ts'
+import { Head } from './player/head.ts'
+import { Lookout } from './player/lookout.ts'
+import { pinMark } from './player/marks.ts'
 import { canRelay } from './session/relay.ts'
 import type { Session } from './session/session.ts'
 import { type Settings, saveSettings } from './session/settings.ts'
@@ -77,6 +79,8 @@ export class Game {
   readonly controls: Controls
   private readonly actions: Actions
   private readonly attack: Attack
+  private readonly lookout = new Lookout()
+  private markedAt = 0
   private readonly compass = new Compass()
   session: Session | null = null
   private readonly microphone = new Microphone(() => this.session?.mute())
@@ -138,10 +142,10 @@ export class Game {
     touch: (event) => this.view.touches.play(event),
     mishap: (event) => this.view.mishaps.play(event),
     shine: ({ marks }) => this.view.trail.play(marks),
-    drone: (event, { players }) => {
+    drone: (event, snapshot) => {
       if (event.act !== 'blast') return
-      const self = players.find(({ id }) => id === this.session?.id)
-      if (self) this.head.feelBlast(separation(event, watchedPlayer({ players }, self)))
+      const self = snapshot.players.find(({ id }) => id === this.session?.id)
+      if (self) this.head.feelBlast(separation(event, this.lookout.watch(snapshot, self)))
       this.view.actors.drone.burst(event)
       this.view.scares.smash({ ...event, kind: 'bottle' })
       this.disturbLamps(event.floor, event.x, event.z, 2.5)
@@ -160,7 +164,7 @@ export class Game {
     this.settings = settings
     this.onCurtain = onCurtain
     this.controls = new Controls(host, settings)
-    this.actions = new Actions(this.controls, hud, () => this.pause(true))
+    this.actions = new Actions(this.controls, hud, this.lookout, () => this.pause(true))
     this.view = new View(host, assets, settings, frameCap, (footfall) => sounds.step(footfall))
     this.attack = new Attack(this.view, sounds, settings)
     this.hallucination = new Hallucination(this.view, sounds, (...spot) => this.disturbLamps(...spot))
@@ -301,7 +305,7 @@ export class Game {
     if (correction && !this.taken) this.relocate(correction)
     if (this.curtain > 0 && (this.curtain -= dt) <= 0) this.onCurtain(snapshot.phase as Curtain, snapshot)
     if (this.isFrozen) return view.render(0)
-    if (self) this.play({ film: filmedHall(snapshot), dt, session, snapshot, self, watched: watchedPlayer(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !self.taken && !session.isReconnecting })
+    if (self) this.play({ film: filmedHall(snapshot), dt, session, snapshot, self, watched: this.lookout.watch(snapshot, self), isActive: snapshot.phase === 'playing' && self.status === 'active' && !self.taken && !session.isReconnecting })
     this.sounds.tick(dt)
   }
 
@@ -329,6 +333,8 @@ export class Game {
     this.night = snapshot.night
     this.attack.reset()
     this.actions.reset()
+    this.lookout.reset()
+    this.markedAt = 0
     this.status = 'active'
     this.taken = null
     this.isSeated = false
@@ -394,6 +400,7 @@ export class Game {
     this.updateCompass(moment)
     if (snapshot.phase === 'playing') this.actions.obey({ ...moment, target, walker: this.walker, isAttacked: this.attack.isOn, isPaused: this.paused })
     this.report(moment)
+    this.hearMarks(snapshot)
     const threat = senseThreat(snapshot, self.id, watched.floor, camera.position, camera.getWorldDirection(facing), this.world)
     const surgeon = senseSurgeon(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const follower = senseFollower(snapshot, watched.floor, camera.position, facing, this.world)
@@ -448,6 +455,7 @@ export class Game {
     if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)
     if (self.taken === 'possessed') return walker.beMoved(dt, self, self.yaw, 0)
     if (this.paused || self.taken) return
+    if (snapshot.lookout) return this.lookout.aim(turn, tilt)
     walker.look(turn, tilt)
     const { guardRobot, monster } = snapshot
     if (guardRobot?.state === 'seize' && guardRobot.target === self.id && monster.target !== self.id) walker.face(dt, guardRobot)
@@ -579,6 +587,12 @@ export class Game {
     sounds.haunts.sync(snapshot.oddities, (spot) => occlusionOf(spot, floor, world.clear(floor, { x, z }, spot, EYE_STANDING)))
   }
 
+  private hearMarks({ marks }: Snapshot) {
+    const latest = Math.max(this.markedAt, ...marks.map(({ since }) => since))
+    if (latest > this.markedAt) this.sounds.engine.play('depositBeep', { gain: 0.35, rate: 1.7 })
+    this.markedAt = latest
+  }
+
   private updateHud({ dt, session, snapshot, self, watched }: Moment, target: Target | null) {
     const { walker, compass, actions } = this
     this.hud.update(dt, {
@@ -593,6 +607,9 @@ export class Game {
       digits: this.controls.digits,
       tool: actions.tool,
       emotes: this.controls.emotes,
+      aim: this.lookout.place,
+      pins: snapshot.lookout || isInSpace(walker.body) ? [] : snapshot.marks.map((mark) => pinMark(this.view.stage.camera, walker.body, mark)),
+      watched: watched.id,
       relay: canRelay(snapshot, actions.aired),
       stamina: walker.stamina,
       attacked: this.attack.isOn,

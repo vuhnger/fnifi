@@ -36,7 +36,7 @@ export function describeTrace({ monster }: Pick<Snapshot, 'monster'>, { floor, x
   return fill(line, { distance: Math.round(Math.hypot(monster.x - x, monster.z - z)) })
 }
 
-export const nameGoal = ({ kind, planet, room }: Way & Partial<Guide>) => (planet ? planets[planet].name : kind === 'home' ? universe.gate.name : room)
+export const nameGoal = ({ kind, planet, room }: Pick<Way, 'room'> & Partial<Pick<Guide, 'kind' | 'planet'>>) => (planet ? planets[planet].name : kind === 'home' ? universe.gate.name : room)
 
 export class QuestionPanel {
   private readonly heading = h('h2')

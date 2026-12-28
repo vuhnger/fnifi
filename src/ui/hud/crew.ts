@@ -6,13 +6,13 @@ import { createIcon, setIcon } from './icons.ts'
 import { WayLine } from './wayLine.ts'
 
 type Mate = Pick<PlayerView, 'id' | 'name' | 'status' | 'held'>
-type CrewState = { snapshot: { players: Snapshot['players'] }; self: Pick<PlayerView, 'id' | 'floor' | 'x' | 'z'>; rescue: Rescue | null; rescueTurn: number }
+type CrewState = { snapshot: Pick<Snapshot, 'players' | 'night'>; self: Pick<PlayerView, 'id' | 'floor' | 'x' | 'z'>; rescue: Rescue | null; rescueTurn: number }
 
 const { hud } = strings
 const states: Partial<Record<PlayerStatus, string>> = { dead: hud.isGone, away: hud.isAway, waiting: hud.isWaiting }
 
-export function describeMate(mate: Mate) {
-  const state = needsHelp(mate) ? hud.needsHelp : states[mate.status]
+export function describeMate(mate: Mate, night: number) {
+  const state = needsHelp(mate, night) ? hud.needsHelp : states[mate.status]
   return state ? fill(state, { name: mate.name }) : mate.name
 }
 
@@ -25,22 +25,22 @@ export class Crew {
   readonly root = h('div', { class: 'crew' }, this.rescue, this.list)
   private shown = ''
 
-  update({ snapshot: { players }, self, rescue, rescueTurn }: CrewState) {
+  update({ snapshot: { players, night }, self, rescue, rescueTurn }: CrewState) {
     const others = players.filter(({ id, status }) => id !== self.id && status !== 'left')
-    const fallen = others.find((mate) => mate.id === rescue?.player && needsHelp(mate))
+    const fallen = others.find((mate) => mate.id === rescue?.player && needsHelp(mate, night))
     this.rescue.hidden = !fallen
     if (fallen) {
       setIcon(this.icon, fallen.held ? 'trapped' : 'revive')
-      text(this.name, describeMate(fallen))
+      text(this.name, describeMate(fallen, night))
       this.way.update(rescue, self, rescueTurn)
     }
-    this.updateList(others.filter((mate) => mate !== fallen))
+    this.updateList(others.filter((mate) => mate !== fallen), night)
   }
 
-  private updateList(mates: readonly Mate[]) {
-    const key = mates.map(({ id, status, held }) => `${id}${status}${held}`).join()
+  private updateList(mates: readonly Mate[], night: number) {
+    const key = night + mates.map(({ id, status, held }) => `${id}${status}${held}`).join()
     if (key === this.shown) return
     this.shown = key
-    this.list.replaceChildren(...mates.map((mate) => h('li', { class: needsHelp(mate) ? 'downed' : mate.status }, describeMate(mate))))
+    this.list.replaceChildren(...mates.map((mate) => h('li', { class: needsHelp(mate, night) ? 'downed' : mate.status }, describeMate(mate, night))))
   }
 }

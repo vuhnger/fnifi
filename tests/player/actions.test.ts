@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
+import { START } from '../../shared/map/building.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { Actions } from '../../src/game/player/actions.ts'
 import type { Command, Controls } from '../../src/game/player/controls.ts'
 import type { Target } from '../../src/game/player/targets.ts'
+import { Lookout } from '../../src/game/player/lookout.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import type { Session } from '../../src/game/session/session.ts'
 import type { Hud } from '../../src/ui/hud/hud.ts'
@@ -18,13 +20,13 @@ function createScene() {
   const pause = vi.fn()
   const walker = new Walker(player.body)
   vi.spyOn(walker, 'jump')
-  const actions = new Actions(controls as unknown as Controls, { dismiss } as unknown as Hud, pause)
-  const obey = (commands: Command[], change: { target?: Target | null; isPaused?: boolean; isAttacked?: boolean } = {}) => {
+  const actions = new Actions(controls as unknown as Controls, { dismiss } as unknown as Hud, new Lookout(), pause)
+  const obey = (commands: Command[], change: { target?: Target | null; isPaused?: boolean; isAttacked?: boolean; viewer?: string } = {}) => {
     queue.push(...commands)
-    const snapshot = sim.snapshot()
+    const snapshot = sim.snapshot(change.viewer)
     actions.obey({ session: { act } as unknown as Session, snapshot, self: snapshot.players[0], walker, target: null, isActive: true, isPaused: false, isAttacked: false, ...change })
   }
-  return { actions, walker, player, controls, act, dismiss, pause, obey }
+  return { sim, actions, walker, player, controls, act, dismiss, pause, obey }
 }
 
 const door: Target = { kind: 'door', action: { type: 'door', id: 3 } } as Target
@@ -92,5 +94,15 @@ describe('what a player does with the keys', () => {
     expect(actions.light).toBe(false)
     actions.reset()
     expect(actions).toMatchObject({ light: true, tool: 'bottle', aired: null })
+  })
+
+  it('marks where the lookout aims, and only for a lookout', () => {
+    const { sim, player, act, obey } = createScene()
+    sim.addPlayer('bo', 'Bo')!.status = 'active'
+    obey(['use'], { viewer: 'ada' })
+    expect(act).not.toHaveBeenCalled()
+    player.status = 'downed'
+    obey(['use'], { viewer: 'ada' })
+    expect(act.mock.calls).toEqual([[{ type: 'mark', ...START }]])
   })
 })
