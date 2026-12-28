@@ -19,6 +19,7 @@ type Run = { seed: number; level: number; replica: Replica; punches: number[]; l
 const APART = 0.55
 const ARRIVAL_ROW = 0.35
 
+export const isCardHold = <T extends { kind: string }>(hold: T): hold is T & { kind: CardHold['kind'] } => hold.kind === 'card' || hold.kind === 'deck'
 export const isForDescent = (action: Action): action is Step => action.type === 'teletype' || action.type === 'console' || action.type === 'descend'
 
 export class Descent {

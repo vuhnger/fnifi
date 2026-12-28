@@ -328,7 +328,7 @@ export class Game {
 
   private relocate(correction: Correction, self: PlayerView | undefined) {
     if (self?.held && isInPond(self)) return
-    const isElsewhere = correction.body.floor !== this.walker.body.floor || isInPond(correction.body) !== isInPond(this.walker.body)
+    const isElsewhere = correction.body.floor !== this.walker.body.floor
     this.walker.correct(correction, this.world)
     if (isElsewhere) this.compass.refresh()
   }

@@ -79,7 +79,6 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
     case 'station': return describeStation(target)
-    case 'vending': return ''
     default: return describeFixture(target)
   }
 }

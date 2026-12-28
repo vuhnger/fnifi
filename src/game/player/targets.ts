@@ -60,7 +60,7 @@ export type Target =
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
 export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; descent: DescentView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
 
-const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy', 'punch', 'reader'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
 export const isHold = (target: Target) => holds.has(target.kind) || target.action.type === 'hold'
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {

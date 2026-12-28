@@ -4,7 +4,7 @@ import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, 
 import { Cameras } from '../player/camera.ts'
 import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
-import { Descent, isForDescent } from '../objectives/descent.ts'
+import { Descent, isCardHold, isForDescent } from '../objectives/descent.ts'
 import { Director } from './director.ts'
 import { Diving } from '../player/diving.ts'
 import { Drone } from '../monster/drone.ts'
@@ -551,6 +551,7 @@ export class Simulation {
     if (isInPond(player.body)) this.diving.act(player, action)
     else if (action.type === 'dive') this.diving.enter(player)
     else if (isForObjective(action)) this.objectives.act(player, action)
+    else if (isForDescent(action)) this.descent.act(player, action)
     else return false
     return true
   }
@@ -562,7 +563,6 @@ export class Simulation {
     if (action.type === 'drink') return this.drink(player)
     if (!this.canDo(player, action)) return
     if (this.actApart(player, action)) return
-    if (isForDescent(action)) return this.descent.act(player, action)
     switch (action.type) {
       case 'item':
         return this.pickUp(player, action.id)
@@ -630,7 +630,7 @@ export class Simulation {
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'toy') this.finale?.begin(player, action.toy)
-    if (action.kind === 'card' || action.kind === 'deck') this.descent.begin(player, action)
+    if (isCardHold(action)) this.descent.begin(player, action)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
     else if (player.hold && this.isLaden(player)) this.objectives.current?.lower(player)
   }
@@ -1095,7 +1095,7 @@ export class Simulation {
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
     if (hold.kind === 'air') return this.diving.share(player, hold.subject!)
-    if (hold.kind === 'card' || hold.kind === 'deck') return this.descent.complete(player, hold)
+    if (isCardHold(hold)) return this.descent.complete(player, hold)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'toy') return this.finale?.wind(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
