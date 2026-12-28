@@ -16,6 +16,7 @@ export type Task = { icon: IconName; text: string; tone: Tone; share: number | n
 
 const HURRY_SECONDS = 20
 const LEVEL = 1.2
+const STEEP = 0.7
 
 const goals: Record<Exclude<GoalKind, 'objective' | 'stage'>, [IconName, Tone]> = {
   trapped: ['trapped', 'danger'],
@@ -121,8 +122,8 @@ function describePlace(guide: Destination, self: Body) {
 
 type Climb = { icon: 'upstairs' | 'downstairs'; text: string }
 
-function describeRise(climb = 0): Climb | null {
-  if (Math.abs(climb) < LEVEL) return null
+function describeRise(distance: number, climb = 0): Climb | null {
+  if (Math.abs(climb) < Math.min(LEVEL, distance * STEEP)) return null
   return climb > 0 ? { icon: 'upstairs', text: strings.guide.above } : { icon: 'downstairs', text: strings.guide.below }
 }
 
@@ -131,5 +132,5 @@ export function describeWay(guide: Destination & Pick<Way, 'climb'>, self: Body)
   const isUp = guide.place.floor > self.floor
   const { up, down, farUp, farDown } = strings.guide
   const line = floors === 1 ? (isUp ? up : down) : isUp ? farUp : farDown
-  return { room: describePlace(guide, self), distance: Math.ceil(guide.distance), climb: floors === 0 ? describeRise(guide.climb) : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
+  return { room: describePlace(guide, self), distance: Math.ceil(guide.distance), climb: floors === 0 ? describeRise(guide.distance, guide.climb) : { icon: isUp ? 'upstairs' : 'downstairs', text: fill(line, { floors }) } }
 }

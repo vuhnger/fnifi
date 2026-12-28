@@ -23,6 +23,7 @@ type Playing = { voice: Voice; claim: Claim; owner: LoopState | null }
 const REBALANCE_SECONDS = 0.25
 const CLEAR_HZ = 20000
 const DEAFENED_HZ = 600
+const SUBMERGED_HZ = 850
 const SCREAM_HUSH_SECONDS = 1.2
 const silencing: ReadonlySet<SoundName> = new Set(screamNames)
 const first: SoundName[] = ['footstep', 'hvac', 'dread', 'heartbeat', 'pickup', 'clink', 'crinkle', 'lampBuzz', 'wind', 'breathing', 'doorCreak', 'doorLocked', 'monsterStep', 'freewheel', 'chain', 'chase', 'stingerCluster', 'scream']
@@ -49,6 +50,7 @@ export class AudioEngine {
   private finishPreparation = () => {}
   private outstanding = 0
   private rebalancedAt = 0
+  private clearHz = CLEAR_HZ
 
   constructor(volume: number) {
     const { context } = this
@@ -94,12 +96,21 @@ export class AudioEngine {
     this.silence(['ambience', 'score', 'heart'], seconds)
   }
 
+  submerge(isUnder: boolean) {
+    const clearHz = isUnder ? SUBMERGED_HZ : CLEAR_HZ
+    if (clearHz === this.clearHz) return
+    this.clearHz = clearHz
+    const { currentTime } = this.context
+    this.ears.frequency.cancelScheduledValues(currentTime)
+    this.ears.frequency.setTargetAtTime(clearHz, currentTime, 0.05)
+  }
+
   throb(strength: number) {
     const { currentTime } = this.context
     const { frequency } = this.ears
     frequency.cancelScheduledValues(currentTime)
-    frequency.setTargetAtTime(CLEAR_HZ * (DEAFENED_HZ / CLEAR_HZ) ** strength, currentTime, 0.015)
-    frequency.setTargetAtTime(CLEAR_HZ, currentTime + 0.16, 0.14)
+    frequency.setTargetAtTime(this.clearHz * (DEAFENED_HZ / this.clearHz) ** strength, currentTime, 0.015)
+    frequency.setTargetAtTime(this.clearHz, currentTime + 0.16, 0.14)
   }
 
   play(name: OneShotName, options: SoundOptions = {}) {

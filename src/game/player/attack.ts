@@ -52,11 +52,12 @@ export class Attack {
     this.isSeized = false
   }
 
-  start(scene: Scene, self: PlayerView, world: World, by?: Catcher) {
+  start(scene: Scene & Pick<Snapshot, 'dive'>, self: PlayerView, world: World, by?: Catcher) {
     this.isSeized = SEIZERS.has(by)
     this.left = attackSeconds(scene, by)
     if (by === 'possessed') return this.sounds.seize()
     if (this.isSeized) return
+    if (by === 'lurker') return this.drown(scene.dive?.maw ?? null)
     this.play((yaw) => distance(self, world.reach(self.floor, self, yaw, DEATH_ROOM)), devourerOf(scene, by), by)
   }
 
@@ -69,6 +70,12 @@ export class Attack {
     this.left = 0
     this.view.scares.clear()
     this.sounds.clearShots()
+  }
+
+  private drown(maw: number | null) {
+    const { scares, pond, stage: { camera } } = this.view
+    scares.drown(camera, pond.lurker, maw !== null, this.settings.calm)
+    this.sounds.drown()
   }
 
   private play(reachFrom: (yaw: number) => number, breed?: Breed, by?: Catcher) {

@@ -1,4 +1,4 @@
-import { POND_CENTER, POND_FLOOR, SURFACE, type WaterPoint, valveSpots } from '../../../shared/map/pond.ts'
+import { POND_CENTER, POND_EDGE, POND_FLOOR, SURFACE, type WaterPoint, valveSpots } from '../../../shared/map/pond.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import { startPondFight } from '../../../shared/objectives/pondFight.ts'
 import { PondDepths } from '../../../src/render/map/pond/pond.ts'
@@ -11,10 +11,22 @@ const { assets, stage, building, readView, placeCamera } = await createViewer(PO
 const pond = new PondDepths(assets, building.materials, stage.quality.look)
 pond.root.visible = true
 const actors = new Actors(assets, new Prototypes(), 3, () => {})
-stage.scene.add(pond.root, actors.root)
+stage.scene.add(pond.root, pond.hatch, actors.root)
+
+function showEdge() {
+  const { floor, x, z } = POND_EDGE
+  placeCamera({ floor, x: x - 3, z: z + 1, yaw: 1.9, beam: 1 })
+  stage.setMedium('clear')
+  stage.setAmbience('night')
+  stage.render(0.016)
+  document.body.dataset.ready = 'edge'
+}
 
 function show() {
   const { query, number } = readView()
+  pond.root.visible = !query.has('edge')
+  pond.hatch.visible = query.has('edge')
+  if (query.has('edge')) return showEdge()
   placeCamera({ x: POND_CENTER.x + number('dx', 0), z: POND_CENTER.z + number('dz', 6), yaw: Math.PI, beam: 1 })
   const { camera } = stage
   camera.position.y = POND_FLOOR * 4 + number('up', SURFACE - 1.2)

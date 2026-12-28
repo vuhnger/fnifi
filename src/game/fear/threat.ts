@@ -1,8 +1,9 @@
 import { heightAt } from '../../../shared/map/building.ts'
 import { approach, distance } from '../../../shared/common/math.ts'
-import { EYE_STANDING } from '../../../shared/game/rules.ts'
+import { EYE_STANDING, MAW } from '../../../shared/game/rules.ts'
 import type { DepthsView } from '../../../shared/oddities/depths.ts'
-import { type DroneState, type DroneView, type MonsterView, type Snapshot, type SurgeonState, type SurgeonView, isPossessed } from '../../../shared/game/state.ts'
+import { type DiveView, type DroneState, type DroneView, type MonsterView, type PlayerView, type Snapshot, type SurgeonState, type SurgeonView, isPossessed } from '../../../shared/game/state.ts'
+import { isInPond, span } from '../../../shared/map/pond.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import type { FigureMode } from '../../../shared/monster/pack.ts'
 import { figuresIn, findHolder, nearestTo } from '../player/figures.ts'
@@ -95,11 +96,22 @@ function tensionGoal({ distance, isSeen, isChasing }: Threat) {
 export const worstOf = (threat: Threat, other: Threat | null) => (other && tensionGoal(other) > tensionGoal(threat) ? other : threat)
 
 const CHARGES = new Set<string>(['chase', 'feint'])
+const DEEP_UNEASE = 0.2
+const NEAR_IN_WATER = 0.85
+const FAR_IN_WATER = 16
 const UNEASE = { least: 0.25, most: 0.6 }
 
 export function unease(depths: DepthsView | null) {
   if (!depths) return 0
   return depths.figures.some(({ mood }) => CHARGES.has(mood)) ? 1 : UNEASE.least + (UNEASE.most - UNEASE.least) * depths.dread
+}
+
+export function uneaseInWater(dive: DiveView | null, watched: PlayerView) {
+  if (!dive || !isInPond(watched)) return 0
+  const { lurker, maw } = dive
+  if (lurker.state === 'lunge' || lurker.state === 'hold') return 1
+  const closeness = lurker.state === 'lurk' ? 0 : NEAR_IN_WATER - span(lurker, { x: watched.x, y: watched.height, z: watched.z }) / FAR_IN_WATER
+  return Math.max(DEEP_UNEASE, closeness, maw === null || maw <= MAW.lowest ? 0 : NEAR_IN_WATER)
 }
 
 export function easeTension(tension: number, threat: Threat, dt: number) {

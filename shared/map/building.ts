@@ -223,7 +223,7 @@ export const FILAMENT_PRINTER = { floor: 2, x: 129.93, y: 0.74, z: -0.6 } as con
 export const PRINT_BED = { ...FILAMENT_PRINTER, y: FILAMENT_PRINTER.y + 0.1, z: FILAMENT_PRINTER.z + 0.06 }
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 
-export function outlineOf(area: Room[], margin = 0.5): Rect {
+export function outlineOf(area: readonly { rects: readonly Rect[] }[], margin = 0.5): Rect {
   const rects = area.flatMap((entry) => entry.rects)
   return {
     x0: Math.min(...rects.map(({ x0 }) => x0)) - margin,

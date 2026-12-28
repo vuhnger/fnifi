@@ -4,6 +4,7 @@ import { FALLEN_AT, TUGS, WAKE_AT } from '../../render/monster/deaths/haulTimes.
 import { BARE, FEEDING, OVER_AT, THROWN_AT } from '../../render/monster/deaths/devouringTimes.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import { FLOORED_AT } from '../../render/monster/deaths/blast.ts'
+import { STRUCK_AT } from '../../render/monster/deaths/drowning.ts'
 import { TOUCHED_AT, TURNED_AT } from '../../render/monster/deaths/freezing.ts'
 import { shuffled } from '../../../shared/common/rng.ts'
 import type { OneShotName } from '../../audio/engine/synth.ts'
@@ -40,6 +41,16 @@ export const freezingSounds: readonly TimedSound[] = [
   ['inhaledScream', TURNED_AT, 1.1, 0.8],
   ['jointCrack', TURNED_AT + 0.7, 1, 0.6],
   ['teethChatter', TURNED_AT + 0.9, 1.2, 0.65],
+]
+
+export const drowningSounds: readonly TimedSound[] = [
+  ['stingerDrop', 0, 1, 0.7],
+  ['longBreath', 0.15, 1, 0.6],
+  ['giantScream', STRUCK_AT, 1.2, 0.55],
+  ['chokedScream', STRUCK_AT + 0.05, 1.1, 0.8],
+  ['exhale', STRUCK_AT + 0.1, 1.3, 0.8],
+  ['gurgle', STRUCK_AT + 0.5, 1.2, 0.7],
+  ['heartbeat', STRUCK_AT + 1, 1, 0.7],
 ]
 
 export const devouringSounds: readonly TimedSound[] = [

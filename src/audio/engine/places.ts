@@ -27,7 +27,7 @@ const wallsOn = new Map(floors.map((floor) => [floor, walls.filter((wall) => wal
 
 export function occlusionBetween(from: Listener, to: Body) {
   if (from.floor !== to.floor) return OTHER_FLOOR
-  const blocked = wallsOn.get(to.floor)!.reduce((count, wall) => count + (crosses(from, to, wall) ? 1 : 0), 0)
+  const blocked = (wallsOn.get(to.floor) ?? []).reduce((count, wall) => count + (crosses(from, to, wall) ? 1 : 0), 0)
   return blocked === 0 ? 0 : Math.min(OTHER_FLOOR, 0.35 + blocked * 0.12)
 }
 

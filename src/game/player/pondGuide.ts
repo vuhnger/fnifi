@@ -35,7 +35,7 @@ function placesFor({ dive, finale }: Snapshot): (WaterPoint & { cost?: number })
 
 export function findPondGuide(from: WaterPoint, snapshot: Snapshot, self: PlayerView): Guide | null {
   const goals: [boolean, GoalKind, readonly WaterPoint[]][] = [
-    [self.held, 'grasped', [from]],
+    [self.held, 'grasped', snapshot.dive ? [snapshot.dive.lurker] : []],
     [self.air < BREATHLESS && snapshot.dive !== null, 'air', snapshot.dive ? airSpots(snapshot.dive) : []],
     [true, 'stage', placesFor(snapshot)],
   ]

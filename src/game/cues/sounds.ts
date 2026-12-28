@@ -19,6 +19,7 @@ import { DroneSounds } from '../../audio/monster/drone.ts'
 import { DjSounds } from '../../audio/objects/dj.ts'
 import { MachineHum } from '../../audio/objects/machineHum.ts'
 import { ShotQueue } from '../../audio/engine/queue.ts'
+import { DepthSounds } from '../../audio/map/depths.ts'
 import { FollowerSounds } from '../../audio/monster/follower.ts'
 import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { PossessedSounds } from '../../audio/monster/possessed.ts'
@@ -34,7 +35,7 @@ import { type DeathName, deathOf } from '../../render/monster/deaths/deaths.ts'
 import type { OperationName } from '../../render/monster/deaths/operations.ts'
 import type { Footfall } from '../../render/characters/motion.ts'
 import { cuesFor, monsterStepGain } from './cues.ts'
-import { type TimedSound, blastSounds, devouringSounds, deathSounds, freezingSounds, operationSounds } from './deaths.ts'
+import { type TimedSound, blastSounds, devouringSounds, deathSounds, drowningSounds, freezingSounds, operationSounds } from './deaths.ts'
 import { Haunts } from '../fear/haunts.ts'
 
 const BLAST_HUSH_SECONDS = 2.5
@@ -60,6 +61,7 @@ export class Sounds {
   private calls: Calls | null = null
   private surgeon: SurgeonSounds | null = null
   private follower: FollowerSounds | null = null
+  private depths: DepthSounds | null = null
   private guardRobot: GuardRobotSounds | null = null
   private possessed: PossessedSounds | null = null
   private crowd: CrowdSounds | null = null
@@ -104,6 +106,7 @@ export class Sounds {
     this.calls = new Calls(this.engine, seed)
     this.surgeon = new SurgeonSounds(this.engine, seed)
     this.follower = new FollowerSounds(this.engine, seed)
+    this.depths = new DepthSounds(this.engine, seed)
     this.guardRobot = new GuardRobotSounds(this.engine, seed)
     this.possessed = new PossessedSounds(this.engine, seed)
     this.crowd = new CrowdSounds(this.engine, seed)
@@ -123,6 +126,7 @@ export class Sounds {
     this.flies.end()
     this.areas.end()
     this.surgeon?.end()
+    this.depths?.end()
     this.guardRobot?.end()
     this.microwave.end()
     this.printer.end()
@@ -133,7 +137,7 @@ export class Sounds {
     this.crying?.end()
     this.toddler?.end()
     this.bike.end()
-    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.guardRobot = this.possessed = this.crowd = this.toddler = this.lecture = this.pub = this.weeping = this.crying = this.forms = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.depths = this.guardRobot = this.possessed = this.crowd = this.toddler = this.lecture = this.pub = this.weeping = this.crying = this.forms = null
   }
 
   step({ monster, isSurgeon, speed, ...spot }: Footfall) {
@@ -156,7 +160,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, finale, objective, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean; isPossessed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, finale, objective, traps, microwave, printer, dive, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { y: number; lungs: number; isDry: boolean; isHushed: boolean; isPossessed: boolean }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -175,6 +179,7 @@ export class Sounds {
     this.dj.update(elapsed, state.powered && !isPubClosed(objective?.pub), state)
     this.surgeon?.update(dt, surgeon, traps, state)
     this.follower?.update(dt, { follower, chill }, state)
+    this.depths?.update(dt, { ...state, dive })
     this.guardRobot?.update(dt, guardRobot, state)
     this.drone.update(drone, state)
     this.possessed?.update(dt, possession, state, state.isPossessed)
@@ -200,6 +205,10 @@ export class Sounds {
 
   freeze() {
     this.perform(freezingSounds)
+  }
+
+  drown() {
+    this.perform(drowningSounds)
   }
 
   stagger() {

@@ -12,6 +12,7 @@ const SIZE = 1.5
 const JOINTS = 26
 const NECK = { thin: 0.1, thick: 0.62 }
 const REROUTE_SECONDS = 0.35
+const BERTH = { aside: 1.3, along: 2.6 }
 const NAPE = new THREE.Vector3(0, -0.105, -0.03)
 const GAPE: Partial<Record<LurkerState, number>> = { lunge: 1, hold: 0.55, stare: 0.06 }
 const TILT: Partial<Record<LurkerState, number>> = { stare: 0.42, wait: -0.3 }
@@ -23,6 +24,7 @@ const flow = new THREE.Vector3()
 const turn = new THREE.Euler(0, 0, 0, 'YXZ')
 const toEye = new THREE.Vector3()
 const ahead = new THREE.Vector3()
+const aside = new THREE.Vector3()
 
 function createNeck(material: THREE.Material) {
   const color = new THREE.Color()
@@ -81,20 +83,19 @@ export class LurkerBody {
       this.place(view)
       return
     }
-    this.follow(dt, seconds, view)
-    this.reach(dt, seconds, view)
+    this.pose(dt, seconds, view, camera.position)
     this.glow(camera, beam)
   }
 
-  strike(gape: number) {
-    this.face.morphTargetInfluences![0] = gape
+  pose(dt: number, seconds: number, view: LurkerView, eye?: THREE.Vector3) {
+    this.root.visible = true
+    this.follow(dt, seconds, view)
+    this.reach(dt, seconds, view)
+    if (eye) this.giveWay(eye)
+    this.neck.follow(this.curve)
   }
 
-  sway(seconds: number, wake: THREE.Vector3) {
-    this.hair.drift(seconds, wake)
-  }
-
-  glow(camera: THREE.Camera, beam: number) {
+  private glow(camera: THREE.Camera, beam: number) {
     toEye.subVectors(camera.position, this.head.position)
     const away = toEye.length()
     const isFacing = smoothstep(toEye.normalize().dot(ahead.set(0, 0, 1).applyQuaternion(this.head.quaternion)), 0.55, 0.9)
@@ -129,7 +130,7 @@ export class LurkerBody {
     flow.subVectors(this.before, head.position).multiplyScalar(0.5 / Math.max(dt, 0.005)).clampLength(0, 1.5)
     flow.y += 0.62
     this.wake.lerp(flow, approach(dt, 2.5))
-    this.sway(seconds, flow.copy(this.wake).applyQuaternion(goal.copy(head.quaternion).invert()))
+    this.hair.drift(seconds, flow.copy(this.wake).applyQuaternion(goal.copy(head.quaternion).invert()))
   }
 
   private reach(dt: number, seconds: number, view: LurkerView) {
@@ -150,7 +151,18 @@ export class LurkerBody {
     })
     joints[0].copy(nape)
     joints[1].lerp(nape.addScaledVector(ahead.set(0, -0.35, -0.6).applyQuaternion(head.quaternion), 0.6), 0.5)
-    this.neck.follow(this.curve)
+  }
+
+  private giveWay(eye: THREE.Vector3) {
+    const { joints } = this
+    const nearest = joints.reduce((best, joint, index) => (joint.distanceToSquared(eye) < joints[best].distanceToSquared(eye) ? index : best), 0)
+    ahead.subVectors(joints[Math.max(0, nearest - 1)], joints[Math.min(JOINTS - 1, nearest + 1)]).normalize()
+    aside.subVectors(joints[nearest], eye).projectOnPlane(ahead)
+    const missing = BERTH.aside - aside.length()
+    if (missing <= 0) return
+    if (aside.lengthSq() < 0.01) aside.set(0, -1, 0).projectOnPlane(ahead)
+    aside.normalize()
+    joints.forEach((joint, index) => joint.addScaledVector(aside, missing * smoothstep(index, 1, 4) * smoothstep(-joint.distanceTo(eye), -BERTH.along, -BERTH.aside)))
   }
 
   private plan(view: LurkerView) {
