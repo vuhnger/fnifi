@@ -1,6 +1,7 @@
 import { TAU, closest, distance } from '../common/math.ts'
 import { breachPlans } from './breachPlans.ts'
 import { SIMULA_POLYGON, doorPlans, rooms, stairs } from './plan.ts'
+import { isInPond } from './pond.ts'
 import { pubHeightAt } from './pub.ts'
 import type { Floor, Rect, Room, Stair } from './shapes.ts'
 import { UNDERGROUND, mirrored, undergroundRooms } from './underground.ts'
@@ -63,7 +64,7 @@ export function roomAt(floor: Floor, x: number, z: number): Room | null {
 
 export const isUndergroundRoom = (room: Room | null) => room !== null && undergroundRooms.includes(room)
 export const isUnderground = ({ floor, x, z }: { floor: Floor; x: number; z: number }) => floor === UNDERGROUND || (floor === UNDERGROUND + 1 && isUndergroundRoom(roomAt(floor, x, z)))
-export const isOutOfReach = (body: { floor: Floor; x: number; z: number }) => isInSpace(body) || isUnderground(body)
+export const isOutOfReach = (body: { floor: Floor; x: number; z: number }) => isInSpace(body) || isInPond(body) || isUnderground(body)
 
 type Side = Room | 'outside' | 'solid'
 

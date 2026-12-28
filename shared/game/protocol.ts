@@ -8,6 +8,7 @@ import { JUMP_HEIGHT, goods } from './rules.ts'
 import { shouts } from '../player/shouts.ts'
 import { emotes } from '../player/emotes.ts'
 import type { Correction, GameEvent, WorldState } from './state.ts'
+import { POND_FLOOR, SURFACE, isInPond } from '../map/pond.ts'
 import { SPACE_FLOOR } from '../map/universe.ts'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -47,6 +48,8 @@ const action = z.union([
   z.strictObject({ type: z.literal('hold'), kind: z.literal('microwave') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('bike') }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('revive'), player: z.string().max(40) }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('air'), player: z.string().max(40) }),
+  z.strictObject({ type: z.literal('hold'), kind: z.literal('valve'), valve: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('objective'), site: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('trap'), trap: identifier }),
   z.strictObject({ type: z.literal('hold'), kind: z.literal('toy'), toy: identifier }),
@@ -57,6 +60,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('exit') }),
   z.strictObject({ type: z.literal('print') }),
   z.strictObject({ type: z.literal('gate') }),
+  z.strictObject({ type: z.enum(['dive', 'breathe']) }),
   z.strictObject({ type: z.literal('answer'), question: identifier, choice: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('nest') }),
   z.strictObject({ type: z.literal('shout'), call: z.enum(shouts) }),
@@ -73,15 +77,15 @@ const action = z.union([
 ])
 
 const input = z.strictObject({
-  floor: floor.or(z.literal(SPACE_FLOOR)),
+  floor: floor.or(z.literal([SPACE_FLOOR, POND_FLOOR])),
   x: metres,
   z: metres,
   yaw: angle,
   pitch: angle,
   crouched: z.boolean(),
-  height: z.number().min(0).max(JUMP_HEIGHT + STEPS_TOP + 0.01),
+  height: z.number().min(0).max(SURFACE + 1),
   light: z.boolean(),
-})
+}).refine((asked) => isInPond(asked) || asked.height <= JUMP_HEIGHT + STEPS_TOP + 0.01)
 
 const code = z.string().toUpperCase().length(CODE_LENGTH).regex(new RegExp(`^[${CODE_ALPHABET}]+$`))
 

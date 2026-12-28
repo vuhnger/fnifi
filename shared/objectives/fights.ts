@@ -3,6 +3,7 @@ import type { Foe } from '../game/state.ts'
 import { startCrowdFight } from './crowdFight.ts'
 import { startFight } from './fight.ts'
 import type { Finale } from './finale.ts'
+import { startPondFight } from './pondFight.ts'
 import { startSharedFight } from './sharedFight.ts'
 import { startSurgeonFight } from './surgeonFight.ts'
 import { startToddlerFight } from './toddlerFight.ts'
@@ -15,4 +16,5 @@ export const fights: Record<Foe, (sim: Simulation) => Finale> = {
   visit: startVisit,
   crowd: startCrowdFight,
   toddler: startToddlerFight,
+  pond: startPondFight,
 }

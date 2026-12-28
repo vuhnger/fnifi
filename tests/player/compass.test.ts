@@ -27,7 +27,7 @@ function follow(world: World, start: Body, place: Body) {
   const items = [{ ...item, ...place }]
   let body = start
   for (let time = 0; time < SECONDS && gap(body, place) > REACH; time += FRAME) {
-    compass.update(FRAME, true, { body, world, self: { ...self, ...body }, items, imagine })
+    compass.update(FRAME, true, { body, height: 0, world, self: { ...self, ...body }, items, imagine })
     body = world.move(body, Math.sin(-compass.arrow) * SPEED.walk * FRAME, Math.cos(-compass.arrow) * SPEED.walk * FRAME, PLAYER_RADIUS)
   }
   return body

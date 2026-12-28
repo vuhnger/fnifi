@@ -21,19 +21,20 @@ import type { MishapEvent } from '../oddities/mishaps.ts'
 import type { TouchEvent } from '../objects/touch.ts'
 import type { SackEvent } from '../objects/sacks.ts'
 import type { Side } from '../map/surfaces.ts'
+import type { WaterPoint } from '../map/pond.ts'
 import type { PlanetName } from '../map/universe.ts'
 import type { Body, Shutter } from '../map/world.ts'
 
 export type Phase = 'lobby' | 'playing' | 'won' | 'lost' | 'ending'
 export type Ending = 'home' | 'heir' | 'morning' | 'daylight'
-export type LossReason = 'caught' | 'fainted'
+export type LossReason = 'caught' | 'fainted' | 'drowned'
 export type PlayerStatus = 'active' | 'hidden' | 'downed' | 'dead' | 'left' | 'away' | 'waiting'
 export const canDrink = ({ status, recovering, bag }: Pick<PlayerView, 'status' | 'recovering' | 'bag'>) => status === 'downed' && !recovering && bag.includes('drink')
 export const canBeHelped = ({ status }: { status: PlayerStatus }, night: number) => status === 'downed' || (status === 'dead' && isBottleNight(night))
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[], player: string) => players.some(({ id, taken }) => id === player && taken === 'possessed')
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
-export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy'; progress: number; subject: string | null }
+export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy' | 'air' | 'valve'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -51,6 +52,7 @@ export type PlayerView = Body & {
   speed: number
   crouched: boolean
   height: number
+  air: number
   light: boolean
   battery: number
   bag: ItemKind[]
@@ -113,7 +115,7 @@ export type PubView = { stage: PubStage; beers: Record<string, number>; missing:
 
 export const isPubClosed = (pub: PubView | null | undefined) => (pub?.stage ?? 'drink') !== 'drink'
 
-export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler'
+export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler' | 'lurker'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -131,7 +133,7 @@ export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
 
-export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'], visit: ['choose'], crowd: ['herd', 'hold', 'leave'], toddler: ['play', 'lead', 'lull', 'sneak'] } as const
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'], visit: ['choose'], crowd: ['herd', 'hold', 'leave'], toddler: ['play', 'lead', 'lull', 'sneak'], pond: ['dive', 'valves', 'grips', 'surface'] } as const
 export type Foe = keyof typeof finaleStages
 export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean; scene: SceneView | null }
 export type CrowdView = { kind: 'crowd'; pack: string; inside: number; wanted: number; rush: Body | null }
@@ -141,6 +143,11 @@ export type ToddlerAct = 'giggle' | 'look' | 'lunge' | 'lift' | 'release' | 'dro
 export type MusicBoxView = Body & { left: number }
 export type ToddlerView = Body & { kind: 'toddler'; yaw: number; mood: ToddlerMood; target: string | null; boxes: MusicBoxView[] }
 export type SceneView = CrowdView | VisitView | ToddlerView
+export type LurkerState = 'lurk' | 'stalk' | 'wait' | 'stare' | 'lunge' | 'hold' | 'flee'
+export type LurkerView = WaterPoint & { yaw: number; pitch: number; state: LurkerState; target: string | null }
+export type ValveView = { id: number; progress: number; isTurning: boolean }
+export type GripView = { id: number; loosened: number; isLoose: boolean }
+export type DiveView = { pull: number; pockets: number[]; valves: ValveView[]; grips: GripView[]; lurker: LurkerView; maw: number | null }
 
 export type MicrowaveStage = 'empty' | 'running' | 'done'
 export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boolean }
@@ -195,6 +202,7 @@ export type Snapshot = {
   depths: DepthsView | null
   lookout: LookoutView | null
   marks: MarkView[]
+  dive: DiveView | null
 }
 
 export type WorldState = { revision: number; doors: boolean[]; locked: boolean[]; shutters: Shutter[]; items: Item[]; notes: number[] }
@@ -234,7 +242,7 @@ export type GameEvent =
   | { type: 'locker'; player: string; locker: number; entered: boolean }
   | { type: 'caught'; player: string; fatal: boolean; by?: Catcher }
   | { type: 'dragged' | 'struck' | 'woke' | 'seated'; player: string }
-  | { type: 'fainted'; player: string; fatal: boolean }
+  | { type: 'fainted' | 'drowned'; player: string; fatal: boolean }
   | { type: 'cough'; player: string; floor: Floor; x: number; z: number }
   | { type: 'shout'; player: string; call: Shout; floor: Floor; x: number; z: number }
   | { type: 'lookalike'; act: 'gone' | 'lunged'; player: string | null; floor: Floor; x: number; z: number }
@@ -260,6 +268,12 @@ export type GameEvent =
   | { type: 'theft'; act: 'taken' | 'scream' | 'calm'; player: string }
   | { type: 'radio'; digits: string; player: string }
   | { type: 'gate'; state: 'found' | 'entered' | 'returned' | 'moved'; player: string | null }
+  | { type: 'dive'; act: 'in' | 'out' | 'breath' | 'gasp'; player: string }
+  | { type: 'air'; player: string; to: string }
+  | { type: 'valve'; id: number }
+  | { type: 'grip'; id: number; isLoose: boolean }
+  | { type: 'lurker'; act: LurkerState | 'freed'; player: string | null; x: number; y: number; z: number }
+  | { type: 'maw'; act: 'rise' | 'sink' }
   | { type: 'answer'; planet: PlanetName; player: string; isRight: boolean; isLooted: boolean; right: string }
   | OddityEvent
   | MournerTouch
@@ -283,6 +297,8 @@ export type Action =
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'hold'; kind: 'trap'; trap: number }
   | { type: 'hold'; kind: 'toy'; toy: number }
+  | { type: 'hold'; kind: 'air'; player: string }
+  | { type: 'hold'; kind: 'valve'; valve: number }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay' }
   | { type: 'lower'; yaw: number }
@@ -290,6 +306,8 @@ export type Action =
   | { type: 'exit' }
   | { type: 'print' }
   | { type: 'gate' }
+  | { type: 'dive' }
+  | { type: 'breathe' }
   | { type: 'answer'; question: number; choice: number }
   | { type: 'nest' }
   | { type: 'shout'; call: Shout }
@@ -304,6 +322,7 @@ export type Action =
   | { type: 'touch'; id: number }
   | { type: 'buy'; machine: number; choice: number }
 
-export type Correction = { body: Body; asked: Body }
+export type Position = Body & { height?: number }
+export type Correction = { body: Position; asked: Position }
 
 export type Input = Body & { yaw: number; pitch: number; crouched: boolean; height: number; light: boolean }
