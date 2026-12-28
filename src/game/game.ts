@@ -11,7 +11,7 @@ import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY, measureDrunke
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
-import { World } from '../../shared/map/world.ts'
+import { type Body, World } from '../../shared/map/world.ts'
 import type { Shout } from '../../shared/player/shouts.ts'
 import type { HauntEvent } from '../../shared/oddities/depths.ts'
 import { progressOf } from '../../shared/oddities/distortion.ts'
@@ -77,6 +77,11 @@ const mouth = new THREE.Vector3()
 const facing = new THREE.Vector3()
 const ears = new THREE.Vector3()
 const BLACKOUTS: Partial<Record<HauntEvent['act'], number>> = { entered: 1, lid: 0.5, gone: 2.5, rose: 1.2, taken: 9 }
+
+function ambienceAt(place: Body) {
+  if (isInSpace(place)) return 'space'
+  return isInPond(place) ? 'pond' : 'night'
+}
 
 export class Game {
   readonly view: View
@@ -567,7 +572,7 @@ export class Game {
     building.update(dt, watched.floor, eye)
     building.areas.update(dt, { watched, watchers, eye, beam: stage.beam, isCalm: snapshot.powered && !isChasing })
     space.update(this.time, watched.floor, eye, snapshot.universe)
-    stage.setAmbience(film ? 'camera' : isInSpace(watched) ? 'space' : isInPond(watched) ? 'pond' : 'night')
+    stage.setAmbience(film ? 'camera' : ambienceAt(watched))
     this.drawPond(moment)
     items.update(eye)
     sites.sync(snapshot.objective, session.world.shutters, this.time)

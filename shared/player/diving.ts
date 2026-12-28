@@ -14,8 +14,6 @@ const NEAR_SURFACE = 1.4
 const TOLERANCE = 0.35
 const SURFACE_HEAD = 0.3
 
-type Breath = Extract<Action, { kind: 'air' | 'valve' }>
-
 export function findPocket({ x, y, z }: WaterPoint) {
   return pockets.findIndex((pocket) => Math.abs(x - pocket.x) < POCKET.half && Math.abs(z - pocket.z) < POCKET.half && y > pocket.y - POCKET.depth && y < pocket.y)
 }
@@ -88,12 +86,12 @@ export class Diving {
     if (player.held && action.type !== 'breathe') return
     if (action.type === 'dive') this.climbOut(player)
     else if (action.type === 'breathe') this.breathe(player)
-    else if (action.type === 'hold') this.sim.beginHold(player, action)
+    else if (action.type === 'hold') this.begin(player, action)
     else if (action.type === 'item') this.pickUp(player, action.id)
   }
 
-  begin(player: Player, action: Breath) {
-    if (!isInPond(player.body)) return
+  private begin(player: Player, action: Extract<Action, { type: 'hold' }>) {
+    if (action.kind !== 'air' && action.kind !== 'valve') return this.sim.beginHold(player, action)
     const subject = action.kind === 'air' ? action.player : String(action.valve)
     if (this.canHold(player, action.kind, subject)) player.hold = { kind: action.kind, progress: 0, subject }
   }
