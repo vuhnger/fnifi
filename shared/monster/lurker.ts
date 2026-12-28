@@ -1,10 +1,10 @@
 import { bearing } from '../common/math.ts'
 import { type Rng, createRng, pick } from '../common/rng.ts'
-import { LURKER, SWIM } from '../game/rules.ts'
+import { LURKER, SWIM, crewValue } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { LurkerState, LurkerView } from '../game/state.ts'
 import { LAIR, type WaterPoint, findRoute, isClearWater, isInPond, moveTowards, pockets, span } from '../map/pond.ts'
-import { spotOf } from '../player/swimming.ts'
+import { swimmerSpot } from '../player/swimming.ts'
 
 const WAIT_DEPTH = 0.75
 const GRASP = 0.75
@@ -110,11 +110,11 @@ export class Lurker {
   private choose() {
     const divers = this.sim.diving.divers()
     const { lit, company, breathless } = LURKER.cost
-    const costOf = (player: Player) => {
-      const near = divers.filter((other) => other !== player && span(spotOf(other), spotOf(player)) < LURKER.company).length
-      return span(this.at, spotOf(player)) + (this.sim.isLit(player) ? lit : 0) + near * company + (player.air < 0.3 ? breathless : 0)
+    const preyCost = (player: Player) => {
+      const near = divers.filter((other) => other !== player && span(swimmerSpot(other), swimmerSpot(player)) < LURKER.company).length
+      return span(this.at, swimmerSpot(player)) + (this.sim.isLit(player) ? lit : 0) + near * company + (player.air < 0.3 ? breathless : 0)
     }
-    return divers.filter((player) => player.sheltered <= 0 && !this.sim.diving.isBreathing(player)).sort((a, b) => costOf(a) - costOf(b))[0] ?? null
+    return divers.filter((player) => player.sheltered <= 0 && !this.sim.diving.isBreathing(player)).sort((a, b) => preyCost(a) - preyCost(b))[0] ?? null
   }
 
   private lurk(dt: number) {
@@ -122,7 +122,7 @@ export class Lurker {
     const prey = this.isHunting && this.rest <= 0 ? this.choose() : null
     if (!prey) return
     this.target = prey.id
-    const quiet = pockets.flatMap((pocket, index) => (this.sim.diving.isFull(index) && this.sim.diving.divers().every((player) => span(spotOf(player), pocket) > LURKER.waitDistance) ? [index] : []))
+    const quiet = pockets.flatMap((pocket, index) => (this.sim.diving.isFull(index) && this.sim.diving.divers().every((player) => span(swimmerSpot(player), pocket) > LURKER.waitDistance) ? [index] : []))
     const isPatient = quiet.length > 0 && this.rng() < LURKER.waitChance
     if (isPatient) this.pocket = pick(this.rng, quiet)
     this.enter(isPatient ? 'wait' : 'stalk')
@@ -131,7 +131,7 @@ export class Lurker {
   private wait(dt: number) {
     const pocket = pockets[this.pocket]
     this.follow({ ...pocket, y: pocket.y - WAIT_DEPTH }, LURKER.flee, dt)
-    const near = this.sim.diving.divers().find((player) => span(spotOf(player), this.at) < LURKER.waitNotice)
+    const near = this.sim.diving.divers().find((player) => span(swimmerSpot(player), this.at) < LURKER.waitNotice)
     if (near) {
       this.target = near.id
       this.sim.diving.spoil(this.pocket)
@@ -143,7 +143,7 @@ export class Lurker {
     const { prey } = this
     if (!prey || prey.sheltered > 0 || this.since > LURKER.stalkSeconds) return this.turnAway()
     if (this.lit > 0) return this.enter('stare')
-    const at = spotOf(prey)
+    const at = swimmerSpot(prey)
     this.faceTowards(at)
     if (span(this.at, at) > LURKER.lungeFrom || !isClearWater(this.at, at)) return this.follow(at, LURKER.stalk, dt)
     if (!this.sim.diving.isBreathing(prey)) this.enter('lunge')
@@ -152,9 +152,9 @@ export class Lurker {
   private stare() {
     const { prey } = this
     if (!prey) return this.turnAway()
-    const at = spotOf(prey)
+    const at = swimmerSpot(prey)
     this.faceTowards(at)
-    if (this.lit > this.ofTeam(LURKER.patience)) return this.turnAway()
+    if (this.lit > crewValue(LURKER.patience, this.sim.players.size)) return this.turnAway()
     if (this.unlit > LURKER.unlitSeconds) this.enter(span(this.at, at) < LURKER.lungeFrom * 1.5 && !this.sim.diving.isBreathing(prey) ? 'lunge' : 'stalk')
   }
 
@@ -162,7 +162,7 @@ export class Lurker {
     const { prey } = this
     if (!prey || this.since > LURKER.windUpSeconds + LURKER.lungeSeconds) return this.turnAway()
     if (this.lit > dt) return this.enter('stare')
-    const at = spotOf(prey)
+    const at = swimmerSpot(prey)
     this.faceTowards(at)
     if (this.since < LURKER.windUpSeconds) return
     this.follow(at, LURKER.lunge, dt)
@@ -175,13 +175,13 @@ export class Lurker {
   private hold(dt: number) {
     const { prey } = this
     if (!prey) return this.turnAway()
-    if (this.lit > this.ofTeam(LURKER.breakSeconds)) {
+    if (this.lit > crewValue(LURKER.breakSeconds, this.sim.players.size)) {
       this.sim.emit({ type: 'lurker', act: 'freed', player: prey.id, ...this.at })
       prey.sheltered = LURKER.windUpSeconds * 4
       return this.turnAway()
     }
     this.follow(LAIR, LURKER.drag, dt)
-    const at = spotOf(prey)
+    const at = swimmerSpot(prey)
     this.faceTowards(at)
     this.sim.diving.place(prey, moveTowards(at, this.at, Math.max(0, span(at, this.at) - GRASP)))
     if (this.since < LURKER.drownSeconds) return
@@ -194,9 +194,5 @@ export class Lurker {
     if (span(this.at, LAIR) > 0.1) return
     this.rest = LURKER.restSeconds[this.sim.players.size - 1]
     this.enter('lurk')
-  }
-
-  private ofTeam({ alone, together }: { alone: number; together: number }) {
-    return this.sim.players.size === 1 ? alone : together
   }
 }

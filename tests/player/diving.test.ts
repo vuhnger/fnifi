@@ -5,10 +5,10 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import { EXIT } from '../../shared/map/building.ts'
 import { ENTRY, POND_EDGE, POND_FLOOR, SURFACE, bottleSpots, isInPond, pockets, pondRooms, span, valveSpots } from '../../shared/map/pond.ts'
 import { World } from '../../shared/map/world.ts'
-import { spotOf } from '../../shared/player/swimming.ts'
+import { swimmerSpot } from '../../shared/player/swimming.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { carry } from '../support/bot.ts'
-import { crewOf, dive, inputFor, put } from '../support/divers.ts'
+import { createCrew, dive, inputFor, put } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 
 const DEEP = { x: ENTRY.x, y: 14, z: ENTRY.z - 6 }
@@ -21,7 +21,7 @@ describe('the way into the pond', () => {
     calm.startNight(1)
     dive(calm, other)
     expect(isInPond(other.body)).toBe(false)
-    const { sim, player } = crewOf(1, 1, false)
+    const { sim, player } = createCrew(1, 1, false)
     sim.act(player.id, { type: 'dive' })
     expect(isInPond(player.body)).toBe(false)
     dive(sim, player)
@@ -29,7 +29,7 @@ describe('the way into the pond', () => {
   })
 
   it('leads back up from the surface and nowhere else', () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     put(sim, player, DEEP)
     sim.act(player.id, { type: 'dive' })
     expect(isInPond(player.body)).toBe(true)
@@ -41,7 +41,7 @@ describe('the way into the pond', () => {
 
 describe('swimming', () => {
   const swimmer = () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     put(sim, player, DEEP)
     return { sim, player }
   }
@@ -53,25 +53,25 @@ describe('swimming', () => {
   ])('refuses a leap %s', (_, asked) => {
     const { sim, player } = swimmer()
     expect(sim.applyInput(player.id, inputFor(player, asked))).toMatchObject({ body: { floor: POND_FLOOR, height: DEEP.y } })
-    expect(spotOf(player)).toEqual(DEEP)
+    expect(swimmerSpot(player)).toEqual(DEEP)
   })
 
   it('refuses another floor from below, and the pond from the building', () => {
     const { sim, player } = swimmer()
     expect(sim.applyInput(player.id, { ...inputFor(player, DEEP), floor: 0, x: EXIT.x, z: EXIT.z, height: 0 })).not.toBeNull()
     expect(isInPond(player.body)).toBe(true)
-    const { sim: dry, player: walker } = crewOf(1, 1, false)
+    const { sim: dry, player: walker } = createCrew(1, 1, false)
     const before = { ...walker.body }
     expect(dry.applyInput(walker.id, { ...inputFor(walker, DEEP), floor: POND_FLOOR })).not.toBeNull()
     expect(walker.body).toEqual(before)
   })
 
   it('never lets anyone through a wall', () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     const [north] = pondRooms
     put(sim, player, { x: north.x0 + 1, y: north.y0 + 1, z: north.z0 + 1 })
     for (let step = 0; step < 60; step++) {
-      sim.applyInput(player.id, inputFor(player, { ...spotOf(player), x: player.body.x - 0.2 }))
+      sim.applyInput(player.id, inputFor(player, { ...swimmerSpot(player), x: player.body.x - 0.2 }))
       sim.update(0.1)
     }
     expect(player.body.x).toBeGreaterThan(north.x0)
@@ -83,7 +83,7 @@ describe('swimming', () => {
     sim.diving.pull = pull
     let time = 0
     for (; time < 30 && player.height < SURFACE - 1; time += 0.05) {
-      sim.applyInput(player.id, inputFor(player, { ...spotOf(player), y: player.height + 0.35 }))
+      sim.applyInput(player.id, inputFor(player, { ...swimmerSpot(player), y: player.height + 0.35 }))
       sim.diving.pull = pull
       sim.update(0.05)
       player.air = 1
@@ -104,7 +104,7 @@ describe('swimming', () => {
       sim.update(1 / 60)
       player.air = 1
     }
-    expect(span(spotOf(player), DEEP)).toBeGreaterThan(1)
+    expect(span(swimmerSpot(player), DEEP)).toBeGreaterThan(1)
   })
 
   it('puts a corrected client back at the right depth', () => {
@@ -141,7 +141,7 @@ describe('messages about the pond', () => {
   ])('are refused: %s', (_, message) => expect(read(message)).toBeNull())
 
   it('do nothing when they ask for what is not there', () => {
-    const { sim, players: [first, second] } = crewOf(2)
+    const { sim, players: [first, second] } = createCrew(2)
     put(sim, first, DEEP)
     put(sim, second, { ...DEEP, y: 5 })
     second.air = 0.1
@@ -167,7 +167,7 @@ describe('messages about the pond', () => {
 
 describe('air', () => {
   it('runs out, gives a moment to gasp and then takes the diver', () => {
-    const { sim, players: [player] } = crewOf(2)
+    const { sim, players: [player] } = createCrew(2)
     put(sim, player, DEEP)
     const time = runUntil(sim, 90, () => player.status === 'downed')
     expect(time).toBeGreaterThan(AIR.seconds)
@@ -177,13 +177,13 @@ describe('air', () => {
 
   it('comes back in every pocket, at the surface and on land', () => {
     for (const place of [...breath, { ...ENTRY, y: SURFACE }]) {
-      const { sim, player } = crewOf(1)
+      const { sim, player } = createCrew(1)
       put(sim, player, place)
       player.air = 0.05
       runUntil(sim, AIR.fillSeconds + 1)
       expect(player.air).toBeGreaterThan(0.9)
     }
-    const { sim, player } = crewOf(1, 1, false)
+    const { sim, player } = createCrew(1, 1, false)
     player.air = 0
     runUntil(sim, AIR.fillSeconds + 1)
     expect(player.air).toBe(1)
@@ -194,14 +194,14 @@ describe('air', () => {
     { size: 2, place: breath[4] },
     { size: 7, place: { ...ENTRY, y: SURFACE } },
   ])('lasts for $size who stay where it is', ({ size, place }) => {
-    const { sim, players } = crewOf(size)
+    const { sim, players } = createCrew(size)
     for (const player of players) put(sim, player, place)
     runUntil(sim, 240)
     expect(players.every(({ status }) => status === 'active')).toBe(true)
   })
 
   it('is in a bottle, once', () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     put(sim, player, DEEP)
     carry(player, ['bottle'])
     player.air = 0.2
@@ -215,7 +215,7 @@ describe('air', () => {
     { name: 'from the lungs', bag: [] as const, after: [0.5, 0.5] },
     { name: 'from a bottle', bag: ['can'] as const, after: [0.8, 0.2 + AIR.bottle] },
   ])('passes to a teammate $name', ({ bag, after }) => {
-    const { sim, players: [giver, taker] } = crewOf(2)
+    const { sim, players: [giver, taker] } = createCrew(2)
     put(sim, giver, DEEP)
     put(sim, taker, { ...DEEP, x: DEEP.x + 1 })
     carry(giver, [...bag])
@@ -231,7 +231,7 @@ describe('air', () => {
 
   it('cannot be passed to one who has left, gone down or swum away', () => {
     for (const change of [{ status: 'downed' }, { status: 'away' }, { height: 4 }, { body: { ...POND_EDGE } }] as const) {
-      const { sim, players: [giver, taker] } = crewOf(2)
+      const { sim, players: [giver, taker] } = createCrew(2)
       put(sim, giver, DEEP)
       put(sim, taker, DEEP)
       taker.air = 0.2
@@ -244,7 +244,7 @@ describe('air', () => {
 
 describe('things in the pond', () => {
   it('are taken only within reach, up and down included', () => {
-    const { sim, player } = crewOf(1)
+    const { sim, player } = createCrew(1)
     const [spot] = bottleSpots
     const { id } = sim.supplies.lay('bottle', spot)
     put(sim, player, { ...spot, y: spot.y + 3.3 })
@@ -256,7 +256,7 @@ describe('things in the pond', () => {
   })
 
   it('stay within reach when a diver drops them', () => {
-    const { sim, players: [player] } = crewOf(2)
+    const { sim, players: [player] } = createCrew(2)
     put(sim, player, DEEP)
     carry(player, ['bottle', 'can', 'large'])
     sim.capture(player)
@@ -266,7 +266,7 @@ describe('things in the pond', () => {
   })
 
   it('include valves that keep what was turned', () => {
-    const { sim, players } = crewOf(2)
+    const { sim, players } = createCrew(2)
     sim.finale!.next()
     sim.diving.lurker.withdraw()
     const [valve] = sim.diving.valves

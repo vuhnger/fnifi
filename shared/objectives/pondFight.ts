@@ -1,13 +1,11 @@
 import { shuffled, createRng } from '../common/rng.ts'
-import { GRIP, MAW, VALVE } from '../game/rules.ts'
+import { GRIP, MAW, VALVE, crewValue } from '../game/rules.ts'
 import type { Simulation } from '../game/simulation.ts'
 import { SHAFT_HALF, POND_CENTER, gripSpots, valveSpots } from '../map/pond.ts'
 import { Finale, Stage } from './finale.ts'
 
 const GATHER_SECONDS = 25
 const ESCAPE_BOTTLES = 2
-
-const ofTeam = (sim: Simulation, { alone, together }: { alone: number; together: number }) => (sim.players.size === 1 ? alone : together)
 
 class DiveStage extends Stage {
   private since = 0
@@ -68,7 +66,7 @@ class GripStage extends Stage {
         continue
       }
       const beams = divers.filter((player) => diving.isLighting(player, gripSpots[grip.id], GRIP)).length
-      grip.loosened = Math.max(0, grip.loosened + (beams > 0 ? (beams * dt) / ofTeam(this.sim, GRIP.seconds) : -dt / GRIP.fadeSeconds))
+      grip.loosened = Math.max(0, grip.loosened + (beams > 0 ? (beams * dt) / crewValue(GRIP.seconds, this.sim.players.size) : -dt / GRIP.fadeSeconds))
       if (grip.loosened >= 1) this.set(grip, true)
     }
     this.progress = diving.grips.filter(({ isLoose }) => isLoose).length / diving.grips.length
@@ -78,7 +76,7 @@ class GripStage extends Stage {
   private set(grip: Simulation['diving']['grips'][number], isLoose: boolean) {
     grip.isLoose = isLoose
     grip.loosened = Number(isLoose)
-    this.regripIn.set(grip.id, (ofTeam(this.sim, GRIP.regripSeconds) * this.crew) / Math.max(1, this.sim.unharmed().length))
+    this.regripIn.set(grip.id, (crewValue(GRIP.regripSeconds, this.sim.players.size) * this.crew) / Math.max(1, this.sim.unharmed().length))
     this.sim.emit({ type: 'grip', id: grip.id, isLoose })
   }
 }
@@ -113,7 +111,7 @@ class SurfaceStage extends Stage {
       return
     }
     if (before === MAW.lowest) this.sim.emit({ type: 'maw', act: 'rise' })
-    diving.maw = before + ofTeam(this.sim, MAW.rise) * dt
+    diving.maw = before + crewValue(MAW.rise, this.sim.players.size) * dt
     for (const player of diving.divers()) {
       const isAbove = Math.abs(player.body.x - POND_CENTER.x) < SHAFT_HALF && Math.abs(player.body.z - POND_CENTER.z) < SHAFT_HALF
       if (isAbove && player.sheltered <= 0 && player.height < diving.maw) this.sim.capture(player, 'caught', 'lurker')

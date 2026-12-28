@@ -39,7 +39,7 @@ function nicheAt({ x, y, z, yaw }: (typeof gripSpots)[number]): Volume {
 const niches = gripSpots.map(nicheAt)
 const spaces: readonly Volume[] = [...pondVolumes, ...niches]
 
-function lookOf(volume: Volume): Look {
+function volumeLook(volume: Volume): Look {
   if (niches.includes(volume)) return looks.niche
   if (pondRooms.includes(volume)) return looks.room
   return volume === SHAFT ? looks.shaft : pondDoorways.includes(volume) ? looks.passage : { ...looks.passage, wall: 'redBrick' }
@@ -60,7 +60,7 @@ const isAcross = (volume: Volume, axis: Axis, at: number) => {
 function addFace(batch: Batch<Cover>, volume: Volume, axis: Axis, isHigh: boolean) {
   const at = extent(volume, axis)[Number(isHigh)]
   const holes = spaces.filter((other) => other !== volume && isAcross(other, axis, at)).map((other) => outline(other, axis))
-  const { floor, wall, ceiling } = lookOf(volume)
+  const { floor, wall, ceiling } = volumeLook(volume)
   const cover = axis === 'y' ? (isHigh ? ceiling : floor) : wall
   const isTurned = isHigh === (axis === 'z')
   for (const { x0, x1, z0, z1 } of cutOut([outline(volume, axis)], holes)) {
