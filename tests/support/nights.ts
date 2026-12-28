@@ -6,7 +6,8 @@ export const bottleNights = nights.filter(isBottleNight)
 export const nightRules = nights.map((night) => nightOn(night).rules)
 export const firstWith = (danger: Danger) => nights.find((night) => hasDanger(night, danger))!
 
-const findNight = (kind: Foe) => nights.find((night) => nightOn(night).kind === kind)!
+export const findNights = (kind: Foe) => nights.filter((night) => nightOn(night).kind === kind)
+const findNight = (kind: Foe) => findNights(kind)[0]
 export const FIGHT_NIGHT = findNight('pantemannen')
 export const SURGEON_NIGHT = findNight('surgeon')
 export const SHARED_NIGHT = findNight('both')

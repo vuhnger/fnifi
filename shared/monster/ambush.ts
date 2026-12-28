@@ -1,21 +1,15 @@
-import { angleOff, bearing, closest, distance } from '../common/math.ts'
+import { angleOff, bearing, closest } from '../common/math.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { hasDanger } from '../game/nights.ts'
 import { AMBUSH } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import { BLISS_DOOR } from '../map/bliss.ts'
-import { type Door, descents, doors, sidesOf } from '../map/building.ts'
-import { isWalkable, walkableLine } from '../map/grid.ts'
-import { isOpenOn } from '../map/nav.ts'
-import { type Body, gap } from '../map/world.ts'
+import { walkableLine } from '../map/grid.ts'
+import { gap } from '../map/world.ts'
+import { type Entrance, entrancesAround } from './entrances.ts'
 import { isCatchable } from './stench.ts'
 
-type Trap = { door: Door; doorstep: Body; hideout: Body }
-
-const usable = doors.filter(({ id, kind, needsCard }) => kind !== 'lift' && !needsCard && id !== BLISS_DOOR.id && !descents.includes(id))
-
 export class Ambush {
-  private trap: Trap | null = null
+  private trap: Entrance | null = null
   private wait = 0
   private readonly sim: Simulation
   private readonly rng: Rng
@@ -38,7 +32,7 @@ export class Ambush {
     else if (this.wait <= 0) this.prepare()
   }
 
-  private lurk({ door, doorstep, hideout }: Trap) {
+  private lurk({ door, doorstep, hideout }: Entrance) {
     const { monster, world } = this.sim
     if (!monster.isPeering) return this.finish()
     const prey = this.prey().find(({ body }) => gap(body, door) < AMBUSH.burstDistance && [doorstep, hideout].some((spot) => world.canTouch(body, spot)))
@@ -72,17 +66,10 @@ export class Ambush {
     return this.sim.standing().filter((player) => isCatchable(player) && this.sim.turns.allows('monster', player))
   }
 
-  private trapFor({ body, yaw }: Player): Trap | null {
-    const { night, monster, world } = this.sim
-    const ahead = usable.filter((door) => {
-      const away = gap(body, door)
-      return away > AMBUSH.range.nearest && away < AMBUSH.range.farthest && !world.doorOpen[door.id] && !world.doorLocked[door.id] && angleOff(body, yaw, door) < AMBUSH.cone
-    })
-    const traps = ahead.flatMap((door) => {
-      const [doorstep, hideout] = sidesOf(door, AMBUSH.behindDoor).sort((a, b) => distance(a, body) - distance(b, body))
-      const isHidden = isWalkable(hideout) && isOpenOn(night, hideout) && monster.isUnseenAt(hideout, this.sim.standing())
-      return isHidden && walkableLine(body.floor, body, doorstep) ? [{ door, doorstep, hideout }] : []
-    })
-    return closest(traps, ({ door }) => angleOff(body, yaw, door)) ?? null
+  private trapFor({ body, yaw }: Player): Entrance | null {
+    const { monster, world } = this.sim
+    const traps = entrancesAround(this.sim, monster, body, AMBUSH.range)
+      .filter(({ door, doorstep }) => !world.doorOpen[door.id] && angleOff(body, yaw, door) < AMBUSH.cone && walkableLine(body.floor, body, doorstep))
+    return closest(traps, ({ door }) => angleOff(body, yaw, door))
   }
 }

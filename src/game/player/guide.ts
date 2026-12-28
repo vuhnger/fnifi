@@ -84,7 +84,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [self.bag.includes('last'), 'last', [NEST]],
     [exitOpen, finale ? 'stage' : 'leave', [EXIT]],
     [!powered && isIdle, 'power', [BREAKER]],
-    [stage === 'light', 'stage', [monster]],
+    [stage === 'light' && monster.state !== 'absent', 'stage', [monster]],
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],

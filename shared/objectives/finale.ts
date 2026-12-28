@@ -30,7 +30,11 @@ export abstract class GoadStage extends Stage {
     this.quiet = RESTLESS.includes(monster.state) ? this.quiet + dt : 0
     if (this.quiet < patience) return
     this.quiet = 0
-    monster.provoke()
+    this.provoke()
+  }
+
+  protected provoke() {
+    this.sim.monster.provoke()
   }
 }
 

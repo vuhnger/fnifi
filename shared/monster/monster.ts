@@ -4,7 +4,8 @@ import { Crawler, HANGING, HUNTING, ROAMING, SEARCHING, clingOf, landingUnder, s
 import { bodyOn, perchAbove } from '../map/crawlways.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
 import { gallopStart } from './gallop.ts'
-import { Shifter, breeds, gaits } from './forms.ts'
+import type { Entrance } from './entrances.ts'
+import { type Form, Shifter, breeds, gaits } from './forms.ts'
 import { lockers } from '../map/furniture/furniture.ts'
 import { type Point, angleOff, bearing, clamp, closest, distance, pointAhead, wrapAngle } from '../common/math.ts'
 import { doorAt } from '../map/grid.ts'
@@ -177,6 +178,7 @@ export class Monster extends Walker {
     this.climbRest = 0
     this.warpRest = 0
     this.slipRest = 0
+    this.lastEntrance = null
     this.body = { ...EXIT }
     this.bike = { ...EXIT, yaw: INWARD_YAW }
     this.riding = false
@@ -287,11 +289,7 @@ export class Monster extends Walker {
   vanish() {
     if (this.state !== 'absent' && !this.isStaged) this.comeBack = () => this.summon()
     this.isStaged = false
-    this.dismount()
-    this.stand()
-    this.enter('absent')
-    this.target = null
-    this.awareness.clear()
+    this.leave()
   }
 
   private keepAway(dt: number) {
@@ -302,6 +300,20 @@ export class Monster extends Walker {
     this.follow(dt, this.rules.run)
     this.hold(dt)
     if (this.stateTime > AWAY_SECONDS || this.isUnseenAt(this.body, this.present())) this.vanish()
+  }
+
+  hide() {
+    if (!this.isUnseenAt(this.body, this.sim.standing())) return false
+    this.leave()
+    return true
+  }
+
+  private leave() {
+    this.dismount()
+    this.stand()
+    this.enter('absent')
+    this.target = null
+    this.awareness.clear()
   }
 
   private returnFromTruce() {
@@ -354,12 +366,19 @@ export class Monster extends Walker {
   }
 
   withdraw() {
-    if (!this.isAtLeisure || !this.isUnseenAt(this.body, this.sim.standing())) return false
-    this.dismount()
-    this.enter('absent')
-    this.target = null
-    this.awareness.clear()
-    return true
+    return this.isAtLeisure && this.hide()
+  }
+
+  keepForm(form: Form | null) {
+    this.shifter.keep(form)
+  }
+
+  raid({ door, hideout }: Entrance, prey: Player) {
+    this.stand()
+    this.lastEntrance = door.id
+    this.peer(hideout, bearing(hideout, door))
+    this.sim.setDoor(door.id, true, true)
+    this.burst(prey)
   }
 
   peer(spot: Body, yaw: number) {
@@ -400,22 +419,33 @@ export class Monster extends Walker {
     this.quarry = null
   }
 
-  bolt() {
+  private bolt() {
     this.enter('bolt')
     this.parkedLeft = Math.max(this.parkedLeft, STALK.boltSeconds)
-    const away = (spot: Body) => this.playerDistance(spot) - gap(spot, this.body)
-    return this.openSpots(STALK.samples).sort((a, b) => away(b) - away(a)).slice(0, STALK.routes).some((spot) => this.strollTo(spot) && this.leadsAway())
+    return this.runAway()
   }
 
-  disappear() {
+  dart() {
+    if (!this.bolt()) return false
+    this.flash('bolted', this.body)
+    return true
+  }
+
+  slipAway(vanishes: boolean) {
+    if (!vanishes && this.dart()) return
+    const { body } = this
+    this.disappear()
+    this.flash('vanished', body)
+  }
+
+  private flash(act: 'bolted' | 'vanished', { floor, x, z }: Body) {
+    this.sim.emit({ type: 'stalker', act, floor, x, z })
+  }
+
+  private disappear() {
     const refuge = this.hideout(STALK.refuge)
     if (refuge) this.warp(refuge)
     else this.retreat()
-  }
-
-  private leadsAway() {
-    const before = this.playerDistance(this.body)
-    return this.path.slice(0, LOOK_AHEAD).every((node) => this.playerDistance(node) > before - 0.5)
   }
 
   private shadow(dt: number) {
@@ -553,7 +583,7 @@ export class Monster extends Walker {
   }
 
   private get canScale() {
-    if (!gaits[this.form].scales || this.walkingLeft > 0 || this.isEntranced || this.wanted || (this.grip !== 'none' && this.grip !== 'perch')) return false
+    if (!gaits[this.form].scales || this.walkingLeft > 0 || this.sim.finale || this.isEntranced || this.wanted || (this.grip !== 'none' && this.grip !== 'perch')) return false
     if (this.state !== 'chase' || this.aloft) return true
     const prey = this.sim.players.get(this.target ?? '')
     return this.climbRest === 0 && !!prey && gap(prey.body, this.body) > RUN_UP

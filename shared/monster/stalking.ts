@@ -62,11 +62,7 @@ export class Stalking {
   }
 
   private flee() {
-    const { monster } = this.sim
-    const { body } = monster
-    const act = this.rng() < STALK.vanishChance || !monster.bolt() ? 'vanished' : 'bolted'
-    if (act === 'vanished') monster.disappear()
-    this.sim.emit({ type: 'stalker', act, floor: body.floor, x: body.x, z: body.z })
+    this.sim.monster.slipAway(this.rng() < STALK.vanishChance)
     this.finish()
   }
 
