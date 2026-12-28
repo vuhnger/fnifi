@@ -357,7 +357,7 @@ export class Monster extends Walker {
     if (this.state !== 'attack' && this.state !== 'stunned') this.retreat()
   }
 
-  private get isAtLeisure() {
+  get isAtLeisure() {
     return !this.isEntranced && !this.wanted && this.grip === 'none' && ['patrol', 'idle', 'investigate', 'search'].includes(this.state)
   }
 
@@ -371,6 +371,10 @@ export class Monster extends Walker {
 
   keepForm(form: Form | null) {
     this.shifter.keep(form)
+  }
+
+  changeForm() {
+    this.shifter.change(this.sim.night)
   }
 
   raid({ door, hideout }: Entrance, prey: Player) {
@@ -873,7 +877,7 @@ export class Monster extends Walker {
       case 'chase':
         return this.pursue(dt)
       case 'attack':
-        if (this.stateTime > 2.2) this.retreat()
+        if (this.stateTime > 2.2) this.leaveVictim()
         return
       case 'stunned':
         if (this.stateTime > this.stunnedFor) this.beginSearch(this.body)
@@ -881,6 +885,12 @@ export class Monster extends Walker {
       case 'retreat':
         if (this.follow(dt, this.fury > 0 ? this.rules.run : this.rules.walk * 1.75) || this.stateTime > 25) this.enter('patrol')
     }
+  }
+
+  private leaveVictim() {
+    const { night } = this.sim
+    const isSwift = hasDanger(night, 'ambush') && this.sim.standing().length > 0
+    if (!isSwift || !this.bolt()) this.retreat()
   }
 
   private inspect(dt: number) {

@@ -50,6 +50,10 @@ export class Shifter {
     if (form) this.become(form)
   }
 
+  change(night: number) {
+    this.become(pick(this.rng, nightOn(night).forms))
+  }
+
   private become(form: Form) {
     this.form = form
     if (form === 'spider') this.breed = pick(this.rng, breeds.filter((breed) => breed !== this.breed))
