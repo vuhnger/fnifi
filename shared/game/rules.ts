@@ -26,16 +26,16 @@ export const JUMP = { speed: 3.1, gravity: 9.81, noise: 7 }
 export const JUMP_HEIGHT = JUMP.speed ** 2 / (2 * JUMP.gravity)
 export const LEDGE = 0.35
 export const liftBetween = (before: number, after: number) => (before > 0 || after > 0 ? JUMP_HEIGHT : 0)
-export const AIR = { seconds: 42, sprint: 1.7, held: 3, gaspSeconds: 4, fillSeconds: 3, bottle: 0.5, shareSeconds: 1.1, shareReach: 1.9, shareGap: 0.1, breaths: { alone: 2, perPlayer: 0.6 }, refillSeconds: 60, chargeSeconds: 45, revived: 0.6, bottles: { alone: 2, perPlayer: 1 }, bottleSeconds: 20 } as const
+export const AIR = { seconds: 36, sprint: 1.7, held: 3, gaspSeconds: 4, fillSeconds: 3, bottle: 0.5, shareSeconds: 1.1, shareReach: 1.9, shareGap: 0.1, breaths: { alone: 2, perPlayer: 0.6 }, refillSeconds: 60, chargeSeconds: 10, revived: 0.6, bottles: { alone: 2, perPlayer: 1 }, bottleSeconds: 20 } as const
 export const VALVE = { counts: [3, 3, 4, 4, 5, 6, 6], seconds: { alone: 9, together: 15 }, helper: 0.6, reach: 1.9, blackSeconds: 5 } as const
-export const GRIP = { counts: [2, 3, 4, 5, 6, 7, 8], range: 9, angle: 0.3, seconds: { alone: 2.6, together: 4 }, fadeSeconds: 8, regripSeconds: { alone: 50, together: 35 }, minimumBattery: 0.6, blackSeconds: 4 } as const
-export const MAW = { lowest: -4, highest: 19, wait: { first: 7, next: 14 }, rise: { alone: 0.6, together: 0.75 }, sink: 3, pull: 0.9, pullSeconds: 6 } as const
+export const GRIP = { counts: [2, 3, 4, 5, 6, 7, 8], range: 9, angle: 0.3, seconds: { alone: 2.6, together: 4 }, fadeSeconds: 8, regripSeconds: { alone: 50, together: 30 }, minimumBattery: 0.6, blackSeconds: 4 } as const
+export const MAW = { lowest: -4, highest: 19, wait: { first: 4, next: 12 }, rise: { alone: 0.9, together: 1.5 }, sink: 3, pull: 0.9, pullSeconds: 6 } as const
 export const LURKER = {
   beam: { range: 10, angle: 0.32 },
   firstSeconds: 9,
-  restSeconds: [14, 11, 9, 7, 6, 5, 4],
-  stalk: 2.1,
-  lunge: 5.4,
+  restSeconds: [12, 7, 2, 1, 1, 1, 1],
+  stalk: 2.4,
+  lunge: 5.8,
   flee: 5,
   drag: 1.4,
   repathSeconds: 0.4,
@@ -43,13 +43,13 @@ export const LURKER = {
   windUpSeconds: 0.55,
   lungeSeconds: 1.4,
   reach: 1.1,
-  patience: { alone: 2.2, together: 3 },
+  patience: { alone: 2.2, together: 5 },
   unlitSeconds: 0.7,
   stalkSeconds: 40,
-  breakSeconds: { alone: 1.5, together: 2 },
-  drownSeconds: 6,
-  waitChance: 0.35,
-  waitSeconds: 35,
+  breakSeconds: { alone: 1.5, together: 3.3 },
+  drownSeconds: 4.5,
+  waitChance: 0.25,
+  waitSeconds: 16,
   waitDistance: 9,
   waitNotice: 2.6,
   company: 5,

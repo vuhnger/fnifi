@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { finaleStages } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
-import { Divers, crewOf, skipTo } from '../support/divers.ts'
+import { Divers, crewOf, skipTo, stageOf } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 import { teamSizes } from '../support/team.ts'
 
@@ -33,5 +33,14 @@ describe('teams in the pond', () => {
     expect(sim.phase).toBe('playing')
     const crew = new Divers(sim, size)
     expect(['won', 'lost']).toContain(crew.play(900) && sim.phase)
+  })
+  it.each(teamSizes)('can loosen every grip with dead torches and one of %i left', { timeout: 60_000 }, (size) => {
+    const { sim, players } = crewOf(size)
+    skipTo(sim, 'grips')
+    for (const player of players) player.battery = 0
+    for (const player of players.slice(1)) player.status = 'dead'
+    sim.diving.lurker.withdraw()
+    new Divers(sim).play(400, () => stageOf(sim) === 'surface')
+    expect(stageOf(sim)).toBe('surface')
   })
 })

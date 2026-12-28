@@ -46,10 +46,12 @@ class ValveStage extends Stage {
 
 class GripStage extends Stage {
   private readonly regripIn = new Map<number, number>()
+  private readonly crew: number
 
   constructor(sim: Simulation) {
     super(sim)
     const { diving, players } = sim
+    this.crew = players.size
     diving.grips = Array.from({ length: GRIP.counts[players.size - 1] }, (_, index) => ({ id: (index % 2) * 8 + ((index * 3) % 8), loosened: 0, isLoose: false }))
     for (const player of players.values()) player.battery = Math.max(player.battery, GRIP.minimumBattery)
     sim.douse(GRIP.blackSeconds)
@@ -76,7 +78,7 @@ class GripStage extends Stage {
   private set(grip: Simulation['diving']['grips'][number], isLoose: boolean) {
     grip.isLoose = isLoose
     grip.loosened = Number(isLoose)
-    this.regripIn.set(grip.id, ofTeam(this.sim, GRIP.regripSeconds))
+    this.regripIn.set(grip.id, (ofTeam(this.sim, GRIP.regripSeconds) * this.crew) / Math.max(1, this.sim.unharmed().length))
     this.sim.emit({ type: 'grip', id: grip.id, isLoose })
   }
 }
