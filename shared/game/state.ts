@@ -33,7 +33,7 @@ export const canBeHelped = ({ status }: { status: PlayerStatus }, night: number)
 export const isUnharmed = ({ status }: { status: PlayerStatus }) => status === 'active' || status === 'hidden'
 export const isPossessed = (players: readonly Pick<PlayerView, 'id' | 'taken'>[], player: string) => players.some(({ id, taken }) => id === player && taken === 'possessed')
 export type MonsterState = 'absent' | 'patrol' | 'idle' | 'investigate' | 'search' | 'chase' | 'attack' | 'stunned' | 'retreat' | 'drag' | 'stalk' | 'bolt'
-export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike'; progress: number; subject: string | null }
+export type Hold = { kind: 'machine' | 'revive' | 'breaker' | 'objective' | 'microwave' | 'trap' | 'bike' | 'toy'; progress: number; subject: string | null }
 
 export const objectiveKinds = ['switches', 'rounds', 'code', 'vault', 'shutter', 'call', 'delivery', 'rollcall', 'lecture', 'beers'] as const
 export type PlannedKind = (typeof objectiveKinds)[number]
@@ -60,10 +60,11 @@ export type PlayerView = Body & {
   bleed: number
   recovering: boolean
   held: boolean
+  clung: number
   wounded: boolean
   drugged: boolean
   laden: boolean
-  taken: 'dragged' | 'out' | 'possessed' | null
+  taken: 'dragged' | 'out' | 'possessed' | 'lifted' | null
   seat: number | null
   concussed: number
   drunk: number
@@ -112,7 +113,7 @@ export type PubView = { stage: PubStage; beers: Record<string, number>; missing:
 
 export const isPubClosed = (pub: PubView | null | undefined) => (pub?.stage ?? 'drink') !== 'drink'
 
-export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed'
+export type Catcher = 'follower' | 'surgeon' | 'drone' | 'possessed' | 'crowd' | 'toddler'
 export type SurgeonState = 'absent' | 'stalk' | 'hunt' | 'charge' | 'attack' | 'vanish' | 'set-trap' | 'stunned' | 'retreat'
 export const surgeonWeapons = ['knife', 'saw', 'syringe'] as const
 export type SurgeonWeapon = (typeof surgeonWeapons)[number]
@@ -130,9 +131,16 @@ export const trapKinds = ['snare', 'wire', 'gas'] as const
 export type TrapKind = (typeof trapKinds)[number]
 export type TrapView = Body & { id: number; kind: TrapKind; yaw: number; state: 'armed' | 'sprung' | 'spent'; held: string | null }
 
-export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'] } as const
+export const finaleStages = { pantemannen: ['power', 'light', 'cage', 'choice'], surgeon: ['power', 'call', 'disarm', 'escape'], both: ['power', 'errand', 'bait', 'cage', 'escape'], visit: ['choose'], crowd: ['herd', 'hold', 'leave'], toddler: ['play', 'lead', 'lull', 'sneak'] } as const
 export type Foe = keyof typeof finaleStages
-export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean }
+export type FinaleView = { foe: Foe; stage: number; stages: number; progress: number; vulnerable: boolean; scene: SceneView | null }
+export type CrowdView = { kind: 'crowd'; pack: string; inside: number; wanted: number; rush: Body | null }
+export type VisitView = { kind: 'visit'; stands: string[][] }
+export type ToddlerMood = 'cover' | 'peek' | 'look' | 'crawl' | 'lunge' | 'lift' | 'sulk' | 'doze' | 'stir' | 'sleep'
+export type ToddlerAct = 'giggle' | 'look' | 'lunge' | 'lift' | 'release' | 'drop' | 'sulk' | 'stir' | 'wound' | 'stopped'
+export type MusicBoxView = Body & { left: number }
+export type ToddlerView = Body & { kind: 'toddler'; yaw: number; mood: ToddlerMood; target: string | null; boxes: MusicBoxView[] }
+export type SceneView = CrowdView | VisitView | ToddlerView
 
 export type MicrowaveStage = 'empty' | 'running' | 'done'
 export type MicrowaveView = { stage: MicrowaveStage; left: number; wanted: boolean }
@@ -212,6 +220,9 @@ export type GameEvent =
   | { type: 'guardRobot'; act: 'arrived' | 'spotted' | 'taken' | 'empty' | 'locked'; player: string | null; count: number; floor: Floor; x: number; z: number }
   | { type: 'drone'; act: 'locked' | 'aim' | 'blast'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'possession'; act: PossessionState | 'over'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'crowd'; act: 'rush' | 'grab' | 'pulled' | 'woke' | 'broke'; player: string | null; floor: Floor; x: number; z: number }
+  | { type: 'visit'; choice: number }
+  | { type: 'toddler'; act: ToddlerAct; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'trap'; kind: TrapKind; act: 'laid' | 'sprung' | 'freed' | 'disarmed'; player: string | null; floor: Floor; x: number; z: number }
   | { type: 'throw'; player: string; floor: Floor; x: number; y: number; z: number; toX: number; toZ: number; seconds: number; kind: ThrownKind }
   | { type: 'smash'; floor: Floor; x: number; z: number; hit: boolean; kind: ThrownKind }
@@ -271,6 +282,7 @@ export type Action =
   | { type: 'hold'; kind: 'revive'; player: string }
   | { type: 'hold'; kind: 'objective'; site: number }
   | { type: 'hold'; kind: 'trap'; trap: number }
+  | { type: 'hold'; kind: 'toy'; toy: number }
   | { type: 'code'; site: number; digits: string }
   | { type: 'relay' }
   | { type: 'lower'; yaw: number }

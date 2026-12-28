@@ -24,7 +24,7 @@ const palm = new THREE.Vector3()
 const elbow = new THREE.Vector3()
 const knee = new THREE.Vector3()
 
-const isLying = ({ status, taken }: PlayerView) => status === 'downed' || status === 'dead' || taken !== null
+const isLying = ({ status, taken }: PlayerView) => status === 'downed' || status === 'dead' || (taken !== null && taken !== 'lifted')
 const isGliding = ({ emote }: PlayerView) => emote?.emote === 'ski' || emote?.emote === 'row'
 
 export class Friend {

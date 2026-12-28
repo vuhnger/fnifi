@@ -37,6 +37,9 @@ const stageIcons: Record<Foe, readonly IconName[]> = {
   pantemannen: ['power', 'flashlight', 'cage', 'last'],
   surgeon: ['power', 'phone', 'bottle', 'leave'],
   both: ['power', 'clock', 'bottle', 'cage', 'leave'],
+  visit: ['person'],
+  crowd: ['flashlight', 'flashlight', 'leave'],
+  toddler: ['crank', 'flashlight', 'crank', 'leave'],
 }
 
 function describeStage(stage: (typeof strings.finale)[Foe][number], players: readonly PlayerView[]) {
@@ -76,8 +79,17 @@ function describeEvening({ sites }: ObjectiveView, pub: PubView, players: readon
 
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, left: null, places: [], isOrdered: false })
 
-const describeFinale = ({ foe, stage, progress }: FinaleView, players: readonly PlayerView[]) =>
-  createTask(stageIcons[foe][stage], describeStage(strings.finale[foe][stage], players), 'goal', progress || null)
+function listVoters({ scene }: FinaleView, players: readonly PlayerView[], self: string): Place[] {
+  if (scene?.kind !== 'visit') return []
+  const voters = players.filter(isUnharmed)
+  const [agreed] = [...scene.stands].sort((a, b) => b.length - a.length)
+  return voters.length > 1 ? voters.map(({ id }) => ({ icon: 'person', state: agreed.includes(id) ? 'done' : 'open', share: 0, isOwn: id === self })) : []
+}
+
+function describeFinale(finale: FinaleView, players: readonly PlayerView[], self: string): Task {
+  const { foe, stage, progress } = finale
+  return { ...createTask(stageIcons[foe][stage], describeStage(strings.finale[foe][stage], players), 'goal', progress || null), places: listVoters(finale, players, self) }
+}
 
 function describeGoal(kind: keyof typeof goals) {
   const [icon, tone] = goals[kind]
@@ -90,7 +102,7 @@ export function describeTask({ objective, finale, players, possession }: Pick<Sn
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective?.pub) return objective.pub.stage === 'dark' ? null : describeEvening(objective, objective.pub, players, self)
   if (objective) return describeObjective(objective, players, self, guide)
-  if (finale) return describeFinale(finale, players)
+  if (finale) return describeFinale(finale, players, self)
   return players.some(({ id, status }) => id === self && status === 'active') ? describeGoal('collect') : null
 }
 

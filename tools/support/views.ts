@@ -25,6 +25,10 @@ export const VIEWS = {
   demon: 'objectives/lecture.html#stage=hunt&seconds=4',
   pub: 'objectives/pub.html#stage=guests&players=1&beam=1&x=108.4&z=-4.4&yaw=-2',
   spider: 'oddities/haunt.html#form=spider&beam=1',
+  crowd: 'monster/crowd.html#stage=leave&seconds=0.2&x=110&z=16.4&yaw=-1.57&beam=1',
+  toddler: 'monster/toddler.html#stage=lull&mood=look&tx=73&tz=16.2&tyaw=1.57&x=79&z=16.4&yaw=-1.57&beam=1',
+  lifted: 'monster/toddler.html#mood=lift&x=94.7&z=9.9&eye=3.2&yaw=3.14&beam=1',
+  visit: 'monster/toddler.html#visit=1&x=99.6&z=15.4&yaw=1.2&beam=1',
   giant: 'oddities/haunt.html#form=giant&beam=1',
   dragger: 'oddities/haunt.html#form=dragger&beam=1',
 }

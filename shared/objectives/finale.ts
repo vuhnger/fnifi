@@ -1,9 +1,13 @@
+import { clamp } from '../common/math.ts'
 import type { Objective, Setting } from './objective.ts'
-import type { Simulation } from '../game/simulation.ts'
-import type { FinaleView, Foe, MonsterState } from '../game/state.ts'
+import type { Player, Simulation } from '../game/simulation.ts'
+import type { FinaleView, Foe, MonsterState, SceneView } from '../game/state.ts'
+import type { Body } from '../map/world.ts'
 
 const RELAUNCH_SECONDS = 2
 const RESTLESS: readonly MonsterState[] = ['patrol', 'idle', 'search', 'investigate']
+
+export const bySize = <T>(sizes: readonly T[], { players }: Simulation) => sizes[clamp(players.size, 1, sizes.length) - 1]
 
 export abstract class Stage {
   progress = 0
@@ -18,6 +22,22 @@ export abstract class Stage {
   abstract update(dt: number): boolean
 
   hurt() {}
+
+  hear(source: Body, radius: number): void
+  hear() {}
+
+  struggle(player: Player): void
+  struggle() {}
+
+  begin(player: Player, toy: number): void
+  begin() {}
+
+  wind(player: Player, toy: number): void
+  wind() {}
+
+  scene(): SceneView | null {
+    return null
+  }
 
   end() {}
 }
@@ -112,11 +132,27 @@ export class Finale {
     this.stage.hurt()
   }
 
+  hear(source: Body, radius: number) {
+    this.stage.hear(source, radius)
+  }
+
+  struggle(player: Player) {
+    this.stage.struggle(player)
+  }
+
+  begin(player: Player, toy: number) {
+    this.stage.begin(player, toy)
+  }
+
+  wind(player: Player, toy: number) {
+    this.stage.wind(player, toy)
+  }
+
   get opensExit() {
     return this.stage.opensExit
   }
 
   view(): FinaleView {
-    return { foe: this.foe, stage: this.index, stages: this.plan.length, progress: this.stage.progress, vulnerable: this.stage.isVulnerable }
+    return { foe: this.foe, stage: this.index, stages: this.plan.length, progress: this.stage.progress, vulnerable: this.stage.isVulnerable, scene: this.stage.scene() }
   }
 }

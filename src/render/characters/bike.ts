@@ -82,7 +82,8 @@ type Paints = ReturnType<typeof createPaints>
 
 function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material) {
   const mesh = new THREE.Mesh(geometry, material)
-  mesh.castShadow = mesh.receiveShadow = true
+  mesh.castShadow = !(material instanceof THREE.MeshStandardMaterial && material.emissive.getHex())
+  mesh.receiveShadow = true
   parent.add(mesh)
   return mesh
 }

@@ -9,7 +9,7 @@ import { describeMate } from '../../src/ui/hud/crew.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
 import { FIGHT_NIGHT, SHARED_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { runUntil } from '../support/run.ts'
-import { teamOf } from '../support/team.ts'
+import { teamAgainst, teamOf } from '../support/team.ts'
 
 const SELF = 'p0'
 const troubles = { downed: { status: 'downed' }, trapped: { held: true } } as const
@@ -33,9 +33,9 @@ function launchObjective(kind: (typeof objectiveKinds)[number]) {
 }
 
 function openFinale(foe: Foe, stage: number) {
-  const { sim } = teamOf(3, 1, { pantemannen: FIGHT_NIGHT, surgeon: SURGEON_NIGHT, both: SHARED_NIGHT }[foe])
+  const { sim } = foe === 'visit' || foe === 'crowd' || foe === 'toddler' ? teamAgainst(foe, 3, 1) : teamOf(3, 1, { pantemannen: FIGHT_NIGHT, surgeon: SURGEON_NIGHT, both: SHARED_NIGHT }[foe])
   const { finale } = sim.snapshot(SELF)
-  const view = { foe, stage, stages: finaleStages[foe].length, progress: 0, vulnerable: true }
+  const view = { foe, stage, stages: finaleStages[foe].length, progress: 0, vulnerable: true, scene: null }
   if (finale) while (sim.finale!.view().stage < stage) sim.finale!.next()
   runUntil(sim, 0.2)
   return { sim, snapshot: { ...sim.snapshot(SELF), finale: view } }

@@ -1,9 +1,10 @@
 import { bearing, closest, distance } from '../common/math.ts'
 import { type Rng, between, pick } from '../common/rng.ts'
-import { GUESTS, SPEED } from '../game/rules.ts'
+import { GUESTS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import type { PubView, RiserView } from '../game/state.ts'
 import { CHAIR_SEATS, pubSeats } from '../map/pubSeats.ts'
+import { isSneaking } from '../player/sneaking.ts'
 import { type Pursuer, createPursuer, nextStep, strideTowards } from '../oddities/pursuit.ts'
 import { PUB } from './pubPlaces.ts'
 
@@ -11,7 +12,6 @@ type Riser = Pursuer & RiserView & { rest: number }
 
 const everySeat = pubSeats.map((_, seat) => seat)
 const stayInside = () => Infinity
-const isSneaking = ({ crouched, speed }: Player) => crouched && speed < SPEED.walk
 
 export class Guests {
   isWatching: boolean

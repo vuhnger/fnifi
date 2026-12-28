@@ -5,6 +5,7 @@ import type { World, Body } from '../../../shared/map/world.ts'
 import { type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import { markAt } from '../../../shared/player/lookout.ts'
 import { type Bindings, nameKey } from '../../game/player/bindings.ts'
+import { figuresIn } from '../../game/player/figures.ts'
 import { listWalkers } from '../../game/player/head.ts'
 import { floorOutlines } from '../../game/player/lookout.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -52,7 +53,7 @@ export class LookoutPlan {
 
   private draw({ snapshot, self, world, aim, watched }: PlanState, { hunters, restSeconds }: NonNullable<Snapshot['lookout']>) {
     const { pen } = this
-    const { night, players, marks, objective, elapsed } = snapshot
+    const { night, players, marks, objective, elapsed, finale } = snapshot
     const walkers = listWalkers(players)
     const isHere = ({ floor }: Body) => floor === aim.floor
     pen.setTransform(SHARPNESS, 0, 0, SHARPNESS, 0, 0)
@@ -65,6 +66,7 @@ export class LookoutPlan {
     for (const fallen of players.filter((player) => FALLEN.has(player.status) && isHere(player))) this.cross(fallen)
     for (const walker of walkers.filter(isHere)) this.arrow(walker, LIT, walker.id === watched ? 11 : 8)
     for (const hunter of hunters.filter(isHere)) this.hunter(hunter, elapsed)
+    for (const { x, y } of figuresIn(finale).filter(isHere).map((figure) => this.at(figure))) this.dot(x, y, 3.5, this.colors.danger)
     for (const mark of marks.filter(isHere)) this.ring(mark, 9 + 4 * Math.sin(elapsed * 6), this.colors.mark)
     this.label(players.filter((player) => isHere(player) && (isUnharmed(player) || FALLEN.has(player.status))), self.id, watched)
     this.aim(aim, restSeconds === 0 && markAt(aim) !== null)

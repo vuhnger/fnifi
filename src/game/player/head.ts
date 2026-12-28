@@ -14,7 +14,8 @@ const FLOORED = { height: 0.35, lean: 0.5 }
 const HAULED = { height: 0.34, lean: 0.12, jolt: 0.025, joltsPerSecond: 1.7 }
 const EYE_SEATED = 1.2
 const ENTRANCED = { lean: 0.16, swaysPerSecond: 0.11, bob: 0.05, stridesPerSecond: 1.7, run: 5 }
-const SEIZED = { turn: 9, sink: 1.1, face: 1.72, floor: 0.5 }
+const SEIZED = { turn: 9, sink: 1.1, floor: 0.5 }
+const LIFTED = { lean: 0.14, swaysPerSecond: 0.45 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
 const TIPSY = { lean: 0.15, swaysPerSecond: 0.13, nod: 0.05, turn: 0.045 }
 const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
@@ -50,11 +51,13 @@ function entrancedPose({ body: { x, z }, yaw, pitch }: Walker, speed: number, is
   return { x, z, yaw, pitch, height: EYE_STANDING + stride * ENTRANCED.bob, lean: isCalm ? 0 : sway(time, ENTRANCED) }
 }
 
-function ownPose(walker: Walker, { status, locker, taken, seat, speed }: PlayerView, isCalm: boolean, time: number): Pose {
+function ownPose(walker: Walker, self: PlayerView, isCalm: boolean, time: number): Pose {
+  const { status, locker, taken, seat, speed } = self
   if (status === 'hidden' && locker !== null) return peekFrom(lockers[locker], walker)
   const { body: { x, z }, yaw, pitch } = walker
   if (LYING.has(status)) return { x, z, yaw, pitch, ...FLOORED }
   if (taken === 'possessed') return entrancedPose(walker, speed, isCalm, time)
+  if (taken === 'lifted') return { x, z, yaw, pitch, height: EYE_STANDING + self.height, lean: isCalm ? 0 : sway(time, LIFTED) }
   if (taken) {
     const jolt = isCalm ? 0 : Math.sin(time * TAU * HAULED.joltsPerSecond)
     return { x, z, yaw, pitch, height: HAULED.height + Math.abs(jolt) * HAULED.jolt, lean: isCalm ? 0 : jolt * HAULED.lean }
@@ -100,11 +103,11 @@ export class Head {
     camera.rotation.z += wave(53, 3) * BLAST.turn
   }
 
-  face(dt: number, camera: THREE.Camera, foe: Body) {
+  face(dt: number, camera: THREE.Camera, foe: Body, height: number) {
     const level = groundAt(foe.floor, foe.x, foe.z)
     camera.position.y += (level + SEIZED.floor - camera.position.y) * approach(dt, SEIZED.sink)
     const yaw = bearing(camera.position, foe) + Math.PI
-    const pitch = Math.atan2(level + SEIZED.face - camera.position.y, distance(camera.position, foe))
+    const pitch = Math.atan2(level + height - camera.position.y, distance(camera.position, foe))
     const turn = approach(dt, SEIZED.turn)
     camera.rotation.set(camera.rotation.x + (pitch - camera.rotation.x) * turn, camera.rotation.y + wrapAngle(yaw - camera.rotation.y) * turn, this.roll, 'YXZ')
   }

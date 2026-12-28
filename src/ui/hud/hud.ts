@@ -1,6 +1,6 @@
 import { CODE_DIGITS } from '../../../shared/objectives/code.ts'
 import { CONCUSSED_SECONDS, DAWN_HOUR, clockHours, LOW_BATTERY } from '../../../shared/game/rules.ts'
-import { isBottleNight, nightOn } from '../../../shared/game/nights.ts'
+import { hasSecondChances, isBottleNight, nightOn } from '../../../shared/game/nights.ts'
 import { type GameEvent, type PlayerView, type Snapshot, canDrink } from '../../../shared/game/state.ts'
 import { QUESTIONS_PER_PLANET } from '../../../shared/objectives/voyage.ts'
 import { roomById } from '../../../shared/map/building.ts'
@@ -56,7 +56,7 @@ function describeDowned(self: Condition['self'], helpKey: string, drinkKey: stri
 
 function spectatingOn(night: number) {
   if (isBottleNight(night)) return hud.spectating
-  return nightOn(night).kind === 'both' ? hud.spectatingStage : hud.spectatingLast
+  return hasSecondChances(night) ? hud.spectatingStage : hud.spectatingLast
 }
 
 export function describeCondition({ snapshot, self, spectating, isReconnecting }: Condition, helpKey: string, drinkKey: string) {

@@ -108,7 +108,7 @@ describe('the next goal', () => {
   })
   it('stays silent about sites that somebody else holds', () => expect(firstGoal({ objective: { ...objective!, sites: [{ ...site, holder: 'b' }] } })).toBeUndefined())
   it('sends the lights at him, even while he chases, and nowhere while he is gone', () => {
-    const finale = { foe: 'pantemannen' as const, stage: finaleStages.pantemannen.indexOf('light'), stages: 4, progress: 0, vulnerable: true }
+    const finale = { foe: 'pantemannen' as const, stage: finaleStages.pantemannen.indexOf('light'), stages: 4, progress: 0, vulnerable: true, scene: null }
     expect(firstGoal({ finale, powered: false, monster: chasing })).toEqual({ kind: 'stage', places: [chasing] })
     expect(firstGoal({ finale, powered: false, monster: { ...chasing, state: 'absent' } })).toBeUndefined()
   })

@@ -92,6 +92,29 @@ const possessionCues: Partial<Record<Extract<GameEvent, { type: 'possession' }>[
   over: (spot) => [['bookDrop', { ...at(spot, 0.1), gain: 0.8, rate: 0.6 }], ['cough', { ...at(spot, 1.4), gain: 0.9 }, 0.8]],
 }
 
+const crowdCues: Record<Extract<GameEvent, { type: 'crowd' }>['act'], (spot: Listener, isOwn: boolean) => Cue[]> = {
+  rush: (spot) => [['manyScreams', { ...at(spot, 0.8), gain: 0.8, rate: 1.4, occluded: 0.3 }], ['patter', { ...at(spot, 0), gain: 1.3, rate: 0.9 }, 0.2]],
+  grab: (spot, isOwn) => [['chuckle', { ...(isOwn ? {} : at(spot, 0.8)), gain: 0.9, rate: 1.4 }], ...(isOwn ? [['stingerCluster', { gain: 0.7, rate: 1.2 }] satisfies Cue] : [])],
+  pulled: (spot, isOwn) => [['chokedScream', { ...(isOwn ? {} : at(spot, 1)), gain: 1, rate: 1.15 }], ['bookDrop', { ...(isOwn ? {} : at(spot, 0.2)), gain: 1, rate: 0.5 }, 0.5], ['patter', { ...at(spot, 0), gain: 1.2 }, 0.8]],
+  woke: (spot) => [['inhaledSpeech', { ...at(spot, 0.8), gain: 1.2, rate: 1.35 }], ['stingerDrop', { gain: 0.8 }]],
+  broke: (spot) => [['clatter', { ...at(spot), gain: 1.1, rate: 0.7 }]],
+}
+
+const toddlerCues: Record<Extract<GameEvent, { type: 'toddler' }>['act'], (spot: Listener, isOwn: boolean) => Cue[]> = {
+  giggle: (spot) => [['giggle', { ...at(spot, 3), gain: 1.6, rate: 0.46 }]],
+  look: (spot) => [['longBreath', { ...at(spot, 3), gain: 1.1, rate: 0.62 }], ['stingerDrop', { gain: 0.35, rate: 0.7 }]],
+  lunge: (spot) => [['giggle', { ...at(spot, 3), gain: 1.8, rate: 0.6 }], ['stingerCluster', { gain: 0.7, rate: 0.8 }]],
+  lift: (spot, isOwn) => [['haul', { ...(isOwn ? {} : at(spot, 2)), gain: 1, rate: 0.6 }], ['hello', { ...at(spot, 3), gain: 1.3, rate: 0.48 }, 0.6]],
+  release: (spot) => [['bookDrop', { ...at(spot, 0.2), gain: 1, rate: 0.6 }], ['whimper', { ...at(spot, 3), gain: 1.1, rate: 0.55 }, 0.3]],
+  drop: (spot, isOwn) => [['bookDrop', { ...(isOwn ? {} : at(spot, 0.2)), gain: 1.3, rate: 0.42 }], ['giggle', { ...at(spot, 3), gain: 1.3, rate: 0.44 }, 0.9]],
+  sulk: (spot) => [['whimper', { ...at(spot, 3), gain: 1.4, rate: 0.5 }], ['bookDrop', { ...at(spot), gain: 1.4, rate: 0.35 }, 0.7], ['bookDrop', { ...at(spot), gain: 1.4, rate: 0.38 }, 1.1]],
+  stir: (spot) => [['longBreath', { ...at(spot, 1), gain: 1.4, rate: 0.55 }], ['drag', { ...at(spot), gain: 1, rate: 0.45 }, 0.4]],
+  wound: (spot) => [['ratchet', { ...at(spot, 0.4), gain: 0.7, rate: 1.3 }]],
+  stopped: (spot) => [['springSnap', { ...at(spot, 0.4), gain: 0.4, rate: 1.5 }]],
+}
+
+const visitCues = (): Cue[] => [['doorSlam', { gain: 0.7, rate: 0.5 }], ['stingerDrop', { gain: 0.8, rate: 0.7 }, 0.4]]
+
 const emoteCues: Record<Emote, (options: SoundOptions) => Cue[]> = {
   sixSeven: (options) => [['sixSeven', options]],
   ski: () => [],
@@ -176,6 +199,9 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   guardRobot: (event) => guardRobotCues[event.act](event),
   drone: (event) => droneCues[event.act](event),
   possession: (event) => possessionCues[event.act]?.(event) ?? [],
+  visit: visitCues,
+  toddler: (event, { self }) => toddlerCues[event.act](event, event.player === self),
+  crowd: (event, { self }) => crowdCues[event.act](event, event.player === self),
   mourner: (event, { self }) => [['scream', { ...at(event, 1.6), gain: 1.3, rate: 1.15 }], ...(event.player === self ? [['stingerCluster', { gain: 0.8 }] satisfies Cue] : [])],
   theft: ({ act, player }, { self }) => {
     if (act === 'scream') return [['scream', { gain: 1.2, rate: 0.8 }], ...(player === self ? [['stingerCluster', { gain: 1 }, 0.5] satisfies Cue] : [])]

@@ -4,6 +4,8 @@ import { EYE_STANDING } from '../../../shared/game/rules.ts'
 import type { DepthsView } from '../../../shared/oddities/depths.ts'
 import { type DroneState, type DroneView, type MonsterView, type Snapshot, type SurgeonState, type SurgeonView, isPossessed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
+import type { FigureMode } from '../../../shared/monster/pack.ts'
+import { figuresIn, findHolder, nearestTo } from '../player/figures.ts'
 
 type Vector = { x: number; y: number; z: number }
 type Foes = Pick<Snapshot, 'monster' | 'surgeon' | 'drone'>
@@ -12,11 +14,13 @@ export type Threat = { place: Body; distance: number; isPresent: boolean; isVisi
 export const ABSENT_DISTANCE = 99
 const FLOOR_DISTANCE = 14
 const PURSUIT_DISTANCE = 16
+const CLOSING_DISTANCE = 7
 const CHEST_HEIGHT = 1.4
 const VIEW_CONE = 0.6
 const RISE_RATE = 2.5
 const CALM_RATE = 0.35
 const PURSUITS = new Set<SurgeonState | DroneState>(['hunt', 'charge', 'attack', 'aim', 'dive'])
+const CLOSING = new Set<FigureMode>(['chase', 'cling', 'haul'])
 
 const isPursuing = (foe: MonsterView | SurgeonView | DroneView, self: string) => foe.target === self && ('form' in foe ? foe.state === 'chase' : PURSUITS.has(foe.state))
 
@@ -50,6 +54,20 @@ export function sensePossessed({ possession, players }: Pick<Snapshot, 'possessi
   if (!possession || possession.state === 'waking' || isPossessed(players, self)) return null
   const threat = sensePlace(possession, false, floor, eye, facing, world)
   return { ...threat, isChasing: possession.state === 'hunt' && threat.isVisible && threat.distance < PURSUIT_DISTANCE }
+}
+
+export function senseCrowd(finale: Snapshot['finale'], floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
+  const figures = figuresIn(finale)
+  const hunting = figures.filter(({ mode }) => CLOSING.has(mode))
+  const nearest = nearestTo({ floor, x: eye.x, z: eye.z }, hunting.length > 0 ? hunting : figures)
+  if (!nearest) return null
+  const threat = sensePlace({ ...nearest, state: nearest.mode }, false, floor, eye, facing, world)
+  return { ...threat, isChasing: hunting.length > 0 && threat.distance < CLOSING_DISTANCE }
+}
+
+export function senseToddler(finale: Snapshot['finale'], self: string, floor: Body['floor'], eye: Vector, facing: Vector, world: World) {
+  const toddler = findHolder({ finale })
+  return toddler && sensePlace({ ...toddler, state: toddler.mood }, toddler.target === self, floor, eye, facing, world)
 }
 
 function sensePlace(place: Body & { state: string }, isChasing: boolean, floor: Body['floor'], eye: Vector, facing: Vector, world: World): Threat {

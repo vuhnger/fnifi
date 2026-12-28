@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { homedir } from 'node:os'
+import { homedir, type as systemName } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { Document, NodeIO, type Material } from '@gltf-transform/core'
@@ -17,7 +17,7 @@ const CACHE = process.env.ASSET_CACHE ?? path.join(homedir(), '.cache/fnifi-asse
 const OUT = path.resolve('public/assets')
 const POLYHAVEN = 'https://api.polyhaven.com/files'
 const ROCKETBOX = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets'
-const FBX2GLTF = path.resolve('node_modules/fbx2gltf/bin/Linux/FBX2glTF')
+const FBX2GLTF = path.resolve('node_modules/fbx2gltf/bin', systemName(), 'FBX2glTF')
 
 const TEXTURES = [
   'large_grey_tiles',
@@ -56,12 +56,13 @@ const MODELS: Record<string, { triangles: number; texture: number }> = {
 
 const HDRI = 'dikhololo_night'
 
-const CHARACTERS: Record<string, { source: string; texture: number }> = {
+const CHARACTERS: Record<string, { source: string; texture: number; group?: 'Children' }> = {
   pantemannen: { source: 'Male_Adult_03', texture: 1024 },
   student1: { source: 'Male_Adult_10', texture: 512 },
   student2: { source: 'Female_Adult_01', texture: 512 },
   student3: { source: 'Male_Adult_17', texture: 512 },
   student4: { source: 'Female_Adult_05', texture: 512 },
+  toddler: { source: 'Male_Child_01', texture: 512, group: 'Children' },
 }
 
 const CLIPS: Record<string, string> = {
@@ -215,17 +216,18 @@ async function toGltf(fbx: string) {
 }
 
 async function buildCharacter(name: string) {
-  const { source, texture } = CHARACTERS[name]
-  const base = `${ROCKETBOX}/Avatars/Adults/${source}`
+  const { source, texture, group = 'Adults' } = CHARACTERS[name]
+  const base = `${ROCKETBOX}/Avatars/${group}/${source}`
   const listing = JSON.parse(
     await readFile(await download('https://api.github.com/repos/microsoft/Microsoft-Rocketbox/git/trees/master?recursive=1&v=.json'), 'utf8'),
   )
   const files: string[] = listing.tree
     .map((entry: { path: string }) => entry.path)
-    .filter((entry: string) => entry.startsWith(`Assets/Avatars/Adults/${source}/Textures/`) && entry.endsWith('.tga'))
+    .filter((entry: string) => entry.startsWith(`Assets/Avatars/${group}/${source}/Textures/`) && entry.endsWith('.tga'))
   const document = await toGltf(await download(`${base}/Export/${source}.fbx`))
   for (const existing of document.getRoot().listTextures()) existing.dispose()
   for (const animation of document.getRoot().listAnimations()) animation.dispose()
+  for (const node of document.getRoot().listNodes()) node.setName(node.getName().replace(/^Bip02/, 'Bip01'))
 
   const load = async (part: string, map: string) => {
     const file = files.find((entry) => entry.endsWith(`_${part}_${map}.tga`))
@@ -293,5 +295,5 @@ if (selected('env')) {
   const files = await manifest(HDRI)
   await writeFile(path.join(OUT, 'env', 'night.hdr'), halveHdr(await readFile(await download(files.hdri['1k'].hdr.url))))
 }
-if (selected('characters')) for (const name of Object.keys(CHARACTERS)) await buildCharacter(name)
+for (const name of Object.keys(CHARACTERS)) if (selected('characters') || wanted.has(name)) await buildCharacter(name)
 if (selected('clips')) await buildClips()

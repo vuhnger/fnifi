@@ -17,6 +17,7 @@ import { displacementAt } from '../../render/engine/displacement.ts'
 
 const LYING_RADIUS = 0.95
 const BIKE_RADIUS = 0.8
+const TOY_RADIUS = 0.7
 
 type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
@@ -34,6 +35,8 @@ export type Target =
   | { kind: 'revive'; name: string; action: Action }
   | { kind: 'trap'; use: 'disarm' | 'struggle'; action: Action }
   | { kind: 'trap'; use: 'free'; name: string; action: Action }
+  | { kind: 'struggle'; action: Action }
+  | { kind: 'toy'; action: Action }
   | { kind: 'exit'; ready: 'open' | 'key' | 'locked'; action: Action }
   | { kind: 'nest'; action: Action }
   | { kind: 'gate'; ready: GateReady; action: Action }
@@ -46,7 +49,7 @@ export type Target =
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
 export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; answering?: ReadonlySet<number> }
 
-const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike'])
+const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
 export const isHold = (target: Target) => holds.has(target.kind)
 
 function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
@@ -134,6 +137,11 @@ function considerBike(consider: Consider, surroundings: Surroundings) {
   if (canLoot(surroundings.self, surroundings)) consider({ ...surroundings.bike, y: 0 }, BIKE_RADIUS, () => ({ kind: 'bike', action: { type: 'hold', kind: 'bike' } }), { upright: true })
 }
 
+function considerToys(consider: Consider, { finale }: Surroundings) {
+  if (finale?.scene?.kind !== 'toddler') return
+  finale.scene.boxes.forEach((box, toy) => consider({ ...box, y: 0 }, TOY_RADIUS, () => ({ kind: 'toy', action: { type: 'hold', kind: 'toy', toy } }), { upright: true }))
+}
+
 function considerFriends(consider: Consider, view: View, { self, players, night }: Surroundings) {
   for (const player of players) {
     if (player.id === self.id || !canBeHelped(player, night)) continue
@@ -156,11 +164,14 @@ function considerTouchables(consider: Consider, { floor }: View, { powered, answ
   }
 }
 
+const isGripped = ({ clung, taken }: PlayerView) => clung > 0 || taken === 'lifted'
+
 export function findTarget(view: View, surroundings: Surroundings): Target | null {
   if (isInSpace(view)) return findSpaceTarget(view, surroundings)
   const { world, items, players, self, traps, objective } = surroundings
   const snare = traps.find(({ held }) => held === self.id)
   if (snare) return trapTarget(snare, self, players)
+  if (isGripped(self)) return { kind: 'struggle', action: { type: 'struggle' } }
   let best: Target | null = null
   let lowest = Infinity
 
@@ -201,6 +212,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
   considerBike(consider, surroundings)
+  considerToys(consider, surroundings)
   if (lowest === Infinity) considerTouchables(consider, view, surroundings)
   return best
 }

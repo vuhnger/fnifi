@@ -19,9 +19,12 @@ const SEIZED_SECONDS = 1.8
 
 type Scene = Pick<Snapshot, 'night' | 'monster'>
 
+const SEIZERS: ReadonlySet<Catcher | undefined> = new Set<Catcher>(['possessed', 'crowd', 'toddler'])
+
 const devourerOf = ({ monster: { form, breed } }: Scene, by?: Catcher) => (!by && form === 'spider' ? breed : undefined)
 
 export function attackSeconds(scene: Scene, by?: Catcher) {
+  if (SEIZERS.has(by)) return SEIZED_SECONDS
   if (by === 'surgeon' || nightOn(scene.night).kind === 'surgeon') return OPERATION_SECONDS
   return devourerOf(scene, by) ? DEVOUR_SECONDS : FACE_SECONDS
 }
@@ -50,9 +53,10 @@ export class Attack {
   }
 
   start(scene: Scene, self: PlayerView, world: World, by?: Catcher) {
-    this.isSeized = by === 'possessed'
-    this.left = this.isSeized ? SEIZED_SECONDS : attackSeconds(scene, by)
-    if (this.isSeized) return this.sounds.seize()
+    this.isSeized = SEIZERS.has(by)
+    this.left = attackSeconds(scene, by)
+    if (by === 'possessed') return this.sounds.seize()
+    if (this.isSeized) return
     this.play((yaw) => distance(self, world.reach(self.floor, self, yaw, DEATH_ROOM)), devourerOf(scene, by), by)
   }
 

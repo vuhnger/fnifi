@@ -66,6 +66,7 @@ import {
   THEFT,
   TOGETHER,
   WAKE_SECONDS,
+  TODDLER,
   GUARD_ROBOT,
   FLOOD_NOISE,
   FOG_SIGHT,
@@ -77,7 +78,7 @@ import {
   pantValue,
   sackedIn,
 } from './rules.ts'
-import { LAST_NIGHT, hasDanger, isBottleNight, nightOn, quotaFor, rulesFor } from './nights.ts'
+import { LAST_NIGHT, hasDanger, hasSecondChances, isBottleNight, nightOn, quotaFor, rulesFor } from './nights.ts'
 import { type StashArea, stashOn } from './stash.ts'
 import { type Condition, conditionOn, isFlooded } from './conditions.ts'
 import { Shouting } from '../player/shouts.ts'
@@ -318,6 +319,7 @@ export class Simulation {
       locker: null,
       bleed: 0,
       held: false,
+      clung: 0,
       wounded: 0,
       drugged: 0,
       taken: null,
@@ -508,12 +510,17 @@ export class Simulation {
   private actRestrained(player: Player, action: Action) {
     if (action.type === 'release') player.hold = null
     else if (action.type === 'unhide') this.leaveLocker(player)
-    else if (action.type === 'struggle') this.possession.struggle(player)
+    else if (action.type === 'struggle') this.struggle(player)
     else if (player.taken === 'possessed') return true
     else if (action.type === 'shout') this.shouting.shout(player, action.call)
     else if (action.type === 'rise' && !this.kidnapping.isActive) this.rise(player)
     else return false
     return true
+  }
+
+  private struggle(player: Player) {
+    this.possession.struggle(player)
+    this.finale?.struggle(player)
   }
 
   act(id: string, action: Action) {
@@ -587,6 +594,7 @@ export class Simulation {
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
+    if (action.kind === 'toy') this.finale?.begin(player, action.toy)
     if (action.kind === 'objective') this.objectives.current?.begin(player, action.site)
     else if (player.hold && this.isLaden(player)) this.objectives.current?.lower(player)
   }
@@ -708,6 +716,7 @@ export class Simulation {
     if (isUnderground(source)) return
     this.monster.hear(source, radius)
     this.surgeon.hear(source, radius)
+    this.finale?.hear(source, radius)
   }
 
   release(player: Player) {
@@ -725,7 +734,7 @@ export class Simulation {
     player.bag = player.bag.filter((kind) => kind !== 'drink')
     player.status = 'downed'
     const { kind } = nightOn(this.night)
-    const longest = kind === 'both' ? LAST_BLEED_SECONDS[this.players.size - 1] : BLEED_SECONDS
+    const longest = hasSecondChances(this.night) ? LAST_BLEED_SECONDS[this.players.size - 1] : BLEED_SECONDS
     const [mercy, bleed] = by === 'surgeon' || kind === 'surgeon' ? [OPERATION_MERCY_SECONDS, Math.min(CUT_BLEED_SECONDS, longest)] : [MERCY_SECONDS, longest]
     player.bleed = spared ? mercy : bleed
     player.recovering = spared
@@ -1021,7 +1030,7 @@ export class Simulation {
     if (kind === 'objective') return this.objectives.current?.paceOf(Number(subject)) ?? 0
     if (kind === 'trap') return 1 / this.traps.secondsFor(player, Number(subject))
     if (kind === 'machine' && !this.powered) return 0
-    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds }[kind]
+    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
@@ -1038,6 +1047,7 @@ export class Simulation {
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
+    if (hold.kind === 'toy') return this.finale?.wind(player, Number(hold.subject))
     if (hold.kind === 'breaker') {
       this.setPower(true)
       this.noise(player.body, 26)
@@ -1050,7 +1060,7 @@ export class Simulation {
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
       const haste = player.hold ? this.haste(player) : 1
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed, drunk, seat } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, clung, stench, hold, host, torchBackAt, taken, concussed, drunk, seat } = player
       return {
         id,
         name,
@@ -1071,6 +1081,7 @@ export class Simulation {
         bleed,
         recovering,
         ...this.ailments(player),
+        clung,
         taken,
         seat: seat && seat.yaw,
         concussed: Math.ceil(concussed),

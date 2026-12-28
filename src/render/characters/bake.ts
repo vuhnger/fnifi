@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { canvasOf } from '../engine/canvas.ts'
 import { createGeometry } from '../engine/geometry.ts'
 
 const NUDGE = 0.01
@@ -35,4 +36,16 @@ export function cornersWithin(geometry: THREE.BufferGeometry, weights: readonly 
     if (corners.every((vertex) => weights[vertex]! > 0.5)) kept.push(...corners)
   }
   return kept
+}
+
+export function readColors({ image }: THREE.Texture) {
+  const { width, height } = image as HTMLCanvasElement
+  const { context } = canvasOf(width, height, { willReadFrequently: true })
+  context.drawImage(image as HTMLCanvasElement, 0, 0)
+  const { data } = context.getImageData(0, 0, width, height)
+  return (u: number, v: number, into: THREE.Color) => {
+    const [x, y] = [Math.floor((((u % 1) + 1) % 1) * width), Math.floor((((v % 1) + 1) % 1) * height)]
+    const at = (y * width + x) * 4
+    return into.setRGB(data[at]! / 255, data[at + 1]! / 255, data[at + 2]! / 255, THREE.SRGBColorSpace)
+  }
 }

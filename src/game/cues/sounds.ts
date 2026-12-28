@@ -23,6 +23,8 @@ import { FollowerSounds } from '../../audio/monster/follower.ts'
 import { SurgeonSounds } from '../../audio/monster/surgeon.ts'
 import { PossessedSounds } from '../../audio/monster/possessed.ts'
 import { GuardRobotSounds } from '../../audio/monster/guardRobot.ts'
+import { CrowdSounds } from '../../audio/monster/crowd.ts'
+import { ToddlerSounds } from '../../audio/monster/toddler.ts'
 import { LectureSounds } from '../../audio/objectives/lecture.ts'
 import { PubSounds } from '../../audio/objectives/pub.ts'
 import { decodeClip } from '../../audio/player/clips.ts'
@@ -60,6 +62,8 @@ export class Sounds {
   private follower: FollowerSounds | null = null
   private guardRobot: GuardRobotSounds | null = null
   private possessed: PossessedSounds | null = null
+  private crowd: CrowdSounds | null = null
+  private toddler: ToddlerSounds | null = null
   private lecture: LectureSounds | null = null
   private pub: PubSounds | null = null
   private weeping: Weeping | null = null
@@ -102,6 +106,8 @@ export class Sounds {
     this.follower = new FollowerSounds(this.engine, seed)
     this.guardRobot = new GuardRobotSounds(this.engine, seed)
     this.possessed = new PossessedSounds(this.engine, seed)
+    this.crowd = new CrowdSounds(this.engine, seed)
+    this.toddler = new ToddlerSounds(this.engine, seed)
     this.lecture = new LectureSounds(this.engine, seed)
     this.pub = new PubSounds(this.engine, seed)
     this.weeping = new Weeping(this.engine, seed)
@@ -125,8 +131,9 @@ export class Sounds {
     this.drone.end()
     this.weeping?.end()
     this.crying?.end()
+    this.toddler?.end()
     this.bike.end()
-    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.guardRobot = this.possessed = this.lecture = this.pub = this.weeping = this.crying = this.forms = null
+    this.scape = this.illusions = this.calls = this.surgeon = this.follower = this.guardRobot = this.possessed = this.crowd = this.toddler = this.lecture = this.pub = this.weeping = this.crying = this.forms = null
   }
 
   step({ monster, isSurgeon, speed, ...spot }: Footfall) {
@@ -145,7 +152,7 @@ export class Sounds {
     this.engine.play('footstep', { gain: 1, rate: 0.78 })
   }
 
-  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, objective, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean; isPossessed: boolean }, occluded: number) {
+  update(dt: number, { monster, surgeon, follower, chill, guardRobot, drone, possession, finale, objective, traps, microwave, printer, elapsed, time }: Snapshot, state: SoundscapeState & Pick<PlayerView, 'stench'> & { isHushed: boolean; isPossessed: boolean }, occluded: number) {
     this.wall = occluded
     this.surgeonWall = surgeon ? occlusionBetween(state, surgeon) : 0
     this.isCrawling = monster.cling >= 0
@@ -167,6 +174,8 @@ export class Sounds {
     this.guardRobot?.update(dt, guardRobot, state)
     this.drone.update(drone, state)
     this.possessed?.update(dt, possession, state, state.isPossessed)
+    this.crowd?.update(dt, finale?.scene ?? null, state)
+    this.toddler?.update(dt, finale?.scene ?? null, state)
     this.lecture?.update(dt, objective?.lecture ?? null, state)
     this.pub?.update(dt, objective, state)
     this.weeping?.update(dt, state, monster)
