@@ -1,4 +1,4 @@
-import { wrongnessOf } from '../../../shared/oddities/distortion.ts'
+import { getWrongness } from '../../../shared/oddities/distortion.ts'
 import { between, type Rng } from '../../../shared/common/rng.ts'
 import { clamp } from '../../../shared/common/math.ts'
 
@@ -25,20 +25,20 @@ const buzzing: Record<string, number> = { corridor: 0.8, stairs: 1, kitchen: 0.9
 
 export const windExposure = (z: number, room: string) => (0.12 + 0.88 * smooth(-4, 15, z)) * (enclosed.has(room) ? 0.3 : 1)
 
-function heartFor(tension: number, chased: boolean, hidden: boolean) {
+function getHeart(tension: number, chased: boolean, hidden: boolean) {
   if (chased) return { gain: CHASED_HEART.gain, bpm: mixed(CHASED_HEART.farBpm, CHASED_HEART.bpm, tension) }
   const { from, to, gain, hiddenGain, restBpm, bpm } = CLOSE_HEART
   const closeness = smooth(from, to, tension)
   return { gain: gain * closeness + (hidden ? hiddenGain : 0), bpm: mixed(restBpm, bpm, closeness) }
 }
 
-export function moodFor(state: SoundscapeState, hush: number): Mood {
+export function getMood(state: SoundscapeState, hush: number): Mood {
   const { night, powered, chased, room, hidden } = state
   const tension = clamp(state.tension, 0, 1)
   const spent = 1 - clamp(state.stamina, 0, 1)
   const age = clamp((night - 1) / 4, 0, 1)
   const quiet = 1 - 0.85 * clamp(hush, 0, 1)
-  const heart = heartFor(tension, chased, hidden)
+  const heart = getHeart(tension, chased, hidden)
   const fear = chased ? Math.max(tension, 0.75) : tension
   return {
     gains: {
@@ -51,7 +51,7 @@ export function moodFor(state: SoundscapeState, hush: number): Mood {
       blood: smooth(0.45, 1, fear),
     },
     breathRate: mixed(0.82, 1.4, Math.max(spent, hidden ? tension * 0.5 : 0)),
-    humRate: 1 - 0.28 * wrongnessOf(night),
+    humRate: 1 - 0.28 * getWrongness(night),
     heartGain: heart.gain,
     heartBpm: heart.bpm,
   }

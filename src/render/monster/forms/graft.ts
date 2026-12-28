@@ -4,7 +4,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { bindMatrix } from '../../characters/skin.ts'
 import type { Side } from '../../characters/limb.ts'
 import { type Hind, type Husk, growHind, growHusk } from './hide.ts'
-import { type Corner, type Grip, type Place, Sheet, crumb, cutFrom, slacks, suit } from './sheet.ts'
+import { type Corner, type Grip, type Place, Sheet, crumb, cutCorner, slacks, suit } from './sheet.ts'
 
 type Flesh = { mesh: THREE.SkinnedMesh; corners: Corner[]; triangles: number[][] }
 export type Limb = { name: string; isHand: boolean; side: Side; parent: string; anchor: readonly [x: number, y: number, z: number]; lengths: readonly [upper: number, lower: number]; girth: number }
@@ -57,7 +57,7 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], { hasRag
   const [cloth, skin] = [new Sheet(), new Sheet()]
   const severed = (['L', 'R'] as const).flatMap((side) => [below(`${side}_UpperArm`), below(`${side}_Thigh`)])
   const isTrunk = (triangle: Corner[]) => !severed.some((part) => triangle.every(({ grip }) => share(grip, part) > 0.5))
-  cloth.take(body, isTrunk, (corner) => cutFrom(suit, { ...corner, at: corner.at.clone().multiply(new THREE.Vector3(build, 1, build)) }))
+  cloth.take(body, isTrunk, (corner) => cutCorner(suit, { ...corner, at: corner.at.clone().multiply(new THREE.Vector3(build, 1, build)) }))
   skin.take(head, () => true)
 
   const grown = limbs.flatMap(({ name, parent, anchor, lengths }) => {
@@ -89,12 +89,12 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], { hasRag
       straighten(second, third, lengths[1], lengths[0]),
       { from: third, turn: wrist, scale: new THREE.Vector3(grown, grown, grown), drop: lengths[0] + lengths[1] },
     ]
-    const sharesOf = (grip: Grip) => {
+    const getShares = (grip: Grip) => {
       const [all, low, tip] = [whole, lower, end].map((set) => share(grip, set))
       return [1 - all + all - low, low - tip, tip]
     }
     const place: Place = ({ at: from, normal, uv, grip }) => {
-      const shares = sharesOf(grip)
+      const shares = getShares(grip)
       const [to, facing] = [new THREE.Vector3(), new THREE.Vector3()]
       parts.forEach((part, i) => {
         if (shares[i] <= 0) return
@@ -114,13 +114,13 @@ export function graftLimbs(figure: THREE.Group, limbs: readonly Limb[], { hasRag
       const [{ at: spot }] = triangle
       return triangle.some((corner) => along(corner) > THREE.MathUtils.lerp(SLEEVE.shortest, SLEEVE.longest, 0.5 + 0.5 * Math.sin(spot.x * 190 + spot.z * 260 + index * 2)))
     }
-    const dressed = (style: typeof suit): Place => (corner) => cutFrom(style, place(corner), base)
+    const dressed = (style: typeof suit): Place => (corner) => cutCorner(style, place(corner), base)
     if (husk) {
       growHusk(cloth, base, lengths, slot, girth, husk)
       return husk.isPointed || (isHand ? skin.take(body, inHand, onSkin) : cloth.take(body, inHand, place))
     }
     if (!isHand) {
-      growBone(cloth, base, lengths, slot, BONES.leg, (corner) => cutFrom(slacks, corner, base))
+      growBone(cloth, base, lengths, slot, BONES.leg, (corner) => cutCorner(slacks, corner, base))
       cloth.take(body, inHand, place)
       return cloth.take(body, (triangle) => inLimb(triangle) && !inHand(triangle), dressed(slacks))
     }
@@ -161,7 +161,7 @@ function hangRags(cloth: Sheet, corners: readonly Corner[]) {
       return [-1, 1].map((edge) => {
         const across = edge * width
         const spot = at.clone().add(new THREE.Vector3(Math.cos(turn) * across + Math.sin(share * 3 + rag) * 0.03, Math.sin(turn) * across + Math.cos(share * 4 + rag) * 0.03, 0.04 - length * share))
-        return cutFrom(suit, { at: spot, normal: new THREE.Vector3(-Math.sin(turn), Math.cos(turn), -0.4).normalize(), uv: crumb, grip }, undefined, (1 - share) * 0.3)
+        return cutCorner(suit, { at: spot, normal: new THREE.Vector3(-Math.sin(turn), Math.cos(turn), -0.4).normalize(), uv: crumb, grip }, undefined, (1 - share) * 0.3)
       })
     })
     const points = rows.map((row) => row.map((corner) => cloth.add(corner)))

@@ -4,7 +4,7 @@ import { type Floor, FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map
 import { LIFT_PANEL, liftButtons, liftDoorOn, liftFloors } from '../../../../shared/objects/lift.ts'
 import { DOOR_HEIGHT, nameFloor } from '../../../../shared/map/shapes.ts'
 import type { LiftView } from '../../../../shared/game/state.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { mergeGeometries } from '../../engine/geometry.ts'
 
 const PIXELS_PER_METRE = 600
@@ -40,9 +40,9 @@ export class LiftPanels {
   private shown = ''
 
   constructor() {
-    const { canvas, context } = canvasOf(WIDTH, HEIGHT + CALL.height)
+    const { canvas, context } = createCanvas(WIDTH, HEIGHT + CALL.height)
     this.context = context
-    this.texture = textureOf(canvas)
+    this.texture = createTexture(canvas)
     this.root = new THREE.Mesh(createPlates(), new THREE.MeshBasicMaterial({ map: this.texture }))
     this.show({ floor: 0, stops: [] }, true, [])
   }

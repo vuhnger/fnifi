@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT, MACHINE, MACHINES, NEST, START, doors, floors } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { rulesFor, quotaFor } from '../../shared/game/nights.ts'
+import { getRules, getQuota } from '../../shared/game/nights.ts'
 import { type ItemKind, BAG_SIZE, BREAKER, MAX_PLAYERS, PLAYER_RADIUS, isBottle } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type GameEvent, finaleStages } from '../../shared/game/state.ts'
-import { depositAll, tick, unlockEntrance, walkTo, carry } from '../support/bot.ts'
+import { depositAll, tick, unlockEntrance, walkPath, carry } from '../support/bot.ts'
 import { nightRules, bottleNights, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { World, gap } from '../../shared/map/world.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
@@ -33,7 +33,7 @@ describe('a night', () => {
       while (ada.bag.length < Math.min(BAG_SIZE, sim.quota - sim.deposited) && sim.phase === 'playing') {
         const distance = (item: { floor: number; x: number; z: number }) => Math.hypot(item.x - ada.body.x, item.z - ada.body.z) + (item.floor === ada.body.floor ? 0 : 60)
         const item = sim.supplies.items.filter((entry) => isBottle(entry.kind)).sort((a, b) => distance(a) - distance(b))[0]
-        walkTo(sim, 'a', item, 4)
+        walkPath(sim, 'a', item, 4)
         const before = ada.bag.length
         sim.act('a', { type: 'item', id: item.id })
         expect(ada.bag.length).toBe(before + 1)
@@ -41,7 +41,7 @@ describe('a night', () => {
       depositAll(sim, 'a')
     }
     expect(sim.exitOpen).toBe(true)
-    walkTo(sim, 'a', EXIT, 4)
+    walkPath(sim, 'a', EXIT, 4)
     sim.act('a', { type: 'exit' })
     expect(sim.phase).toBe('won')
     expect(sim.money).toBeGreaterThanOrEqual(sim.quota * 2)
@@ -49,7 +49,7 @@ describe('a night', () => {
 
   it('keeps the exit shut until the quota is met', () => {
     const { sim } = solo()
-    walkTo(sim, 'a', EXIT)
+    walkPath(sim, 'a', EXIT)
     sim.act('a', { type: 'exit' })
     expect(sim.phase).toBe('playing')
   })
@@ -80,15 +80,15 @@ describe('a night', () => {
   })
 
   it('asks for more bottles when more people play', () => {
-    for (let night = 1; night <= 5; night++) expect(quotaFor(night, 4)).toBeGreaterThan(quotaFor(night, 1))
+    for (let night = 1; night <= 5; night++) expect(getQuota(night, 4)).toBeGreaterThan(getQuota(night, 1))
   })
 })
 
 describe('a lone player', () => {
   it('gets fewer bottles to return and a duller Pantemannen every night', () => {
     for (const night of bottleNights) {
-      const [alone, together] = [rulesFor(night, 1), rulesFor(night, 2)]
-      expect(quotaFor(night, 1)).toBeLessThan(quotaFor(night, 2))
+      const [alone, together] = [getRules(night, 1), getRules(night, 2)]
+      expect(getQuota(night, 1)).toBeLessThan(getQuota(night, 2))
       expect(alone.sight).toBeLessThan(together.sight)
       expect(alone.hearing).toBeLessThan(together.hearing)
       expect(alone.noticeSeconds).toBeGreaterThan(together.noticeSeconds)
@@ -99,9 +99,9 @@ describe('a lone player', () => {
 describe('the quota', () => {
   it('depends on the team alone and is the same every night until the last bottle is returned', () => {
     for (const night of bottleNights) {
-      expect(teamSizes.map((players) => quotaFor(night, players))).toEqual([6, 8, 11, 14, 16, 19, 22])
+      expect(teamSizes.map((players) => getQuota(night, players))).toEqual([6, 8, 11, 14, 16, 19, 22])
     }
-    expect(quotaFor(SURGEON_NIGHT, 5)).toBe(0)
+    expect(getQuota(SURGEON_NIGHT, 5)).toBe(0)
   })
 })
 
@@ -211,7 +211,7 @@ describe('players', () => {
   })
 
   it('starts everybody on free floor of their own, in a jacket of their own', () => {
-    const players = [...teamOf(MAX_PLAYERS, 1, 1).sim.players.values()]
+    const players = [...createTeam(MAX_PLAYERS, 1, 1).sim.players.values()]
     for (const { body } of players) expect(new World().move(body, 0, 0, PLAYER_RADIUS)).toMatchObject(body)
     for (const { body } of players) expect(isWalkable(body)).toBe(true)
     for (const { id, body } of players) for (const other of players) if (other.id !== id) expect(gap(body, other.body)).toBeGreaterThan(PLAYER_RADIUS * 2)

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { openBrowser } from '../support/browser.ts'
-import { framesOf, shots } from './shots.ts'
+import { countFrames, shots } from './shots.ts'
 
 type Painter = { draw: (frame: number, isShown: boolean) => string }
 
@@ -18,7 +18,7 @@ try {
   await page.goto(new URL(`tools/trailer/trailer.html?shot=${name}&quality=${quality}`, base).href)
   await page.waitForSelector('body[data-ready]', { timeout: 400_000 })
   const began = Date.now()
-  const total = framesOf(shot)
+  const total = countFrames(shot)
   for (let frame = 0; frame < total; frame++) {
     const isShown = frame % Number(every) === 0
     const picture = await page.evaluate(([index, shown]) => (window as unknown as Painter).draw(index, shown), [frame, isShown] as const)

@@ -8,19 +8,19 @@ import type { GameEvent } from '../../shared/game/state.ts'
 import { BLISS } from '../../shared/map/bliss.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { carry, tick } from '../support/bot.ts'
-import { firstWith, nights } from '../support/nights.ts'
-import { teamOf } from '../support/team.ts'
+import { findFirstNight, nights } from '../support/nights.ts'
+import { createTeam } from '../support/team.ts'
 
 const corridor = { floor: 0, x: 75, z: 15.4 } as const
 const elsewhere = { floor: 1, x: 53, z: 16 } as const
 const RIDE_IN = 5
 const FAR_AWAY = { floor: 0, x: 20, z: 8 } as const
 
-const actsIn = (events: GameEvent[]) => events.flatMap((event) => (event.type === 'drone' ? [event.act] : []))
-const downedIn = (sim: Simulation) => [...sim.players.values()].filter(({ status }) => status === 'downed')
+const listActs = (events: GameEvent[]) => events.flatMap((event) => (event.type === 'drone' ? [event.act] : []))
+const listDowned = (sim: Simulation) => [...sim.players.values()].filter(({ status }) => status === 'downed')
 
-function waiting(size = 2, night: number = firstWith('drone'), seed = 1) {
-  const { sim } = teamOf(size, seed, night)
+function waiting(size = 2, night: number = findFirstNight('drone'), seed = 1) {
+  const { sim } = createTeam(size, seed, night)
   const [player, ...others] = sim.standing()
   player.body = { ...corridor }
   for (const other of others) other.body = { ...elsewhere }
@@ -87,9 +87,9 @@ describe('drone launch', () => {
     const { sim } = hunting()
     until(sim, () => !sim.drone.isFlying)
     tick(sim, 20)
-    expect(actsIn(sim.drain()).filter((act) => act === 'blast')).toHaveLength(1)
+    expect(listActs(sim.drain()).filter((act) => act === 'blast')).toHaveLength(1)
     expect(sim.drone.isFlying).toBe(false)
-    sim.startNight(firstWith('drone'))
+    sim.startNight(findFirstNight('drone'))
     sim.monster.place(FAR_AWAY, false)
     sim.elapsed = DRONE.launchSeconds[1]
     tick(sim, RIDE_IN)
@@ -109,14 +109,14 @@ describe('drone hunt', () => {
     expect(DRONE.speed).toBeGreaterThan(SPEED.sprint)
     const { sim, player } = hunting()
     until(sim, () => !sim.drone.isFlying, run(sim, player, -SPEED.sprint, 0))
-    expect(downedIn(sim)).toEqual([player])
+    expect(listDowned(sim)).toEqual([player])
   })
 
   it('downs who stands still and blames the drone', () => {
     const { sim, player } = hunting()
     until(sim, () => !sim.drone.isFlying)
     const events = sim.drain()
-    expect(actsIn(events)).toEqual(['aim', 'blast'])
+    expect(listActs(events)).toEqual(['aim', 'blast'])
     expect(events).toContainEqual(expect.objectContaining({ type: 'caught', player: player.id, by: 'drone' }))
   })
 
@@ -139,7 +139,7 @@ describe('drone hunt', () => {
     Object.assign(sim.drone, { battery: 0.5 })
     tick(sim, 1)
     expect(sim.drone.view()).toBeNull()
-    expect(downedIn(sim)).toEqual([])
+    expect(listDowned(sim)).toEqual([])
   })
 
   it('brings Pantemannen back', () => {
@@ -203,7 +203,7 @@ describe('drone blast', () => {
 
   it.each([2, 3, 4, 5])('downs one of %i at most', (size) => {
     const { sim } = crowd(Array.from({ length: size }, () => ({ ...corridor })))
-    expect(downedIn(sim)).toHaveLength(1)
+    expect(listDowned(sim)).toHaveLength(1)
   })
 
   it('takes the nearest', () => {

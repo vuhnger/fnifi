@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { Mark } from '../../../shared/player/trail.ts'
-import { FOOT, SOLE, drawPrint, sideOf } from '../oddities/mishaps/prints.ts'
+import { FOOT, SOLE, drawPrint, getSide } from '../oddities/mishaps/prints.ts'
 import { merged } from '../engine/shapes.ts'
 
 const SECONDS = 16
@@ -27,7 +27,7 @@ export class GlowTrail {
     this.mesh.visible = marks.length > 0
     if (marks.length === 0) return
     const prints = [false, true].map((isBare) => [-1, 1].map((side) => drawPrint(isBare ? FOOT : SOLE, side)))
-    this.mesh.geometry = merged(marks.map((mark, index) => prints[Number(mark.isBare)]![index % 2]!.clone().applyMatrix4(place(mark, sideOf(index)))))
+    this.mesh.geometry = merged(marks.map((mark, index) => prints[Number(mark.isBare)]![index % 2]!.clone().applyMatrix4(place(mark, getSide(index)))))
     this.left = SECONDS
   }
 

@@ -5,7 +5,7 @@ import { ROOM_DIGITS, isInReplica } from '../../../shared/map/terminals.ts'
 import type { World } from '../../../shared/map/world.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
-import { nameOf } from './names.ts'
+import { findName } from './names.ts'
 
 type PlotterView = { world: World; snapshot: Pick<Snapshot, 'descent' | 'players'>; self: { id: string }; digits: string }
 type Plan = NonNullable<RunView['plan']>
@@ -82,7 +82,7 @@ export class Plotter {
     for (const visitor of visitors) this.drawVisitor(visitor)
     run.processes.forEach((process, index) => {
       const bound = plan.bound[index]
-      this.drawProcess(process, bound.length < visitors.length ? bound.map((id) => nameOf(players, id)) : [], plan.untilWake[index])
+      this.drawProcess(process, bound.length < visitors.length ? bound.map((id) => findName(players, id)) : [], plan.untilWake[index])
     })
   }
 

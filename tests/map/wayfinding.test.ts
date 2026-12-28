@@ -26,7 +26,7 @@ const starts: Record<string, Body> = {
 
 const entrances = waySpots.filter(({ isHung, arrow }) => !isHung && arrow !== 'none')
 
-function routeTo(machine: Body, from: Body, night: number) {
+function findRoute(machine: Body, from: Body, night: number) {
   const locked = chooseLocks(1, night)
   const world = new World()
   world.sync({ doors: locked.map((isLocked) => !isLocked), locked, shutters: [] })
@@ -40,7 +40,7 @@ describe('the signs to the master tower', () => {
 
   it.each(Object.entries(starts))('hang over the doors the arrow leads through from %s', (_, start) => {
     for (const night of nights.filter((late) => late > (start.floor === 2 ? 2 : 1))) {
-      const path = routeTo(towerMachineOn(night)!, start, night)
+      const path = findRoute(towerMachineOn(night)!, start, night)
       expect(path, `night ${night}`).not.toBeNull()
       const passed = entrances.filter((sign) => path!.some((cell) => cell.floor === sign.floor && distance(cell, sign) < 1.2))
       expect(passed.length, `night ${night}`).toBeGreaterThanOrEqual(2)

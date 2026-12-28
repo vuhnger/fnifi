@@ -81,7 +81,7 @@ const clampInto = ({ x0, x1, y0, y1, z0, z1 }: Volume, { x, y, z }: WaterPoint, 
   z: clamp(z, z0 + radius, z1 - radius),
 })
 
-function pushFrom({ x0, x1, y0, y1, z0, z1 }: Volume, point: WaterPoint, radius: number) {
+function pushOut({ x0, x1, y0, y1, z0, z1 }: Volume, point: WaterPoint, radius: number) {
   if (point.x <= x0 - radius || point.x >= x1 + radius || point.z <= z0 - radius || point.z >= z1 + radius || point.y <= y0 - radius || point.y >= y1 + radius) return
   const exits: WaterPoint[] = [
     { ...point, x: x0 - radius },
@@ -96,7 +96,7 @@ function pushFrom({ x0, x1, y0, y1, z0, z1 }: Volume, point: WaterPoint, radius:
 
 function keepInWater(point: WaterPoint, radius: number) {
   Object.assign(point, closest(pondVolumes.map((each) => clampInto(each, point, radius)), (allowed) => span(allowed, point)))
-  for (const obstacle of obstacles) pushFrom(obstacle, point, radius)
+  for (const obstacle of obstacles) pushOut(obstacle, point, radius)
 }
 
 export function swim(from: WaterPoint, by: WaterPoint, radius: number): WaterPoint {

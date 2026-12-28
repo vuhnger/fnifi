@@ -1,5 +1,5 @@
 import { strings } from '../../../locales/strings.ts'
-import { canvasOf } from '../../engine/canvas.ts'
+import { createCanvas } from '../../engine/canvas.ts'
 import { type Pen, fillArea, fillDisc, stainPaper } from './pen.ts'
 import type { MemeId, Sheet } from './sheets.ts'
 
@@ -49,7 +49,7 @@ function drawPrint(pen: Pen, { sheet, lines, cell, seed }: Print) {
   pen.rect(cell.x, cell.y, cell.width, cell.height)
   pen.clip()
   pen.translate(cell.x + BLEED, cell.y + BLEED)
-  const print = canvasOf(width, height)
+  const print = createCanvas(width, height)
   draw(print.context, lines, { x: 0, y: 0, width, height })
   print.context.globalCompositeOperation = 'source-atop'
   stainPaper(print.context, seed, width, height)
@@ -62,7 +62,7 @@ function drawPrint(pen: Pen, { sheet, lines, cell, seed }: Print) {
   pen.restore()
 }
 
-export function drawAtlas({ height, prints }: ReturnType<typeof planAtlas>, { canvas, context }: ReturnType<typeof canvasOf>) {
+export function drawAtlas({ height, prints }: ReturnType<typeof planAtlas>, { canvas, context }: ReturnType<typeof createCanvas>) {
   canvas.width = ATLAS_WIDTH
   canvas.height = height
   for (const print of prints.values()) drawPrint(context, print)

@@ -12,10 +12,10 @@ const BEAM = { reach: 3.4, turn: 0.9 }
 const MOST_ALIKE = 2
 const PROTOCOL = { aside: 0.3, behind: 0.22 }
 
-const fixtureOf = (model: Prop['model']) => props.find((prop) => prop.floor === GRADING_HALL.floor && prop.room === GRADING_HALL.room && prop.model === model)!
+const findFixture = (model: Prop['model']) => props.find((prop) => prop.floor === GRADING_HALL.floor && prop.room === GRADING_HALL.room && prop.model === model)!
 
-export const blackboard = fixtureOf('board')
-export const teacherDesk = fixtureOf('seminarTable')
+export const blackboard = findFixture('board')
+export const teacherDesk = findFixture('seminarTable')
 
 export const beforeBoard = (metres: number, aside = 0): Body => ({ floor: GRADING_HALL.floor, ...pointAhead(pointAhead(blackboard, blackboard.yaw, metres), blackboard.yaw + Math.PI / 2, aside) })
 
@@ -36,7 +36,7 @@ export class Gradebook {
     this.rng = rng
   }
 
-  gradeOf({ id }: Player) {
+  getGrade({ id }: Player) {
     return this.worn.get(id) ?? null
   }
 
@@ -57,9 +57,9 @@ export class Gradebook {
 
   restamp(players: readonly Player[]) {
     const [first, ...others] = shuffled(this.rng, players)
-    const old = this.gradeOf(first)!
-    const second = others.find((other) => this.gradeOf(other) !== old)
-    this.worn.set(first.id, second ? this.gradeOf(second)! : shuffled(this.rng, grades).find((grade) => grade !== old)!)
+    const old = this.getGrade(first)!
+    const second = others.find((other) => this.getGrade(other) !== old)
+    this.worn.set(first.id, second ? this.getGrade(second)! : shuffled(this.rng, grades).find((grade) => grade !== old)!)
     if (second) this.worn.set(second.id, old)
   }
 
@@ -75,7 +75,7 @@ export class Gradebook {
     return this.struck?.player === id ? null : this.worn.get(id)!
   }
 
-  viewFor(viewer: string | undefined, standing: readonly Player[]): Pick<GradesView, 'worn' | 'shadow'> {
+  viewWorn(viewer: string | undefined, standing: readonly Player[]): Pick<GradesView, 'worn' | 'shadow'> {
     const [last] = standing
     const isAlone = standing.length === 1 && last.id === viewer && this.worn.has(last.id)
     return {

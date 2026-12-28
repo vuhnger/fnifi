@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
 import { heightAt } from '../../../shared/map/building.ts'
 import type { LaptopView } from '../../../shared/game/state.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { flicker, merged, slab } from '../engine/shapes.ts'
 
 const WIDTH = 0.3126
@@ -15,7 +15,7 @@ const SHADOW_GREY = 0x1a1b1c
 const VISIBLE_DISTANCE = 40
 
 function drawKeyboard() {
-  const { canvas, context } = canvasOf(512, 362)
+  const { canvas, context } = createCanvas(512, 362)
   context.fillStyle = '#8b8d90'
   context.fillRect(0, 0, 512, 362)
   context.fillStyle = '#0d0d0e'
@@ -26,7 +26,7 @@ function drawKeyboard() {
   context.strokeStyle = '#74767a'
   context.lineWidth = 2
   context.strokeRect(148, 214, 216, 134)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 function blot(context: CanvasRenderingContext2D, colour: string | CanvasGradient, x: number, y: number, width: number, height: number) {
@@ -37,7 +37,7 @@ function blot(context: CanvasRenderingContext2D, colour: string | CanvasGradient
 }
 
 function drawRecording() {
-  const { canvas, context } = canvasOf(512, 330)
+  const { canvas, context } = createCanvas(512, 330)
   const glow = context.createRadialGradient(330, 90, 10, 300, 150, 340)
   glow.addColorStop(0, '#2c352f')
   glow.addColorStop(1, '#050706')
@@ -67,7 +67,7 @@ function drawRecording() {
   context.fillStyle = '#d8d6c6'
   context.font = '20px monospace'
   context.fillText('REC 03:12:44', 24, 38)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 let materials: { body: THREE.Material; keyboard: THREE.Material; screen: THREE.MeshStandardMaterial } | null = null

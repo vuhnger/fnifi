@@ -33,11 +33,11 @@ export function mixChoices(rng: Rng, right: string, wrong: readonly string[]) {
 
 const ask = (rng: Rng, kind: QuestionKind, given: string[], right: string, wrong: readonly string[]): Question => ({ kind, given, ...mixChoices(rng, right, shuffled(rng, wrong)) })
 
-const mistakesFor = (value: number) => [value ^ 1, value ^ 2, value ^ 4, value ^ 8, swapNibbles(value)].filter((mistake) => mistake > 0)
+const listMistakes = (value: number) => [value ^ 1, value ^ 2, value ^ 4, value ^ 8, swapNibbles(value)].filter((mistake) => mistake > 0)
 
 function askNumber(rng: Rng, kind: QuestionKind, max: number, given: (value: number) => string, choice: (value: number) => string) {
   const value = number(rng, 9, max)
-  return ask(rng, kind, [given(value)], choice(value), mistakesFor(value).map(choice))
+  return ask(rng, kind, [given(value)], choice(value), listMistakes(value).map(choice))
 }
 
 function askInputs(rng: Rng): Question {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { Footholds, groupOf } from '../../src/render/monster/forms/footholds.ts'
+import { Footholds, getGroup } from '../../src/render/monster/forms/footholds.ts'
 
 const STEP = 1 / 60
 const homes = [1, 0.4, -0.3, -0.9].flatMap((z) => [-0.9, 0.9].map((x) => ({ x, z, isHand: false })))
@@ -42,7 +42,7 @@ describe('footholds', () => {
     let shared = 0
     let moving = 0
     walk(1.5, 4, (_, swings) => {
-      const groups = [0, 1].map((group) => swings.some((swing, i) => swing < 0.7 && groupOf(i) === group))
+      const groups = [0, 1].map((group) => swings.some((swing, i) => swing < 0.7 && getGroup(i) === group))
       groups.forEach((isLifted, group) => { if (isLifted) lifted[group]++ })
       if (groups.some(Boolean)) moving++
       if (groups.every(Boolean)) shared++

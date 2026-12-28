@@ -23,18 +23,18 @@ const isHead = (_: string, at: THREE.Vector3) => at.y > 1.56 && Math.abs(at.x) <
 function drapeTorso(tailor: Tailor) {
   const top = 1.572
   const hem = 0.36
-  const heightOf = (along: number) => lerp(top, hem, along ** 1.25)
+  const getHeight = (along: number) => lerp(top, hem, along ** 1.25)
   tailor.drape({
     color: GOWN,
     rows: 40,
     columns: 52,
     holds: isTrunk,
-    frame: (along, angle) => ring(heightOf(along))(angle),
+    frame: (along, angle) => ring(getHeight(along))(angle),
     shape: (radii) => {
-      widenDownwards(radii, radii.findIndex((_, i) => heightOf(i / (radii.length - 1)) < 0.93))
+      widenDownwards(radii, radii.findIndex((_, i) => getHeight(i / (radii.length - 1)) < 0.93))
       smooth(radii, 2)
       offset(radii, (along, angle) => {
-        const y = heightOf(along)
+        const y = getHeight(along)
         const belt = Math.exp(-(((y - 1.05) / 0.035) ** 2))
         const skirt = smoothstep(1.03 - y, 0, 0.65)
         const loose = smoothstep(1.52 - y, 0, 0.16)
@@ -43,7 +43,7 @@ function drapeTorso(tailor: Tailor) {
         return 0.005 + loose * 0.014 + blouse - belt * 0.012 + skirt * 0.055 + folds * (0.003 * loose + skirt * 0.021) * (1 - belt * 0.5)
       })
       radii.forEach((row, i) => {
-        const open = smoothstep(1.55 - heightOf(i / (radii.length - 1)), 0, 0.08)
+        const open = smoothstep(1.55 - getHeight(i / (radii.length - 1)), 0, 0.08)
         row.forEach((radius, j) => {
           const collar = COLLAR + THROAT * Math.cos((TAU * j) / row.length)
           row[j] = Math.max(collar * (1 - open), Math.min(radius, lerp(collar, 0.4, open)))

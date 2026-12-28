@@ -238,7 +238,7 @@ async function buildCharacter(name: string) {
   }
 
   for (const material of document.getRoot().listMaterials()) {
-    const part = partOf(material)
+    const part = getPart(material)
     const color = await load(part, 'color')
     const normal = await load(part, 'normal')
     material.setBaseColorTexture(color).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(0).setRoughnessFactor(part === 'head' ? 0.62 : 0.88)
@@ -251,7 +251,7 @@ async function buildCharacter(name: string) {
   console.log(name, countTriangles(document), 'triangles', document.getRoot().listSkins()[0]?.listJoints().length, 'joints')
 }
 
-function partOf(material: Material) {
+function getPart(material: Material) {
   const name = material.getName().toLowerCase()
   if (name.includes('head')) return 'head'
   if (name.includes('opacity') || name.includes('hair')) return 'opacity'

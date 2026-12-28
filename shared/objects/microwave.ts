@@ -47,7 +47,7 @@ export class Microwave {
     this.sim.emit({ type: 'microwave', state: 'started' })
   }
 
-  returnFrom(player: Player) {
+  returnSocks(player: Player) {
     if (!this.isWanted || !player.bag.includes('socks')) return
     player.bag.splice(player.bag.indexOf('socks'), 1)
     this.satisfy()

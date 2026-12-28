@@ -4,7 +4,7 @@ import { KeyedLimiter, TokenBucket, findVisitor } from '../../server/limits.ts'
 import { Rooms } from '../../server/rooms.ts'
 import { START } from '../../shared/map/building.ts'
 import { CLIP_LENGTH, parseClientMessage } from '../../shared/game/protocol.ts'
-import { LAST_NIGHT, quotaFor } from '../../shared/game/nights.ts'
+import { LAST_NIGHT, getQuota } from '../../shared/game/nights.ts'
 import { MAX_PLAYERS } from '../../shared/game/rules.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
@@ -30,7 +30,7 @@ describe('server', () => {
     await bo.next('joined')
     ada.send({ t: 'proceed' })
     const { snapshot } = await bo.next('snapshot', (message) => message.snapshot.phase === 'playing')
-    expect(snapshot).toMatchObject({ night: 10, quota: quotaFor(10, 2) })
+    expect(snapshot).toMatchObject({ night: 10, quota: getQuota(10, 2) })
   })
 
   it('refuses a night that does not exist, and any night from a guest', () => {

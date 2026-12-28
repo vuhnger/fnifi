@@ -20,7 +20,7 @@ const BREACH_WIDTH = 1.3
 export type WallKind = 'plaster' | 'partition' | 'window' | 'ribbon' | 'glass' | 'rail' | 'counter' | 'entrance'
 export type Wall = { floor: Floor; x1: number; z1: number; x2: number; z2: number; kind: WallKind; rooms: [string, string] }
 
-export const lengthOf = ({ x1, z1, x2, z2 }: Pick<Wall, 'x1' | 'z1' | 'x2' | 'z2'>) => Math.hypot(x2 - x1, z2 - z1)
+export const measureWall = ({ x1, z1, x2, z2 }: Pick<Wall, 'x1' | 'z1' | 'x2' | 'z2'>) => Math.hypot(x2 - x1, z2 - z1)
 export type Opening = { floor: Floor; x: number; z: number; alongX: boolean; width: number }
 type Passage = Opening & { id: number; opensNight: number; rooms: [string, string] }
 export type Door = Passage & { kind: 'single' | 'double' | 'lift'; needsCard: boolean }
@@ -186,10 +186,10 @@ for (const { walledRoom, ...place } of breachPlans) {
 
 export const CARD_DOOR = doors.find(({ needsCard }) => needsCard)!
 export const descents = doors.filter(({ floor, rooms: sides }) => floor === UNDERGROUND + 1 && sides.some((id) => isUndergroundRoom(roomById(floor, id)))).map(({ id }) => id)
-export const sidesOf = ({ floor, x, z, alongX }: Opening, away: number) => [-away, away].map((step) => ({ floor, x: x + (alongX ? 0 : step), z: z + (alongX ? step : 0) }))
+export const listSides = ({ floor, x, z, alongX }: Opening, away: number) => [-away, away].map((step) => ({ floor, x: x + (alongX ? 0 : step), z: z + (alongX ? step : 0) }))
 const thresholds = descents
   .map((id) => doors[id])
-  .flatMap((door) => sidesOf(door, 1.1))
+  .flatMap((door) => listSides(door, 1.1))
   .filter((spot) => !isUnderground(spot))
 export const thresholdAbove = (body: { x: number; z: number }) => closest(thresholds, (spot) => distance(spot, body))!
 
@@ -224,7 +224,7 @@ export const FILAMENT_PRINTER = { floor: 2, x: 129.93, y: 0.74, z: -0.6 } as con
 export const PRINT_BED = { ...FILAMENT_PRINTER, y: FILAMENT_PRINTER.y + 0.1, z: FILAMENT_PRINTER.z + 0.06 }
 export const NEST = { floor: 1, x: -18.2, z: 2.6 }
 
-export function outlineOf(area: readonly { rects: readonly Rect[] }[], margin = 0.5): Rect {
+export function getOutline(area: readonly { rects: readonly Rect[] }[], margin = 0.5): Rect {
   const rects = area.flatMap((entry) => entry.rects)
   return {
     x0: Math.min(...rects.map(({ x0 }) => x0)) - margin,
@@ -234,7 +234,7 @@ export function outlineOf(area: readonly { rects: readonly Rect[] }[], margin = 
   }
 }
 
-export const bounds = outlineOf(rooms)
+export const bounds = getOutline(rooms)
 
 export const servesFloor = (stair: Stair, floor: Floor) => floor === stair.floor || floor === stair.floor + 1
 

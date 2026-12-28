@@ -35,6 +35,6 @@ export const shots = [
 
 export type ShotName = (typeof shots)[number]['name']
 
-export const framesOf = ({ seconds }: Shot) => Math.round(seconds * FRAMES_PER_SECOND)
+export const countFrames = ({ seconds }: Shot) => Math.round(seconds * FRAMES_PER_SECOND)
 
-export const startOf = (name: ShotName) => secondsBefore(name, shots)
+export const getStart = (name: ShotName) => secondsBefore(name, shots)

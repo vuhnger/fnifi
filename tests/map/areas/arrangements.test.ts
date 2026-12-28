@@ -16,14 +16,14 @@ describe('things left on tables', () => {
     expect(planArrangements(7, 2)).toEqual(planArrangements(7, 2))
     expect(planArrangements(8, 2)).not.toEqual(planArrangements(7, 2))
     expect(planArrangements(7, 5).length).toBeGreaterThan(planArrangements(7, 1).length)
-    const variantOf = (night: number) => {
+    const getVariant = (night: number) => {
       const sim = new Simulation(3)
       sim.addPlayer('ada', 'Ada')
       sim.startNight(night)
       return sim.snapshot('ada').variant
     }
-    expect(variantOf(2)).toBe(variantOf(2))
-    expect(variantOf(3)).not.toBe(variantOf(2))
+    expect(getVariant(2)).toBe(getVariant(2))
+    expect(getVariant(3)).not.toBe(getVariant(2))
   })
 
   it('never cover a place where a bottle can stand', () => {

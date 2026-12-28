@@ -89,7 +89,7 @@ export class Supplies {
     this.lay(kind, homes[kind])
   }
 
-  scatterFrom(body: Body, loads: readonly Load[], free: readonly Spot[]) {
+  scatterLoads(body: Body, loads: readonly Load[], free: readonly Spot[]) {
     const spots = shuffled(this.rng, free)
     for (const load of loads) {
       const spot = load.kind === 'last' || load.kind === 'socks' ? homes[load.kind] : load.kind === 'key' ? null : spots.pop()

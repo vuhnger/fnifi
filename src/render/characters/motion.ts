@@ -28,7 +28,7 @@ export function aimAhead({ position, target }: THREE.SpotLight, yaw: number, dro
   target.position.set(position.x + Math.sin(yaw) * LAMP_AIM, position.y - drop, position.z + Math.cos(yaw) * LAMP_AIM)
 }
 
-export const gaitOf = (speed: number, crouched: boolean): ClipName => (speed < 0.2 ? (crouched ? 'crouch' : 'idle') : isRunning(speed) ? 'run' : 'walk')
+export const getGait = (speed: number, crouched: boolean): ClipName => (speed < 0.2 ? (crouched ? 'crouch' : 'idle') : isRunning(speed) ? 'run' : 'walk')
 
 export const lay = (body: THREE.Object3D, lying: boolean, height = 0) => {
   body.rotation.x = lying ? -Math.PI / 2 : 0

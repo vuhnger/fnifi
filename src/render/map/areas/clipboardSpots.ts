@@ -19,7 +19,7 @@ export const clipboardSpots: Spot[] = [
 
 const NIGHTS = strings.clipboards.canteen.nights.length
 
-export function sheetFor(index: number, night: number) {
+export function getSheet(index: number, night: number) {
   const { area } = clipboardSpots[(index + Math.floor((night - 1) / NIGHTS)) % clipboardSpots.length]
   const { title, hand, nights } = strings.clipboards[area]
   return { title, hand, lines: nights[(night - 1) % NIGHTS] }

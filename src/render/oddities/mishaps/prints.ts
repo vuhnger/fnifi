@@ -16,7 +16,7 @@ export const SOLE: Oval[] = [[0, -0.105, 0.034, 0.04, 0], ...[0.02, 0.045, 0.07,
 
 const drawOval = (color: number, [x, y, width, height, turn]: Oval, segments: number) => painted(new THREE.CircleGeometry(1, segments).scale(width, height, 1).rotateZ(turn).translate(x, y, 0), color)
 export const drawPrint = (ovals: Oval[], side: number, color = SMEAR) => merged(ovals.map(([x, y, width, height, turn]) => drawOval(color, [x * side, y, width, height, turn * side], 9)))
-export const sideOf = (index: number) => (index % 2 ? 1 : -1)
+export const getSide = (index: number) => (index % 2 ? 1 : -1)
 
 function drawHand(rng: Rng, side: number) {
   const drips = [-0.02, 0.012, 0.03].map((x) => {
@@ -27,13 +27,13 @@ function drawHand(rng: Rng, side: number) {
 }
 
 const reaches: Places = (rng, index) => {
-  const side = sideOf(index)
+  const side = getSide(index)
   const turn = new THREE.Matrix4().makeRotationZ(-side * between(rng, 0.05, 0.5))
   return new THREE.Matrix4().makeTranslation(-1.1 + index * 0.24, 1.35 + side * 0.13 + Math.sin(index * 0.9) * 0.24, 0.007).multiply(turn)
 }
 
 const steps: Places = (rng, index) => {
-  const side = sideOf(index)
+  const side = getSide(index)
   const flat = new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
   return new THREE.Matrix4().makeTranslation(side * between(rng, 0.075, 0.1), 0.006, index * PRINTS.feet.stride).multiply(new THREE.Matrix4().makeRotationY(side * between(rng, 0.05, 0.2))).multiply(flat)
 }
@@ -55,7 +55,7 @@ export class Prints extends PlacedEffect {
     const rng = createRng(seed)
     const { draw, place } = looks[kind]
     this.plan = PRINTS[kind]
-    this.geometry = merged(Array.from({ length: this.plan.count }, (_, i) => draw(rng, sideOf(i)).applyMatrix4(place(rng, i))))
+    this.geometry = merged(Array.from({ length: this.plan.count }, (_, i) => draw(rng, getSide(i)).applyMatrix4(place(rng, i))))
     this.root.add(new THREE.Mesh(this.geometry, wet))
   }
 

@@ -67,7 +67,7 @@ export class Grading extends Objective {
   }
 
   private isSettled() {
-    return this.sim.standing().every((player) => markUnder(player.body) === this.book.gradeOf(player))
+    return this.sim.standing().every((player) => markUnder(player.body) === this.book.getGrade(player))
   }
 
   private refuse(site: Site, signer: string) {
@@ -119,7 +119,7 @@ export class Grading extends Objective {
     this.examiner.release()
   }
 
-  protected gradesFor(viewer: string | undefined): GradesView {
+  protected viewGrades(viewer: string | undefined): GradesView {
     const { call } = this.examiner
     return {
       isOpen: this.isOpen,
@@ -128,7 +128,7 @@ export class Grading extends Objective {
       missing: this.missing().map(({ id }) => id),
       called: call?.player.id ?? null,
       left: Math.max(0, call?.left ?? 0),
-      ...this.book.viewFor(viewer, this.sim.standing()),
+      ...this.book.viewWorn(viewer, this.sim.standing()),
     }
   }
 }

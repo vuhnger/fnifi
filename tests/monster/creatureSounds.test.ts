@@ -6,7 +6,7 @@ import { DRAINED_LOOK } from '../../shared/player/look.ts'
 import type { DroneView, FollowerView, LectureView, MonsterView, PossessionView, SurgeonView, TrapView, GuardRobotView, RunView } from '../../shared/game/state.ts'
 import { REPLICA_FLOOR } from '../../shared/map/terminals.ts'
 import { type Form, forms } from '../../shared/monster/forms.ts'
-import { animalShare, Calls, chooseCall, type Temper, temperOf } from '../../src/audio/monster/calls.ts'
+import { animalShare, Calls, chooseCall, type Temper, getTemper } from '../../src/audio/monster/calls.ts'
 import type { SoundOptions } from '../../src/audio/engine/engine.ts'
 import { Illusions, layTrail } from '../../src/audio/oddities/illusions.ts'
 import type { SoundscapeState } from '../../src/audio/map/mood.ts'
@@ -51,7 +51,7 @@ function run(seconds: number, step: (time: number, dt: number) => void) {
   for (let time = 0; time < seconds; time += dt) step(time, dt)
 }
 
-const gapsOf = (times: number[]) => times.slice(1).map((time, index) => time - times[index])
+const listGaps = (times: number[]) => times.slice(1).map((time, index) => time - times[index])
 
 describe('shot queue', () => {
   it('plays at once, after a wait or never when cleared', () => {
@@ -83,7 +83,7 @@ describe('crawling overhead', () => {
 
   it('limps and clinks only when it is really him', () => {
     const real = listen({ ...monster, cling: 3.2 }, listener, 20)
-    const gaps = gapsOf(real.filter(({ name }) => name === 'crawl').map(({ time }) => time))
+    const gaps = listGaps(real.filter(({ name }) => name === 'crawl').map(({ time }) => time))
     expect(Math.max(...gaps)).toBeGreaterThan(Math.min(...gaps) * 1.8)
     expect(real.some(({ name }) => name === 'clink')).toBe(true)
     expect(real.every(({ options }) => options.x === monster.x && options.z === monster.z)).toBe(true)
@@ -93,7 +93,7 @@ describe('crawling overhead', () => {
     const imagined = listen(monster)
     expect(imagined.length).toBeGreaterThan(8)
     expect(imagined.every(({ name }) => name === 'crawl' || name === 'scuttle')).toBe(true)
-    const beats = gapsOf(imagined.map(({ time }) => time)).filter((gap) => gap < 5)
+    const beats = listGaps(imagined.map(({ time }) => time)).filter((gap) => gap < 5)
     expect(Math.max(...beats) - Math.min(...beats)).toBeLessThan(0.11)
   })
 
@@ -151,12 +151,12 @@ describe('footsteps overhead', () => {
 
 describe('calls', () => {
   it('follow what he is doing', () => {
-    expect(temperOf({ state: 'patrol', cling: -1 })).toBe('roaming')
-    expect(temperOf({ state: 'patrol', cling: 3.2 })).toBe('stalking')
-    expect(temperOf({ state: 'search', cling: 0 })).toBe('searching')
-    expect(temperOf({ state: 'chase', cling: 3.2 })).toBe('hunting')
-    expect(temperOf({ state: 'absent', cling: -1 })).toBeNull()
-    expect(temperOf({ state: 'stunned', cling: -1 })).toBeNull()
+    expect(getTemper({ state: 'patrol', cling: -1 })).toBe('roaming')
+    expect(getTemper({ state: 'patrol', cling: 3.2 })).toBe('stalking')
+    expect(getTemper({ state: 'search', cling: 0 })).toBe('searching')
+    expect(getTemper({ state: 'chase', cling: 3.2 })).toBe('hunting')
+    expect(getTemper({ state: 'absent', cling: -1 })).toBeNull()
+    expect(getTemper({ state: 'stunned', cling: -1 })).toBeNull()
   })
 
   it('turn from human to animal as the nights pass', () => {

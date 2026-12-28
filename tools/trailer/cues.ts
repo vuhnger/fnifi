@@ -1,14 +1,14 @@
 import type { LoopName, OneShotName } from '../../src/audio/engine/synth.ts'
-import { framesOf, FRAMES_PER_SECOND, type ShotName, shots, startOf } from './shots.ts'
+import { countFrames, FRAMES_PER_SECOND, type ShotName, shots, getStart } from './shots.ts'
 
 type Mood = { pan?: number; speed?: number; variant?: number }
 export type Cue = Mood & { sound: OneShotName | LoopName; start: number; gain: number; seconds?: number; isReversed?: boolean }
 
-export const TRAILER_SECONDS = shots.reduce((sum, shot) => sum + framesOf(shot), 0) / FRAMES_PER_SECOND
-export const CUTS = [startOf('hunt') + 6.1, startOf('silence'), startOf('spider') + 4.1]
+export const TRAILER_SECONDS = shots.reduce((sum, shot) => sum + countFrames(shot), 0) / FRAMES_PER_SECOND
+export const CUTS = [getStart('hunt') + 6.1, getStart('silence'), getStart('spider') + 4.1]
 
-const hit = (shot: ShotName, offset: number, sound: OneShotName, gain: number, mood: Mood = {}): Cue => ({ sound, start: startOf(shot) + offset, gain, ...mood })
-const bed = (from: ShotName, to: ShotName, sound: LoopName, gain: number, mood: Mood = {}): Cue => ({ sound, start: startOf(from), seconds: startOf(to) - startOf(from), gain, ...mood })
+const hit = (shot: ShotName, offset: number, sound: OneShotName, gain: number, mood: Mood = {}): Cue => ({ sound, start: getStart(shot) + offset, gain, ...mood })
+const bed = (from: ShotName, to: ShotName, sound: LoopName, gain: number, mood: Mood = {}): Cue => ({ sound, start: getStart(from), seconds: getStart(to) - getStart(from), gain, ...mood })
 const beat = (shot: ShotName, offsets: number[], sound: OneShotName, gain: number, mood: Mood = {}) =>
   offsets.map((offset, index) => hit(shot, offset, sound, gain, { variant: index % 2, pan: index % 2 ? 0.15 : -0.15, ...mood }))
 const steps = (from: number, to: number, gap: number) => Array.from({ length: Math.floor((to - from) / gap) + 1 }, (_, index) => from + index * gap)
@@ -89,7 +89,7 @@ export const cues: Cue[] = [
   hit('bike', 0, 'bikeBell', 1),
   hit('bike', 0.2, 'rage', 0.9, { speed: 1.1 }),
   hit('grin', 0, 'stingerCluster', 1, { speed: 1.3 }),
-  { sound: 'stingerCluster', start: startOf('silence') - 3.6, gain: 0.8, isReversed: true },
+  { sound: 'stingerCluster', start: getStart('silence') - 3.6, gain: 0.8, isReversed: true },
 
   hit('silence', 0.9, 'clink', 0.12, { pan: -0.6 }),
 

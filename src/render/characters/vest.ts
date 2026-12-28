@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { canvasOf } from '../engine/canvas.ts'
+import { createCanvas } from '../engine/canvas.ts'
 import { bindMatrix } from './skin.ts'
 import { weighVertices } from './bake.ts'
 import type { Character } from './character.ts'
@@ -15,7 +15,7 @@ export function wearVest(character: Character, mesh: THREE.SkinnedMesh) {
   const material = mesh.material as THREE.MeshStandardMaterial
   const { image, flipY, colorSpace } = material.map!
   const { width, height } = image as HTMLCanvasElement
-  const { canvas, context } = canvasOf(width, height, { willReadFrequently: true })
+  const { canvas, context } = createCanvas(width, height, { willReadFrequently: true })
   context.drawImage(image as HTMLCanvasElement, 0, 0)
   const picture = context.getImageData(0, 0, width, height)
   const plain = picture.data.slice()

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { doors } from '../../../shared/map/building.ts'
-import { leafKindOf } from '../../../src/render/map/shell/leaves.ts'
+import { getLeafKind } from '../../../src/render/map/shell/leaves.ts'
 
-const kindInto = (room: string) => doors.filter(({ rooms }) => rooms.includes(room)).map(leafKindOf)
+const kindInto = (room: string) => doors.filter(({ rooms }) => rooms.includes(room)).map(getLeafKind)
 
 describe('the doors', () => {
   it('look like the room they lead to', () => {
@@ -14,6 +14,6 @@ describe('the doors', () => {
     expect(kindInto('r1242')).toContain('office')
     expect(kindInto('gamma')[0]).toBe('partition')
     expect(kindInto('library')).toContain('glazed')
-    expect(leafKindOf({ floor: -1, kind: 'single', rooms: ['culvert', 'escape'] })).toBe('pub')
+    expect(getLeafKind({ floor: -1, kind: 'single', rooms: ['culvert', 'escape'] })).toBe('pub')
   })
 })

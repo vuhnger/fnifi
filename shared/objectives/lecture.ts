@@ -5,8 +5,8 @@ import { LECTURE } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { LectureStage, LectureView } from '../game/state.ts'
 import { type Hall, hallsOn } from './halls.ts'
-import { Objective, type Setting, type Site, limitFor } from './objective.ts'
-import { type Placement, roomsFor, walkFrom } from './sites.ts'
+import { Objective, type Setting, type Site, getTimeLimit } from './objective.ts'
+import { type Placement, listSiteRooms, measureWalk } from './sites.ts'
 
 export class Lecture extends Objective {
   readonly kind = 'lecture'
@@ -20,7 +20,7 @@ export class Lecture extends Objective {
 
   constructor(setting: Setting, hall: Hall) {
     const seats = hall.seats.slice(0, setting.sim.players.size).map((seat): Placement => ({ floor: hall.floor, room: hall.room, kind: 'seat', ...seat }))
-    super(setting, seats, seats.map(() => LECTURE.sitSeconds), limitFor(setting.sim, seats) + LECTURE.gatherSeconds)
+    super(setting, seats, seats.map(() => LECTURE.sitSeconds), getTimeLimit(setting.sim, seats) + LECTURE.gatherSeconds)
     this.hall = hall
   }
 
@@ -132,9 +132,9 @@ export class Lecture extends Objective {
 export function launchLecture(setting: Setting) {
   const { sim, rng } = setting
   const isHaunted = (hall: Hall) => sim.oddities?.view().some(({ floor, x, z }) => floor === hall.floor && roomAt(floor, x, z)?.id === hall.room)
-  const isUsable = (hall: Hall) => !isHaunted(hall) && !sim.world.doorLocked[hall.door.id] && roomsFor('seat', sim.night).some(({ floor, id }) => floor === hall.floor && id === hall.room)
+  const isUsable = (hall: Hall) => !isHaunted(hall) && !sim.world.doorLocked[hall.door.id] && listSiteRooms('seat', sim.night).some(({ floor, id }) => floor === hall.floor && id === hall.room)
   const usable = hallsOn(sim.night).filter(isUsable)
   if (usable.length === 0) return null
-  const approach = (hall: Hall) => Math.max(...sim.standing().map(({ body }) => walkFrom(hall, body)))
+  const approach = (hall: Hall) => Math.max(...sim.standing().map(({ body }) => measureWalk(hall, body)))
   return new Lecture(setting, pick(rng, usable.sort((a, b) => approach(a) - approach(b)).slice(0, 3)))
 }

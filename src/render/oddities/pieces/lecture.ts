@@ -12,7 +12,7 @@ import { HAND } from '../../engine/fonts.ts'
 import { type Figure, gloom, sculpt } from '../../characters/figures.ts'
 import { Screen } from './screen.ts'
 import type { Act, Glow } from './act.ts'
-import { at, ease, flicker, turnTo } from '../../engine/shapes.ts'
+import { at, ease, flicker, getTurn } from '../../engine/shapes.ts'
 
 const CROWD = 26
 const LINES = 7
@@ -122,7 +122,7 @@ export class Lecture implements Act {
       pivot.makeTranslation(figure.neck)
       back.makeTranslation(figure.neck.clone().negate())
       seats.forEach((seat, index) => {
-        const toward = eye ? turnTo(seat.yaw, bearing(seat, eye)) : 0
+        const toward = eye ? getTurn(seat.yaw, bearing(seat, eye)) : 0
         const sway = Math.sin(time * 0.9) * 0.05
         const jerk = turned > 0.98 ? Math.sin(time * 41 + index) * 0.012 : 0
         tilt.set((1 - turned) * (0.2 + seat.delay * 0.12), toward * turned + sway * (1 - turned) + jerk, turned * (seat.delay - 0.5) * 0.55 + sway * (1 - turned))
@@ -185,7 +185,7 @@ export class Lecture implements Act {
     lecturer.tilt(lecturer.bone('R_Forearm'), -0.34 + Math.sin(time * 8.7) * 0.09 * strokes)
     lecturer.tilt(lecturer.bone('R_UpperArm'), 0.18 + Math.sin(time * 1.1) * 0.16 * strokes, UP)
     lecturer.tilt(neck, 0.3 * strokes)
-    const toward = turnTo(lecturer.root.rotation.y, bearing(lecturer.root.position, eye)) * turned
+    const toward = getTurn(lecturer.root.rotation.y, bearing(lecturer.root.position, eye)) * turned
     lecturer.tilt(neck, toward * 0.35, UP)
     lecturer.tilt(head, toward * 0.65, UP)
     lecturer.tilt(head, 0.45 * turned, AHEAD)

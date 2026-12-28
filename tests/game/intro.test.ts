@@ -1,15 +1,15 @@
 import { expect, test } from 'vitest'
 import { heightAt, roomAt } from '../../shared/map/building.ts'
 import { beds, hits } from '../../src/game/intro/cues.ts'
-import { INTRO_SECONDS, shotAt, shots, startOf } from '../../src/game/intro/shots.ts'
+import { INTRO_SECONDS, shotAt, shots, getShotStart } from '../../src/game/intro/shots.ts'
 import { LOCKER, PHONE } from '../../src/game/intro/spots.ts'
 import { takes } from '../../src/game/intro/takes.ts'
 import { strings } from '../../src/locales/strings.ts'
 
 test('every moment of the film belongs to one shot', () => {
   for (const { name, seconds } of shots) {
-    expect(shotAt(startOf(name))).toMatchObject({ name, age: 0 })
-    expect(shotAt(startOf(name) + seconds - 0.01).name).toBe(name)
+    expect(shotAt(getShotStart(name))).toMatchObject({ name, age: 0 })
+    expect(shotAt(getShotStart(name) + seconds - 0.01).name).toBe(name)
   }
   expect(INTRO_SECONDS).toBeLessThan(50)
 })

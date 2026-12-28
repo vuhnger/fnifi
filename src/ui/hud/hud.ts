@@ -24,7 +24,7 @@ import { MarkPins } from './markPins.ts'
 import { listFirstKeys } from '../keys.ts'
 import { describeDepth } from './descent.ts'
 import { describeFootage, describeTrance } from './lecture.ts'
-import { messageFor } from './messages.ts'
+import { getMessage } from './messages.ts'
 import { canUse, describeTarget } from './prompts.ts'
 import { BottleCount } from './bottleCount.ts'
 import { DeliveryList } from './deliveries.ts'
@@ -77,7 +77,7 @@ export function describeCondition({ snapshot, self, spectating, isReconnecting }
   return status === 'dead' ? hud.gone : ''
 }
 
-const scaleTo = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
+const scaleBar = (bar: HTMLElement, share: number) => (bar.style.transform = `scaleX(${share.toFixed(3)})`)
 
 export class Hud {
   readonly root: HTMLElement
@@ -179,7 +179,7 @@ export class Hud {
 
   hear(event: GameEvent, self: string, snapshot: Snapshot) {
     if (event.type === 'pickup' && event.kind === 'note' && event.player === self) return this.showNote(event.note)
-    const message = messageFor(event, { self, snapshot })
+    const message = getMessage(event, { self, snapshot })
     if (!message || (message.isCaption && !this.settings.captions)) return
     const element = message.isCaption ? this.caption : this.toast
     text(element, message.text)
@@ -241,16 +241,16 @@ export class Hud {
   }
 
   private updateBars({ self, stamina }: HudState, dt: number) {
-    scaleTo(this.battery, self.battery)
+    scaleBar(this.battery, self.battery)
     this.battery.parentElement!.classList.toggle('empty', self.battery < LOW_BATTERY)
     const isDiving = isInPond(self)
-    scaleTo(this.lungs, isDiving ? self.air : stamina)
+    scaleBar(this.lungs, isDiving ? self.air : stamina)
     this.lungsBox.classList.toggle('on', isDiving || stamina < 0.98)
     this.lungsBox.classList.toggle('air', isDiving)
     this.lungsBox.classList.toggle('empty', isDiving && self.air < LOW_AIR)
     this.progress.classList.toggle('on', self.hold !== null)
     this.progress.classList.toggle('shared', self.hold?.isShared ?? false)
-    scaleTo(this.bar, this.meter.update(self.hold, dt))
+    scaleBar(this.bar, this.meter.update(self.hold, dt))
   }
 
   private updatePrompt({ self, target, digits, isReconnecting }: HudState) {

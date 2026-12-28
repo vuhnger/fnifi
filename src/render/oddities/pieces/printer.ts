@@ -3,10 +3,10 @@ import { strings } from '../../../locales/strings.ts'
 import { clamp, distance } from '../../../../shared/common/math.ts'
 import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
 import type { OddityView } from '../../../../shared/oddities/oddity.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { DOTS, MONO, typefaces } from '../../engine/fonts.ts'
 import type { Act, Glow } from './act.ts'
-import { at, levelOf } from '../../engine/shapes.ts'
+import { at, getFloorLevel } from '../../engine/shapes.ts'
 
 const PAGES = 44
 const PAGE_RATE = 2.6
@@ -16,8 +16,8 @@ const near = (view: OddityView, model: Prop['model']) =>
   props.filter((prop) => prop.model === model && prop.floor === view.floor).sort((a, b) => distance(a, view) - distance(b, view))[0]
 
 function pageTexture() {
-  const { canvas, context } = canvasOf(256, 362)
-  const texture = textureOf(canvas)
+  const { canvas, context } = createCanvas(256, 362)
+  const texture = createTexture(canvas)
   const print = () => {
     context.fillStyle = '#cfccc0'
     context.fillRect(0, 0, 256, 362)
@@ -58,7 +58,7 @@ export class Printer implements Act {
   show(view: OddityView | null) {
     if (view && view.id !== this.view?.id) {
       const prop = near(view, 'printer')
-      this.root.position.set(prop.x, levelOf(prop.floor) + prop.y, prop.z)
+      this.root.position.set(prop.x, getFloorLevel(prop.floor) + prop.y, prop.z)
       this.root.rotation.y = prop.yaw
       this.root.updateMatrixWorld()
       this.glow.position.copy(this.root.localToWorld(at(0, 1.45, 0.3)))

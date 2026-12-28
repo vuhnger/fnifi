@@ -9,7 +9,7 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 const INK = 0x1b1d2a
 const CURL = 0.16
 
-export function spreadFrom(rng: Rng, count: number, width: number, height: number, bottom: number) {
+export function createSpread(rng: Rng, count: number, width: number, height: number, bottom: number) {
   const [lobes, start] = [between(rng, 0.12, 0.24), rng() * 9]
   return Array.from({ length: count }, (_, i) => {
     const share = i / count

@@ -176,4 +176,4 @@ const deaths = {
 
 export type DeathName = keyof typeof deaths
 export const deathNames = Object.keys(deaths) as DeathName[]
-export const deathOf = (name: DeathName): Death => deaths[name]
+export const getDeath = (name: DeathName): Death => deaths[name]

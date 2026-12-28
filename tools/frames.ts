@@ -138,12 +138,12 @@ function runLeg({ name, points, seconds = 30, spin, meets, quality, doors }: Rou
       last = walker.body
       walker.stamina = 1
       const { body } = walker
-      const distanceTo = (spot: Body) => (spot.floor === body.floor ? Math.hypot(spot.x - body.x, spot.z - body.z) : Infinity)
+      const measureDistance = (spot: Body) => (spot.floor === body.floor ? Math.hypot(spot.x - body.x, spot.z - body.z) : Infinity)
       if (spin) walker.yaw += spin * dt
-      while (ahead.length && distanceTo(ahead[0]) < 0.4) ahead.shift()
+      while (ahead.length && measureDistance(ahead[0]) < 0.4) ahead.shift()
       if (ahead.length) walker.yaw = Math.atan2(ahead[0].x - body.x, ahead[0].z - body.z)
       doors.forEach((opening, id) => {
-        if (opened.has(id) || sim.world.doorOpen[id] || distanceTo(opening) > 1.8) return
+        if (opened.has(id) || sim.world.doorOpen[id] || measureDistance(opening) > 1.8) return
         opened.add(id)
         fnifi.session!.act({ type: 'door', id })
       })

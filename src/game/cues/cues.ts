@@ -244,4 +244,4 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   scare: (event, { self }) => (event.player === self ? scareCues[event.kind](event) : []),
 }
 
-export const cuesFor = (event: GameEvent, ears: Ears) => handleEvent(eventCues, event, ears) ?? []
+export const listCues = (event: GameEvent, ears: Ears) => handleEvent(eventCues, event, ears) ?? []

@@ -7,7 +7,7 @@ import { type TouchEvent, touchables } from '../../shared/objects/touch.ts'
 const machine = touchables.find(({ kind }) => kind === 'vending')!
 const [drink, battery, laptop] = goods.map((_, index) => index)
 
-function shopWith(money: number, bag: ItemKind[] = []) {
+function createShopper(money: number, bag: ItemKind[] = []) {
   const sim = new Simulation(7)
   const player = sim.addPlayer('a', 'Ada')!
   sim.startNight(1)
@@ -25,7 +25,7 @@ function shopWith(money: number, bag: ItemKind[] = []) {
 describe('a vending machine', () => {
   it('sells every good for its price and leaves nothing on the floor', () => {
     for (const [choice, { kind, price }] of goods.entries()) {
-      const { sim, player, buy } = shopWith(price + 1)
+      const { sim, player, buy } = createShopper(price + 1)
       player.battery = 0.2
       const lying = sim.supplies.items.length
       expect(buy(choice), kind).toMatchObject([{ outcome: 'vendedItem', player: 'a' }])
@@ -37,10 +37,10 @@ describe('a vending machine', () => {
   })
 
   it.each([
-    ['too little money', () => shopWith(goods[drink].price - 1), drink],
-    ['one already carried', () => shopWith(100, ['laptop']), laptop],
-    ['a full battery', () => shopWith(100), battery],
-    ['an unknown good', () => shopWith(100), goods.length],
+    ['too little money', () => createShopper(goods[drink].price - 1), drink],
+    ['one already carried', () => createShopper(100, ['laptop']), laptop],
+    ['a full battery', () => createShopper(100), battery],
+    ['an unknown good', () => createShopper(100), goods.length],
   ])('refuses %s without taking money', (_, open, choice) => {
     const { sim, player, buy } = open()
     const before = { money: sim.money, bag: [...player.bag] }
@@ -49,30 +49,30 @@ describe('a vending machine', () => {
   })
 
   it('refuses a player who is away, down or without power, and anything that is no machine', () => {
-    const far = shopWith(100)
+    const far = createShopper(100)
     far.player.body = { ...far.player.body, x: far.player.body.x + 6 }
     expect(far.buy(drink)).toEqual([])
-    const down = shopWith(100)
+    const down = createShopper(100)
     down.player.status = 'downed'
     expect(down.buy(drink)).toEqual([])
-    const dark = shopWith(100)
+    const dark = createShopper(100)
     dark.sim.powered = false
     expect(dark.buy(drink)).toEqual([])
-    const other = shopWith(100)
+    const other = createShopper(100)
     expect(other.buy(drink, touchables.find(({ kind }) => kind === 'bin')!.id)).toEqual([])
     expect(other.buy(drink, 1e9)).toEqual([])
     expect([far, down, dark, other].map(({ sim }) => sim.money)).toEqual([100, 100, 100, 100])
   })
 
   it('still sells to a player with a bag full of bottles', () => {
-    const { player, buy } = shopWith(100, Array.from({ length: 6 }, () => 'can' as const))
+    const { player, buy } = createShopper(100, Array.from({ length: 6 }, () => 'can' as const))
     player.battery = 0.1
     expect(buy(battery)).toHaveLength(1)
     expect(player.battery).toBeCloseTo(0.6)
   })
 
   it('gives the money back when the night is lost', () => {
-    const { sim, player, buy } = shopWith(0)
+    const { sim, player, buy } = createShopper(0)
     sim.money = goods[drink].price
     buy(drink)
     player.status = 'dead'

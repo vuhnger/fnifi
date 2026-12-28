@@ -3,16 +3,16 @@ import { type Room, roomAt } from '../../../../shared/map/building.ts'
 import { type Prop, props } from '../../../../shared/map/furniture/furniture.ts'
 import type { OddityView } from '../../../../shared/oddities/oddity.ts'
 import { noise } from '../../engine/noise.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { displaceShader } from '../../engine/displacement.ts'
-import { at, levelOf } from '../../engine/shapes.ts'
+import { at, getFloorLevel } from '../../engine/shapes.ts'
 
 const HUNG = 0.14
 const WIDTH = 1024
 const HEIGHT = 410
 const SCREEN_ASPECT = WIDTH / HEIGHT
 
-const boardIn = (room: Room) => {
+const findBoard = (room: Room) => {
   const inside = (model: Prop['model']) => props.find((prop) => prop.model === model && prop.room === room.id && prop.floor === room.floor)
   return { board: inside('board') ?? inside('whiteboard'), projector: inside('projector') }
 }
@@ -78,10 +78,10 @@ export class Screen {
   private readonly uniforms
 
   constructor() {
-    const { canvas, context } = canvasOf(WIDTH, HEIGHT)
+    const { canvas, context } = createCanvas(WIDTH, HEIGHT)
     this.canvas = canvas
     this.context = context
-    this.texture = textureOf(canvas)
+    this.texture = createTexture(canvas)
     this.uniforms = {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       words: { value: this.texture },
@@ -140,21 +140,21 @@ export class Screen {
 
   hang({ floor, x, z }: Pick<OddityView, 'floor' | 'x' | 'z'>, isPaper = false): THREE.Vector3 | null {
     const room = roomAt(floor, x, z)
-    const { board, projector } = room ? boardIn(room) : {}
+    const { board, projector } = room ? findBoard(room) : {}
     if (!board) return null
     const { mesh, beam } = this
     const chalk = board.model === 'board'
     const [width, height] = chalk ? [6.2, 1.7] : [2.9, 1.14]
     const forward = at(Math.sin(board.yaw), 0, Math.cos(board.yaw))
-    const middle = at(board.x, levelOf(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
+    const middle = at(board.x, getFloorLevel(board.floor) + board.y + (chalk ? 0.95 : 0.6), board.z)
     this.cover(width, height, chalk && !isPaper)
     mesh.position.copy(middle).addScaledVector(forward, isPaper ? HUNG : chalk ? 0.09 : 0.03)
     mesh.rotation.y = board.yaw
-    const lens = projector ? at(projector.x, levelOf(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(levelOf(board.floor) + 2.95)
+    const lens = projector ? at(projector.x, getFloorLevel(projector.floor) + projector.y + 0.02, projector.z) : middle.clone().addScaledVector(forward, 7.5).setY(getFloorLevel(board.floor) + 2.95)
     const { x: wide, y: tall } = mesh.scale
     const right = at(forward.z, 0, -forward.x)
     beam.aim(lens, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([side, up]) => mesh.position.clone().addScaledVector(right, (side * wide) / 2).setY(middle.y + (up * tall) / 2)))
-    return middle.addScaledVector(forward, chalk ? 2.6 : 1.9).setY(levelOf(board.floor) + 1.05)
+    return middle.addScaledVector(forward, chalk ? 2.6 : 1.9).setY(getFloorLevel(board.floor) + 1.05)
   }
 
   private cover(width: number, height: number, chalk: boolean) {

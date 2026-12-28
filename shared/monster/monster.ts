@@ -1,6 +1,6 @@
 import { type Opening, CEILING_HEIGHT, EXIT, INWARD_YAW, doors, insideExit, passages, roomAt, stairAt } from '../map/building.ts'
 import { clingable } from './climbing.ts'
-import { Crawler, HANGING, HUNTING, ROAMING, SEARCHING, clingOf, landingUnder, spotOf } from './crawler.ts'
+import { Crawler, HANGING, HUNTING, ROAMING, SEARCHING, measureCling, landingUnder, getSpot } from './crawler.ts'
 import { bodyOn, perchAbove } from '../map/crawlways.ts'
 import type { Side, Spot } from '../map/surfaces.ts'
 import { gallopStart } from './gallop.ts'
@@ -57,7 +57,7 @@ function fromOpening({ x, z, alongX, width }: Opening, spot: Point) {
   return Math.hypot(through, Math.max(0, along - width / 2))
 }
 
-const inFrontOf = (locker: (typeof lockers)[number]): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, 0.8) })
+const getLockerFront = (locker: (typeof lockers)[number]): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, 0.8) })
 
 export class Monster extends Walker {
   state: MonsterState = 'absent'
@@ -323,7 +323,7 @@ export class Monster extends Walker {
   }
 
   provoke() {
-    const prey = this.nearestTo(this.body)
+    const prey = this.findNearestPlayer(this.body)
     if (prey) this.alert(prey)
   }
 
@@ -455,7 +455,7 @@ export class Monster extends Walker {
   private shadow(dt: number) {
     if (!this.quarry) return
     const { player: { body }, distance } = this.quarry
-    if (gap(this.body, body) < distance && this.hasLineTo(body, distance)) return void this.face(body, dt, FOOT.turn)
+    if (gap(this.body, body) < distance && this.hasClearLine(body, distance)) return void this.face(body, dt, FOOT.turn)
     if (this.isRepathDue(dt, STALK.repathSeconds) && !this.travel(body)) return this.retreat()
     this.follow(dt, STALK.pace)
   }
@@ -508,7 +508,7 @@ export class Monster extends Walker {
 
   private paceCell(dt: number) {
     const room = roomAt(this.body.floor, this.body.x, this.body.z)
-    if (!this.goal && room) this.strollTo(this.pointIn(room))
+    if (!this.goal && room) this.stroll(this.pickPoint(room))
     if (this.follow(dt, this.rules.run)) this.goal = null
     this.rave(dt)
   }
@@ -528,9 +528,9 @@ export class Monster extends Walker {
     this.enter('retreat')
     this.target = null
     this.awareness.clear()
-    const far = destinations.map((room) => this.pointIn(room)).filter((point) => this.isOpen(point))
+    const far = destinations.map((room) => this.pickPoint(room)).filter((point) => this.isOpen(point))
     far.sort((a, b) => this.playerDistance(b) - this.playerDistance(a))
-    this.strollTo(far[Math.floor(this.rng() * 4)])
+    this.stroll(far[Math.floor(this.rng() * 4)])
   }
 
   update(dt: number) {
@@ -606,7 +606,7 @@ export class Monster extends Walker {
   private scale(dt: number, speed: number) {
     if (this.step >= this.path.length) return true
     const { crawler } = this
-    const from = spotOf(this.body, this.cling)
+    const from = getSpot(this.body, this.cling)
     if (!crawler.isOn(this.path) && !crawler.plan(from, this.path, this.step, this.passage(3))) {
       this.keepToFloor()
       return false
@@ -625,7 +625,7 @@ export class Monster extends Walker {
   private settle(spot: Spot, side: Side) {
     this.crawler.side = side
     this.body = bodyOn(spot)
-    this.cling = clingOf(spot, side)
+    this.cling = measureCling(spot, side)
     const grip = side === 'up' ? 'none' : 'perch'
     if (this.grip !== grip) this.take(grip, 0)
   }
@@ -747,7 +747,7 @@ export class Monster extends Walker {
     this.bikeLost = 0
     this.grace = GRACE_SECONDS
     this.warpRest = this.isBold ? between(this.rng, 28, 50) : between(this.rng, 45, 75)
-    const nearest = this.nearestTo(point)
+    const nearest = this.findNearestPlayer(point)
     if (nearest) this.yaw = bearing(point, nearest.body)
     const perch = gaits[this.form].scales && this.rng() < 0.5 ? perchAbove(point) : null
     if (perch) this.settle(perch, perch.side)
@@ -787,7 +787,7 @@ export class Monster extends Walker {
     if (distance > range) return false
     const cone = this.state === 'chase' ? 2.2 : 1.05
     if (angleOff(this.body, this.yaw, player.body) > cone && distance > (player.crouched ? 1.1 : 2)) return false
-    return this.hasViewOf(player)
+    return this.hasView(player)
   }
 
   private notices(player: Player, dt: number) {
@@ -828,7 +828,7 @@ export class Monster extends Walker {
   private seekPrey(dt: number) {
     if (this.lateness === 0 || this.isOverhead || (this.state !== 'patrol' && this.state !== 'idle')) return
     this.restLeft -= dt
-    const prey = this.restLeft <= 0 ? this.nearestTo(this.body) : undefined
+    const prey = this.restLeft <= 0 ? this.findNearestPlayer(this.body) : undefined
     if (!prey) return
     this.restLeft = LATE.slowestRest - (LATE.slowestRest - LATE.shortestRest) * this.lateness
     this.investigate(prey.body)
@@ -946,7 +946,7 @@ export class Monster extends Walker {
     if (this.seekCompany()) return
     if (!this.goal) {
       this.considerClimb()
-      if (!this.patrolGoals().some((point) => this.strollTo(point))) this.travel(insideExit(3))
+      if (!this.patrolGoals().some((point) => this.stroll(point))) this.travel(insideExit(3))
       if (this.aloft) return
     }
     if (!this.follow(dt, this.riding ? this.rules.patrolRide : this.rules.walk)) return
@@ -1003,7 +1003,7 @@ export class Monster extends Walker {
     const locker = lockers.find((entry) => !this.visited.has(entry.id) && gap(entry, around) < 9 && this.rng() < 0.5)
     if (locker) {
       this.visited.add(locker.id)
-      return inFrontOf(locker)
+      return getLockerFront(locker)
     }
     for (let attempt = 0; attempt < 8; attempt++) {
       const point = this.blurred(around, 9)
@@ -1026,7 +1026,7 @@ export class Monster extends Walker {
   }
 
   private openLocker(locker: (typeof lockers)[number], player: Player, dt: number) {
-    if (!this.goal) this.travel(inFrontOf(locker))
+    if (!this.goal) this.travel(getLockerFront(locker))
     const hasArrived = this.follow(dt, this.rules.walk * 1.4)
     if ((hasArrived || gap(this.body, locker) < 1.2) && this.canTouch(player)) this.seize(player)
     else if (hasArrived) this.beginSearch(this.body)
@@ -1048,7 +1048,7 @@ export class Monster extends Walker {
     const goal = this.lastSeen ?? this.body
     if (this.isRepathDue(dt, REPATH_SECONDS) && (!this.goal || gap(this.goal, goal) > 0.4)) this.travel(goal)
     const arrived = this.follow(dt, this.chaseSpeed)
-    if (arrived && this.unseen === 0) this.closeIn(dt, this.chaseSpeed, goal)
+    if (arrived && this.unseen === 0) this.moveCloser(dt, this.chaseSpeed, goal)
     const patience = this.wanted ? RAGE.patience : 1
     if ((arrived && this.unseen > 1.4 * patience) || this.unseen > 9 * patience) {
       this.sim.emit({ type: 'escaped' })
@@ -1106,7 +1106,7 @@ export class Monster extends Walker {
   private takeAway(player: Player) {
     this.enter('drag')
     this.target = player.id
-    this.strollTo(this.hideout(DRAG.seconds * DRAG.pace) ?? this.randomSpot())
+    this.stroll(this.hideout(DRAG.seconds * DRAG.pace) ?? this.randomSpot())
   }
 
   private haul(dt: number) {

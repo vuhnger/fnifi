@@ -168,7 +168,7 @@ export class Traps {
     this.clear()
   }
 
-  private geometryOf(kind: TrapKind, condition: Condition) {
+  private getGeometry(kind: TrapKind, condition: Condition) {
     const key = `${kind}:${condition}`
     const known = this.geometries.get(key)
     if (known) return known
@@ -190,7 +190,7 @@ export class Traps {
       if (!trap) return
       mesh.position.set(trap.x, heightAt(trap.floor, trap.x, trap.z), trap.z)
       mesh.rotation.y = trap.yaw
-      mesh.geometry = this.geometryOf(trap.kind, trap.state)
+      mesh.geometry = this.getGeometry(trap.kind, trap.state)
       mesh.visible = mesh.position.distanceTo(eye) < VISIBLE_DISTANCE
     })
     this.spread(dt, traps)

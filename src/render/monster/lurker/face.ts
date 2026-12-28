@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { bakeSkin, weighVertices } from '../../characters/bake.ts'
 import { Character } from '../../characters/character.ts'
 import type { Assets } from '../../engine/assets.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 
 const MODEL = 'student2'
 const PALLOR = new THREE.Color(0.42, 0.47, 0.41)
@@ -15,10 +15,10 @@ const { clamp, smoothstep } = THREE.MathUtils
 
 function bleach({ map }: THREE.MeshStandardMaterial) {
   const image = map!.image as ImageBitmap
-  const { canvas, context } = canvasOf(image.width, image.height)
+  const { canvas, context } = createCanvas(image.width, image.height)
   context.filter = 'saturate(0.12) contrast(1.35) brightness(1.1)'
   context.drawImage(image, 0, 0)
-  const bleached = textureOf(canvas)
+  const bleached = createTexture(canvas)
   bleached.flipY = map!.flipY
   return bleached
 }

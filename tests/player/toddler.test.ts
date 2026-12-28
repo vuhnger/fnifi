@@ -4,7 +4,7 @@ import type { PlayerView, Snapshot, ToddlerMood, ToddlerView } from '../../share
 import { START } from '../../shared/map/building.ts'
 import { World } from '../../shared/map/world.ts'
 import { ToddlerSounds } from '../../src/audio/monster/toddler.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { senseToddler } from '../../src/game/fear/threat.ts'
 import { findHolder, scenePlaces } from '../../src/game/player/figures.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
@@ -97,8 +97,8 @@ describe('its sounds', () => {
 
   it.each(['giggle', 'look', 'lunge', 'lift', 'release', 'drop', 'sulk', 'stir', 'wound', 'stopped'] as const)('has a cue for %s', (act) => {
     const event = { type: 'toddler', act, player: 'p0', floor: 0, x: 96, z: 7 } as const
-    for (const self of ['p0', 'p1']) expect(cuesFor(event, { self, monster: {} }).length).toBeGreaterThan(0)
+    for (const self of ['p0', 'p1']) expect(listCues(event, { self, monster: {} }).length).toBeGreaterThan(0)
   })
 
-  it('has a cue for the choice', () => expect(cuesFor({ type: 'visit', choice: 0 }, { self: 'p0', monster: {} }).length).toBeGreaterThan(0))
+  it('has a cue for the choice', () => expect(listCues({ type: 'visit', choice: 0 }, { self: 'p0', monster: {} }).length).toBeGreaterThan(0))
 })

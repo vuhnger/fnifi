@@ -1,4 +1,4 @@
-import { type Floor, type Opening, type Room, type Stair, START, bounds, descents, doors, floorAt, floors, isSolid, outlineOf, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
+import { type Floor, type Opening, type Room, type Stair, START, bounds, descents, doors, floorAt, floors, isSolid, getOutline, passages, roomAt, rooms, spiralPoint, stairAt, stairMouth, stairs, walls, WALL_THICKNESS } from './building.ts'
 import { props } from './furniture/furniture.ts'
 import { LIFT, liftFloors } from '../objects/lift.ts'
 import { type Point, clamp, distance, segmentGap } from '../common/math.ts'
@@ -23,15 +23,15 @@ const NEIGHBOURS = [
   [-1, -1, Math.SQRT2],
 ] as const
 
-const columnOf = (x: number) => Math.floor((x - bounds.x0) / SIZE)
-const rowOf = (z: number) => Math.floor((z - bounds.z0) / SIZE)
+const getColumn = (x: number) => Math.floor((x - bounds.x0) / SIZE)
+const getRow = (z: number) => Math.floor((z - bounds.z0) / SIZE)
 
 let cells = 0
 const grids = floors.map((floor) => {
-  const { x0, z0, x1, z1 } = outlineOf(rooms.filter((entry) => entry.floor === floor))
-  const [left, top] = [columnOf(x0), rowOf(z0)]
-  const width = columnOf(x1) - left + 1
-  const height = rowOf(z1) - top + 1
+  const { x0, z0, x1, z1 } = getOutline(rooms.filter((entry) => entry.floor === floor))
+  const [left, top] = [getColumn(x0), getRow(z0)]
+  const width = getColumn(x1) - left + 1
+  const height = getRow(z1) - top + 1
   const first = cells
   cells += width * height
   return { floor, left, top, width, height, first, offsets: NEIGHBOURS.map(([di, dj]) => di + dj * width) }
@@ -64,8 +64,8 @@ export const cellCenter = (index: number): Body => ({ floor: cellFloor(index), x
 
 export function cellAt(floor: Floor, x: number, z: number) {
   const { left, top, width, height, first } = grids[floor - floors[0]]
-  const i = clamp(columnOf(x) - left, 0, width - 1)
-  const j = clamp(rowOf(z) - top, 0, height - 1)
+  const i = clamp(getColumn(x) - left, 0, width - 1)
+  const j = clamp(getRow(z) - top, 0, height - 1)
   return first + j * width + i
 }
 
@@ -82,7 +82,7 @@ function connect(from: number, to: number) {
   links.set(from, [...(links.get(from) ?? []), { to, cost: STAIR_COST }])
 }
 
-export function linkOf(stair: Stair, floor: Floor) {
+export function getStairCell(stair: Stair, floor: Floor) {
   const { x, z } = stair.isSpiral ? spiralPoint(stair, floor === stair.floor ? 0.41 : 0.59, 0.95) : stairMouth(stair, floor)
   return cellAt(floor, x, z)
 }
@@ -131,7 +131,7 @@ function build() {
   }
   passages.forEach(openDoorway)
   for (const stair of stairs) {
-    const [low, high] = [stair.floor, stair.floor + 1].map((floor) => linkOf(stair, floor))
+    const [low, high] = [stair.floor, stair.floor + 1].map((floor) => getStairCell(stair, floor))
     connect(low, high)
     connect(high, low)
   }

@@ -4,7 +4,7 @@ import type { AssignmentView, ObjectiveView, SiteView } from '../../../shared/ga
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import { registerHeight } from '../../../shared/objectives/registers.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 
 const SHEET = { width: 0.21, height: 0.15, y: 1.5, pixels: 384 }
 const TRAY = { width: 0.34, depth: 0.26, wall: 0.06, thickness: 0.008, tilt: 0.08 }
@@ -36,9 +36,9 @@ class Sheet {
   private readonly print: THREE.CanvasTexture
 
   constructor(tilt: number, pin: THREE.Material) {
-    const { canvas, context } = canvasOf(SHEET.pixels, Math.round((SHEET.pixels * SHEET.height) / SHEET.width))
+    const { canvas, context } = createCanvas(SHEET.pixels, Math.round((SHEET.pixels * SHEET.height) / SHEET.width))
     this.context = context
-    this.print = textureOf(canvas)
+    this.print = createTexture(canvas)
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(SHEET.width, SHEET.height), new THREE.MeshStandardMaterial({ map: this.print, roughness: 0.95, side: THREE.DoubleSide }))
     paper.rotation.set(-0.06, 0, tilt)
     paper.position.set(0, SHEET.y, 0.016)

@@ -4,7 +4,7 @@ import { launchCall } from './call.ts'
 import { launchCode } from './code.ts'
 import { Delivery } from './delivery.ts'
 import { launchLecture } from './lecture.ts'
-import { Objective, type Setting, type Site, limitFor } from './objective.ts'
+import { Objective, type Setting, type Site, getTimeLimit } from './objective.ts'
 import { SPREAD, isSolo, isWithin, placeNear, placePair } from './placement.ts'
 import { pick, shuffled } from '../common/rng.ts'
 import { nightOn } from '../game/nights.ts'
@@ -20,7 +20,7 @@ class Errands extends Objective {
   readonly kind: PlannedKind
 
   constructor(setting: Setting, kind: PlannedKind, sites: readonly Placement[], seconds: readonly number[], share?: number) {
-    super(setting, sites, seconds, limitFor(setting.sim, sites, share))
+    super(setting, sites, seconds, getTimeLimit(setting.sim, sites, share))
     this.kind = kind
   }
 
@@ -67,7 +67,7 @@ const choose = <T>(rng: Setting['rng'], options: readonly T[]) => (options.lengt
 export const required = new Set<ObjectiveKind>(['beers'])
 export const certain = new Set<ObjectiveKind>(['lecture', ...required])
 
-export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
+export function createPlan(rng: Setting['rng'], night: number): PlannedKind[] {
   const { errands, isShuffled } = nightOn(night)
   const plan: PlannedKind[] = []
   for (const [index, kinds] of errands.entries()) {
@@ -80,4 +80,4 @@ export function planFor(rng: Setting['rng'], night: number): PlannedKind[] {
   return [opener, ...deck.filter((kind) => kind !== opener)]
 }
 
-export const destinationFor = (rng: Setting['rng'], night: number): Destination | null => choose(rng, nightOn(night).destinations) ?? null
+export const pickDestination = (rng: Setting['rng'], night: number): Destination | null => choose(rng, nightOn(night).destinations) ?? null

@@ -1,5 +1,5 @@
 import { clamp } from '../../../shared/common/math.ts'
-import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, renderRateOf, SILENCE, traits, VOICE_LIMIT } from './blend.ts'
+import { admission, attenuation, type BusName, type Claim, muffle, nextVariant, getRenderRate, SILENCE, traits, VOICE_LIMIT } from './blend.ts'
 import { type Finished, Foundry } from './foundry.ts'
 import { type Job, type LoopName, loopNames, type OneShotName, oneShotNames, screamNames, type SoundName, variantCount } from './synth.ts'
 import { type Spot, Voice } from './voicing.ts'
@@ -76,7 +76,7 @@ export class AudioEngine {
     this.preparation ??= new Promise((resolve) => {
       this.finishPreparation = resolve
       const names = new Set<SoundName>([...first, ...oneShotNames, ...loopNames])
-      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: renderRateOf(name) })))
+      const jobs = [...names].flatMap((name) => Array.from({ length: variantCount(name) }, (_, variant): Job => ({ name, variant, rate: getRenderRate(name) })))
       this.outstanding = jobs.length
       this.foundry.order(jobs)
     })
@@ -144,7 +144,7 @@ export class AudioEngine {
       gain: (value, seconds = 0.2) => {
         if (value === state.gain || (value > SILENCE && Math.abs(value - state.gain) < 0.004)) return
         state.gain = value
-        state.voice?.fade(this.levelOf(state), seconds)
+        state.voice?.fade(this.getLevel(state), seconds)
       },
       rate: (value) => {
         if (Math.abs(value - state.rate) < 0.004) return
@@ -155,7 +155,7 @@ export class AudioEngine {
         if (Math.abs(amount - state.occluded) < 0.01) return
         state.occluded = amount
         state.voice?.occlude(muffle(amount).cutoff)
-        state.voice?.fade(this.levelOf(state), 0.2)
+        state.voice?.fade(this.getLevel(state), 0.2)
       },
       stop: (seconds = 0.3) => {
         this.loops.delete(state)
@@ -200,22 +200,22 @@ export class AudioEngine {
     return { name, spot: x === undefined || z === undefined ? null : { x, y, z }, gain, rate, occluded }
   }
 
-  private distanceTo({ x, y, z }: Spot) {
+  private measureDistance({ x, y, z }: Spot) {
     return Math.hypot(x - this.ear.x, y - this.ear.y, z - this.ear.z)
   }
 
-  private levelOf({ name, gain, occluded }: Sound) {
+  private getLevel({ name, gain, occluded }: Sound) {
     return gain * traits[name].gain * muffle(occluded).gain
   }
 
-  private claimOf(sound: Sound): Claim {
+  private createClaim(sound: Sound): Claim {
     const { near, priority } = traits[sound.name]
-    return { priority, loudness: this.levelOf(sound) * (sound.spot ? attenuation(this.distanceTo(sound.spot), near) : 1) }
+    return { priority, loudness: this.getLevel(sound) * (sound.spot ? attenuation(this.measureDistance(sound.spot), near) : 1) }
   }
 
   private start(sound: Sound, buffer: AudioBuffer, owner: LoopState | null) {
     if (this.context.state !== 'running') return
-    const claim = this.claimOf(sound)
+    const claim = this.createClaim(sound)
     const { admit, evict } = admission(this.playing.map((entry) => entry.claim), claim, VOICE_LIMIT)
     if (!admit) return
     if (evict >= 0) this.evict(this.playing[evict])
@@ -227,7 +227,7 @@ export class AudioEngine {
     this.playing.push({ voice, claim, owner })
     if (!owner) return
     owner.voice = voice
-    voice.fade(this.levelOf(owner), 0.3)
+    voice.fade(this.getLevel(owner), 0.3)
   }
 
   private evict(entry: Playing) {
@@ -251,9 +251,9 @@ export class AudioEngine {
 
   private rebalance() {
     this.rebalancedAt = this.context.currentTime
-    for (const entry of this.playing) if (entry.owner) entry.claim = this.claimOf(entry.owner)
+    for (const entry of this.playing) if (entry.owner) entry.claim = this.createClaim(entry.owner)
     for (const loop of this.loops) {
-      if (loop.voice && this.claimOf(loop).loudness < SILENCE / 2) this.detach(loop, 0.4)
+      if (loop.voice && this.createClaim(loop).loudness < SILENCE / 2) this.detach(loop, 0.4)
       else if (!loop.voice) this.attach(loop)
     }
   }

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { seatLook } from '../../shared/player/look.ts'
-import { costumeOf, wornLook } from '../../src/render/player/costumes.ts'
+import { getCostume, wornLook } from '../../src/render/player/costumes.ts'
 import { measureHeights } from '../../src/render/player/heights.ts'
 import { clothColor } from '../../src/render/player/repaint.ts'
 import strings from '../../src/locales/en.json' with { type: 'json' }
@@ -19,7 +19,7 @@ describe('costumes', () => {
     const look = dressed('Underwear')
     expect(clothColor('jacket', look)).toBe(clothColor('skin', look))
     expect(clothColor('trousers', look)).toBe(clothColor('skin', look))
-    expect(costumeOf(look).band?.cloth).toBe('trousers')
+    expect(getCostume(look).band?.cloth).toBe('trousers')
   })
 
   it('hobo', () => {
@@ -33,7 +33,7 @@ describe('costumes', () => {
     expect(clothColor('jacket', look)).toBe(clothColor('trousers', look))
   })
 
-  it('preppy', () => expect(costumeOf(dressed('Preppy')).hasSweater).toBe(true))
+  it('preppy', () => expect(getCostume(dressed('Preppy')).hasSweater).toBe(true))
 })
 
 describe('measureHeights', () => {

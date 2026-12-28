@@ -104,7 +104,7 @@ export class Ambush {
     this.sought += AMBUSH.retrySeconds
     if (this.sought > AMBUSH.seekSeconds) return void this.raid()
     if (!monster.canPeer()) return
-    this.trap = findPrey(this.sim).filter(({ speed }) => speed > AMBUSH.pace).map((player) => this.trapFor(player)).find((trap) => trap !== null) ?? null
+    this.trap = findPrey(this.sim).filter(({ speed }) => speed > AMBUSH.pace).map((player) => this.findTrap(player)).find((trap) => trap !== null) ?? null
     if (!this.trap) return
     const { door, hideout } = this.trap
     monster.peer(hideout, bearing(hideout, door))
@@ -121,7 +121,7 @@ export class Ambush {
     return true
   }
 
-  private trapFor({ body, yaw }: Player): Entrance | null {
+  private findTrap({ body, yaw }: Player): Entrance | null {
     const { monster, world } = this.sim
     const traps = entrancesAround(this.sim, monster, body, AMBUSH.range)
       .filter(({ door, doorstep }) => !world.doorOpen[door.id] && angleOff(body, yaw, door) < AMBUSH.cone && walkableLine(body.floor, body, doorstep))

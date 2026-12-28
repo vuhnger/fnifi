@@ -82,39 +82,39 @@ async function gather(page: Page) {
 }
 
 const readPage = (page: Page) => page.evaluate(() => {
-  const textOf = (selector: string) => document.querySelector(selector)?.textContent ?? ''
+  const getText = (selector: string) => document.querySelector(selector)?.textContent ?? ''
   return {
     isPlaying: document.querySelector('.hud')?.checkVisibility() ?? false,
     turn: parseFloat(document.querySelector<SVGElement>('.task .arrow')?.style.rotate ?? '') || 0,
-    prompt: textOf('.prompt.on'),
+    prompt: getText('.prompt.on'),
     crew: document.querySelectorAll('.crew li, .crew .rescue:not([hidden])').length,
-    troubles: [textOf('[role=alert]'), textOf('.spectating')],
+    troubles: [getText('[role=alert]'), getText('.spectating')],
   }
 })
 
 const isAiming = (page: Page) => page.evaluate(() => document.pointerLockElement !== null)
 
-const pixelsFor = (radians: number) => Math.max(-MOST_PIXELS, Math.min(MOST_PIXELS, Math.round((Math.atan2(Math.sin(radians), Math.cos(radians)) * EASE) / RADIANS_PER_PIXEL)))
+const getPixels = (radians: number) => Math.max(-MOST_PIXELS, Math.min(MOST_PIXELS, Math.round((Math.atan2(Math.sin(radians), Math.cos(radians)) * EASE) / RADIANS_PER_PIXEL)))
 
 const look = (page: Page, turn: number, tilt: number) => page.evaluate(([movementX, movementY]) => {
   window.dispatchEvent(new MouseEvent('mousemove', { movementX, movementY }))
-}, [pixelsFor(turn), pixelsFor(tilt)])
+}, [getPixels(turn), getPixels(tilt)])
 
-const distanceTo = (self: PlayerView, { floor, x, z }: PlayerView | Item) => (floor === self.floor ? Math.hypot(x - self.x, z - self.z) : Infinity)
+const measureDistance = (self: PlayerView, { floor, x, z }: PlayerView | Item) => (floor === self.floor ? Math.hypot(x - self.x, z - self.z) : Infinity)
 
-const nearestTo = <T extends PlayerView | Item>(self: PlayerView, things: T[]) => things.toSorted((a, b) => distanceTo(self, a) - distanceTo(self, b)).at(0)
+const findNearest = <T extends PlayerView | Item>(self: PlayerView, things: T[]) => things.toSorted((a, b) => measureDistance(self, a) - measureDistance(self, b)).at(0)
 
 function findBottle(self: PlayerView) {
   if (!hasRoom(self.bag, 'bottle')) return
   const loose = log.world?.items.filter((item) => isBottle(item.kind) && (attempts.get(item.id) ?? 0) < PATIENCE_BEATS) ?? []
-  const bottle = nearestTo(self, loose)
-  return bottle && distanceTo(self, bottle) < PICKUP_REACH ? bottle : undefined
+  const bottle = findNearest(self, loose)
+  return bottle && measureDistance(self, bottle) < PICKUP_REACH ? bottle : undefined
 }
 
 async function pickUp(page: Page, self: PlayerView, bottle: Item) {
   attempts.set(bottle.id, (attempts.get(bottle.id) ?? 0) + 1)
   await page.keyboard.up('KeyW')
-  await look(page, turnTowards(self, self.yaw, bottle), self.pitch - Math.atan2(bottle.y + 0.1 - EYE_STANDING, distanceTo(self, bottle)))
+  await look(page, turnTowards(self, self.yaw, bottle), self.pitch - Math.atan2(bottle.y + 0.1 - EYE_STANDING, measureDistance(self, bottle)))
   await page.keyboard.press('KeyE')
 }
 
@@ -122,7 +122,7 @@ async function photograph(page: Page, title: string) {
   await page.keyboard.up('KeyW')
   for (let beat = 0; beat < 10; beat++) {
     const { self } = log
-    const mate = self && nearestTo(self, log.mates)
+    const mate = self && findNearest(self, log.mates)
     if (mate) await look(page, turnTowards(self, self.yaw, mate), self.pitch)
     await page.waitForTimeout(BEAT_MS)
   }

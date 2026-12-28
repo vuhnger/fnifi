@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { type Door as Opening, FLOOR_HEIGHT, doors, rooms } from '../../../../shared/map/building.ts'
 import { Batch } from '../../engine/batch.ts'
 import { createOutline, mergeGeometries } from '../../engine/geometry.ts'
-import { type LeafKind, drawLeaf, leafKindOf } from './leaves.ts'
+import { type LeafKind, drawLeaf, getLeafKind } from './leaves.ts'
 import { FINISHES, type Finish, type Materials } from '../../engine/materials.ts'
 import type { Piece, Scenery, Switch } from '../scenery.ts'
 
@@ -12,7 +12,7 @@ type Hung = { opening: Opening; leaves: Leaf[]; angle: number; goal: number; spe
 const SWING_ANGLE = 1.62
 const LEAF_WIDTHS = { single: 0.95, double: 0.9, lift: 0.54 }
 
-const kindOf = (id: string) => rooms.find((room) => room.id === id)?.kind
+const findKind = (id: string) => rooms.find((room) => room.id === id)?.kind
 
 export function createLeaf(kind: LeafKind, width: number, materials: Materials) {
   const batch = new Batch<Finish>((finish) => FINISHES[finish])
@@ -31,7 +31,7 @@ export class Doors {
     this.scenery = scenery
     const designs = new Map<string, ReturnType<typeof createLeaf>>()
     const design = (opening: Opening) => {
-      const [kind, width] = [leafKindOf(opening), LEAF_WIDTHS[opening.kind]]
+      const [kind, width] = [getLeafKind(opening), LEAF_WIDTHS[opening.kind]]
       const key = `${kind} ${width}`
       const known = designs.get(key) ?? createLeaf(kind, width, materials)
       designs.set(key, known)
@@ -44,7 +44,7 @@ export class Doors {
     const { floor, x, z, alongX, width, kind } = opening
     const base = new THREE.Matrix4().makeRotationY(alongX ? 0 : -Math.PI / 2).setPosition(x, floor * FLOOR_HEIGHT, z)
     const [negative, positive] = opening.rooms
-    const inward = kindOf(negative) === 'corridor' && kindOf(positive) !== 'corridor' ? 1 : -1
+    const inward = findKind(negative) === 'corridor' && findKind(positive) !== 'corridor' ? 1 : -1
     return (kind === 'single' ? [-1] : [-1, 1]).map((side): Leaf => {
       const hinge = new THREE.Matrix4().makeTranslation(side * (width / 2 - 0.05), 0, 0).premultiply(base)
       const turn = side > 0 ? Math.PI : 0

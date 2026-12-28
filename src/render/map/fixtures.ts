@@ -3,12 +3,12 @@ import { type Floor, FLOOR_HEIGHT, MACHINES, isMachineOn } from '../../../shared
 import { BREAKER, towerMachineOn } from '../../../shared/game/rules.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { canvasOf, drawingOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createDrawing, createTexture } from '../engine/canvas.ts'
 import { mergeGeometries } from '../engine/geometry.ts'
 
 const FLOORS_IN_VIEW = 2
 
-function drawDisplay({ context, texture }: ReturnType<typeof drawingOf>, text: string) {
+function drawDisplay({ context, texture }: ReturnType<typeof createDrawing>, text: string) {
   context.fillStyle = text ? '#0c2417' : '#020303'
   context.fillRect(0, 0, 256, 160)
   context.fillStyle = '#9dffc4'
@@ -22,8 +22,8 @@ function drawDisplay({ context, texture }: ReturnType<typeof drawingOf>, text: s
 export class MachineFaces {
   readonly root = new THREE.Group()
   readonly mouths: THREE.Vector3[]
-  private readonly display = drawingOf(256, 160)
-  private readonly pointer = drawingOf(256, 160)
+  private readonly display = createDrawing(256, 160)
+  private readonly pointer = createDrawing(256, 160)
   private readonly fronts: THREE.Group[]
   private readonly lights: THREE.Group[]
   private readonly ring = new THREE.MeshBasicMaterial()
@@ -49,32 +49,32 @@ export class MachineFaces {
     })
     this.lights = addGroups()
     this.pointers = addGroups()
-    const addTo = (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => groups.forEach((group) => group.add(new THREE.Mesh(geometry, material)))
-    addTo(this.fronts, new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 }), new THREE.PlaneGeometry(0.96, 0.3).translate(0, 1.77, 0.002))
+    const addMeshes = (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => groups.forEach((group) => group.add(new THREE.Mesh(geometry, material)))
+    addMeshes(this.fronts, new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 }), new THREE.PlaneGeometry(0.96, 0.3).translate(0, 1.77, 0.002))
     const trim = [
       new THREE.BoxGeometry(0.5, 0.33, 0.02).translate(0, 1.4, 0.004),
       new THREE.TorusGeometry(0.115, 0.018, 10, 40).translate(0, 1.02, 0.008),
       new THREE.BoxGeometry(0.34, 0.03, 0.012).translate(0, 0.72, 0.004),
     ]
-    addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 }), mergeGeometries(trim.map((geometry) => ({ geometry, matrix: new THREE.Matrix4() }))))
-    addTo(this.fronts, new THREE.MeshBasicMaterial({ color: 0x010101 }), new THREE.CircleGeometry(0.1, 32).translate(0, 1.02, 0.004))
-    addTo(this.fronts, new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), new THREE.PlaneGeometry(0.8, 0.45).translate(0, 0.38, 0.002))
+    addMeshes(this.fronts, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.5 }), mergeGeometries(trim.map((geometry) => ({ geometry, matrix: new THREE.Matrix4() }))))
+    addMeshes(this.fronts, new THREE.MeshBasicMaterial({ color: 0x010101 }), new THREE.CircleGeometry(0.1, 32).translate(0, 1.02, 0.004))
+    addMeshes(this.fronts, new THREE.MeshStandardMaterial({ color: 0x3a3c3b, roughness: 0.7 }), new THREE.PlaneGeometry(0.8, 0.45).translate(0, 0.38, 0.002))
     const screen = new THREE.PlaneGeometry(0.44, 0.275).translate(0, 1.4, 0.016)
-    addTo(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), screen)
-    addTo(this.pointers, new THREE.MeshBasicMaterial({ map: this.pointer.texture }), screen)
-    addTo(this.lights, this.ring, new THREE.RingGeometry(0.135, 0.145, 40).translate(0, 1.02, 0.004))
+    addMeshes(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), screen)
+    addMeshes(this.pointers, new THREE.MeshBasicMaterial({ map: this.pointer.texture }), screen)
+    addMeshes(this.lights, this.ring, new THREE.RingGeometry(0.135, 0.145, 40).translate(0, 1.02, 0.004))
     this.show('0 / 0', true)
   }
 
   private banner() {
-    const { canvas, context } = canvasOf(512, 160)
+    const { canvas, context } = createCanvas(512, 160)
     context.fillStyle = '#d8b021'
     context.fillRect(0, 0, 512, 160)
     context.fillStyle = '#17150c'
     context.font = '900 128px Arial, sans-serif'
     context.textAlign = 'center'
     context.fillText('PANT', 256, 126)
-    return textureOf(canvas)
+    return createTexture(canvas)
   }
 
   setNight(night: number) {
@@ -116,7 +116,7 @@ export class BreakerBox {
     this.lamp = new THREE.MeshBasicMaterial({ color: 0x38e07a })
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), this.lamp)
     lamp.position.set(-0.16, 0.26, 0.085)
-    const { canvas, context } = canvasOf(128, 128)
+    const { canvas, context } = createCanvas(128, 128)
     context.fillStyle = '#e0b81c'
     context.strokeStyle = '#111'
     context.lineWidth = 10
@@ -132,7 +132,7 @@ export class BreakerBox {
     context.beginPath()
     for (const [x, y] of [[72, 38], [46, 76], [62, 76], [54, 102], [84, 66], [67, 66]]) context.lineTo(x, y)
     context.fill()
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.6 }))
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshStandardMaterial({ map: createTexture(canvas), transparent: true, roughness: 0.6 }))
     sign.position.set(-0.13, 0, 0.082)
     const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 8), casing)
     conduit.position.set(0, 1.02, -0.02)

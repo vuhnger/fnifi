@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { TURNS, weaponRules } from '../../shared/game/rules.ts'
 import { SHARED_NIGHT, FIGHT_NIGHT } from '../support/nights.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 const SEEDS = 6
 const SECONDS = 120
 
 function corner(size: number, night = SHARED_NIGHT) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   const [player, friend] = sim.standing()
   player.body = { ...LOBBY }
   sim.monster.place({ ...LOBBY, x: LOBBY.x + 3 }, false)
@@ -20,7 +20,7 @@ describe('two hunters in one building', () => {
   it.each([1, 3])('never go for the same one of %i at once, nor right after one another', { timeout: 240_000 }, (size) => {
     const rest = TURNS.truceSeconds[size - 1]
     for (let seed = 1; seed <= SEEDS; seed++) {
-      const { sim, team } = teamOf(size, seed, SHARED_NIGHT)
+      const { sim, team } = createTeam(size, seed, SHARED_NIGHT)
       let caughtAt = -Infinity
       let count = 0
       team.play(SECONDS, () => {
@@ -62,7 +62,7 @@ describe('two hunters in one building', () => {
   })
 
   it('never lets one swing of the saw take two', () => {
-    const { sim } = teamOf(2, 1, SHARED_NIGHT)
+    const { sim } = createTeam(2, 1, SHARED_NIGHT)
     sim.standing().forEach((player, index) => (player.body = { ...LOBBY, x: LOBBY.x + index * 0.2, z: LOBBY.z + 1 }))
     Object.assign(sim.surgeon, { body: { ...LOBBY }, yaw: 0, state: 'attack', weapon: 'saw', target: 'p0', since: weaponRules.saw.windUp, hasStruck: false })
     sim.surgeon.update(0.05)
@@ -70,7 +70,7 @@ describe('two hunters in one building', () => {
   })
 
   it('lets the Surgeon give up on two who keep hiding from him', () => {
-    const { sim } = teamOf(2, 1, SHARED_NIGHT)
+    const { sim } = createTeam(2, 1, SHARED_NIGHT)
     const [player, friend] = sim.standing()
     Object.assign(sim.surgeon, { body: { ...LOBBY }, state: 'hunt', target: player.id, chargeIn: 1 })
     sim.surgeon.update(0.05)

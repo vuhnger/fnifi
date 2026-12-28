@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { CELL, MOST_CELLS, ORIGIN } from '../../../../shared/map/replica.ts'
 import { REPLICA_FLOOR } from '../../../../shared/map/terminals.ts'
-import { levelOf } from '../../engine/shapes.ts'
+import { getFloorLevel } from '../../engine/shapes.ts'
 
 const TEXTURE_METRES = 2.2
 const OFF_WALL = 0.25
-export const GROUND = levelOf(REPLICA_FLOOR)
+export const GROUND = getFloorLevel(REPLICA_FLOOR)
 
 const across = new THREE.Vector3()
 const up = new THREE.Vector3()

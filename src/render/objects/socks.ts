@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { clamp } from '../../../shared/common/math.ts'
 import { createRng } from '../../../shared/common/rng.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { createSmoothGeometry, mergeGeometries } from '../engine/geometry.ts'
 
 const LEG = 0.15
@@ -53,7 +53,7 @@ function createSock(seed: number) {
 }
 
 function knit() {
-  const { canvas, context } = canvasOf(128, 512)
+  const { canvas, context } = createCanvas(128, 512)
   const rng = createRng(31)
   context.fillStyle = '#8d8a82'
   context.fillRect(0, 0, 128, 512)
@@ -74,7 +74,7 @@ function knit() {
     context.fillStyle = rng() < 0.5 ? 'rgba(235, 230, 215, 0.16)' : 'rgba(25, 22, 18, 0.2)'
     context.fillRect(rng() * 128, rng() * 512, 1 + rng() * 2, 3)
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function createSocks() {

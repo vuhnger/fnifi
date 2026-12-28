@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { ease } from '../../engine/shapes.ts'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 import { MONO } from '../../engine/fonts.ts'
 
 const WIDTH = 340
@@ -20,7 +20,7 @@ export function wrapWords(words: string, length: number) {
 
 export class PrintedPage {
   readonly root = new THREE.Group()
-  private readonly drawing = drawingOf(WIDTH, HEIGHT)
+  private readonly drawing = createDrawing(WIDTH, HEIGHT)
   private readonly page: THREE.Mesh
   private age = Infinity
 

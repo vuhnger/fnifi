@@ -29,7 +29,7 @@ export class Emoting {
   start(player: Player, emote: Emote) {
     const { sim } = this
     const ready = this.readyAt.get(player.id) ?? {}
-    if (this.viewOf(player) || sim.time < (ready[emote] ?? 0)) return
+    if (this.getView(player) || sim.time < (ready[emote] ?? 0)) return
     this.playing.set(player.id, { emote, since: sim.time })
     this.readyAt.set(player.id, { ...ready, [emote]: sim.time + EMOTE.seconds[emote] + EMOTE.restSeconds[emote] })
     if (EMOTE.noise[emote] > 0) {
@@ -39,7 +39,7 @@ export class Emoting {
     sim.emit({ type: 'emote', player: player.id, emote, ...player.body })
   }
 
-  viewOf({ id, status, held, taken }: Player): EmoteView | null {
+  getView({ id, status, held, taken }: Player): EmoteView | null {
     const view = this.playing.get(id)
     if (!view) return null
     if (status === 'active' && !held && !taken && this.sim.time - view.since < EMOTE.seconds[view.emote]) return view

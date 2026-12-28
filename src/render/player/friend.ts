@@ -6,7 +6,7 @@ import { isInPond } from '../../../shared/map/pond.ts'
 import { strings } from '../../locales/strings.ts'
 import { type Pose, Track, follow } from '../engine/track.ts'
 import type { Assets } from '../engine/assets.ts'
-import { type Footfall, Stride, VISIBLE_DISTANCE, gaitOf, lay, place, seat, stepLengthAt } from '../characters/motion.ts'
+import { type Footfall, Stride, VISIBLE_DISTANCE, getGait, lay, place, seat, stepLengthAt } from '../characters/motion.ts'
 import { Grip } from '../characters/grip.ts'
 import { LookalikeFigure } from '../oddities/lookalike.ts'
 import { GradeSheet } from './gradeSheet.ts'
@@ -135,7 +135,7 @@ export class Friend {
 
   private takeStance(character: Wearer, view: PlayerView, speed: number) {
     const lying = isLying(view)
-    if (view.seat === null || lying) character.play(lying || isGliding(view) ? 'idle' : gaitOf(speed, view.crouched))
+    if (view.seat === null || lying) character.play(lying || isGliding(view) ? 'idle' : getGait(speed, view.crouched))
     else seat(character)
     character.castShadows(view.seat === null)
   }

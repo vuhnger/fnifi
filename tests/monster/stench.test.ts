@@ -3,10 +3,10 @@ import { LAST_NIGHT } from '../../shared/game/nights.ts'
 import { NIGHT_SECONDS, STENCH } from '../../shared/game/rules.ts'
 import { SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { roomsFor } from '../../shared/objectives/sites.ts'
+import { listSiteRooms } from '../../shared/objectives/sites.ts'
 import { BLISS, BLISS_DOOR, DOORSTEP, isInBliss } from '../../shared/map/bliss.ts'
 import { destinations } from '../../shared/monster/walker.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { runAndDrain } from '../support/run.ts'
 import { LOBBY } from '../support/places.ts'
 
@@ -25,7 +25,7 @@ function playing(names: string[], seed = 4) {
 }
 
 function besieged(state: 'charge' | 'hunt' | 'attack', size: number) {
-  const { sim } = teamOf(size, 1, SURGEON_NIGHT)
+  const { sim } = createTeam(size, 1, SURGEON_NIGHT)
   sim.world.doorOpen[BLISS_DOOR.id] = true
   const players = sim.standing()
   for (const player of players) player.body = { ...INSIDE, z: 9.3 }
@@ -39,7 +39,7 @@ describe('the stench in Bliss', () => {
     expect(isInBliss(DEEP)).toBe(true)
     expect(isInBliss(DOORSTEP)).toBe(false)
     expect(destinations).not.toContain(BLISS)
-    for (const kind of ['switch', 'clock', 'phone', 'release'] as const) expect(roomsFor(kind, LAST_NIGHT)).not.toContain(BLISS)
+    for (const kind of ['switch', 'clock', 'phone', 'release'] as const) expect(listSiteRooms(kind, LAST_NIGHT)).not.toContain(BLISS)
   })
 
   it('builds up inside, makes the player cough and wears off slowly outside', () => {

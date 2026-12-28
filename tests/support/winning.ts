@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nightOn } from '../../shared/game/nights.ts'
 import type { teamsOn } from './nights.ts'
-import { teamOf } from './team.ts'
+import { createTeam } from './team.ts'
 
 type Teams = ReturnType<typeof teamsOn>
 
@@ -15,7 +15,7 @@ export const winEveryNight = (teams: Teams) => describe('every night with its ob
     let cleanWins = 0
     let lost = 0
     for (let seed = 1; seed <= 8 && lost <= losses && cleanWins < wins; seed++) {
-      const { sim, team } = teamOf(size, seed, night)
+      const { sim, team } = createTeam(size, seed, night)
       sim.monster.arrive = () => undefined
       team.play(patienceOn(night))
       const hasFailed = team.events.some((event) => event.type === 'objective' && event.state === 'failed')
@@ -29,7 +29,7 @@ export const winEveryNight = (teams: Teams) => describe('every night with its ob
 export const winHunted = (teams: Teams) => describe('a hunted team', () => {
   it.each(teams)('can win night $night as $size while playing the objectives', { timeout: 120_000 }, ({ night, size }) => {
     const won = seeds.some((seed) => {
-      const { sim, team } = teamOf(size, seed, night)
+      const { sim, team } = createTeam(size, seed, night)
       team.play(patienceOn(night))
       return sim.phase !== 'lost' && sim.phase !== 'playing' && sim.objectives.tally.completed > 0
     })

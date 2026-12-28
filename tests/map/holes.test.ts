@@ -26,11 +26,11 @@ function drawnRanges(mesh: THREE.Mesh, camera: THREE.Camera): [start: number, co
   return Array.from({ length: _multiDrawCount }, (_, i) => [_multiDrawStarts[i]! / _multiDrawBytesPerElement, _multiDrawCounts[i]!])
 }
 
-const centerOf = ({ floor, x, z }: Opening) => new THREE.Vector3(x, floor * FLOOR_HEIGHT + 1, z)
+const getCenter = ({ floor, x, z }: Opening) => new THREE.Vector3(x, floor * FLOOR_HEIGHT + 1, z)
 
 function lookAt(opening: Opening, side: number) {
   const camera = new THREE.PerspectiveCamera(70, 4 / 3, 0.05, 100)
-  const center = centerOf(opening)
+  const center = getCenter(opening)
   camera.position.copy(center).add(new THREE.Vector3(opening.alongX ? 0 : side * LOOK_FROM, 0, opening.alongX ? side * LOOK_FROM : 0))
   camera.lookAt(center)
   camera.updateMatrixWorld()
@@ -39,7 +39,7 @@ function lookAt(opening: Opening, side: number) {
 
 function trianglesSeen(opening: Opening, side: number) {
   const camera = lookAt(opening, side)
-  const box = new THREE.Box3().setFromCenterAndSize(centerOf(opening), new THREE.Vector3(1, 2, 1))
+  const box = new THREE.Box3().setFromCenterAndSize(getCenter(opening), new THREE.Vector3(1, 2, 1))
   scenery.show(opening.floor, opening.x, REACH)
   return scenery.root.children.flatMap((child) => {
     const mesh = child as THREE.Mesh
@@ -94,7 +94,7 @@ describe('the holes in the walls', () => {
     })
     const covered = passages.flatMap((passage) => {
       const [along, across] = [passage.width - 0.1, 0.5]
-      const way = new THREE.Box3().setFromCenterAndSize(centerOf(passage), new THREE.Vector3(passage.alongX ? along : across, 1.8, passage.alongX ? across : along))
+      const way = new THREE.Box3().setFromCenterAndSize(getCenter(passage), new THREE.Vector3(passage.alongX ? along : across, 1.8, passage.alongX ? across : along))
       return hung.filter(({ area }) => area.intersectsBox(way)).map(({ prop }) => [passage.id, prop.model, prop.room])
     })
     expect(hung.length).toBeGreaterThan(20)

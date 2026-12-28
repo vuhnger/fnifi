@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 import { screenGeometry } from '../../map/monitors.ts'
 import { MONO } from '../../engine/fonts.ts'
 import { flicker } from '../../engine/shapes.ts'
@@ -12,7 +12,7 @@ const WAKE_SECONDS = 0.7
 
 export class WokenScreen {
   readonly mesh: THREE.Mesh
-  private readonly drawing = drawingOf(WIDTH, HEIGHT)
+  private readonly drawing = createDrawing(WIDTH, HEIGHT)
   private readonly material: THREE.MeshBasicMaterial
   private words = ''
   private written = -1

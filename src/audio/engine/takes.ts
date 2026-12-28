@@ -1,11 +1,11 @@
 import { ramp, tape, wander } from './dsp.ts'
-import { type RecordingName, recordingOf } from './recordings.ts'
+import { type RecordingName, cutRecording } from './recordings.ts'
 import type { Clip } from '../oddities/sobs.ts'
 
 export const pickTake = <const T>(seed: number, takes: readonly T[]) => takes[(seed >>> 0) % takes.length]
 
 export const replay = (take: RecordingName, speed: number, { endSpeed = speed, flutter = 0.02 } = {}): Clip => (rate, rng) => {
-  const { samples, rate: recordedRate } = recordingOf(take)
+  const { samples, rate: recordedRate } = cutRecording(take)
   const seconds = (samples.length / recordedRate) * (2 / (speed + endSpeed))
   const out = tape(rate, seconds)
   const drift = wander(rng, seconds + 1, 5)

@@ -21,7 +21,7 @@ function hasTurned({ i, j, from }: Spot, next: Spot) {
   return !from || next.i - i !== i - from.i || next.j - j !== j - from.j
 }
 
-function cornersTo(last: Spot) {
+function traceCorners(last: Spot) {
   const corners: Body[] = []
   let next = last
   for (let spot = last.from; spot; spot = spot.from) {
@@ -37,7 +37,7 @@ function wayOut(body: Body): Body[] {
   const seen = new Set(['0,0'])
   for (let head = 0; head < spots.length && head < MOST_SPOTS; head++) {
     const spot = spots[head]
-    if (isWalkable(spot.body)) return cornersTo(spot)
+    if (isWalkable(spot.body)) return traceCorners(spot)
     for (const [di, dj] of SIDES) {
       const [i, j] = [spot.i + di, spot.j + dj]
       const next = { floor: body.floor, x: body.x + i * STEP, z: body.z + j * STEP }

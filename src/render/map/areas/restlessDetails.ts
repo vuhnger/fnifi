@@ -3,7 +3,7 @@ import type { Floor } from '../../../../shared/map/building.ts'
 import type { Watcher } from '../../../../shared/oddities/glimpse.ts'
 import type { Restless } from '../../../../shared/map/furniture/restless.ts'
 import { BOOK_STACK, BUCKET, LADLES, LAID_TABLE, layTable, rollBucket, stackBooks, takeLadles } from '../../../../shared/map/furniture/roomDetails.ts'
-import { levelOf, merged } from '../../engine/shapes.ts'
+import { getFloorLevel, merged } from '../../engine/shapes.ts'
 import { createBookStack } from './bookStack.ts'
 import { createLadles } from './ladles.ts'
 import { createMopBucket } from './mopBucket.ts'
@@ -23,7 +23,7 @@ function createRolling(material: THREE.Material) {
     mesh,
     show(turned: number) {
       const { x, z } = BUCKET.path[turned]
-      mesh.position.set(x, levelOf(BUCKET.floor), z)
+      mesh.position.set(x, getFloorLevel(BUCKET.floor), z)
       mesh.rotation.y = turned * 2.4
     },
   }

@@ -26,7 +26,7 @@ function stepTowards(sim: Simulation, id: string, target: { x: number; z: number
   sim.applyInput(id, { ...next, yaw: Math.atan2(dx, dz), pitch: 0, crouched: false, height: jumpOnto(player.body, next), light: false })
 }
 
-export function walkTo(sim: Simulation, id: string, target: Body, speed = 3, limit = 200): boolean {
+export function walkPath(sim: Simulation, id: string, target: Body, speed = 3, limit = 200): boolean {
   const path = findPath(sim.players.get(id)!.body, target) ?? []
   let index = 0
   for (let time = 0; time < limit && sim.phase === 'playing'; time += STEP) {
@@ -65,7 +65,7 @@ export const inFrontOfMachine = (index: number): Body => {
 
 export function depositAll(sim: Simulation, id: string) {
   for (const machine of new Set(sim.players.get(id)!.deliveries)) {
-    walkTo(sim, id, inFrontOfMachine(machine))
+    walkPath(sim, id, inFrontOfMachine(machine))
     sim.act(id, { type: 'hold', kind: 'machine' })
     tick(sim, 6)
   }

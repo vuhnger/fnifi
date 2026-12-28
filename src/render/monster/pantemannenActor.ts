@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, heightAt } from '../../../shared/map/building.ts'
-import { spotOf } from '../../../shared/monster/crawler.ts'
+import { getSpot } from '../../../shared/monster/crawler.ts'
 import { gestureAt } from '../../../shared/monster/gestures.ts'
 import { clamp, distance, wrapAngle } from '../../../shared/common/math.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
@@ -11,7 +11,7 @@ import { type Pose, Track } from '../engine/track.ts'
 import { Spider } from './forms/spider.ts'
 import { strideAt } from './movement/movement.ts'
 import type { Wardrobe } from './forms/wardrobe.ts'
-import { variantFor } from './variants.ts'
+import { pickVariant } from './variants.ts'
 
 const UNSEEN_SECONDS = 9
 const HEAD_BEAM = 34
@@ -49,7 +49,7 @@ export class PantemannenActor {
   }
 
   push({ time, monster }: Snapshot) {
-    this.track.push(time, monster.side ? { ...monster, y: spotOf(monster, monster.cling).y } : monster)
+    this.track.push(time, monster.side ? { ...monster, y: getSpot(monster, monster.cling).y } : monster)
   }
 
   distanceAhead(camera: THREE.Camera) {
@@ -79,7 +79,7 @@ export class PantemannenActor {
     if ((this.away && !isGone) || (night >= 3 && this.unseen > UNSEEN_SECONDS)) {
       this.visit++
       this.unseen = 0
-      this.wardrobe.man.become(variantFor(night, this.visit))
+      this.wardrobe.man.become(pickVariant(night, this.visit))
     }
     this.away = isGone
   }

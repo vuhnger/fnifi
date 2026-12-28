@@ -5,7 +5,7 @@ import { REPLICA_FLOOR } from '../../../shared/map/terminals.ts'
 import type { ProcessView } from '../../../shared/monster/process.ts'
 import type { Cast } from '../characters/character.ts'
 import { place } from '../characters/motion.ts'
-import { levelOf } from '../engine/shapes.ts'
+import { getFloorLevel } from '../engine/shapes.ts'
 import { Track } from '../engine/track.ts'
 import { ProcessBody } from './processBody.ts'
 
@@ -47,7 +47,7 @@ class ProcessActor {
   }
 
   push(time: number, { x, z, yaw, speed }: ProcessView) {
-    this.track.push(time, { floor: REPLICA_FLOOR, x, y: levelOf(REPLICA_FLOOR), z, yaw, speed })
+    this.track.push(time, { floor: REPLICA_FLOOR, x, y: getFloorLevel(REPLICA_FLOOR), z, yaw, speed })
   }
 
   distanceAhead(camera: THREE.Camera) {
@@ -65,7 +65,7 @@ class ProcessActor {
     if (!isRunning) return
     for (const body of this.bodies) {
       body.update(dt, Math.max(pose.speed, 1))
-      body.reachFor(eye, strike)
+      body.stretchArms(eye, strike)
     }
   }
 }
@@ -85,7 +85,7 @@ export class Processes {
   }
 
   update(dt: number, { descent: { run } }: Pick<Snapshot, 'descent'>, time: number, eye: THREE.Vector3) {
-    this.root.visible = run !== null && Math.abs(eye.y - levelOf(REPLICA_FLOOR)) < FLOOR_HEIGHT
+    this.root.visible = run !== null && Math.abs(eye.y - getFloorLevel(REPLICA_FLOOR)) < FLOOR_HEIGHT
     if (!this.root.visible) return
     this.actors.forEach((actor, index) => {
       const process = run?.processes[index]

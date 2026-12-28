@@ -61,27 +61,27 @@ export type Body = { floor: Floor; x: number; z: number }
 export const gap = (a: Body, b: Body) => (a.floor === b.floor ? distance(a, b) : Infinity)
 
 export const isClimbable = ({ height }: Prop) => height > 0 && height <= JUMP_HEIGHT
-export const topOf = ({ floor, x, z, height }: Prop) => heightAt(floor, x, z) + height
-for (const { prop, area } of obstacles) if (isClimbable(prop)) eachBucket(prop.floor, area, (bucket) => bucket.steps.push({ area, top: topOf(prop) }))
+export const getTop = ({ floor, x, z, height }: Prop) => heightAt(floor, x, z) + height
+for (const { prop, area } of obstacles) if (isClimbable(prop)) eachBucket(prop.floor, area, (bucket) => bucket.steps.push({ area, top: getTop(prop) }))
 
 export function groundAt(floor: Floor, x: number, z: number) {
   let ground = heightAt(floor, x, z)
-  for (const { area, top } of nearbyOf(floor, x, z)?.steps ?? []) {
+  for (const { area, top } of findNearby(floor, x, z)?.steps ?? []) {
     if (Math.hypot(x - clamp(x, area.x0, area.x1), z - clamp(z, area.z0, area.z1)) < LENIENT_RADIUS) ground = Math.max(ground, top)
   }
   return ground
 }
 
-export const nearbyOf = (floor: Floor, x: number, z: number) => buckets.get(bucketKey(floor, Math.floor((x - bounds.x0) / CELL), Math.floor((z - bounds.z0) / CELL)))
+export const findNearby = (floor: Floor, x: number, z: number) => buckets.get(bucketKey(floor, Math.floor((x - bounds.x0) / CELL), Math.floor((z - bounds.z0) / CELL)))
 export const isUnder = ({ collider }: Prop, { x, z }: Point) => !!collider && x >= collider.x0 && x <= collider.x1 && z >= collider.z0 && z <= collider.z1
 
 export const isBeside = (a: Body, b: Body, reach: number) =>
   distance(a, b) <= reach && Math.abs(heightAt(a.floor, a.x, a.z) - heightAt(b.floor, b.x, b.z)) < FLOOR_HEIGHT / 2
 
 function pushFromFixed(floor: Floor, point: Point, radius: number, feet: number) {
-  const near = nearbyOf(floor, point.x, point.z)
+  const near = findNearby(floor, point.x, point.z)
   if (!near) return
-  for (const prop of near.props) if (!isClimbable(prop) || topOf(prop) > feet) pushFromRect(point, prop.collider!, radius)
+  for (const prop of near.props) if (!isClimbable(prop) || getTop(prop) > feet) pushFromRect(point, prop.collider!, radius)
   for (const wall of near.walls) pushFromSegment(point, wall, radius + WALL_THICKNESS / 2)
 }
 

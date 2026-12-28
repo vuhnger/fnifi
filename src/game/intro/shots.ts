@@ -19,9 +19,9 @@ export function secondsBefore<Name extends string>(name: Name, film: readonly { 
   return film.slice(0, index).reduce((sum, { seconds }) => sum + seconds, 0)
 }
 
-export const startOf = (name: ShotName) => secondsBefore(name, shots)
+export const getShotStart = (name: ShotName) => secondsBefore(name, shots)
 
 export function shotAt(time: number) {
-  const shot = shots.findLast(({ name }) => startOf(name) <= time) ?? shots[0]
-  return { ...shot, age: time - startOf(shot.name) }
+  const shot = shots.findLast(({ name }) => getShotStart(name) <= time) ?? shots[0]
+  return { ...shot, age: time - getShotStart(shot.name) }
 }

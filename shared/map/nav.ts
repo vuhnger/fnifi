@@ -1,6 +1,6 @@
 import { type Floor, type Rect, CARD_DOOR, START, passages, roomAt, rooms, stairAt, stairMouth } from './building.ts'
-import { type PathCost, SIZE, STAIR_COST, LIFT_COST, LIFT_FLOOR_COST, xs, zs, cellCount, cellFloor, cellCenter, linkOf, rankOf, walkableCount, nearestCell, stepTo, stepCost, findSteps, isWalkable } from './grid.ts'
-import { isBlocked, zonesFrom } from './zones.ts'
+import { type PathCost, SIZE, STAIR_COST, LIFT_COST, LIFT_FLOOR_COST, xs, zs, cellCount, cellFloor, cellCenter, getStairCell, rankOf, walkableCount, nearestCell, stepTo, stepCost, findSteps, isWalkable } from './grid.ts'
+import { isBlocked, createZoneCheck } from './zones.ts'
 import { distance, memoize } from '../common/math.ts'
 import { Heap } from '../common/heap.ts'
 import type { Body } from './world.ts'
@@ -20,22 +20,22 @@ const flightAt = ({ floor, x, z }: Body) => {
 
 export function mouthsAround(body: Body): Body[] {
   const stair = flightAt(body)
-  return stair ? [stair.floor, stair.floor + 1].map((floor) => cellCenter(linkOf(stair, floor))) : []
+  return stair ? [stair.floor, stair.floor + 1].map((floor) => cellCenter(getStairCell(stair, floor))) : []
 }
 
-export function entryTo(from: Body): Body {
+export function findEntry(from: Body): Body {
   const stair = flightAt(from)
   return stair ? { floor: from.floor, ...stairMouth(stair, from.floor) } : from
 }
 
-function cellOf(body: Body) {
-  const { floor, x, z } = entryTo(body)
+function findBodyCell(body: Body) {
+  const { floor, x, z } = findEntry(body)
   return nearestCell(floor, x, z)
 }
 
 const isShorter = (index: number, length: number) => closed[index] !== stamp && (visited[index] !== stamp || length < cost[index])
 
-function estimateTo(goal: number, { lift }: PathCost) {
+function createEstimate(goal: number, { lift }: PathCost) {
   const goalX = xs[goal]
   const goalZ = zs[goal]
   const goalFloor = cellFloor(goal)
@@ -46,11 +46,11 @@ function estimateTo(goal: number, { lift }: PathCost) {
 export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
   const flight = flightAt(from)
   if (flight && flight === flightAt(to)) return [{ floor: to.floor, x: to.x, z: to.z }]
-  const start = cellOf(from)
-  const goal = cellOf(to)
-  if (start < 0 || goal < 0 || !zonesFrom(start, options)(goal)) return null
+  const start = findBodyCell(from)
+  const goal = findBodyCell(to)
+  if (start < 0 || goal < 0 || !createZoneCheck(start, options)(goal)) return null
   stamp++
-  const estimate = estimateTo(goal, options)
+  const estimate = createEstimate(goal, options)
   const heap = new Heap()
   cost[start] = 0
   parent[start] = -1
@@ -77,8 +77,8 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
 
 type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }
 
-export function distancesFrom(from: Body, options: PathCost = {}): Distances {
-  const start = cellOf(from)
+export function measureDistances(from: Body, options: PathCost = {}): Distances {
+  const start = findBodyCell(from)
   const lengths = new Float32Array(walkableCount).fill(Infinity)
   const settled = new Uint8Array(walkableCount)
   const heap = new Heap()
@@ -101,7 +101,7 @@ export function distancesFrom(from: Body, options: PathCost = {}): Distances {
   }
   return {
     to: (body) => {
-      const index = cellOf(body)
+      const index = findBodyCell(body)
       if (index < 0) return Infinity
       const rank = rankOf[index]
       while (!settled[rank] && heap.size > 0) settleNext()
@@ -114,7 +114,7 @@ export function distancesFrom(from: Body, options: PathCost = {}): Distances {
   }
 }
 
-function floodFrom(start: number, options: PathCost): (index: number) => boolean {
+function floodCells(start: number, options: PathCost): (index: number) => boolean {
   const reached = new Uint8Array(cellCount)
   const queue = new Int32Array(cellCount)
   let found = 0
@@ -131,12 +131,12 @@ function floodFrom(start: number, options: PathCost): (index: number) => boolean
   return (index) => reached[index] === 1
 }
 
-export function regionFrom(from: Body, options: PathCost = {}): (body: Body) => boolean {
-  const start = cellOf(from)
+export function createRegion(from: Body, options: PathCost = {}): (body: Body) => boolean {
+  const start = findBodyCell(from)
   if (start < 0) return () => false
-  const isReached = options.shutters?.length || options.canScale || isBlocked(start, options) ? floodFrom(start, options) : zonesFrom(start, options)
+  const isReached = options.shutters?.length || options.canScale || isBlocked(start, options) ? floodCells(start, options) : createZoneCheck(start, options)
   return (body) => {
-    const index = cellOf(body)
+    const index = findBodyCell(body)
     return index >= 0 && isReached(index)
   }
 }
@@ -146,7 +146,7 @@ const lockedOn = (night: number) => (door: number) => (passages[door].opensNight
 export const LAST_OPENING = Math.max(...passages.map(({ opensNight }) => opensNight).filter(Number.isFinite))
 
 const openRoomsOn = memoize((night: number) => {
-  const isReached = regionFrom(START, { doorPenalty: lockedOn(night) })
+  const isReached = createRegion(START, { doorPenalty: lockedOn(night) })
   const isOpen = (floor: Floor, area: Rect) => {
     for (let x = area.x0 + SIZE; x < area.x1; x += SIZE) {
       for (let z = area.z0 + SIZE; z < area.z1; z += SIZE) if (isWalkable({ floor, x, z }) && isReached({ floor, x, z })) return true

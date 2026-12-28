@@ -7,7 +7,7 @@ import { Simulation } from '../../../shared/game/simulation.ts'
 import { World } from '../../../shared/map/world.ts'
 import { standAt } from '../../../shared/objectives/sites.ts'
 import { EmoteWheel } from '../../../src/game/player/emoteWheel.ts'
-import { type Way, findGuide, findRescue, goalsFor, turnTowards } from '../../../src/game/player/guide.ts'
+import { type Way, findGuide, findRescue, listGoals, turnTowards } from '../../../src/game/player/guide.ts'
 import { loadSettings } from '../../../src/game/session/settings.ts'
 import { Hud } from '../../../src/ui/hud/hud.ts'
 
@@ -50,14 +50,14 @@ const snapshot = sim.snapshot(SELF)
 if (query.has('hunted')) Object.assign(snapshot.monster, { state: 'chase', target: SELF })
 const self = snapshot.players.find(({ id }) => id === SELF)!
 const world = new World()
-const guide = findGuide(self, goalsFor(snapshot, self, sim.worldState().items), world)
+const guide = findGuide(self, listGoals(snapshot, self, sim.worldState().items), world)
 const rescue = findRescue(self, snapshot, SELF, world)
-const turnTo = (way: Way | null) => (way ? turnTowards(self, self.yaw, way.ahead) : 0)
+const getTurn = (way: Way | null) => (way ? turnTowards(self, self.yaw, way.ahead) : 0)
 const hud = new Hud({ ...loadSettings(), hudSize: number('size', 1) })
 document.body.append(hud.root)
 hud.show(true)
 hud.update(0.1, {
-  world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: turnTo(guide), rescue, rescueTurn: turnTo(rescue),
+  world, snapshot, self, guide, target: null, body: self, yaw: self.yaw, turn: getTurn(guide), rescue, rescueTurn: getTurn(rescue),
   digits: '', tool: 'bottle', emotes: new EmoteWheel(), relay: false, stamina: 1, attacked: false, spectating: null, watched: SELF, aim: self, pins: [], isReconnecting: false,
 })
 await Promise.allSettled([...document.fonts].map((font) => font.load()))

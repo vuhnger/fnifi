@@ -3,7 +3,7 @@ import { CEILING_HEIGHT, FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import type { ObjectiveView, SiteKind, SiteState, SiteView } from '../../../shared/game/state.ts'
 import type { Shutter } from '../../../shared/map/world.ts'
 import { createTerminalDesk } from '../objects/terminal.ts'
-import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture, createTilingTexture } from '../engine/canvas.ts'
 import { Coursework } from '../objectives/coursework.ts'
 import { Register } from './register.ts'
 
@@ -46,7 +46,7 @@ class Device {
     bulb.position.set(0, top + 0.035, 0.05)
     this.root.add(bulb)
     if (kind === 'terminal') {
-      this.screen = textureOf(canvasOf(256, 176).canvas)
+      this.screen = createTexture(createCanvas(256, 176).canvas)
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), new THREE.MeshBasicMaterial({ map: this.screen }))
       glass.position.set(0, 1.5, 0.082)
       this.root.add(glass)
@@ -72,7 +72,7 @@ class Device {
 }
 
 function slats() {
-  const { canvas, context } = canvasOf(64, 64)
+  const { canvas, context } = createCanvas(64, 64)
   context.fillStyle = '#7d8084'
   context.fillRect(0, 0, 64, 12)
   context.fillRect(0, 32, 64, 12)
@@ -81,7 +81,7 @@ function slats() {
   context.fillRect(0, 41, 64, 4)
   context.fillRect(0, 0, 5, 64)
   context.fillRect(32, 0, 5, 64)
-  return tilingTextureOf(canvas)
+  return createTilingTexture(canvas)
 }
 
 export class Sites {

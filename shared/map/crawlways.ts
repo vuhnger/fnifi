@@ -1,6 +1,6 @@
 import { FLOOR_HEIGHT, floorAt, floors, heightAt } from './building.ts'
 import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength } from './grid.ts'
-import { type Side, type Spot, type Matter, columnAt, facings, isBlocked, matterIn, sides, touchFrom } from './surfaces.ts'
+import { type Side, type Spot, type Matter, columnAt, facings, isBlocked, getMatter, sides, createTouch } from './surfaces.ts'
 import type { Body } from './world.ts'
 import { distance } from '../common/math.ts'
 import { Heap } from '../common/heap.ts'
@@ -42,7 +42,7 @@ function step(voxel: number, [x, y, z]: Stride) {
   return storey < 0 ? -1 : storey * LEVELS + ((level + LEVELS) % LEVELS)
 }
 
-const centerOf = (voxel: number): Spot => {
+const getVoxelCenter = (voxel: number): Spot => {
   const { floor, x, z } = cellCenter(Math.floor(voxel / LEVELS))
   return { x, y: floor * FLOOR_HEIGHT + ((voxel % LEVELS) + 0.5) * LEVEL_HEIGHT, z }
 }
@@ -61,10 +61,10 @@ const shifted = ({ x, y, z }: Spot, [dx, dy, dz]: Stride, steps: number): Spot =
 function fillColumn(cell: number) {
   const { floor, ...spot } = cellCenter(cell)
   const column = columnAt(floor, spot, REACH)
-  for (let level = 0; level < LEVELS; level++) filled[cell * LEVELS + level] = 1 + matters.indexOf(matterIn(column, (level + 0.5) * LEVEL_HEIGHT, floor * FLOOR_HEIGHT))
+  for (let level = 0; level < LEVELS; level++) filled[cell * LEVELS + level] = 1 + matters.indexOf(getMatter(column, (level + 0.5) * LEVEL_HEIGHT, floor * FLOOR_HEIGHT))
 }
 
-function fillOf(voxel: number): Matter {
+function getVoxelMatter(voxel: number): Matter {
   if (voxel < 0) return 'solid'
   if (filled[voxel] === 0) fillColumn(Math.floor(voxel / LEVELS))
   return matters[filled[voxel] - 1]
@@ -73,11 +73,11 @@ function fillOf(voxel: number): Matter {
 const inwards = sides.map((side) => facings[side].map((part) => 0 - part) as unknown as Stride)
 
 function findHolds(voxel: number) {
-  if (fillOf(voxel) !== 'air') return 0
+  if (getVoxelMatter(voxel) !== 'air') return 0
   return sides.reduce((found, side, index) => {
-    if (fillOf(step(voxel, inwards[index])) !== 'solid') return found
+    if (getVoxelMatter(step(voxel, inwards[index])) !== 'solid') return found
     let above = voxel
-    for (let steps = 0; steps < HEADROOM; steps++) if (fillOf((above = step(above, facings[side]))) !== 'air') return found
+    for (let steps = 0; steps < HEADROOM; steps++) if (getVoxelMatter((above = step(above, facings[side]))) !== 'air') return found
     return found | (1 << index)
   }, 0)
 }
@@ -90,10 +90,10 @@ function holdsAt(voxel: number) {
 
 const isHeld = (voxel: number, side: Side) => (holdsAt(voxel) & (1 << sides.indexOf(side))) !== 0
 const sidesAt = (voxel: number) => sides.filter((side) => isHeld(voxel, side))
-const likingOf = (side: Side, liking: Liking) => (side === 'up' || side === 'down' ? liking[side] : liking.wall)
+const getSideLiking = (side: Side, liking: Liking) => (side === 'up' || side === 'down' ? liking[side] : liking.wall)
 
 const bodyAt = (voxel: number): Body => cellCenter(Math.floor(voxel / LEVELS))
-const doorOf = (voxel: number) => (voxel % LEVELS < DOOR_LEVELS ? doorOfCell[Math.floor(voxel / LEVELS)] : -1)
+const findVoxelDoor = (voxel: number) => (voxel % LEVELS < DOOR_LEVELS ? doorOfCell[Math.floor(voxel / LEVELS)] : -1)
 
 function floorVoxel(body: Body, side: 'up' | 'down') {
   const ground = heightAt(body.floor, body.x, body.z)
@@ -115,9 +115,9 @@ function eachStride(voxel: number, { doorPenalty, shutters = [] }: PathCost, vis
   for (const { stride, length, corners } of strides) {
     const next = step(voxel, stride)
     if (holdsAt(next) === 0) continue
-    if (corners.length > 1 && corners.every((corner) => fillOf(step(voxel, corner)) !== 'air')) continue
+    if (corners.length > 1 && corners.every((corner) => getVoxelMatter(step(voxel, corner)) !== 'air')) continue
     if (shutters.length > 0 && isSevered(shutters, bodyAt(voxel), bodyAt(next))) continue
-    const door = doorOf(next)
+    const door = findVoxelDoor(next)
     const penalty = door < 0 ? 0 : (doorPenalty?.(door) ?? 0)
     if (penalty !== Infinity) visit(next, length + penalty)
   }
@@ -155,7 +155,7 @@ function tubeAround(path: readonly Body[]): Tube {
 
 function search(start: number, goal: number, tube: Tube, liking: Liking, options: PathCost): number[] | null {
   const least = Math.min(...Object.values(liking)) * EAGERNESS
-  const costs = Array.from({ length: KNOWN }, (_, mask) => Math.max(...sides.map((side, index) => (mask & (1 << index) ? likingOf(side, liking) : 0))))
+  const costs = Array.from({ length: KNOWN }, (_, mask) => Math.max(...sides.map((side, index) => (mask & (1 << index) ? getSideLiking(side, liking) : 0))))
   const visits = new Map<number, Visit>([[start, { cost: 0, from: -1, isClosed: false }]])
   const heap = new Heap()
   heap.push(start, 0)
@@ -191,7 +191,7 @@ function chooseSides(voxels: readonly number[], first: Side, liking: Liking) {
     const next = new Map<Side, Choice>()
     for (const side of sidesAt(voxel)) {
       for (const [before, choice] of choices) {
-        const cost = choice.cost + likingOf(side, liking) + (side === before ? 0 : TURN_COST)
+        const cost = choice.cost + getSideLiking(side, liking) + (side === before ? 0 : TURN_COST)
         if (cost < (next.get(side)?.cost ?? Infinity)) next.set(side, { cost, sides: [...choice.sides, side] })
       }
     }
@@ -201,11 +201,11 @@ function chooseSides(voxels: readonly number[], first: Side, liking: Liking) {
 }
 
 function isStraight(from: number, to: number, side: Side) {
-  const [a, b] = [centerOf(from), centerOf(to)]
+  const [a, b] = [getVoxelCenter(from), getVoxelCenter(to)]
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / (LEVEL_HEIGHT / 2))
   return Array.from({ length: steps }, (_, step) => (step + 1) / steps).every((share) => {
     const voxel = voxelAt({ x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: a.z + (b.z - a.z) * share })
-    return isHeld(voxel, side) && doorOf(voxel) < 0
+    return isHeld(voxel, side) && findVoxelDoor(voxel) < 0
   })
 }
 
@@ -221,7 +221,7 @@ function straighten(voxels: readonly number[], chosen: readonly Side[]) {
 }
 
 function perchOn(voxel: number, side: Side): Perch {
-  return { ...touchFrom(centerOf(voxel), side, LEVEL_HEIGHT * 1.5), side, door: doorOf(voxel) }
+  return { ...createTouch(getVoxelCenter(voxel), side, LEVEL_HEIGHT * 1.5), side, door: findVoxelDoor(voxel) }
 }
 
 function cornerBetween(from: Omit<Perch, 'door'>, to: Perch): Perch | null {

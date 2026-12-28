@@ -1,8 +1,8 @@
-import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, descents, doors, isUndergroundRoom, passages, roomAt, rooms, walls, lengthOf } from '../map/building.ts'
+import { type Door, type Floor, type Room, type RoomKind, MACHINES, START, WALL_THICKNESS, descents, doors, isUndergroundRoom, passages, roomAt, rooms, walls, measureWall } from '../map/building.ts'
 import { lockers, props } from '../map/furniture/furniture.ts'
 import { distance, memoize, pointAhead } from '../common/math.ts'
 import { isWalkable } from '../map/grid.ts'
-import { LAST_OPENING, distancesFrom, isOpenOn, regionFrom } from '../map/nav.ts'
+import { LAST_OPENING, measureDistances, isOpenOn, createRegion } from '../map/nav.ts'
 import { STAGE_HEIGHT, pubHeightAt } from '../map/pub.ts'
 import { type Rng, pick, shuffled } from '../common/rng.ts'
 import { BREAKER, REACH } from '../game/rules.ts'
@@ -85,7 +85,7 @@ export const mountsIn = memoize((room: Room): Mount[] => {
   const found: Mount[] = []
   for (const wall of fittingsOn(room.floor).walls) {
     if (!wall.rooms.includes(room.id)) continue
-    const length = lengthOf(wall)
+    const length = measureWall(wall)
     const along = { x: (wall.x2 - wall.x1) / length, z: (wall.z2 - wall.z1) / length }
     for (let at = MARGIN; at <= length - MARGIN; at += SAMPLE) {
       for (const side of [1, -1]) {
@@ -103,21 +103,21 @@ export const mountsIn = memoize((room: Room): Mount[] => {
 
 const roomsOn = memoize((night: number) => rooms.filter((room) => room !== BLISS && mountsIn(room).length > 0 && mountsIn(room).every((mount) => isOpenOn(night, standAt(mount)))))
 
-export const roomsFor = (kind: PlacedKind, night: number, destination: Destination | null = null) =>
+export const listSiteRooms = (kind: PlacedKind, night: number, destination: Destination | null = null) =>
   roomsOn(Math.min(night, LAST_OPENING)).filter((room) => siteRooms[kind].includes(room.kind) && (kind !== 'safe' || sealable(room)) && (!destination || destinations[destination](room, night)))
 
-const distancesOf = memoize((room: Room) => distancesFrom(standAt(mountsIn(room)[0])))
-const roomOf = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
+const distancesOf = memoize((room: Room) => measureDistances(standAt(mountsIn(room)[0])))
+const getSiteRoom = (site: { floor: Floor; room: string }) => rooms.find((room) => room.floor === site.floor && room.id === site.room)!
 
-export const walkFrom = (site: { floor: Floor; room: string }, to: Body) => distancesOf(roomOf(site)).to(to)
-export const walkBetween = (a: Mount, b: Mount) => walkFrom(a, standAt(b))
+export const measureWalk = (site: { floor: Floor; room: string }, to: Body) => distancesOf(getSiteRoom(site)).to(to)
+export const walkBetween = (a: Mount, b: Mount) => measureWalk(a, standAt(b))
 
-export const doorsOf = (site: { floor: Floor; room: string }): Door[] => doors.filter((door) => door.floor === site.floor && door.rooms.includes(site.room))
+export const listSiteDoors = (site: { floor: Floor; room: string }): Door[] => doors.filter((door) => door.floor === site.floor && door.rooms.includes(site.room))
 
 const sealable = memoize((room: Room) => {
-  const own = new Set(doorsOf({ floor: room.floor, room: room.id }).map((door) => door.id))
+  const own = new Set(listSiteDoors({ floor: room.floor, room: room.id }).map((door) => door.id))
   if (own.size === 0) return false
-  const outside = regionFrom(START, { doorPenalty: (door) => (own.has(door) || descents.includes(door) ? Infinity : 0) })
+  const outside = createRegion(START, { doorPenalty: (door) => (own.has(door) || descents.includes(door) ? Infinity : 0) })
   return rooms.every((other) => isUndergroundRoom(other) || mountsIn(other).every((mount) => outside(standAt(mount)) === (other !== room)))
 })
 
@@ -132,7 +132,7 @@ export function* prepareSites() {
 }
 
 export function place(rng: Rng, kind: PlacedKind, night: number, fits: (mount: Mount) => boolean, destination: Destination | null = null): Placement | null {
-  for (const room of shuffled(rng, roomsFor(kind, night, destination))) {
+  for (const room of shuffled(rng, listSiteRooms(kind, night, destination))) {
     const mount = pick(rng, mountsIn(room))
     if (fits(mount)) return { ...mount, kind }
   }

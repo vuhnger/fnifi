@@ -3,7 +3,7 @@ import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import type { Guide } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import type { IconName } from './icons.ts'
-import { type Named, nameOf } from './names.ts'
+import { type Named, findName } from './names.ts'
 import { describeRoll } from './roll.ts'
 
 type Lines = { go: string; hold: string; together?: string; waiting?: string }
@@ -36,8 +36,8 @@ function describeSite({ kind, state, holder }: SiteView, { code, kind: objective
 
 function describeSupport({ kind, named, code, sites }: Objective, players: readonly Named[]): Step {
   const carried = sites.find(isCarriedLoad)
-  if (carried) return { icon: 'flashlight', text: fill(steps.escort, { name: nameOf(players, carried.holder) }), site: null }
-  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: nameOf(players, named) }), site: null }
+  if (carried) return { icon: 'flashlight', text: fill(steps.escort, { name: findName(players, carried.holder) }), site: null }
+  if (kind === 'call') return { icon: 'keepAway', text: fill(steps.keepAway, { name: findName(players, named) }), site: null }
   if (code !== null) return { icon: 'keypad', text: tellCode(code), site: null }
   if (kind === 'cage' && sites[0].state === 'engaged') return { icon: 'cage', text: steps.trap, site: null }
   return { icon: (sites.find(({ state }) => state !== 'done') ?? sites[0]).kind, text: steps.covered, site: null }

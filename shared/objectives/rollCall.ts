@@ -1,11 +1,11 @@
-import { Objective, type Setting, type Site, inRoom, limitFor } from './objective.ts'
+import { Objective, type Setting, type Site, inRoom, getTimeLimit } from './objective.ts'
 import { type Point, distance } from '../common/math.ts'
 import { shuffled } from '../common/rng.ts'
 import { ROLL_CALL } from '../game/rules.ts'
 import type { Player } from '../game/simulation.ts'
 import type { EventOf, RollView } from '../game/state.ts'
 import { lectureSeats } from '../oddities/odditySites.ts'
-import { registersFor } from './registers.ts'
+import { listRegisters } from './registers.ts'
 import { type Placement, standAt } from './sites.ts'
 
 const LINES = 1000
@@ -23,7 +23,7 @@ class RollCall extends Objective {
 
   constructor(setting: Setting, site: Placement) {
     const total = setting.sim.standing().length === 1 ? ROLL_CALL.names.alone : ROLL_CALL.names.together
-    super(setting, [site], [ROLL_CALL.openSeconds], limitFor(setting.sim, [site]) + total * ROLL_CALL.nameSeconds)
+    super(setting, [site], [ROLL_CALL.openSeconds], getTimeLimit(setting.sim, [site]) + total * ROLL_CALL.nameSeconds)
     this.total = total
     this.line = Math.floor(setting.rng() * LINES)
   }
@@ -103,6 +103,6 @@ class RollCall extends Objective {
 }
 
 export function launchRollCall(setting: Setting) {
-  const [site] = shuffled(setting.rng, registersFor(setting.sim.night))
+  const [site] = shuffled(setting.rng, listRegisters(setting.sim.night))
   return site ? new RollCall(setting, site) : null
 }

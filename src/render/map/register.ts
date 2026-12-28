@@ -4,7 +4,7 @@ import { heightAt } from '../../../shared/map/building.ts'
 import type { ObjectiveView, RollView } from '../../../shared/game/state.ts'
 import { registerHeight } from '../../../shared/objectives/registers.ts'
 import { strings } from '../../locales/strings.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { HAND } from '../engine/fonts.ts'
 import { nameOnRoll } from './nameOnRoll.ts'
 
@@ -75,15 +75,15 @@ function drawTick(context: CanvasRenderingContext2D, x: number, y: number) {
   context.stroke()
 }
 
-const lineOf = (index: number) => TOP + (index + 1) * ROW - 8
+const getLineHeight = (index: number) => TOP + (index + 1) * ROW - 8
 
 function writeName(context: CanvasRenderingContext2D, roll: RollView, index: number, ink: string, size: number) {
   context.fillStyle = ink
   context.font = `${size}px ${HAND}`
-  context.fillText(`${index + 1}`, 42, lineOf(index), 24)
-  context.fillText(nameOnRoll(roll, index), FIRST_NAME, lineOf(index), 216)
+  context.fillText(`${index + 1}`, 42, getLineHeight(index), 24)
+  context.fillText(nameOnRoll(roll, index), FIRST_NAME, getLineHeight(index), 216)
   context.strokeStyle = ink
-  context.strokeText(nameOnRoll(roll, index), FIRST_NAME, lineOf(index), 216)
+  context.strokeText(nameOnRoll(roll, index), FIRST_NAME, getLineHeight(index), 216)
 }
 
 function drawRoll(context: CanvasRenderingContext2D, roll: RollView) {
@@ -91,10 +91,10 @@ function drawRoll(context: CanvasRenderingContext2D, roll: RollView) {
   context.lineWidth = 2
   for (let index = 0; index < last; index++) {
     writeName(context, roll, index, INK.blue, 36)
-    DAYS.filter((_, day) => (index * 5 + day * 3) % 7 > 1).forEach((x) => drawTick(context, x + 18, lineOf(index)))
+    DAYS.filter((_, day) => (index * 5 + day * 3) % 7 > 1).forEach((x) => drawTick(context, x + 18, getLineHeight(index)))
   }
   context.strokeStyle = INK.red
-  for (let index = 0; index < roll.index; index++) drawTick(context, 893, lineOf(index))
+  for (let index = 0; index < roll.index; index++) drawTick(context, 893, getLineHeight(index))
   if (roll.index >= last) writeName(context, roll, last, INK.red, 44)
 }
 
@@ -107,9 +107,9 @@ export class Register {
   private written = ''
 
   constructor() {
-    const { canvas, context } = canvasOf(SHEET.width, SHEET.height)
+    const { canvas, context } = createCanvas(SHEET.width, SHEET.height)
     this.context = context
-    this.page = textureOf(canvas)
+    this.page = createTexture(canvas)
     const cloth = new THREE.MeshStandardMaterial({ color: 0x4a1512, roughness: 0.85 })
     const paper = new THREE.MeshStandardMaterial({ map: this.page, color: 0x858585, roughness: 0.95 })
     const block = new THREE.MeshStandardMaterial({ color: 0xb9ab88, roughness: 0.95 })

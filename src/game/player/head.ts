@@ -36,7 +36,7 @@ export function watchedPlayer({ players }: Pick<Snapshot, 'players'>, self: Play
   return walkers.find(({ id }) => id === chosen) ?? (WATCHING.has(self.status) ? walkers[0] : undefined) ?? self
 }
 
-function peekFrom(locker: (typeof lockers)[number], walker: Walker): Pose {
+function createPeek(locker: (typeof lockers)[number], walker: Walker): Pose {
   walker.yaw = locker.yaw + clamp(wrapAngle(walker.yaw - locker.yaw), -LOCKER.yaw, LOCKER.yaw)
   walker.pitch = clamp(walker.pitch, -LOCKER.pitch, LOCKER.pitch)
   return { x: locker.x + Math.sin(locker.yaw) * LOCKER.lean, z: locker.z + Math.cos(locker.yaw) * LOCKER.lean, yaw: walker.yaw, pitch: walker.pitch, height: LOCKER.height, lean: 0 }
@@ -60,7 +60,7 @@ function afloatPose({ body: { x, z }, yaw, pitch, height }: Walker, { status }: 
 
 function ownPose(walker: Walker, self: PlayerView, isCalm: boolean, time: number): Pose {
   const { status, locker, taken, seat, speed } = self
-  if (status === 'hidden' && locker !== null) return peekFrom(lockers[locker], walker)
+  if (status === 'hidden' && locker !== null) return createPeek(lockers[locker], walker)
   const { body: { x, z }, yaw, pitch } = walker
   if (LYING.has(status)) return { x, z, yaw, pitch, ...FLOORED }
   if (taken === 'possessed') return entrancedPose(walker, speed, isCalm, time)

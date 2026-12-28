@@ -14,7 +14,7 @@ const DOORWAY = { near: 0.4, far: 2.8, beyond: 0.9 }
 const RUSH = { near: 6, far: 16, haste: 2.6 }
 const OVERHEAD = { ahead: 2.8, creep: 1.2 }
 
-const isOpenTo = ({ body, world }: Dazed, spot: Body) => isWalkable(spot) && world.clear(body.floor, body, spot, EYE_STANDING)
+const isOpenSpot = ({ body, world }: Dazed, spot: Body) => isWalkable(spot) && world.clear(body.floor, body, spot, EYE_STANDING)
 
 function inDoorway(dazed: Dazed) {
   const { body, world } = dazed
@@ -29,20 +29,20 @@ function inDoorway(dazed: Dazed) {
 
 const faceToFace = (turn: number) => (dazed: Dazed) => {
   const spot = spotAround(dazed.body, dazed.yaw + turn, FACE_TO_FACE)
-  return isOpenTo(dazed, spot) ? { act: 'loom' as const, body: spot, hold: FACE_TO_FACE } : null
+  return isOpenSpot(dazed, spot) ? { act: 'loom' as const, body: spot, hold: FACE_TO_FACE } : null
 }
 
 function downTheHall(dazed: Dazed) {
   for (let away = RUSH.far; away >= RUSH.near; away--) {
     const spot = spotAround(dazed.body, dazed.yaw, away)
-    if (isOpenTo(dazed, spot)) return { act: 'charge' as const, body: spot, haste: RUSH.haste }
+    if (isOpenSpot(dazed, spot)) return { act: 'charge' as const, body: spot, haste: RUSH.haste }
   }
   return null
 }
 
 function onTheCeiling(dazed: Dazed) {
   const spot = spotAround(dazed.body, dazed.yaw, OVERHEAD.ahead)
-  return clingable(spot) && isOpenTo(dazed, spot) ? { act: 'loom' as const, body: spot, cling: CEILING_HEIGHT, speed: OVERHEAD.creep } : null
+  return clingable(spot) && isOpenSpot(dazed, spot) ? { act: 'loom' as const, body: spot, cling: CEILING_HEIGHT, speed: OVERHEAD.creep } : null
 }
 
 const inFront = faceToFace(0)

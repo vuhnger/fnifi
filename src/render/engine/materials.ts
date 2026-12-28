@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { createRng } from '../../../shared/common/rng.ts'
 import type { Assets, SurfaceName } from './assets.ts'
 import { createNoiseVolumes, sampledNoise } from './noise.ts'
-import { canvasOf, tilingTextureOf } from './canvas.ts'
+import { createCanvas, createTilingTexture } from './canvas.ts'
 
 export const FINISHES = {
   tile: 2.4, concreteFloor: 3, carpet: 2, redCarpet: 2, oakFloor: 1.6, plaster: 2.2, concrete: 2.6, oak: 1.6, brick: 1.8, ceilingTile: 1.2, ceilingConcrete: 3,
@@ -72,7 +72,7 @@ function weather(material: THREE.MeshStandardMaterial, amount: number, wet = 0) 
 }
 
 function tiles(size: number, count: number, base: string, joint: string, speckle: number) {
-  const { canvas, context } = canvasOf(size, size)
+  const { canvas, context } = createCanvas(size, size)
   context.fillStyle = base
   context.fillRect(0, 0, size, size)
   const random = createRng(7)
@@ -91,13 +91,13 @@ function tiles(size: number, count: number, base: string, joint: string, speckle
     context.lineTo(size, at)
     context.stroke()
   }
-  return tilingTextureOf(canvas)
+  return createTilingTexture(canvas)
 }
 
 function painted(size: number, draw: (context: CanvasRenderingContext2D, random: () => number) => void, color = true) {
-  const { canvas, context } = canvasOf(size, size)
+  const { canvas, context } = createCanvas(size, size)
   draw(context, createRng(23))
-  const map = tilingTextureOf(canvas)
+  const map = createTilingTexture(canvas)
   if (!color) map.colorSpace = THREE.NoColorSpace
   return map
 }

@@ -40,7 +40,7 @@ export const cueShots: Record<OddityCue, Shot[]> = {
   'penguin-call': [{ name: 'squawk', gain: 0.45, height: 0.6 }],
 }
 
-export function dronesOf({ kind, phase }: Pick<OddityView, 'kind' | 'phase'>): Drone[] {
+export function listDrones({ kind, phase }: Pick<OddityView, 'kind' | 'phase'>): Drone[] {
   if (kind === 'lecture') return phase === 'murmur' ? [{ name: 'lecture', gain: 0.9, rate: 0.74, height: 1.5 }] : []
   if (kind === 'projector') return phase === 'run' ? [{ name: 'projector', gain: 0.6, rate: 1, height: 2.6 }] : []
   if (kind === 'sleeper') return phase === 'still' ? [{ name: 'breathing', gain: 0.8, rate: 0.7, height: 0.3 }] : []
@@ -70,7 +70,7 @@ export class Haunts {
     const wanted = new Set<string>()
     for (const view of views) {
       const occluded = muffle(view)
-      for (const { name, gain, rate, height } of dronesOf(view)) {
+      for (const { name, gain, rate, height } of listDrones(view)) {
         const key = `${view.id} ${name}`
         const spot = spotAbove(view, height)
         wanted.add(key)

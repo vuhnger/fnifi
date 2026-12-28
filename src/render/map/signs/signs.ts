@@ -2,10 +2,10 @@ import * as THREE from 'three'
 import { type Floor, CEILING_HEIGHT, FLOOR_HEIGHT, type Room, WALL_THICKNESS, stairMouth, stairs, walls } from '../../../../shared/map/building.ts'
 import { nameFloor } from '../../../../shared/map/shapes.ts'
 import { STAGE_DOOR } from '../../../../shared/map/pub.ts'
-import { canvasOf, drawingOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createDrawing, createTexture } from '../../engine/canvas.ts'
 import { createExitPicture } from './exitPicture.ts'
 import { PLATE_RATIO, plateSpots } from './plateSpots.ts'
-import { WAY_SIGN, cellOf, createWayPicture, waySpots } from './wayfinding.ts'
+import { WAY_SIGN, getCell, createWayPicture, waySpots } from './wayfinding.ts'
 
 export type ExitSign = { floor: Floor; x: number; y: number; z: number }
 
@@ -48,7 +48,7 @@ function printPlate(context: CanvasRenderingContext2D, { x, y, number, name }: C
 function doorPlates() {
   const columns = 4
   const rows = Math.ceil(new Set(plateSpots.map(({ inner }) => inner)).size / columns)
-  const { context, texture } = drawingOf(1024, rows * 128)
+  const { context, texture } = createDrawing(1024, rows * 128)
   const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4 })
   const group = new THREE.Group()
   const cells = new Map<Room, Cell>()
@@ -121,7 +121,7 @@ function waySigns() {
   const group = new THREE.Group()
   for (const { floor, x, z, nx, nz, arrow, isHung } of waySpots) {
     const sign = new THREE.Group()
-    const face = new THREE.Mesh(plate(width, height, cellOf(arrow)), material)
+    const face = new THREE.Mesh(plate(width, height, getCell(arrow)), material)
     face.position.z = 0.022
     sign.add(new THREE.Mesh(box, casing), face)
     if (isHung) {
@@ -157,12 +157,12 @@ function floorNumbers() {
   const group = new THREE.Group()
   stairs.forEach((stair) => {
     for (const floor of [stair.floor, stair.floor + 1]) {
-      const { canvas, context } = canvasOf(256, 256)
+      const { canvas, context } = createCanvas(256, 256)
       context.fillStyle = 'rgba(20,22,23,0.86)'
       context.font = '900 240px Arial, sans-serif'
       context.textAlign = 'center'
       context.fillText(nameFloor(floor), 128, 212, 250)
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.8, depthWrite: false }))
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: createTexture(canvas), transparent: true, roughness: 0.8, depthWrite: false }))
       const spot = nearestPlaster(floor, stairMouth(stair, floor, 1.4))
       if (!spot) continue
       facing(mesh, floor, spot.x, 1.9, spot.z, spot.nx, spot.nz)

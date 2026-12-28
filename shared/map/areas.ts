@@ -11,9 +11,9 @@ const areasByRoom: Record<string, AreaName> = {
   culvert: 'basement', landing: 'basement', beerStore: 'basement', goods: 'basement', ventilation: 'basement', plant: 'basement', basementStore: 'basement', lockups: 'basement',
 }
 
-export const areaOf = ({ id, kind }: Room): AreaName | null => areasByRoom[id] ?? areasByKind[kind] ?? null
+export const findArea = ({ id, kind }: Room): AreaName | null => areasByRoom[id] ?? areasByKind[kind] ?? null
 
 export function areaAt(floor: Floor, x: number, z: number) {
   const room = roomAt(floor, x, z)
-  return room ? areaOf(room) : null
+  return room ? findArea(room) : null
 }

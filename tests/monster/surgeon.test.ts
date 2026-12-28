@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { FLOOR_HEIGHT } from '../../shared/map/building.ts'
 import { DISARM_BOTTLES, MAX_PLAYERS, RETURN, SURGEON, weaponCount, weaponRules, GLIMPSE_AT } from '../../shared/game/rules.ts'
-import { firstWith, findNights, SURGEON_NIGHT } from '../support/nights.ts'
+import { findFirstNight, findNights, SURGEON_NIGHT } from '../support/nights.ts'
 import type { GameEvent, SurgeonState, SurgeonWeapon } from '../../shared/game/state.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
 import { tick } from '../support/bot.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 
 function meeting(state: SurgeonState, size = 2, distance = 4, night = SURGEON_NIGHT) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   sim.standing().forEach((player, index) => (player.body = { ...LOBBY, x: LOBBY.x + index * 0.7, z: LOBBY.z + distance }))
   const [player] = sim.standing()
   Object.assign(sim.surgeon, { body: { ...LOBBY }, yaw: 0, state, target: player.id, switchIn: 60 })
   return { sim, surgeon: sim.surgeon, player }
 }
 
-function blowsIn(seed: number) {
-  const { sim, team } = teamOf(3, seed, SURGEON_NIGHT)
+function listBlows(seed: number) {
+  const { sim, team } = createTeam(3, seed, SURGEON_NIGHT)
   const acts: { act: string; weapon: SurgeonWeapon; time: number }[] = []
   while (sim.phase === 'playing' && sim.time < 200) {
     team.play(0.1)
@@ -34,7 +34,7 @@ const isSurgeon = (event: GameEvent) => event.type === 'surgeon'
 
 describe('the Surgeon', () => {
   it('winds up before every blow, long enough to read', { timeout: 60_000 }, () => {
-    const blows = [1, 2, 3].flatMap(blowsIn)
+    const blows = [1, 2, 3].flatMap(listBlows)
     expect(blows.length).toBeGreaterThan(5)
     for (const { warning, weapon } of blows) expect(warning).toBeGreaterThan(weaponRules[weapon].windUp - 0.15)
   })
@@ -94,7 +94,7 @@ describe('the Surgeon', () => {
   })
 
   it('goes after everyone, changes weapon, sets traps, vanishes and comes back', { timeout: 30_000 }, () => {
-    const { sim, team } = teamOf(4, 2, SURGEON_NIGHT)
+    const { sim, team } = createTeam(4, 2, SURGEON_NIGHT)
     const seen = { targets: new Set<string>(), weapons: new Set<string>(), states: new Set<string>() }
     team.play(600, () => {
       const view = sim.surgeon.view()
@@ -126,8 +126,8 @@ describe('the Surgeon', () => {
   })
 
   it('only watches from afar on the nights before, and never strikes', () => {
-    for (const { night, isSeen } of [{ night: firstWith('glimpse') - 1, isSeen: false }, { night: firstWith('glimpse'), isSeen: true }]) {
-      const { sim } = teamOf(1, 3, night)
+    for (const { night, isSeen } of [{ night: findFirstNight('glimpse') - 1, isSeen: false }, { night: findFirstNight('glimpse'), isSeen: true }]) {
+      const { sim } = createTeam(1, 3, night)
       const [player] = sim.standing()
       const states = new Set<string>()
       let nearest = Infinity
@@ -147,7 +147,7 @@ describe('the Surgeon', () => {
 
   it('shows himself on the floor of the player', () => {
     for (let seed = 1; seed <= 150; seed++) {
-      const { sim } = teamOf(1, seed, 3 + (seed % 3))
+      const { sim } = createTeam(1, seed, 3 + (seed % 3))
       sim.surgeon.glimpse()
       expect([undefined, sim.standing()[0]!.body.floor]).toContain(sim.surgeon.view()?.floor)
     }

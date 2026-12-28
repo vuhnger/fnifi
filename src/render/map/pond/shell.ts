@@ -5,14 +5,14 @@ import type { Assets } from '../../engine/assets.ts'
 import { Batch } from '../../engine/batch.ts'
 import { FINISHES, type Finish, type Materials } from '../../engine/materials.ts'
 import { cutOut } from '../../engine/rects.ts'
-import { levelOf } from '../../engine/shapes.ts'
+import { getFloorLevel } from '../../engine/shapes.ts'
 
 type Cover = Finish | 'silt'
 type Look = { floor: Cover; wall: Cover; ceiling: Cover }
 type Axis = 'x' | 'y' | 'z'
 type Corner = [x: number, y: number, z: number]
 
-export const LEVEL = levelOf(POND_FLOOR)
+export const LEVEL = getFloorLevel(POND_FLOOR)
 export const NICHE = { half: 0.95, below: 1.25, above: 0.75, depth: 5 }
 const LEDGES = [5.6, 10, 13, 17, 21.4]
 const LEDGE = { height: 0.22, depth: 0.16 }

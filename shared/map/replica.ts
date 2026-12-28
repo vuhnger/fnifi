@@ -45,7 +45,7 @@ export const findCell = ({ columns, rows }: Grid, { x, z }: Point) =>
 export const findCenter = ({ columns }: Pick<Grid, 'columns'>, cell: number): Point => ({ x: ORIGIN.x + ((cell % columns) + 0.5) * CELL, z: ORIGIN.z + (Math.floor(cell / columns) + 0.5) * CELL })
 
 export const isOnPlan = ({ columns, rows }: Grid, { x, z }: Point) => x > ORIGIN.x && z > ORIGIN.z && x < ORIGIN.x + columns * CELL && z < ORIGIN.z + rows * CELL
-export const roomIn = (layout: Layout, point: Point) => layout.rooms[layout.cells[findCell(layout, point)]]
+export const findRoom = (layout: Layout, point: Point) => layout.rooms[layout.cells[findCell(layout, point)]]
 
 function edgeSegment({ columns }: Grid, edge: number) {
   const { x, z } = findCenter({ columns }, edge >> 1)
@@ -101,7 +101,7 @@ function describeRooms(rng: Rng, plan: Plan, level: number): ReplicaRoom[] {
   return numbered
 }
 
-function fixtureIn(rng: Rng, plan: Plan, room: PlanRoom, cell: number): Fixture {
+function createFixture(rng: Rng, plan: Plan, room: PlanRoom, cell: number): Fixture {
   const { x, z, sideZ } = pick(rng, listCorners(findCenter(plan, cell)))
   return { x, z: z + sideZ * 0.12, yaw: sideZ < 0 ? 0 : NORTH, room: room.id }
 }
@@ -117,10 +117,10 @@ function placeFixtures(rng: Rng, plan: Plan, punchCount: number) {
   const others = shuffled(rng, rooms.filter((room) => room !== start && room !== stairs)).slice(0, punchCount)
   return {
     arrival: findCenter(plan, home),
-    terminal: fixtureIn(rng, plan, start, home),
+    terminal: createFixture(rng, plan, start, home),
     reader: { x: at.x + pick(rng, [-1, 1]) * QUARTER, z: at.z + (isUpper ? 1 : -1) * QUARTER, yaw: isUpper ? NORTH : 0, room: stairs.id },
     stairs: { x: at.x, z: at.z + (isUpper ? -1 : 1) * (CELL / 2 - STEP_OFF), yaw: isUpper ? NORTH : 0, room: stairs.id },
-    punches: others.map((room) => fixtureIn(rng, plan, room, pick(rng, room.cells))),
+    punches: others.map((room) => createFixture(rng, plan, room, pick(rng, room.cells))),
   }
 }
 
@@ -194,7 +194,7 @@ export class Replica {
   }
 
   roomAt(point: Point) {
-    return roomIn(this.layout, point)
+    return findRoom(this.layout, point)
   }
 
   isShut({ rooms }: Pick<Doorway, 'rooms'>) {
@@ -216,7 +216,7 @@ export class Replica {
     return ![...this.layout.walls, ...this.shutDoors()].some((wall) => touches(findArea(wall), sight) && crosses(a, b, wall)) && !crossesRect(a, b, this.well)
   }
 
-  stepsFrom(point: Point): readonly number[] {
+  countSteps(point: Point): readonly number[] {
     const cell = findCell(this.layout, point)
     const known = this.fields.get(cell)
     if (known) return known
@@ -225,17 +225,17 @@ export class Replica {
     return steps
   }
 
-  lengthTo(from: Point, to: Point) {
+  measureLength(from: Point, to: Point) {
     const { layout } = this
     const cell = findCell(layout, from)
     if (cell === findCell(layout, to)) return distance(from, to)
-    return this.stepsFrom(to)[cell] * CELL + distance(from, to) / 100
+    return this.countSteps(to)[cell] * CELL + distance(from, to) / 100
   }
 
   next(from: Point, to: Point): Point | null {
     const { layout } = this
     const cell = findCell(layout, from)
-    const steps = this.stepsFrom(to)
+    const steps = this.countSteps(to)
     if (steps[cell] === 0) return to
     const ahead = layout.links[cell].find((link) => steps[link.to] < steps[cell] && (link.door < 0 || !this.isShut(layout.doorways[link.door])))
     if (!ahead) return null

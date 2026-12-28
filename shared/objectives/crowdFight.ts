@@ -95,7 +95,7 @@ class LeaveStage extends CrowdStage {
   constructor(sim: Simulation, crowd: Crowd) {
     super(sim, crowd)
     sim.setPower(false)
-    crowd.settle(postsFor(sim))
+    crowd.settle(createPosts(sim))
   }
 
   update(dt: number) {
@@ -109,7 +109,7 @@ class LeaveStage extends CrowdStage {
   }
 }
 
-function postsFor(sim: Simulation) {
+function createPosts(sim: Simulation) {
   const bodies = [...sim.players.values()].map(({ body }) => body)
   const columns = Array.from({ length: Math.floor((ROWS.to - ROWS.from) / ROWS.step) }, (_, index) => ROWS.from + index * ROWS.step)
   return columns

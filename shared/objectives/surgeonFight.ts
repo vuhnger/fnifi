@@ -23,7 +23,7 @@ class DisarmStage extends Stage {
 
 export function startSurgeonFight(sim: Simulation) {
   sim.setPower(false)
-  sim.surgeon.comeIn(SURGEON_ARRIVAL)
+  sim.surgeon.scheduleReturn(SURGEON_ARRIVAL)
   return new Finale(sim, 'surgeon', [
     () => new TaskStage(sim, launchers.switches),
     () => new TaskStage(sim, launchers.call),

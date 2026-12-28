@@ -3,7 +3,7 @@ import { at } from '../engine/shapes.ts'
 import { type Cast, Character } from '../characters/character.ts'
 import { drapeCloth } from '../characters/drape.ts'
 import { mergeInPlace } from '../engine/geometry.ts'
-import { SIDES, carveBody, drapeSleeve, pointsOf, steps } from '../characters/carve.ts'
+import { SIDES, carveBody, drapeSleeve, listPoints, steps } from '../characters/carve.ts'
 import type { Side } from '../characters/limb.ts'
 
 const { lerp, smoothstep } = THREE.MathUtils
@@ -50,7 +50,7 @@ function weather(geometry: THREE.BufferGeometry, eyes: THREE.Vector3[]) {
   const { normal } = geometry.attributes
   const color = new THREE.Color()
   const colors: number[] = []
-  for (const [i, { x, y, z }] of pointsOf(geometry).entries()) {
+  for (const [i, { x, y, z }] of listPoints(geometry).entries()) {
     const angle = Math.atan2(x, z)
     const vein = Math.sin(angle * 11 + Math.sin(y * 2.3) * 0.8) * 0.5 + Math.sin(angle * 27 + y * 1.7) * 0.5
     const run = smoothstep(vein + smoothstep(y, 0.7, 1.7) * 0.9, 0.25, 1.05) * 0.9

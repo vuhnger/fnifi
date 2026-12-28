@@ -1,4 +1,4 @@
-import { roomAt, type Wall, walls, lengthOf } from '../../../../shared/map/building.ts'
+import { roomAt, type Wall, walls, measureWall } from '../../../../shared/map/building.ts'
 import { distance } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
 import type { Point } from '../../../../shared/map/world.ts'
@@ -27,12 +27,12 @@ const TALLEST = [2, 2.5] as const
 const facades = walls.filter(({ floor, kind, rooms }) => floor === 0 && (kind === 'glass' || kind === 'window') && rooms.includes(''))
 const outerWalls = walls.filter(({ floor, rooms }) => floor === 0 && rooms.includes(''))
 const entrances = walls.filter(({ kind }) => kind === 'entrance')
-const fronts = facades.flatMap((wall) => Array.from({ length: Math.ceil(lengthOf(wall)) }, () => wall))
+const fronts = facades.flatMap((wall) => Array.from({ length: Math.ceil(measureWall(wall)) }, () => wall))
 
-const awayFrom = ({ x1, z1, x2, z2 }: Wall, { x, z }: Point) =>
+const measureWallDistance = ({ x1, z1, x2, z2 }: Wall, { x, z }: Point) =>
   Math.hypot(Math.max(Math.min(x1, x2) - x, 0, x - Math.max(x1, x2)), Math.max(Math.min(z1, z2) - z, 0, z - Math.max(z1, z2)))
 
-export const isOutdoors = (spot: Point) => !roomAt(0, spot.x, spot.z) && outerWalls.every((wall) => awayFrom(wall, spot) > WALL_ROOM) && entrances.every((wall) => awayFrom(wall, spot) > ENTRANCE_ROOM)
+export const isOutdoors = (spot: Point) => !roomAt(0, spot.x, spot.z) && outerWalls.every((wall) => measureWallDistance(wall, spot) > WALL_ROOM) && entrances.every((wall) => measureWallDistance(wall, spot) > ENTRANCE_ROOM)
 
 export function chooseFront(rng: Rng, gap: readonly [near: number, far: number]) {
   const { x1, z1, x2, z2, rooms } = pick(rng, fronts)

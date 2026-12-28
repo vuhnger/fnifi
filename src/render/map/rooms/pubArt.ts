@@ -1,6 +1,6 @@
 import { TAU } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 
 const SIZE = 1024
 const PENGUIN = { x: 0, y: 0, width: 368, height: 1024 }
@@ -9,7 +9,7 @@ const INK = '#141416'
 type Area = typeof PENGUIN
 type Fit = [u0: number, v0: number, u1: number, v1: number]
 
-const fitOf = ({ x, y, width, height }: Area): Fit => [x / SIZE, 1 - (y + height) / SIZE, (x + width) / SIZE, 1 - y / SIZE]
+const createFit = ({ x, y, width, height }: Area): Fit => [x / SIZE, 1 - (y + height) / SIZE, (x + width) / SIZE, 1 - y / SIZE]
 
 const posters = [
   { x: 380, y: 0, width: 210, height: 300, paper: '#4b2a78', ink: '#e9d9a6' },
@@ -18,7 +18,7 @@ const posters = [
 ]
 const papers = [0, 1, 2].map((index) => ({ x: 600 + index * 140, y: 310, width: 130, height: 184, paper: '#d9d5c8', ink: '#3b3a38' }))
 
-export const art = { penguin: fitOf(PENGUIN), posters: posters.map(fitOf), papers: papers.map(fitOf) }
+export const art = { penguin: createFit(PENGUIN), posters: posters.map(createFit), papers: papers.map(createFit) }
 
 function drawSheet(context: CanvasRenderingContext2D, { x, y, width, height, paper, ink }: (typeof posters)[number], seed: number) {
   const rng = createRng(seed)
@@ -64,30 +64,30 @@ function drawPenguin(context: CanvasRenderingContext2D) {
 }
 
 export function pubSheet() {
-  const { canvas, context } = canvasOf(SIZE, SIZE)
+  const { canvas, context } = createCanvas(SIZE, SIZE)
   drawPenguin(context)
   for (const [index, sheet] of [...posters, ...papers].entries()) drawSheet(context, sheet, index + 11)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function beamFade() {
-  const { canvas, context } = canvasOf(4, 128)
+  const { canvas, context } = createCanvas(4, 128)
   const fade = context.createLinearGradient(0, 0, 0, 128)
   fade.addColorStop(0, 'rgb(150,150,150)')
   fade.addColorStop(0.35, 'rgb(48,48,48)')
   fade.addColorStop(1, 'rgb(0,0,0)')
   context.fillStyle = fade
   context.fillRect(0, 0, 4, 128)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function beamPool() {
-  const { canvas, context } = canvasOf(128, 128)
+  const { canvas, context } = createCanvas(128, 128)
   const glow = context.createRadialGradient(64, 64, 4, 64, 64, 62)
   glow.addColorStop(0, 'rgb(170,170,170)')
   glow.addColorStop(0.6, 'rgb(90,90,90)')
   glow.addColorStop(1, 'rgb(0,0,0)')
   context.fillStyle = glow
   context.fillRect(0, 0, 128, 128)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }

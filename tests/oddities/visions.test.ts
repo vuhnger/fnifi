@@ -29,7 +29,7 @@ function find(form: Apparition['form'], seed = 1) {
   return { visions, beholder, apparition: visions.apparition! }
 }
 
-function countIn(night: number, seed: number) {
+function listStarts(night: number, seed: number) {
   const starts: number[] = []
   let previous: Apparition | null = null
   const beholder = createBeholder({ night, elapsed: 0 })
@@ -42,7 +42,7 @@ function countIn(night: number, seed: number) {
 
 describe('the visions', () => {
   it('come a couple of times late in the first night, and more and earlier every night after it', () => {
-    const nights = [1, 2, 3, 4, 5].map((night) => seeds.map((seed) => countIn(night, seed)))
+    const nights = [1, 2, 3, 4, 5].map((night) => seeds.map((seed) => listStarts(night, seed)))
     const mean = nights.map((runs) => runs.reduce((sum, { length }) => sum + length, 0) / runs.length)
     for (const starts of nights[0]!) {
       expect(starts.length).toBeGreaterThanOrEqual(1)
@@ -53,7 +53,7 @@ describe('the visions', () => {
   })
 
   it('differ between two players on the same night', () => {
-    expect(countIn(3, 1)).not.toEqual(countIn(3, 2))
+    expect(listStarts(3, 1)).not.toEqual(listStarts(3, 2))
   })
 
   it('never come while the player is chased, hidden or attacked, and fade when that begins', () => {

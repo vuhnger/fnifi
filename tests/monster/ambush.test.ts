@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { bearing, distance, pointAhead } from '../../shared/common/math.ts'
 import { AMBUSH, RETURN, SPEED } from '../../shared/game/rules.ts'
-import { firstWith } from '../support/nights.ts'
+import { findFirstNight } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent, MonsterState } from '../../shared/game/state.ts'
-import { type Door, doors, roomAt, sidesOf } from '../../shared/map/building.ts'
+import { type Door, doors, roomAt, listSides } from '../../shared/map/building.ts'
 import { isWalkable, walkableLine } from '../../shared/map/grid.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
 import { Monster } from '../../shared/monster/monster.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 
 const STEP = 0.05
 const APPROACH = 12
 const NIGHT_SECONDS = 400
 const FAR = { floor: 3, x: 104, z: 15 } as const
-const approaches = doors.filter(({ kind, floor }) => kind !== 'lift' && floor === 0).flatMap((door) => sidesOf(door, APPROACH).map((start) => ({ door, start })))
+const approaches = doors.filter(({ kind, floor }) => kind !== 'lift' && floor === 0).flatMap((door) => listSides(door, APPROACH).map((start) => ({ door, start })))
   .filter(({ door, start }) => isWalkable(start) && walkableLine(start.floor, start, pointAhead(door, bearing(door, start), 1.2)))
 
 function walkTowards(night: number, { door, start }: (typeof approaches)[number], seconds: number) {
@@ -59,7 +59,7 @@ function meet(scene: ReturnType<typeof walkTowards>, reactionSeconds: number) {
 const hides = (night: number) => approaches.map((approach) => walkTowards(night, approach, AMBUSH.firstSeconds[1] + 5)).filter(({ sim }) => sim.monster.isPeering)
 
 describe('an ambush', () => {
-  const scenes = hides(firstWith('ambush'))
+  const scenes = hides(findFirstNight('ambush'))
 
   it('hides him behind a closed door the player walks towards, where nobody can see him', () => {
     expect(scenes.length).toBeGreaterThan(0)
@@ -78,7 +78,7 @@ describe('an ambush', () => {
   })
 
   it('gives up when nobody comes, and rests before the next', () => {
-    const { sim, ada } = walkTowards(firstWith('ambush'), scenes[0].door === approaches[0].door ? approaches[0] : approaches.find(({ door }) => door === scenes[0].door)!, AMBUSH.firstSeconds[1] + 5)
+    const { sim, ada } = walkTowards(findFirstNight('ambush'), scenes[0].door === approaches[0].door ? approaches[0] : approaches.find(({ door }) => door === scenes[0].door)!, AMBUSH.firstSeconds[1] + 5)
     for (let time = 0; time < AMBUSH.patienceSeconds + 1; time += STEP) sim.update(STEP)
     expect(sim.monster.isPeering).toBe(false)
     expect(ada.status).toBe('active')
@@ -105,14 +105,14 @@ describe('an ambush', () => {
   })
 
   it('leaves the first night alone', () => {
-    expect(hides(firstWith('ambush') - 1)).toHaveLength(0)
+    expect(hides(findFirstNight('ambush') - 1)).toHaveLength(0)
   })
 })
 
 type Moment = { time: number; state: MonsterState; body: Body; nearest: number; isSeen: boolean }
 
 function watchNight(night: number, size: number, seed: number) {
-  const { sim, team } = teamOf(size, seed, night)
+  const { sim, team } = createTeam(size, seed, night)
   const moments: Moment[] = []
   team.play(NIGHT_SECONDS, () => {
     const { state, body } = sim.monster

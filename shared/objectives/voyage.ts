@@ -1,5 +1,5 @@
 import { START } from '../map/building.ts'
-import { refugeFrom } from '../game/refuge.ts'
+import { findRefuge } from '../game/refuge.ts'
 import { type Question, createQuestion } from './questions.ts'
 import { distance } from '../common/math.ts'
 import { type Rng, createRng } from '../common/rng.ts'
@@ -91,7 +91,7 @@ export class Universe {
     if (isLooted) this.loot(entry.name)
   }
 
-  returnFrom(body: Body): Body {
+  findReturn(body: Body): Body {
     return isInSpace(body) ? this.exit() : body
   }
 
@@ -120,7 +120,7 @@ export class Universe {
   }
 
   exit() {
-    return refugeFrom(this.sim, GATE_FRONT)
+    return findRefuge(this.sim, GATE_FRONT)
   }
 
   private bringBack(player: Player) {

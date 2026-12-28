@@ -66,9 +66,9 @@ function lead(team: Team, player: Player, scene: ToddlerView) {
 function chooseBox(team: Team, player: Player, { boxes }: ToddlerView) {
   const { sim } = team
   const others = sim.standing().filter((other) => other !== player)
-  const heldBy = (toy: number) => others.some(({ hold }) => hold?.kind === 'toy' && Number(hold.subject) === toy)
+  const isToyHeld = (toy: number) => others.some(({ hold }) => hold?.kind === 'toy' && Number(hold.subject) === toy)
   const isNearest = (box: Body) => others.every(({ body }) => distance(body, box) >= distance(player.body, box))
-  const open = [...boxes.entries()].filter(([toy, { left }]) => left < TODDLER.windSeconds + 6 && !heldBy(toy)).sort(([, a], [, b]) => Number(isNearest(b)) - Number(isNearest(a)) || a.left - b.left || distance(player.body, a) - distance(player.body, b))
+  const open = [...boxes.entries()].filter(([toy, { left }]) => left < TODDLER.windSeconds + 6 && !isToyHeld(toy)).sort(([, a], [, b]) => Number(isNearest(b)) - Number(isNearest(a)) || a.left - b.left || distance(player.body, a) - distance(player.body, b))
   const next = open[others.length > 0 && open[0] && !isNearest(open[0][1]) ? [...sim.standing()].indexOf(player) % open.length : 0]
   if (!next) return null
   const [toy, at] = next

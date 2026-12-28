@@ -4,9 +4,9 @@ import { SHOUT } from '../../shared/game/rules.ts'
 import { shouts } from '../../shared/player/shouts.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import type { PlayerStatus } from '../../shared/game/state.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { strings } from '../../src/locales/strings.ts'
-import { messageFor } from '../../src/ui/hud/messages.ts'
+import { getMessage } from '../../src/ui/hud/messages.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
 const place = { floor: 1, x: 40, z: 6 } as const
@@ -61,12 +61,12 @@ describe('a call', () => {
 
   it('is heard from there, and read by those within earshot only', () => {
     const event = { type: 'shout', player: 'a', call: 'danger', ...place } as const
-    const read = (self: string, apart: number) => messageFor(event, { self, snapshot: meet(apart).sim.snapshot(self) })
+    const read = (self: string, apart: number) => getMessage(event, { self, snapshot: meet(apart).sim.snapshot(self) })
     expect(read('b', 5)?.text).toBe(`Ada: ${strings.shouts.danger}`)
     expect(read('b', SHOUT.reach + 1)).toBeNull()
     expect(read('a', 5)).toBeNull()
     const ears = { self: 'b', monster: { x: 4, y: 1.6, z: 2, occluded: 0.3 } }
-    expect(cuesFor(event, ears)).toEqual([['shoutDanger', expect.objectContaining({ x: place.x, z: place.z })]])
+    expect(listCues(event, ears)).toEqual([['shoutDanger', expect.objectContaining({ x: place.x, z: place.z })]])
   })
 })
 

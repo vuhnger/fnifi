@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 import { type Doorway, type Layout, WALL } from '../../../../shared/map/replica.ts'
-import { drawingOf } from '../../engine/canvas.ts'
+import { createDrawing } from '../../engine/canvas.ts'
 import { MONO } from '../../engine/fonts.ts'
 import { type Corner, Sheet } from './sheet.ts'
 import { LINTEL } from './shell.ts'
@@ -11,7 +11,7 @@ const CELL = { width: 204, height: 85 }
 const PLATE = { width: 0.5, height: 0.208, above: 0.09, off: 0.012 }
 
 export class Plates {
-  private readonly drawing = drawingOf(COLUMNS * CELL.width, ROWS * CELL.height)
+  private readonly drawing = createDrawing(COLUMNS * CELL.width, ROWS * CELL.height)
   readonly texture: THREE.Texture = this.drawing.texture
 
   hang(layout: Layout) {

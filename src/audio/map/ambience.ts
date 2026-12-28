@@ -3,7 +3,7 @@ import { approach } from '../../../shared/common/math.ts'
 import { createRng, type Rng } from '../../../shared/common/rng.ts'
 import type { AudioEngine, LoopHandle } from '../engine/engine.ts'
 import { chooseDistant } from './distant.ts'
-import { ease, type Layer, layers, MIN_GAP_SECONDS, moodFor, nextPause, type SoundscapeState } from './mood.ts'
+import { ease, type Layer, layers, MIN_GAP_SECONDS, getMood, nextPause, type SoundscapeState } from './mood.ts'
 import { SECOND_THUMP } from '../player/score.ts'
 import { Rhythm } from '../player/rhythm.ts'
 import { remember } from '../engine/recent.ts'
@@ -50,7 +50,7 @@ export class Soundscape {
 
   update(dt: number, state: SoundscapeState) {
     this.hush += ((this.hushed && !state.chased ? 1 : 0) - this.hush) * approach(dt, 1 / 4)
-    const mood = moodFor(state, this.hush)
+    const mood = getMood(state, this.hush)
     for (const layer of layers) this.gains[layer] = ease(layer, this.gains[layer], mood.gains[layer], dt)
     this.pulse(dt, mood.heartBpm, mood.heartGain, state.chased)
     this.haunt(dt, state)

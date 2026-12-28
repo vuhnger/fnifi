@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { FLOOR_HEIGHT, type Floor } from '../../../../shared/map/building.ts'
 import { MEME_WALL, MemeWall, RESTLESS } from '../../../../shared/map/furniture/memes.ts'
 import type { Assets } from '../../engine/assets.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { mergeGeometries } from '../../engine/geometry.ts'
 import { ATLAS_WIDTH, BLEED, type Cell, drawAtlas, planAtlas } from './atlas.ts'
 import { PHOTOGRAPH, type Spot, arrangeSheets } from './layout.ts'
@@ -54,8 +54,8 @@ export class Memes {
     const spots = arrangeSheets(sheets)
     this.plan = planAtlas(sheets)
     spots.forEach(({ id }, index) => this.order.set(id, index))
-    const page = canvasOf(1, 1)
-    const map = textureOf(page.canvas)
+    const page = createCanvas(1, 1)
+    const map = createTexture(page.canvas)
     const material = new THREE.MeshStandardMaterial({ map, roughness: 0.72, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     this.mesh = new THREE.Mesh(mergeGeometries(spots.map((spot, index) => ({ geometry: createLeaf(spot, index), matrix: onWall(spot, index * LAYER) }))), material)
     this.mesh.receiveShadow = true

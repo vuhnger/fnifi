@@ -12,7 +12,7 @@ const CUT_FADE = 0.015
 
 const recordings = new Map<string, Float32Array>()
 
-function recordingOf({ sound, variant = 0 }: Cue) {
+function getRecording({ sound, variant = 0 }: Cue) {
   const key = `${sound} ${variant}`
   if (!recordings.has(key)) recordings.set(key, render({ name: sound, variant, rate: RATE }))
   return recordings.get(key)!
@@ -26,7 +26,7 @@ function sampleAt(recording: Float32Array, place: number) {
 
 function layCue(channels: Float32Array[], cue: Cue) {
   const { start, gain, seconds, speed = 1, pan = 0, isReversed } = cue
-  const recording = recordingOf(cue)
+  const recording = getRecording(cue)
   const length = recording.length / RATE / speed
   const cut = CUTS.find((time) => time > start) ?? TRAILER_SECONDS
   const end = Math.min(start + (seconds ?? length), cut)

@@ -9,15 +9,15 @@ import { BEERS, DRUNK_SECONDS, GUESTS, MAX_PLAYERS, RESPAWN_SECONDS, SPEED } fro
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import type { Beers } from '../../shared/objectives/beers.ts'
-import { planFor } from '../../shared/objectives/plays.ts'
+import { createPlan } from '../../shared/objectives/plays.ts'
 import { PUB, glassAt, pubSwitches } from '../../shared/objectives/pubPlaces.ts'
-import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
+import { listSiteDoors, standAt } from '../../shared/objectives/sites.ts'
 import { PUB_NIGHT, bottleNights } from '../support/nights.ts'
 import { drink, lift, openPub, outside, viewPub, put, reach, run, walk } from '../support/pub.ts'
-import { Team, teamOf, teamSizes } from '../support/team.ts'
+import { Team, createTeam, teamSizes } from '../support/team.ts'
 
 const bar = { floor: -1, x: 107.3, z: -8 } as const
-const doorIds = doorsOf(PUB).map(({ id }) => id)
+const doorIds = listSiteDoors(PUB).map(({ id }) => id)
 const seeds = [1, 2, 3, 4, 5, 6]
 const listOutcomes = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'objective' ? [event.state] : []))
 const isShut = (sim: Simulation) => doorIds.every((id) => sim.world.doorLocked[id])
@@ -46,7 +46,7 @@ describe('where and when', () => {
 
   it('comes on one night only, after something easier', () => {
     for (let seed = 0; seed < 30; seed++) {
-      for (const night of bottleNights) expect(planFor(createRng(seed), night).indexOf('beers')).toBe(night === PUB_NIGHT ? 1 : -1)
+      for (const night of bottleNights) expect(createPlan(createRng(seed), night).indexOf('beers')).toBe(night === PUB_NIGHT ? 1 : -1)
     }
   })
 
@@ -60,7 +60,7 @@ describe('where and when', () => {
   })
 
   it('keeps the exit shut until it is done, and drops the rest once the bottles are in', () => {
-    const { sim } = teamOf(1, 3, PUB_NIGHT)
+    const { sim } = createTeam(1, 3, PUB_NIGHT)
     sim.monster.arrive = () => undefined
     sim.deposited = sim.quota
     expect(sim.objectives.plan).toHaveLength(3)
@@ -476,7 +476,7 @@ describe('after the last glass', () => {
 
 describe('the night', () => {
   it.each(teamSizes)('can still be won by %i', { timeout: 60_000 }, (size) => {
-    const { sim, team } = teamOf(size, size + 1, PUB_NIGHT)
+    const { sim, team } = createTeam(size, size + 1, PUB_NIGHT)
     team.play(900)
     expect(team.events.some((event) => event.type === 'objective' && event.kind === 'beers' && event.state === 'completed')).toBe(true)
     expect(sim.phase).toBe('won')

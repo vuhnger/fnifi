@@ -3,11 +3,11 @@ import { WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import { BLISS, BLISS_DOOR } from '../../../../shared/map/bliss.ts'
 import { strings } from '../../../locales/strings.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { createParticles } from '../../engine/geometry.ts'
 import { type Pen, fillArea, fillDisc, stainPaper, writeText } from '../memes/pen.ts'
 import { HAND } from '../../engine/fonts.ts'
-import { levelOf } from '../../engine/shapes.ts'
+import { getFloorLevel } from '../../engine/shapes.ts'
 import { plate } from '../signs/signs.ts'
 import { displaceShader } from '../../engine/displacement.ts'
 
@@ -17,7 +17,7 @@ const STAIN = { x: 256, y: 0, size: 256 }
 const STAINS: [x: number, z: number, size: number][] = [[67.3, 5.1, 2.6], [71.6, 2.4, 1.9], [77.6, 5.2, 2.2], [78.9, 8.2, 2.1], [79.1, 11.1, 1.7]]
 const PUFFS = 130
 const VISIBLE_RANGE = 34
-const LEVEL = levelOf(BLISS.floor)
+const LEVEL = getFloorLevel(BLISS.floor)
 const [HALL] = BLISS.rects
 
 function drawNote(pen: Pen, [title, ...lines]: string[]) {
@@ -37,18 +37,18 @@ function drawStain(pen: Pen) {
   }
 }
 
-const cellOf = (x: number, y: number, width: number, height: number): [number, number, number, number] => [x / SHEET, y / SHEET, width / SHEET, height / SHEET]
+const createCell = (x: number, y: number, width: number, height: number): [number, number, number, number] => [x / SHEET, y / SHEET, width / SHEET, height / SHEET]
 
 export function buildBliss() {
-  const { canvas, context } = canvasOf(SHEET, SHEET)
+  const { canvas, context } = createCanvas(SHEET, SHEET)
   drawNote(context, strings.reek)
   drawStain(context)
-  const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
-  const note = plate(0.48, 0.64, cellOf(NOTE.x, NOTE.y, NOTE.width, NOTE.height))
+  const material = new THREE.MeshStandardMaterial({ map: createTexture(canvas), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  const note = plate(0.48, 0.64, createCell(NOTE.x, NOTE.y, NOTE.width, NOTE.height))
   note.rotateZ(0.05)
   note.translate(BLISS_DOOR.x - 0.96, LEVEL + 1.55, BLISS_DOOR.z + WALL_THICKNESS / 2 + 0.008)
   const stains = STAINS.map(([x, z, size], index) => {
-    const stain = plate(size, size * 0.8, cellOf(STAIN.x, STAIN.y, STAIN.size, STAIN.size))
+    const stain = plate(size, size * 0.8, createCell(STAIN.x, STAIN.y, STAIN.size, STAIN.size))
     stain.rotateX(-Math.PI / 2)
     stain.rotateY(index * 1.9)
     return stain.translate(x, LEVEL + 0.006, z)

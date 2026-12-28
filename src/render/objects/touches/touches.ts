@@ -27,10 +27,10 @@ const POOL_SIZE = 3
 
 type Start = (prop: Prop, matrix: THREE.Matrix4, line: number) => void
 
-const lineOf = (lines: string[], line: number) => lines[line % lines.length]
+const getLine = (lines: string[], line: number) => lines[line % lines.length]
 const pool = <T>(create: () => T) => Array.from({ length: POOL_SIZE }, create)
-const freeOf = <T extends { isRunning: boolean }>(effects: T[]) => effects.find(({ isRunning }) => !isRunning) ?? effects[0]
-const inFrontOf = ({ floor, x, y, z, yaw }: Prop, height: number, ahead: number) => new THREE.Vector3(x + Math.sin(yaw) * ahead, floor * FLOOR_HEIGHT + y + height, z + Math.cos(yaw) * ahead)
+const findFree = <T extends { isRunning: boolean }>(effects: T[]) => effects.find(({ isRunning }) => !isRunning) ?? effects[0]
+const getPointAhead = ({ floor, x, y, z, yaw }: Prop, height: number, ahead: number) => new THREE.Vector3(x + Math.sin(yaw) * ahead, floor * FLOOR_HEIGHT + y + height, z + Math.cos(yaw) * ahead)
 
 export class TouchField {
   readonly root = new THREE.Group()
@@ -56,16 +56,16 @@ export class TouchField {
     clearWater: this.pour('clearWater'),
     rustyWater: this.pour('rustyWater'),
     blackWater: this.pour('blackWater'),
-    printedPage: (_, matrix, line) => this.page.start(lineOf(strings.touches.printedPage, line), matrix),
-    wokenScreen: (prop, _, line) => freeOf(this.screens).start(lineOf(strings.touches.wokenScreen, line), screenAt(prop), outcomes.wokenScreen.seconds),
-    fallenBook: (prop, _, line) => this.fallen.dropBook(inFrontOf(prop, 1.45, 0.25), prop.yaw, line),
-    fallenFolders: (prop, _, line) => this.fallen.dropFolders(inFrontOf(prop, 1.6, 0.25), prop.yaw, line),
-    powder: (prop) => this.powder.start(inFrontOf(prop, -prop.y, NOZZLE)),
-    rewrittenBoard: (_, matrix, line) => freeOf(this.boards).start(lineOf(strings.touches.rewrittenBoard, line), matrix, line),
-    projectedSlide: (_, matrix, line) => this.slide.start(lineOf(strings.touches.projectedSlide, line), matrix, outcomes.projectedSlide.seconds),
+    printedPage: (_, matrix, line) => this.page.start(getLine(strings.touches.printedPage, line), matrix),
+    wokenScreen: (prop, _, line) => findFree(this.screens).start(getLine(strings.touches.wokenScreen, line), screenAt(prop), outcomes.wokenScreen.seconds),
+    fallenBook: (prop, _, line) => this.fallen.dropBook(getPointAhead(prop, 1.45, 0.25), prop.yaw, line),
+    fallenFolders: (prop, _, line) => this.fallen.dropFolders(getPointAhead(prop, 1.6, 0.25), prop.yaw, line),
+    powder: (prop) => this.powder.start(getPointAhead(prop, -prop.y, NOZZLE)),
+    rewrittenBoard: (_, matrix, line) => findFree(this.boards).start(getLine(strings.touches.rewrittenBoard, line), matrix, line),
+    projectedSlide: (_, matrix, line) => this.slide.start(getLine(strings.touches.projectedSlide, line), matrix, outcomes.projectedSlide.seconds),
     openFridge: (prop) => {
       this.fridges.open(prop.id, outcomes.openFridge.seconds)
-      this.mist.start(inFrontOf(prop, 0, 0.5))
+      this.mist.start(getPointAhead(prop, 0, 0.5))
     },
     mouseInBox: (_, matrix, line) => this.mouse.start(matrix, line % 2 ? 1 : -1),
     rattlingBin: (_, matrix, line) => this.mouse.start(matrix, line % 2 ? 1 : -1),
@@ -119,6 +119,6 @@ export class TouchField {
   }
 
   private pour(water: Water): Start {
-    return (_, matrix) => freeOf(this.pours).start(water, matrix, outcomes[water].seconds)
+    return (_, matrix) => findFree(this.pours).start(water, matrix, outcomes[water].seconds)
   }
 }

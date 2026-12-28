@@ -2,7 +2,7 @@ import type { ScareKind } from '../../../shared/game/state.ts'
 import { breeds } from '../../../shared/monster/forms.ts'
 import { exposureReach } from '../../../src/render/player/beam.ts'
 import { Prototypes } from '../../../src/render/objects/items.ts'
-import { deathNames, deathOf } from '../../../src/render/monster/deaths/deaths.ts'
+import { deathNames, getDeath } from '../../../src/render/monster/deaths/deaths.ts'
 import { operationNames } from '../../../src/render/monster/deaths/operations.ts'
 import { Scares } from '../../../src/render/monster/scares.ts'
 import { createViewer } from '../viewer.ts'
@@ -36,7 +36,7 @@ function show() {
     type: 'scare', kind, player: '', floor, ref: number('ref', -1), yaw: yaw + Math.PI,
     x: camera.position.x + Math.sin(yaw) * distance, z: camera.position.z + Math.cos(yaw) * distance,
   }, camera)
-  const seconds = number('seconds', death ? deathOf(death).worst : 0.3)
+  const seconds = number('seconds', death ? getDeath(death).worst : 0.3)
   for (let time = 0; time < seconds; time += STEP) {
     scares.update(STEP)
     building.update(STEP, floor, camera.position)

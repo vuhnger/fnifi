@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '../../shared/common/rng.ts'
 import type { PlayerStatus } from '../../shared/game/state.ts'
-import { moodFor } from '../../src/audio/map/mood.ts'
+import { getMood } from '../../src/audio/map/mood.ts'
 import { Doubt } from '../../src/game/fear/doubt.ts'
 import { easeTension, type Threat } from '../../src/game/fear/threat.ts'
 
@@ -44,7 +44,7 @@ describe('the heart', () => {
       const felt = doubt.feel(0.1, away, { night: 3, finale: null }, { status: 'active' })
       const isFalse = felt.distance < away.distance
       tension = easeTension(tension, felt, 0.1)
-      const { heartGain } = moodFor({ night: 3, powered: true, tension, chased: false, floor: 0, x: 0, z: 0, room: 'corridor', stamina: 1, hidden: false }, 0)
+      const { heartGain } = getMood({ night: 3, powered: true, tension, chased: false, floor: 0, x: 0, z: 0, room: 'corridor', stamina: 1, hidden: false }, 0)
       if (isFalse && !wasFalse) loudest.push(0)
       if (isFalse) loudest[loudest.length - 1] = Math.max(loudest[loudest.length - 1], heartGain)
       wasFalse = isFalse

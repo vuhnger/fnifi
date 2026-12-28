@@ -5,11 +5,11 @@ import { TAU, approach, clamp, distance } from '../../../../shared/common/math.t
 import { type OddityView, ROBOT_SCARF, ROBOT_TRAIL } from '../../../../shared/oddities/oddity.ts'
 import { smear } from '../../map/decor/art.ts'
 import type { Assets } from '../../engine/assets.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { DOTS } from '../../engine/fonts.ts'
 import { Portrait } from './portrait.ts'
 import type { Act } from './act.ts'
-import { at, ease, flicker, merged, painted, rod, slab, turnTo } from '../../engine/shapes.ts'
+import { at, ease, flicker, merged, painted, rod, slab, getTurn } from '../../engine/shapes.ts'
 
 const SHELL = 0x8f948e
 const RUBBER = 0x141414
@@ -84,7 +84,7 @@ function brushGeometry() {
 }
 
 function halo() {
-  const { canvas, context } = canvasOf(64, 64)
+  const { canvas, context } = createCanvas(64, 64)
   const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32)
   gradient.addColorStop(0, 'rgba(255,238,205,1)')
   gradient.addColorStop(0.12, 'rgba(255,214,150,0.55)')
@@ -92,7 +92,7 @@ function halo() {
   gradient.addColorStop(1, 'rgba(255,180,100,0)')
   context.fillStyle = gradient
   context.fillRect(0, 0, 64, 64)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 class Display {
@@ -103,9 +103,9 @@ class Display {
   private drawn = ''
 
   constructor() {
-    const { canvas, context } = canvasOf(WIDE, TALL)
+    const { canvas, context } = createCanvas(WIDE, TALL)
     this.context = context
-    this.texture = textureOf(canvas)
+    this.texture = createTexture(canvas)
     this.material = new THREE.MeshBasicMaterial({ map: this.texture })
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.25), this.material)
   }
@@ -277,7 +277,7 @@ export class Robot implements Act {
     position.x += (view.x - position.x) * blend
     position.z += (view.z - position.z) * blend
     position.y = heightAt(view.floor, position.x, position.z)
-    rotation.y += turnTo(rotation.y, view.yaw) * blend
+    rotation.y += getTurn(rotation.y, view.yaw) * blend
   }
 
   private drip() {

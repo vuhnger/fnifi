@@ -5,7 +5,7 @@ import { between, createRng } from '../../../../shared/common/rng.ts'
 import type { Point } from '../../../../shared/map/world.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { sculpt } from '../../characters/figures.ts'
-import { at, merged, painted, rod, turnTo } from '../../engine/shapes.ts'
+import { at, merged, painted, rod, getTurn } from '../../engine/shapes.ts'
 import type { createNight } from './night.ts'
 import { site, walk, WATER_LEVEL } from './site.ts'
 
@@ -115,6 +115,6 @@ export class PondScene {
     if (!this.head.visible) this.spot = -1
     this.head.position.y = WATER_LEVEL - DEPTH * (1 - this.height) + Math.sin(time * 0.9) * 0.008
     this.uniforms.swimmer.value.z = this.height
-    if (this.target) this.head.rotation.y += turnTo(this.head.rotation.y, bearing(this.head.position, this.target)) * approach(dt, TURN_RATE)
+    if (this.target) this.head.rotation.y += getTurn(this.head.rotation.y, bearing(this.head.position, this.target)) * approach(dt, TURN_RATE)
   }
 }

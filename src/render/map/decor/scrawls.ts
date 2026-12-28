@@ -11,7 +11,7 @@ const MARKS_PER_SENTENCE = 9
 const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]]
 const BARE_KINDS = new Set<Room['kind']>(['auditorium', 'shaft', 'void'])
 
-function densityIn(room: Room, x: number) {
+function getDensity(room: Room, x: number) {
   if (room.kind === 'nest') return 0.9
   return room.floor === 1 && x < 0 ? 0.3 : 0.11
 }
@@ -25,11 +25,11 @@ function facingInto(room: Room, wall: Wall) {
 const isBlocked = (wall: Wall, x: number, z: number, size: number) =>
   doors.some((door) => door.floor === wall.floor && distance(door, { x, z }) < door.width / 2 + size / 2 + 0.1) || stairAt(wall.floor, x, z) !== null
 
-function scrawlsIn(room: Room, wall: Wall, length: number, rng: Rng): Mark[] {
+function placeScrawls(room: Room, wall: Wall, length: number, rng: Rng): Mark[] {
   const normal = facingInto(room, wall)
   if (!normal) return []
   const [nx, nz] = normal
-  const count = Math.floor(length * densityIn(room, (wall.x1 + wall.x2) / 2) + rng())
+  const count = Math.floor(length * getDensity(room, (wall.x1 + wall.x2) / 2) + rng())
   return Array.from({ length: count }, (_, index) => {
     const size = between(rng, 0.55, room.kind === 'nest' ? 1.5 : 1.15)
     const along = between(rng, size / 2, length - size / 2) / length
@@ -49,7 +49,7 @@ function scrawlsOn(wall: Wall, rng: Rng) {
   return wall.rooms
     .flatMap((id) => (id ? [roomById(wall.floor, id)] : []))
     .filter((room) => !BARE_KINDS.has(room.kind))
-    .flatMap((room) => scrawlsIn(room, wall, length, rng))
+    .flatMap((room) => placeScrawls(room, wall, length, rng))
 }
 
 function withSentence(scrawl: Mark, index: number) {

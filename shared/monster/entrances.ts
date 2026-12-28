@@ -3,7 +3,7 @@ import { type Rng, shuffled } from '../common/rng.ts'
 import { AMBUSH, RETURN } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { BLISS_DOOR } from '../map/bliss.ts'
-import { type Door, descents, doors, sidesOf } from '../map/building.ts'
+import { type Door, descents, doors, listSides } from '../map/building.ts'
 import { isWalkable } from '../map/grid.ts'
 import { findPath, isOpenOn } from '../map/nav.ts'
 import { type Body, gap } from '../map/world.ts'
@@ -20,7 +20,7 @@ export function entrancesAround(sim: Simulation, walker: Walker, body: Body, { n
   return usable.flatMap((door) => {
     const away = gap(body, door)
     if (away < nearest || away > farthest || world.doorLocked[door.id]) return []
-    const [doorstep, hideout] = sidesOf(door, AMBUSH.behindDoor).sort((a, b) => distance(a, body) - distance(b, body))
+    const [doorstep, hideout] = listSides(door, AMBUSH.behindDoor).sort((a, b) => distance(a, body) - distance(b, body))
     return isWalkable(hideout) && isOpenOn(night, hideout) && walker.isUnseenAt(hideout, standing) ? [{ door, doorstep, hideout }] : []
   })
 }

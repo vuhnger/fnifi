@@ -6,8 +6,8 @@ import { clamp } from '../../../../shared/common/math.ts'
 import { type Rng, between, createRng, pick } from '../../../../shared/common/rng.ts'
 import { FINISHES, type Materials } from '../../engine/materials.ts'
 import type { Scenery } from '../scenery.ts'
-import { finishOf } from '../shell/structure.ts'
-import { gapsIn, isInGap } from './wallGaps.ts'
+import { getFinish } from '../shell/structure.ts'
+import { listGaps, isInGap } from './wallGaps.ts'
 import { type WallSpot, wallSpots } from './wallSpots.ts'
 
 type Height = (x: number, y: number) => number
@@ -99,7 +99,7 @@ export function planReliefs() {
   const rng = createRng(SEED)
   const isChosen = ({ room }: WallSpot) => !UNSEEN.has(room.kind) && (room.kind === 'corridor' || rng() < ROOM_CHANCE)
   return ALONG.flatMap((along) => wallSpots(along, CLEARANCE)).filter(isChosen).flatMap((spot) => {
-    const gaps = gapsIn(spot)
+    const gaps = listGaps(spot)
     const reach = Math.min(...ALONG.map((along) => Math.min(along, 1 - along))) * spot.length - MARGIN
     const isFree = ({ shape: { width, tall }, x, y }: Press) =>
       Math.abs(x) + width / 2 < reach && y + tall / 2 < CEILING_HEIGHT && [-1, 0, 1].every((side) => [-1, 0, 1].every((end) => !isInGap(gaps, x + (side * width) / 2, y + (end * tall) / 2)))
@@ -118,7 +118,7 @@ function mapOntoWall(geometry: THREE.BufferGeometry, { nz }: WallSpot, size: num
 export function addReliefs(scenery: Scenery, materials: Materials) {
   for (const { spot, presses, fromNight } of planReliefs()) {
     const { floor, x, z, nx, nz, room } = spot
-    const finish = finishOf(room, roomAt(floor, x - nx * 0.4, z - nz * 0.4))
+    const finish = getFinish(room, roomAt(floor, x - nx * 0.4, z - nz * 0.4))
     for (const each of presses) {
       const geometry = press(each).rotateY(Math.atan2(nx, nz)).translate(x + (nx * WALL_THICKNESS) / 2, floor * FLOOR_HEIGHT, z + (nz * WALL_THICKNESS) / 2)
       scenery.add(mapOntoWall(geometry, spot, FINISHES[finish]), materials[finish], IN_PLACE, { floor, kind: 'detail', receivesShadow: true, fromNight })

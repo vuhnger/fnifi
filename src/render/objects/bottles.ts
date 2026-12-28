@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { lathe } from '../engine/geometry.ts'
 import type { ItemKind } from '../../../shared/game/rules.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { createInstantCamera } from './instantCamera.ts'
 import { createLaptop } from './laptops.ts'
 import { createAccessCard } from './accessCard.ts'
@@ -15,7 +15,7 @@ import { createUvLamp } from './uvLamp.ts'
 type Shape = { profile: Profile; material: THREE.Material; label?: THREE.Material; labelFrom?: number; labelTo?: number; radius?: number; foil?: Profile }
 
 function label(background: string, stripe: string, word: string) {
-  const { canvas, context } = canvasOf(512, 128)
+  const { canvas, context } = createCanvas(512, 128)
   context.fillStyle = background
   context.fillRect(0, 0, 512, 128)
   context.fillStyle = stripe
@@ -26,7 +26,7 @@ function label(background: string, stripe: string, word: string) {
   context.textBaseline = 'middle'
   context.fillText(word, 128, 66)
   context.fillText(word, 384, 66)
-  return new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.55 })
+  return new THREE.MeshStandardMaterial({ map: createTexture(canvas), roughness: 0.55 })
 }
 
 const plastic = (color: number, opacity: number) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.12, transparent: true, opacity, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 0.6, depthWrite: false, forceSinglePass: true })
@@ -93,7 +93,7 @@ let paper: THREE.Material | null = null
 
 function sheet() {
   if (!paper) {
-    const { canvas, context } = canvasOf(256, 362)
+    const { canvas, context } = createCanvas(256, 362)
     context.fillStyle = '#d8cfb4'
     context.fillRect(0, 0, 256, 362)
     context.strokeStyle = '#2b2a35'
@@ -104,7 +104,7 @@ function sheet() {
       for (let x = 24; x < 24 + length; x += 4) context.lineTo(x, 38 + row * 21 + Math.sin(x * 0.9 + row * 7) * 4 * Math.sin(x * 0.13 + row))
       context.stroke()
     }
-    const map = textureOf(canvas)
+    const map = createTexture(canvas)
     paper = new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.012 })
   }
   const geometry = new THREE.PlaneGeometry(0.21, 0.297, 6, 8).rotateX(-Math.PI / 2)

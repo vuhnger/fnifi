@@ -11,7 +11,7 @@ import { Walker } from '../../src/game/player/walker.ts'
 
 const start = { ...START }
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
-const distanceTo = (target: { x: number; z: number }, options?: Parameters<typeof findPath>[2]) => {
+const measureDistance = (target: { x: number; z: number }, options?: Parameters<typeof findPath>[2]) => {
   const end = findPath(start, { floor: -1, x: target.x, z: target.z }, options)?.at(-1)
   return end ? near(end, target) : Infinity
 }
@@ -28,14 +28,14 @@ describe('pub', () => {
   it('keeps every bottle spot within reach', () => {
     for (const spot of pubSpots) {
       expect(itemSpots.some((item) => item.floor === -1 && near(item, spot) < 0.01), JSON.stringify(spot)).toBe(true)
-      expect(distanceTo(spot), JSON.stringify(spot)).toBeLessThan(1.5)
+      expect(measureDistance(spot), JSON.stringify(spot)).toBeLessThan(1.5)
     }
   })
 
   it('keeps every hiding place within reach', () => {
     for (const planned of pubLockers) {
       expect(lockers.some((locker) => locker.floor === -1 && near(locker, planned) < 0.01), JSON.stringify(planned)).toBe(true)
-      expect(distanceTo(planned), JSON.stringify(planned)).toBeLessThan(1.7)
+      expect(measureDistance(planned), JSON.stringify(planned)).toBeLessThan(1.7)
     }
   })
 
@@ -43,7 +43,7 @@ describe('pub', () => {
     const around = doors.filter(({ rooms }) => rooms.includes('escape') || rooms.includes('escapeToilets') || rooms.includes('beerStore'))
     expect(around.length).toBeGreaterThanOrEqual(3)
     for (const { x, z, alongX } of around) {
-      for (const side of [-0.6, 0.6]) expect(distanceTo(alongX ? { x, z: z + side } : { x: x + side, z }, { doorPenalty: () => 0 }), `${x},${z}`).toBeLessThan(0.5)
+      for (const side of [-0.6, 0.6]) expect(measureDistance(alongX ? { x, z: z + side } : { x: x + side, z }, { doorPenalty: () => 0 }), `${x},${z}`).toBeLessThan(0.5)
     }
   })
 
@@ -59,7 +59,7 @@ describe('pub', () => {
   it('raises whoever stands on the stage', () => {
     const middle = { x: (STAGE.x0 + STAGE.x1) / 2, z: (STAGE.z0 + STAGE.z1) / 2 }
     expect(heightAt(-1, middle.x, middle.z) - heightAt(-1, middle.x, STAGE.z1 + 0.5)).toBeCloseTo(STAGE_HEIGHT)
-    expect(distanceTo(middle)).toBeLessThan(0.5)
+    expect(measureDistance(middle)).toBeLessThan(0.5)
   })
 
   it('wraps the sitting steps around the room, higher toward the walls and open to climb', () => {
@@ -68,7 +68,7 @@ describe('pub', () => {
       const depth = (step + 0.6) * STEP_DEPTH
       for (const seat of [{ x: STEPS_EAST + depth, z: -8 }, { x: 114, z: STEPS_SOUTH + depth }, { x: 106, z: STEPS_SOUTH + depth }]) {
         expect(heightAt(-1, seat.x, seat.z) - floor, JSON.stringify(seat)).toBeCloseTo((step + 1) * STEP_RISE)
-        expect(distanceTo(seat), JSON.stringify(seat)).toBeLessThan(0.5)
+        expect(measureDistance(seat), JSON.stringify(seat)).toBeLessThan(0.5)
       }
     }
   })
@@ -134,15 +134,15 @@ describe('the sitting steps', () => {
     const player = sim.players.get('p')!
     const edge = { ...foot, z: STEPS_SOUTH - 0.1 }
     const step = { ...edge, z: STEPS_SOUTH + 0.1 }
-    const arriveWith = (height: number) => {
+    const measureArrival = (height: number) => {
       player.body = { ...edge }
       player.height = 0
       sim.update(0.05)
       sim.applyInput('p', { ...step, yaw: 0, pitch: 0, crouched: false, height, light: false })
       return climbed(player.body)
     }
-    expect(arriveWith(0)).toBe(0)
-    expect(arriveWith(JUMP_HEIGHT)).toBe(1)
+    expect(measureArrival(0)).toBe(0)
+    expect(measureArrival(JUMP_HEIGHT)).toBe(1)
     expect(climbed(world.move(edge, 0, 0.2, PLAYER_RADIUS))).toBe(1)
   })
 })

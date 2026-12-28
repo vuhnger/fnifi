@@ -2,7 +2,7 @@ import { type AssignmentView, type ObjectiveView, grades } from '../../../shared
 import { fill, strings } from '../../locales/strings.ts'
 import { h, text } from '../dom.ts'
 import { describePart, nameValue } from './assignment.ts'
-import { type Named, nameOf } from './names.ts'
+import { type Named, findName } from './names.ts'
 
 const { assignment: words } = strings
 
@@ -22,7 +22,7 @@ export class SheetPanel {
     this.root.classList.toggle('brief', view.stage === 'board')
     text(this.course, words.courses[view.topic])
     text(this.title, fill(words.title, { number: view.number }))
-    const lines = view.pages.map(({ holder, part }) => (part ? describePart(view.topic, part) : holder ? fill(words.holder, { name: nameOf(players, holder) }) : words.unfound))
+    const lines = view.pages.map(({ holder, part }) => (part ? describePart(view.topic, part) : holder ? fill(words.holder, { name: findName(players, holder) }) : words.unfound))
     const key = JSON.stringify([lines, view.pages.map(({ part }) => part !== null)])
     if (key === this.written) return
     this.written = key

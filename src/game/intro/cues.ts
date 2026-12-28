@@ -1,5 +1,5 @@
 import type { LoopName, OneShotName } from '../../audio/engine/synth.ts'
-import { type ShotName, startOf } from './shots.ts'
+import { type ShotName, getShotStart } from './shots.ts'
 import { DOOR, LOCKER, MACHINE_FRONT, PHONE, STALKER } from './spots.ts'
 
 type Place = { x: number; z: number }
@@ -7,8 +7,8 @@ type Sound = { start: number; gain: number; rate?: number; at?: Place }
 export type Hit = Sound & { sound: OneShotName }
 export type Bed = Sound & { sound: LoopName; seconds: number }
 
-const hit = (shot: ShotName, age: number, sound: OneShotName, gain: number, more: Partial<Sound> = {}): Hit => ({ sound, start: startOf(shot) + age, gain, ...more })
-const bed = (from: ShotName, to: ShotName, sound: LoopName, gain: number, more: Partial<Sound> = {}): Bed => ({ sound, start: startOf(from), seconds: startOf(to) - startOf(from), gain, ...more })
+const hit = (shot: ShotName, age: number, sound: OneShotName, gain: number, more: Partial<Sound> = {}): Hit => ({ sound, start: getShotStart(shot) + age, gain, ...more })
+const bed = (from: ShotName, to: ShotName, sound: LoopName, gain: number, more: Partial<Sound> = {}): Bed => ({ sound, start: getShotStart(from), seconds: getShotStart(to) - getShotStart(from), gain, ...more })
 const beat = (shot: ShotName, ages: number[], sound: OneShotName, gain: number, more: Partial<Sound> = {}) => ages.map((age) => hit(shot, age, sound, gain, more))
 
 export const hits: Hit[] = [
@@ -56,6 +56,6 @@ export const beds: Bed[] = [
   bed('machine', 'exit', 'fridges', 0.4),
   bed('exit', 'phone', 'wind', 0.5),
   bed('corridor', 'locker', 'breathing', 0.6, { at: STALKER }),
-  { sound: 'freewheel', start: startOf('locker') + 0.5, seconds: 2.4, gain: 0.9, at: { x: LOCKER.x - 7, z: LOCKER.z + 1.4 } },
-  { sound: 'maskBreath', start: startOf('locker') + 0.6, seconds: 5.9, gain: 0.35 },
+  { sound: 'freewheel', start: getShotStart('locker') + 0.5, seconds: 2.4, gain: 0.9, at: { x: LOCKER.x - 7, z: LOCKER.z + 1.4 } },
+  { sound: 'maskBreath', start: getShotStart('locker') + 0.6, seconds: 5.9, gain: 0.35 },
 ]

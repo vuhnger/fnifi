@@ -1,7 +1,7 @@
 import { doors, roomAt } from '../map/building.ts'
 import { type Rng, between } from '../common/rng.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
-import { type Destination, type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
+import { type Destination, type Placement, canUse, walkBetween, measureWalk } from './sites.ts'
 import type { AssignmentView, GradesView, EventOf, ObjectiveKind, ObjectiveView, RollView, SiteState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 import { clamp, distance } from '../common/math.ts'
@@ -28,7 +28,7 @@ const REGROUP_SECONDS = 20
 const DENIED_SECONDS = 4
 const SITES_PER_OBJECTIVE = 10
 
-function tourOf(sites: readonly Placement[]) {
+function measureTour(sites: readonly Placement[]) {
   let total = 0
   let current = sites[0]
   const left = sites.slice(1)
@@ -41,10 +41,10 @@ function tourOf(sites: readonly Placement[]) {
   return total
 }
 
-export function limitFor(sim: Simulation, sites: readonly Placement[], share = 0.8) {
+export function getTimeLimit(sim: Simulation, sites: readonly Placement[], share = 0.8) {
   const standing = sim.standing()
-  const approach = Math.max(...sites.map((site) => Math.min(...standing.map((player) => walkFrom(site, player.body)))))
-  return clamp(95 + approach / PACE + (tourOf(sites) / PACE) * (standing.length === 1 ? 1.3 : share), 150, 280)
+  const approach = Math.max(...sites.map((site) => Math.min(...standing.map((player) => measureWalk(site, player.body)))))
+  return clamp(95 + approach / PACE + (measureTour(sites) / PACE) * (standing.length === 1 ? 1.3 : share), 150, 280)
 }
 
 const playerBodies = (sim: Simulation): Body[] => [...sim.players.values()].filter((player) => player.status !== 'dead' && player.status !== 'left').map((player) => player.body)
@@ -151,8 +151,8 @@ export abstract class Objective {
   disturb(player: Player): void
   disturb() {}
 
-  protected codeFor(viewer: string | undefined): string | null
-  protected codeFor(): string | null {
+  protected viewCode(viewer: string | undefined): string | null
+  protected viewCode(): string | null {
     return null
   }
 
@@ -172,13 +172,13 @@ export abstract class Objective {
     return null
   }
 
-  protected assignmentFor(viewer: string | undefined): AssignmentView | null
-  protected assignmentFor(): AssignmentView | null {
+  protected viewAssignment(viewer: string | undefined): AssignmentView | null
+  protected viewAssignment(): AssignmentView | null {
     return null
   }
 
-  protected gradesFor(viewer: string | undefined): GradesView | null
-  protected gradesFor(): GradesView | null {
+  protected viewGrades(viewer: string | undefined): GradesView | null
+  protected viewGrades(): GradesView | null {
     return null
   }
 
@@ -197,12 +197,12 @@ export abstract class Objective {
 
   begin(player: Player, id: number) {
     const site = this.sites.find((entry) => entry.id === id)
-    if (!site || site.done || !this.holdable(site) || !canUse(player.body, site) || this.holderOf(site)) return
+    if (!site || site.done || !this.holdable(site) || !canUse(player.body, site) || this.findHolder(site)) return
     if (!this.permits(player, site)) return this.announce(site, 'denied', player.id)
     player.hold = { kind: 'objective', progress: site.charge, subject: String(id) }
   }
 
-  paceOf(id: number) {
+  getSitePace(id: number) {
     const site = this.sites.find((entry) => entry.id === id)
     return site && this.charges(site) ? 1 / site.seconds : 0
   }
@@ -232,7 +232,7 @@ export abstract class Objective {
     for (const player of this.sim.players.values()) if (player.hold?.kind === 'objective') player.hold = null
   }
 
-  private holderOf(site: Site) {
+  private findHolder(site: Site) {
     for (const player of this.sim.players.values()) {
       if (player.hold?.kind !== 'objective' || player.hold.subject !== String(site.id)) continue
       if (player.status === 'active' && !site.done && canUse(player.body, site) && this.permits(player, site)) return player
@@ -242,7 +242,7 @@ export abstract class Objective {
   }
 
   private tend(site: Site, dt: number) {
-    const holder = this.holderOf(site)
+    const holder = this.findHolder(site)
     site.holder = holder?.id ?? null
     site.denied = Math.max(0, site.denied - dt)
     if (holder && this.charges(site)) site.charge = Math.min(1, site.charge + (dt * this.sim.haste(holder)) / site.seconds)
@@ -285,14 +285,14 @@ export abstract class Objective {
     const free = standing.filter((player) => this.sites.every((site) => site.assigned !== player.id))
     if (open.length === 0 || free.length === 0) return
     const pairs = open
-      .flatMap((site) => free.filter((player) => this.permits(player, site)).map((player) => ({ site, player, distance: walkFrom(site, player.body) })))
+      .flatMap((site) => free.filter((player) => this.permits(player, site)).map((player) => ({ site, player, distance: measureWalk(site, player.body) })))
       .sort((a, b) => a.distance - b.distance)
     for (const { site, player } of pairs) {
       if (!site.assigned && this.sites.every((other) => other.assigned !== player.id)) site.assigned = player.id
     }
   }
 
-  private stateOf(site: Site): SiteState {
+  private getSiteState(site: Site): SiteState {
     if (site.done) return 'done'
     if (site.denied > 0) return 'denied'
     if (site.engaged) return 'engaged'
@@ -312,12 +312,12 @@ export abstract class Objective {
       limit: this.limit,
       progress: this.completion,
       named: this.named,
-      code: this.codeFor(viewer),
+      code: this.viewCode(viewer),
       roll: this.roll,
       lecture: this.lecture,
       pub: this.pub,
-      assignment: this.assignmentFor(viewer),
-      grades: this.gradesFor(viewer),
+      assignment: this.viewAssignment(viewer),
+      grades: this.viewGrades(viewer),
       sites: this.sites.map((site) => ({
         id: site.id,
         kind: site.kind,
@@ -326,7 +326,7 @@ export abstract class Objective {
         x: site.x,
         z: site.z,
         yaw: site.yaw,
-        state: this.stateOf(site),
+        state: this.getSiteState(site),
         progress: site.charge,
         assigned: site.assigned,
         holder: site.holder,

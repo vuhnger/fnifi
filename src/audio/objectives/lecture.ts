@@ -1,7 +1,7 @@
 import { type Rng, between, createRng } from '../../../shared/common/rng.ts'
 import { LECTURE } from '../../../shared/game/rules.ts'
 import type { LectureView } from '../../../shared/game/state.ts'
-import { hallIn } from '../../../shared/objectives/halls.ts'
+import { findHall } from '../../../shared/objectives/halls.ts'
 import type { AudioEngine } from '../engine/engine.ts'
 import { type Listener, occlusionBetween, spotAbove } from '../engine/places.ts'
 
@@ -23,7 +23,7 @@ export class LectureSounds {
   }
 
   update(dt: number, lecture: LectureView | null, listener: Listener) {
-    const hall = lecture && hallIn(lecture.floor, lecture.room)
+    const hall = lecture && findHall(lecture.floor, lecture.room)
     if (lecture && hall) {
       const speaker = { ...spotAbove(hall, SPEAKER_HEIGHT), occluded: occlusionBetween(listener, hall) }
       if (lecture.stage === 'cut' && this.stage === 'watch') this.engine.play('powerDown', { ...speaker, gain: 0.9, rate: 1.6 })

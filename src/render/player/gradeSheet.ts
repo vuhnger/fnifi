@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { type Grade, grades } from '../../../shared/game/state.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 import { writeLetter } from '../engine/fonts.ts'
 import type { Wearer } from './wearer.ts'
 
@@ -34,7 +34,7 @@ function drawStrokes(context: CanvasRenderingContext2D, width: number, height: n
 }
 
 function createPrints() {
-  const { canvas, context } = canvasOf(SHEET.pixels * CELLS, (SHEET.pixels * SHEET.height) / SHEET.width)
+  const { canvas, context } = createCanvas(SHEET.pixels * CELLS, (SHEET.pixels * SHEET.height) / SHEET.width)
   for (let cell = 0; cell < CELLS; cell++) {
     context.save()
     context.translate(cell * SHEET.pixels, 0)
@@ -43,7 +43,7 @@ function createPrints() {
     else drawStrokes(context, SHEET.pixels, canvas.height)
     context.restore()
   }
-  const map = textureOf(canvas)
+  const map = createTexture(canvas)
   return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: SHEET.glow, roughness: 0.95 })
 }
 

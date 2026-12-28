@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { TAU } from '../../../shared/common/math.ts'
-import { canvasOf, textureOf } from '../engine/canvas.ts'
+import { createCanvas, createTexture } from '../engine/canvas.ts'
 
 const [LENGTH, WIDTH, THICKNESS] = [0.0856, 0.054, 0.0012]
 
 function drawFace() {
-  const { canvas, context } = canvasOf(512, 324)
+  const { canvas, context } = createCanvas(512, 324)
   context.fillStyle = '#d6d4cc'
   context.fillRect(0, 0, 512, 324)
   context.fillStyle = '#7c1d1d'
@@ -25,7 +25,7 @@ function drawFace() {
   context.fillStyle = '#2b2d30'
   for (const [y, width] of [[104, 210], [136, 150], [180, 180]]) context.fillRect(212, y, width, 12)
   for (let x = 212; x < 470; x += 7) context.fillRect(x, 236, 2 + ((x * 13) % 4), 48)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 let materials: THREE.Material[] | null = null

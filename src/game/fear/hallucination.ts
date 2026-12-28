@@ -2,7 +2,7 @@ import type * as THREE from 'three'
 import { distance } from '../../../shared/common/math.ts'
 import { type MournerView, revealAt } from '../../../shared/oddities/mourners.ts'
 import { createRng, pick } from '../../../shared/common/rng.ts'
-import { rulesFor } from '../../../shared/game/nights.ts'
+import { getRules } from '../../../shared/game/nights.ts'
 import { type GameEvent, type MonsterView, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isOutOfReach } from '../../../shared/map/building.ts'
@@ -17,7 +17,7 @@ import type { Dazed } from './dazed.ts'
 import { Delusions, type Figure, type Happening, type Noise } from './delusions.ts'
 import { FALSE_STEPS, monsterStepGain } from '../cues/cues.ts'
 import type { Sounds } from '../cues/sounds.ts'
-import { type Threat, huntersOf, senseThreat } from './threat.ts'
+import { type Threat, listHunters, senseThreat } from './threat.ts'
 import { type Omen, Visions } from './visions.ts'
 import type { Walker } from '../player/walker.ts'
 
@@ -93,7 +93,7 @@ export class Hallucination {
       yaw: walker.yaw,
       concussed: isUpright(self) && snapshot.phase === 'playing' && !isInSpace(walker.body) && !isInReplica(walker.body) ? self.concussed : 0,
       world,
-      pace: rulesFor(snapshot.night, snapshot.players.length).run,
+      pace: getRules(snapshot.night, snapshot.players.length).run,
       canImagineSurgeon: snapshot.surgeon === null,
     }
     for (const happening of this.delusions.update(dt, dazed)) (this.handlers[happening.type] as (happening: Happening, mind: Mind) => void)(happening, mind)
@@ -137,7 +137,7 @@ export class Hallucination {
 
   private envision(dt: number, { snapshot, self, walker, world, isActive }: Mind) {
     const { night, elapsed, finale, depths, drone } = snapshot
-    const isUneasy = isActive && !finale && !depths && self.concussed <= 0 && self.seat === null && !isOutOfReach(walker.body) && huntersOf(snapshot, self.id).length === 0
+    const isUneasy = isActive && !finale && !depths && self.concussed <= 0 && self.seat === null && !isOutOfReach(walker.body) && listHunters(snapshot, self.id).length === 0
     for (const omen of this.visions.update(dt, { body: walker.body, yaw: walker.yaw, night, elapsed, isUneasy, hasDrone: drone !== null, world })) this.foretell(omen, walker.body)
   }
 
@@ -152,7 +152,7 @@ export class Hallucination {
     const { figure } = this.delusions
     if (!figure || figure.form === 'statue') return null
     const { body, yaw, speed, cling } = figure
-    return { ...body, yaw, speed, state: stateOf(figure), riding: false, berserk: false, target: self, cling, form: 'man' }
+    return { ...body, yaw, speed, state: getState(figure), riding: false, berserk: false, target: self, cling, form: 'man' }
   }
 
   private make(noise: Noise, from: Body, to: Body) {
@@ -165,7 +165,7 @@ export class Hallucination {
   }
 }
 
-function stateOf({ act }: Figure): MonsterView['state'] {
+function getState({ act }: Figure): MonsterView['state'] {
   if (act === 'charge') return 'chase'
   if (act === 'loom') return 'attack'
   return act === 'step' ? 'patrol' : 'idle'

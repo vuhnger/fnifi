@@ -7,13 +7,13 @@ import { remoteDumpsters } from '../../shared/objects/dumpsters.ts'
 import { TUB_KEY } from '../../shared/objects/exitKey.ts'
 import { bottleNights, FIGHT_NIGHT } from '../support/nights.ts'
 import { unlockEntrance } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 
 const FIRST_LOCKED = 3
 const LATE_NIGHT = 7
 
 function afterQuota(night: number, size = 1) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   sim.objectives.plan = []
   sim.credit(sim.quota)
   return { sim, players: sim.standing() }
@@ -42,7 +42,7 @@ describe('the key to the main entrance', () => {
   })
 
   it('floats in the hot tub, within reach from beside it, once the last bottle is in', () => {
-    const { sim } = teamOf(1, 1, LATE_NIGHT)
+    const { sim } = createTeam(1, 1, LATE_NIGHT)
     expect(loose(sim)).toEqual([])
     sim.credit(sim.quota)
     expect(loose(sim)).toMatchObject([TUB_KEY])
@@ -55,7 +55,7 @@ describe('the key to the main entrance', () => {
 
   it.each([FIRST_LOCKED, 4])('lies on a dumpster under Escape on night %i, never on the one with the sack', (night) => {
     for (let seed = 1; seed < 12; seed++) {
-      const { sim } = teamOf(1, seed, night)
+      const { sim } = createTeam(1, seed, night)
       sim.layBottles()
       sim.credit(sim.quota)
       const [key] = loose(sim)
@@ -67,7 +67,7 @@ describe('the key to the main entrance', () => {
   })
 
   it('comes with a second chance for whoever fetches it alone', () => {
-    const { sim } = teamOf(1, 1, LATE_NIGHT)
+    const { sim } = createTeam(1, 1, LATE_NIGHT)
     sim.mercy = true
     sim.credit(sim.quota)
     expect(sim.mercy).toBe(false)
@@ -114,7 +114,7 @@ describe('the key to the main entrance', () => {
   })
 
   it('calls Pantemannen on the night of the fight, and is not needed again in a rematch', () => {
-    const { sim } = teamOf(1, 1, FIGHT_NIGHT)
+    const { sim } = createTeam(1, 1, FIGHT_NIGHT)
     unlockEntrance(sim)
     expect(sim.finale).not.toBeNull()
     expect(sim.exitOpen).toBe(false)
@@ -127,7 +127,7 @@ describe('the key to the main entrance', () => {
   })
 
   it('has to be fetched again when the night starts over', () => {
-    const { sim } = teamOf(1, 1, LATE_NIGHT)
+    const { sim } = createTeam(1, 1, LATE_NIGHT)
     unlockEntrance(sim)
     expect(sim.exitOpen).toBe(true)
     sim.startNight(LATE_NIGHT)
@@ -136,7 +136,7 @@ describe('the key to the main entrance', () => {
   })
 
   it.each([1, 2, 3])('can be fetched from under Escape and brought home by a team of %i', (size) => {
-    const { sim, team } = teamOf(size, 1, FIRST_LOCKED)
+    const { sim, team } = createTeam(size, 1, FIRST_LOCKED)
     sim.credit(sim.quota)
     team.play(300)
     expect(sim.phase).toBe('won')

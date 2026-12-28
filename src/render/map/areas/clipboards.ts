@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 import { FLOOR_HEIGHT, WALL_THICKNESS } from '../../../../shared/map/building.ts'
 import { TAU } from '../../../../shared/common/math.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { writeRows, writeText } from '../memes/pen.ts'
 import { HAND, MONO, typefaces } from '../../engine/fonts.ts'
 import { merged } from '../../engine/shapes.ts'
 import { plate } from '../signs/signs.ts'
-import { CLIPBOARD, clipboardSpots, sheetFor } from './clipboardSpots.ts'
+import { CLIPBOARD, clipboardSpots, getSheet } from './clipboardSpots.ts'
 
 const WIDTH = 320
 const HEIGHT = 452
@@ -16,11 +16,11 @@ const PROUD = WALL_THICKNESS / 2 + 0.012
 const TEXT = { x: 24, width: WIDTH - 48 }
 const WOOD = '#33201a'
 
-const cellOf = (index: number) => [index % COLUMNS, Math.floor(index / COLUMNS)]
+const getCell = (index: number) => [index % COLUMNS, Math.floor(index / COLUMNS)]
 
 function createBoards() {
   return merged(clipboardSpots.map(({ floor, x, z, nx, nz }, index) => {
-    const [column, row] = cellOf(index)
+    const [column, row] = getCell(index)
     return plate(CLIPBOARD.width, CLIPBOARD.height, [column / COLUMNS, row / ROWS, 1 / COLUMNS, 1 / ROWS])
       .rotateY(Math.atan2(nx, nz))
       .translate(x + nx * PROUD, floor * FLOOR_HEIGHT + CLIPBOARD.y, z + nz * PROUD)
@@ -47,7 +47,7 @@ function drawClip(brush: CanvasRenderingContext2D) {
   brush.fill()
 }
 
-function drawBoard(brush: CanvasRenderingContext2D, { title, hand, lines }: ReturnType<typeof sheetFor>) {
+function drawBoard(brush: CanvasRenderingContext2D, { title, hand, lines }: ReturnType<typeof getSheet>) {
   brush.fillStyle = WOOD
   brush.fillRect(0, 0, WIDTH, HEIGHT)
   brush.fillStyle = '#7a766b'
@@ -59,8 +59,8 @@ function drawBoard(brush: CanvasRenderingContext2D, { title, hand, lines }: Retu
 
 export class Clipboards {
   readonly root: THREE.Mesh
-  private readonly sheet = canvasOf(WIDTH * COLUMNS, HEIGHT * ROWS)
-  private readonly texture = textureOf(this.sheet.canvas)
+  private readonly sheet = createCanvas(WIDTH * COLUMNS, HEIGHT * ROWS)
+  private readonly texture = createTexture(this.sheet.canvas)
 
   constructor() {
     this.root = new THREE.Mesh(createBoards(), new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.75 }))
@@ -75,10 +75,10 @@ export class Clipboards {
   private draw(night: number) {
     const { context } = this.sheet
     clipboardSpots.forEach((_, index) => {
-      const [column, row] = cellOf(index)
+      const [column, row] = getCell(index)
       context.save()
       context.translate(column * WIDTH, row * HEIGHT)
-      drawBoard(context, sheetFor(index, night))
+      drawBoard(context, getSheet(index, night))
       context.restore()
     })
     this.texture.needsUpdate = true

@@ -8,15 +8,15 @@ import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { hallsOn } from '../../shared/objectives/halls.ts'
-import { planFor } from '../../shared/objectives/plays.ts'
+import { createPlan } from '../../shared/objectives/plays.ts'
 import { carry } from '../support/bot.ts'
 import { attend, createLecture, look, reachStage, takeSeat, takeSeats } from '../support/hall.ts'
 import { bottleNights } from '../support/nights.ts'
 
-const viewOf = (sim: Simulation) => sim.snapshot('p0').objective!.lecture!
-const outcomeOf = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'objective' && event.state !== 'started' ? [event.state] : []))
+const getView = (sim: Simulation) => sim.snapshot('p0').objective!.lecture!
+const listOutcomes = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'objective' && event.state !== 'started' ? [event.state] : []))
 const cutSeconds = KIDNAPPING.enterAt + KIDNAPPING.walkSeconds + KIDNAPPING.grabSeconds + KIDNAPPING.haulSeconds + KIDNAPPING.restSeconds
-const possessedIn = (sim: Simulation) => [...sim.players.values()].filter(({ taken }) => taken === 'possessed')
+const listPossessed = (sim: Simulation) => [...sim.players.values()].filter(({ taken }) => taken === 'possessed')
 
 describe('where and when', () => {
   it('has halls with a seat for everybody from the third night on', () => {
@@ -34,7 +34,7 @@ describe('where and when', () => {
   })
 
   it('is certain on the fourth night, possible on the third and fifth, and never earlier', () => {
-    const plans = Array.from({ length: 60 }, (_, seed) => new Map(bottleNights.map((night) => [night, planFor(createRng(seed), night)])))
+    const plans = Array.from({ length: 60 }, (_, seed) => new Map(bottleNights.map((night) => [night, createPlan(createRng(seed), night)])))
     const share = (night: number) => plans.filter((plan) => plan.get(night)!.includes('lecture')).length / plans.length
     expect([1, 2].map(share)).toEqual([0, 0])
     expect(share(4)).toBe(1)
@@ -61,11 +61,11 @@ describe('taking a seat', () => {
     takeSeat(sim, lecture, 'p1', 1)
     attend(sim, lecture, 3)
     expect(lecture.stage).toBe('gather')
-    expect(viewOf(sim)).toMatchObject({ missing: ['p2'], shown: 0 })
+    expect(getView(sim)).toMatchObject({ missing: ['p2'], shown: 0 })
     takeSeat(sim, lecture, 'p2', 2)
     attend(sim, lecture, 1)
     expect(lecture.stage).toBe('watch')
-    expect(viewOf(sim).missing).toEqual([])
+    expect(getView(sim).missing).toEqual([])
   })
 
   it('gives one seat to one player and the next to another', () => {
@@ -84,7 +84,7 @@ describe('taking a seat', () => {
     sim.monster.update = () => undefined
     takeSeats(sim, lecture)
     attend(sim, lecture, 3)
-    expect(viewOf(sim).missing).toEqual([])
+    expect(getView(sim).missing).toEqual([])
     expect(lecture.stage).toBe('gather')
     sim.monster.vanish()
     sim.players.get('p2')!.status = 'downed'
@@ -100,12 +100,12 @@ describe('taking a seat', () => {
     sim.act('p0', { type: 'rise' })
     expect(sim.players.get('p0')).toMatchObject({ seat: null, body: lecture.hall.seats[0].stand })
     attend(sim, lecture, 0.2)
-    const { shown } = viewOf(sim)
+    const { shown } = getView(sim)
     attend(sim, lecture, 4)
-    expect(viewOf(sim)).toMatchObject({ shown, missing: ['p0'] })
+    expect(getView(sim)).toMatchObject({ shown, missing: ['p0'] })
     takeSeat(sim, lecture, 'p0', 0)
     attend(sim, lecture, 3)
-    expect(viewOf(sim).shown).toBeGreaterThan(shown + 1)
+    expect(getView(sim).shown).toBeGreaterThan(shown + 1)
     expect(parseClientMessage(JSON.stringify({ t: 'act', action: { type: 'rise' } }))).not.toBeNull()
   })
 
@@ -135,24 +135,24 @@ describe('watching', () => {
   it('stops for whoever looks away longer than a moment', () => {
     const { sim, lecture } = createLecture(3)
     reachStage(sim, lecture, 'watch')
-    const turnedBy = (turn: number) => (id: string) => look(sim, lecture, id, id === 'p1' ? turn : 0)
-    attend(sim, lecture, LECTURE.lookAwaySeconds * 0.7, undefined, turnedBy(2))
-    expect(viewOf(sim).missing).toEqual([])
-    attend(sim, lecture, 1, undefined, turnedBy(2))
-    expect(viewOf(sim).missing).toEqual(['p1'])
-    const { shown } = viewOf(sim)
-    attend(sim, lecture, 3, undefined, turnedBy(-2))
-    expect(viewOf(sim).shown).toBe(shown)
-    attend(sim, lecture, 1, undefined, turnedBy(0.3))
-    expect(viewOf(sim)).toMatchObject({ missing: [] })
-    expect(viewOf(sim).shown).toBeGreaterThan(shown)
+    const createTurnedLook = (turn: number) => (id: string) => look(sim, lecture, id, id === 'p1' ? turn : 0)
+    attend(sim, lecture, LECTURE.lookAwaySeconds * 0.7, undefined, createTurnedLook(2))
+    expect(getView(sim).missing).toEqual([])
+    attend(sim, lecture, 1, undefined, createTurnedLook(2))
+    expect(getView(sim).missing).toEqual(['p1'])
+    const { shown } = getView(sim)
+    attend(sim, lecture, 3, undefined, createTurnedLook(-2))
+    expect(getView(sim).shown).toBe(shown)
+    attend(sim, lecture, 1, undefined, createTurnedLook(0.3))
+    expect(getView(sim)).toMatchObject({ missing: [] })
+    expect(getView(sim).shown).toBeGreaterThan(shown)
   })
 
   it('fails when they never watch it to the end', () => {
     const { sim, lecture } = createLecture(2)
     reachStage(sim, lecture, 'watch')
     const events = attend(sim, lecture, LECTURE.seconds + LECTURE.spareSeconds + 2, undefined, (id) => look(sim, lecture, id, 3))
-    expect(outcomeOf(events)).toEqual(['failed'])
+    expect(listOutcomes(events)).toEqual(['failed'])
   })
 
   it('goes on without a player who loses the connection, and waits for one who comes back', () => {
@@ -160,15 +160,15 @@ describe('watching', () => {
     reachStage(sim, lecture, 'watch')
     sim.disconnect('p1')
     attend(sim, lecture, 2)
-    expect(viewOf(sim).missing).toEqual([])
+    expect(getView(sim).missing).toEqual([])
     sim.reconnect('p1')
     attend(sim, lecture, 0.2)
     expect(sim.players.get('p1')!.seat).toBeNull()
-    expect(viewOf(sim).missing).toEqual(['p1'])
+    expect(getView(sim).missing).toEqual(['p1'])
     sim.addPlayer('late', 'Late')
     takeSeat(sim, lecture, 'p1', 1)
     attend(sim, lecture, 1)
-    expect(viewOf(sim).missing).toEqual([])
+    expect(getView(sim).missing).toEqual([])
   })
 })
 
@@ -177,7 +177,7 @@ describe('the cut', () => {
     for (const size of [1, 2, 4]) {
       const { sim, lecture } = createLecture(size, size)
       reachStage(sim, lecture, 'cut')
-      const victim = sim.players.get(viewOf(sim).victim!)!
+      const victim = sim.players.get(getView(sim).victim!)!
       const states = new Set<string>()
       let nearest = Infinity
       const from = sim.elapsed
@@ -197,7 +197,7 @@ describe('the cut', () => {
       expect(victim.seat).toBeNull()
       expect(sim.monster.state).toBe('absent')
       expect(sim.possession.isActive).toBe(true)
-      expect(possessedIn(sim)).toEqual(size === 1 ? [] : [victim])
+      expect(listPossessed(sim)).toEqual(size === 1 ? [] : [victim])
       expect([...sim.players.values()].every(({ seat }) => !seat)).toBe(true)
       expect(sim.snapshot('p0').objective!.sites.every(({ state }) => state === 'done')).toBe(true)
     }
@@ -222,11 +222,11 @@ describe('the cut', () => {
     const { sim, lecture } = createLecture(3)
     reachStage(sim, lecture, 'cut')
     attend(sim, lecture, 4)
-    sim.disconnect(viewOf(sim).victim!)
+    sim.disconnect(getView(sim).victim!)
     const events = attend(sim, lecture, 1)
     expect(sim.kidnapping.isActive).toBe(false)
     expect(sim.monster.state).not.toBe('attack')
-    expect(outcomeOf(events)).toEqual(['completed'])
+    expect(listOutcomes(events)).toEqual(['completed'])
   })
 })
 
@@ -240,16 +240,16 @@ describe('the end', () => {
       safe.sheltered = 5
       return sim.objectives.current === null
     })
-    expect(outcomeOf(events)).toEqual(['completed'])
+    expect(listOutcomes(events)).toEqual(['completed'])
     expect(sim.deposited).toBe(before)
-    expect(possessedIn(sim)).toEqual([])
+    expect(listPossessed(sim)).toEqual([])
   })
 
   it('is a failure when the hunt takes everybody else', () => {
     const { sim, lecture } = createLecture(3)
     reachStage(sim, lecture, 'hunt')
     for (const player of sim.standing()) sim.capture(player)
-    expect(outcomeOf(attend(sim, lecture, 1))).toEqual(['failed'])
+    expect(listOutcomes(attend(sim, lecture, 1))).toEqual(['failed'])
     expect(sim.phase).toBe('playing')
   })
 
@@ -269,7 +269,7 @@ describe('the end', () => {
     const { sim, lecture } = createLecture(2)
     reachStage(sim, lecture, 'watch')
     sim.deposited = sim.quota
-    expect(outcomeOf(attend(sim, lecture, 0.5))).toEqual(['lapsed'])
+    expect(listOutcomes(attend(sim, lecture, 0.5))).toEqual(['lapsed'])
     sim.act('p0', { type: 'rise' })
     expect(sim.players.get('p0')!.seat).toBeNull()
   })

@@ -65,7 +65,7 @@ function show() {
   const demon = sim.possession.view()
   if (stage === 'cut') {
     actors.film()
-    Object.assign(viewer.stage, { beam: 1, focus: footage.zoomFor(camera) })
+    Object.assign(viewer.stage, { beam: 1, focus: footage.getZoom(camera) })
     viewer.stage.setAmbience('camera')
   } else if (demon) {
     const { floor, x, z, yaw } = demon

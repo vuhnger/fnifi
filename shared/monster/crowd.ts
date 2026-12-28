@@ -275,7 +275,7 @@ export class Crowd {
 
   private choose(runner: Runner) {
     const count = findSteps(runner.to, this.ways)
-    const score = this.scoreFor(runner)
+    const score = this.createScorer(runner)
     let best = runner.to
     let lowest = runner.mode === 'mill' ? this.rng() * 2.4 : score(best) + 0.5
     for (let i = 0; i < count; i++) {
@@ -289,7 +289,7 @@ export class Crowd {
     return best
   }
 
-  private scoreFor({ mode, fled, front, to }: Runner): (index: number) => number {
+  private createScorer({ mode, fled, front, to }: Runner): (index: number) => number {
     if (mode === 'flee') return (index) => this.home.from(index) + Math.max(0, DREAD.reach - Math.hypot(xs[index] - fled.x, zs[index] - fled.z)) * DREAD.weight
     if (mode === 'chase') return (index) => this.prey.from(index)
     if (mode === 'charge' && front) return (index) => front.from(index)

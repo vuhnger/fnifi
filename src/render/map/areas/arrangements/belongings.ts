@@ -1,6 +1,6 @@
 import { between, pick } from '../../../../../shared/common/rng.ts'
 import { strip } from '../../disorder/bits.ts'
-import { FOOT, HAND, drawPrint, sideOf } from '../../../oddities/mishaps/prints.ts'
+import { FOOT, HAND, drawPrint, getSide } from '../../../oddities/mishaps/prints.ts'
 import { at, rod, slab } from '../../../engine/shapes.ts'
 import { BLOOD, BONE, INK, PAPER, PORCELAIN, STEEL, type Scene, type Shapes, around, ball, count, move, puddle, tip, turned } from './pieces.ts'
 
@@ -22,7 +22,7 @@ export const teeth: Scene = (rng) => {
 export const paperHands: Scene = (rng) => {
   const places = count(14, (index) => ({ ...around(index, 14, between(rng, 0.17, 0.3)), lift: between(rng, 0.002, 0.012), size: between(rng, 0.85, 1.15) }))
   const scissors = () => [-1, 1].flatMap((side) => [slab(STEEL, -0.005, 0, -0.09, 0.005, 0.003, 0.01).rotateY(side * 0.16), rod(INK, at(side * 0.012, 0.005, 0.02), at(side * 0.026, 0.005, 0.07), 0.006, 0.007, 6)])
-  const hand = (index: number, size: number) => drawPrint(CUT_HAND, sideOf(index), RED_PAPER).scale(size, size, size).rotateX(-Math.PI / 2 + 0.12)
+  const hand = (index: number, size: number) => drawPrint(CUT_HAND, getSide(index), RED_PAPER).scale(size, size, size).rotateX(-Math.PI / 2 + 0.12)
   return (step) => [
     ...move(scissors(), 0.05, 0.02, 0.7 + step),
     ...(step < 3 ? [slab(RED_PAPER, -0.16, 0, -0.06, -0.02, 0.0012 * (3 - step), 0.1)] : []),
@@ -58,7 +58,7 @@ export const boots: Scene = (rng) => {
   return (step) => {
     if (step === 4) return [puddle(BLOOD, 0, 0.02, 0.17, 0.16), ...pair(0, 0.08), ...[-1, 1].flatMap((side) => [rod(BONE, at(side * 0.07, 0.15, 0.015), at(side * 0.07, 0.285, 0.015), 0.012, 0.016, 8), puddle(RED_PAPER, side * 0.07, 0.015, 0.045, 0.045, 0.2315)])]
     if (step === 2) return [...move(boot(1), 0.07, 0.05), ...move(boot(-1).map((shape) => shape.rotateZ(Math.PI / 2).translate(0.03, 0.05, 0)), -0.15, 0, 0.9)]
-    return [...pair([Math.PI, Math.PI / 2, 0, 0][step]!, step * 0.03), ...(step === 3 ? count(4, (index) => drawPrint(FOOT, sideOf(index)).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(sideOf(index) * 0.06, 0.002, -0.3 + index * 0.05)) : [])]
+    return [...pair([Math.PI, Math.PI / 2, 0, 0][step]!, step * 0.03), ...(step === 3 ? count(4, (index) => drawPrint(FOOT, getSide(index)).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(getSide(index) * 0.06, 0.002, -0.3 + index * 0.05)) : [])]
   }
 }
 
@@ -93,6 +93,6 @@ export const nest: Scene = (rng) => {
     ...strands.slice(0, [6, HAIRS / 2, HAIRS, HAIRS, HAIRS][step]).map(strand),
     ...(step === 2 ? eggs() : []),
     ...(step > 2 ? [...shells(), puddle(BLOOD, 0, 0, 0.03, 0.025, 0.004)] : []),
-    ...(step === 4 ? count(8, (index) => drawPrint(HAND, sideOf(index)).scale(0.2, 0.2, 0.2).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(sideOf(index) * 0.016, 0.002, 0.12 + index * 0.028)) : []),
+    ...(step === 4 ? count(8, (index) => drawPrint(HAND, getSide(index)).scale(0.2, 0.2, 0.2).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(getSide(index) * 0.016, 0.002, 0.12 + index * 0.028)) : []),
   ]
 }

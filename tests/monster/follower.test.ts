@@ -10,20 +10,20 @@ import { UNDERGROUND } from '../../shared/map/underground.ts'
 import { ARRIVAL } from '../../shared/map/universe.ts'
 import { type Body, gap } from '../../shared/map/world.ts'
 import { LIFT, liftDoorOn } from '../../shared/objects/lift.ts'
-import { inFrontOf } from '../../shared/player/hiding.ts'
+import { getStepOut } from '../../shared/player/hiding.ts'
 import { tick } from '../support/bot.ts'
-import { bottleNights, firstWith, nights } from '../support/nights.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { bottleNights, findFirstNight, nights } from '../support/nights.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { enter } from '../support/visitor.ts'
 
-const NIGHT = firstWith('follower')
+const NIGHT = findFirstNight('follower')
 const HALL: Body = { floor: 0, x: 60, z: 17 }
 const FAR_END: Body = { floor: 0, x: 20, z: 17 }
 const LIBRARY_DOOR = doors.find(({ id }) => id === 14)!
 const LAST_STEP = FOLLOWER.creepSeconds.together
 
 function haunting(size = 2, victimBody: Body = HALL, seed = 1) {
-  const { sim } = teamOf(size, seed, NIGHT)
+  const { sim } = createTeam(size, seed, NIGHT)
   sim.monster.arrive = () => undefined
   sim.monster.reset()
   sim.guardRobot.update = () => undefined
@@ -61,7 +61,7 @@ const run = (sim: Simulation, victim: Player, speed: number) => () => {
 
 describe('the follower', () => {
   it.each(nights)('comes on night %i only if the plan says so', (night) => {
-    const { sim } = teamOf(2, 1, night)
+    const { sim } = createTeam(2, 1, night)
     if (!bottleNights.includes(night)) expect(hasDanger(night, 'follower')).toBe(false)
     sim.elapsed = 1
     for (let time = 0; time < 400 && !sim.follower.victim; time += 0.5) sim.follower.update(0.5)
@@ -238,8 +238,8 @@ describe('the follower', () => {
 
   it('finds its victim in a locker', () => {
     const { sim, victim, follower } = followed()
-    const locker = lockers.filter(({ floor }) => floor === 0).sort((a, b) => gap(inFrontOf(a), follower.body) - gap(inFrontOf(b), follower.body))[0]
-    victim.body = inFrontOf(locker)
+    const locker = lockers.filter(({ floor }) => floor === 0).sort((a, b) => gap(getStepOut(a), follower.body) - gap(getStepOut(b), follower.body))[0]
+    victim.body = getStepOut(locker)
     follower.body = { ...victim.body }
     sim.act(victim.id, { type: 'locker', id: locker.id })
     expect(victim.status).toBe('hidden')

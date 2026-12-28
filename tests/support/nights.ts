@@ -4,7 +4,7 @@ import type { Foe } from '../../shared/game/state.ts'
 export const nights = Array.from({ length: LAST_NIGHT }, (_, index) => index + 1)
 export const bottleNights = nights.filter(isBottleNight)
 export const nightRules = nights.map((night) => nightOn(night).rules)
-export const firstWith = (danger: Danger) => nights.find((night) => hasDanger(night, danger))!
+export const findFirstNight = (danger: Danger) => nights.find((night) => hasDanger(night, danger))!
 
 export const findNights = (kind: Foe) => nights.filter((night) => nightOn(night).kind === kind)
 const findNight = (kind: Foe) => findNights(kind)[0]

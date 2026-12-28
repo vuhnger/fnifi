@@ -3,22 +3,22 @@ import { Room } from '../../server/rooms.ts'
 import { START, descents, passages, rooms } from '../../shared/map/building.ts'
 import { patch } from '../../shared/common/delta.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { findPath, regionFrom } from '../../shared/map/nav.ts'
-import { destinationFor, planFor } from '../../shared/objectives/plays.ts'
+import { findPath, createRegion } from '../../shared/map/nav.ts'
+import { pickDestination, createPlan } from '../../shared/objectives/plays.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { OBJECTIVE_TRUCE_SECONDS, PLAYER_RADIUS } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { chooseLocks } from '../../shared/map/breaches.ts'
 import { chooseCut } from '../../shared/objectives/shutters.ts'
-import { canUse, mountsIn, roomsFor, standAt, walkBetween, walkFrom } from '../../shared/objectives/sites.ts'
+import { canUse, mountsIn, listSiteRooms, standAt, walkBetween, measureWalk } from '../../shared/objectives/sites.ts'
 import { type GameEvent, type PlannedKind, type SiteView, objectiveKinds } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { findGuide, goalsFor } from '../../src/game/player/guide.ts'
+import { findGuide, listGoals } from '../../src/game/player/guide.ts'
 import { findTarget } from '../../src/game/player/targets.ts'
 import { fill, strings } from '../../src/locales/strings.ts'
 import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
-import { type Team, siteKinds, teamOf, teamSizes } from '../support/team.ts'
+import { type Team, siteKinds, createTeam, teamSizes } from '../support/team.ts'
 import { bottleNights, teamsOn } from '../support/nights.ts'
 
 const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4, beers: 2, assignment: 4 }
@@ -29,7 +29,7 @@ type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 const outcomes = (events: readonly GameEvent[]): Outcome[] => events.flatMap((event) => (event.type === 'objective' ? [event.state] : []))
 
 function started(kind: PlannedKind, size: number, seed = 1) {
-  const { sim, team } = teamOf(size, seed, nightOf[kind])
+  const { sim, team } = createTeam(size, seed, nightOf[kind])
   sim.monster.arrive = () => undefined
   sim.follower.update = () => undefined
   sim.layBottles()
@@ -44,7 +44,7 @@ const put = (sim: Simulation, id: string, body: Body) => {
   player.hold = null
 }
 
-const sitesOf = (sim: Simulation) => sim.snapshot().objective!.sites
+const listSites = (sim: Simulation) => sim.snapshot().objective!.sites
 const hold = (sim: Simulation, id: string, site: SiteView) => sim.act(id, { type: 'hold', kind: 'objective', site: site.id })
 
 function run(sim: Simulation, seconds: number, each: () => void = () => {}) {
@@ -67,7 +67,7 @@ function winsTheRest(sim: Simulation, team: Team) {
 
 describe('the plan', () => {
   it('teaches one simple objective first and varies the rest by seed', () => {
-    const plans = Array.from({ length: 40 }, (_, seed) => bottleNights.map((night) => planFor(createRng(seed), night)))
+    const plans = Array.from({ length: 40 }, (_, seed) => bottleNights.map((night) => createPlan(createRng(seed), night)))
     expect(plans.every(([first]) => first.join() === 'switches')).toBe(true)
     expect(new Set(plans.map((plan) => JSON.stringify(plan))).size).toBeGreaterThan(20)
     expect(new Set(plans.flat(2)).size).toBe(objectiveKinds.length)
@@ -75,14 +75,14 @@ describe('the plan', () => {
   })
 
   it('is the same for the same seed', () => {
-    const [a, b] = [teamOf(3, 5, 4), teamOf(3, 5, 4)]
+    const [a, b] = [createTeam(3, 5, 4), createTeam(3, 5, 4)]
     a.team.play(120)
     b.team.play(120)
     expect(a.sim.snapshot()).toEqual(b.sim.snapshot())
   })
 
   it('leaves the team alone between objectives', () => {
-    const { sim } = teamOf(3, 2, 4)
+    const { sim } = createTeam(3, 2, 4)
     sim.monster.arrive = () => undefined
     const spans: { from: number; to: number }[] = []
     run(sim, 470, () => {
@@ -105,7 +105,7 @@ describe('the far ends of the building', () => {
   it('are left alone on the first night and both visited in every run', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const rng = createRng(seed)
-      const [first, ...rest] = bottleNights.map((night) => destinationFor(rng, night))
+      const [first, ...rest] = bottleNights.map((night) => pickDestination(rng, night))
       expect(first).toBeNull()
       expect(rest).not.toContain(null)
       expect(new Set(rest)).toEqual(new Set(['tower', 'libraryBasement']))
@@ -114,7 +114,7 @@ describe('the far ends of the building', () => {
 
   it.each(teamsOn([1, 3, 5]).filter(({ night }) => night > 1))('one objective takes $size there on night $night', ({ night, size }) => {
     for (const seed of [1, 2, 3, 4]) {
-      const { sim } = teamOf(size, seed, night)
+      const { sim } = createTeam(size, seed, night)
       sim.monster.arrive = () => undefined
       const isThere = sim.objectives.destination === 'tower' ? isUpTheTower : isInBasement
       if (sim.objectives.plan[0] === 'lecture') {
@@ -133,9 +133,9 @@ describe('the far ends of the building', () => {
 
 describe('sites', () => {
   it.each(bottleNights)('stand in rooms that can be reached on night %i', (night) => {
-    const open = regionFrom(START, { doorPenalty: (door) => (passages[door]!.opensNight > night ? Infinity : 0) })
+    const open = createRegion(START, { doorPenalty: (door) => (passages[door]!.opensNight > night ? Infinity : 0) })
     for (const kind of siteKinds.filter((entry) => entry !== 'glass')) {
-      const offered = roomsFor(kind, night)
+      const offered = listSiteRooms(kind, night)
       expect(offered.length, kind).toBeGreaterThan(1)
       for (const room of offered) {
         for (const mount of mountsIn(room)) {
@@ -150,7 +150,7 @@ describe('sites', () => {
   it('are far apart when they have to split people', () => {
     for (const kind of ['switches', 'code', 'vault', 'shutter', 'delivery'] as const) {
       for (let seed = 1; seed <= 8; seed++) {
-        const { sim } = teamOf(2, seed, nightOf[kind])
+        const { sim } = createTeam(2, seed, nightOf[kind])
         if (!sim.objectives.launch(kind)) continue
         const [first, second] = sim.objectives.current!.sites
         expect(first.room === second.room && first.floor === second.floor, kind).toBe(false)
@@ -163,19 +163,19 @@ describe('sites', () => {
   it('stay within a walk the time limit allows, also for a player on top of the tower', () => {
     let launched = 0
     for (let seed = 1; seed <= 8; seed++) {
-      const { sim } = teamOf(1, seed, 5)
+      const { sim } = createTeam(1, seed, 5)
       const [player] = sim.standing()
       player.body = { floor: 9, x: -20, z: -12 }
       if (!sim.objectives.launch('switches')) continue
       launched++
-      for (const site of sim.objectives.current!.sites) expect(walkFrom(site, player.body)).toBeLessThanOrEqual(170)
+      for (const site of sim.objectives.current!.sites) expect(measureWalk(site, player.body)).toBeLessThanOrEqual(170)
     }
     expect(launched).toBeGreaterThan(4)
   })
 
   it('refuse a player who is not there and ids that do not exist', () => {
     const { sim } = started('switches', 2)
-    const [site] = sitesOf(sim)
+    const [site] = listSites(sim)
     hold(sim, 'p0', site)
     expect(sim.players.get('p0')!.hold).toBeNull()
     put(sim, 'p0', standAt(site))
@@ -201,7 +201,7 @@ describe('playing an objective', () => {
   })
 
   it.each(teamsOn(teamSizes))('pays in battery and a truce, not in bottles, on night $night with $size players', ({ night, size }) => {
-    const { sim } = teamOf(size, 1, night)
+    const { sim } = createTeam(size, 1, night)
     expect(sim.objectives.launch('switches')).toBe(true)
     const players = sim.standing()
     for (const player of players) Object.assign(player, { battery: 0.5, light: false })
@@ -212,7 +212,7 @@ describe('playing an objective', () => {
   })
 
   it('keeps him out of the building until the truce is over', () => {
-    const { sim } = teamOf(1, 1, 1)
+    const { sim } = createTeam(1, 1, 1)
     sim.monster.arrive()
     sim.objectives.launch('switches')
     sim.objectives.plan = []
@@ -226,7 +226,7 @@ describe('playing an objective', () => {
   })
 
   it('pays nothing when it fails', () => {
-    const { sim } = teamOf(1, 1, 1)
+    const { sim } = createTeam(1, 1, 1)
     sim.objectives.launch('switches')
     const [player] = sim.standing()
     player.battery = 0.5
@@ -241,9 +241,9 @@ describe('playing an objective', () => {
   it.each(chores.flatMap((kind) => [false, true].map((isReversed) => ({ kind, isReversed }))))('$kind can be done by one player while the other stays away, reversed: $isReversed', ({ kind, isReversed }) => {
     const { sim } = started(kind, 2)
     const events: GameEvent[] = []
-    const sites = isReversed ? sitesOf(sim).toReversed() : sitesOf(sim)
+    const sites = isReversed ? listSites(sim).toReversed() : listSites(sim)
     for (const { id } of sites) {
-      const site = sitesOf(sim).find((entry) => entry.id === id)!
+      const site = listSites(sim).find((entry) => entry.id === id)!
       const { code } = sim.snapshot('p0').objective!
       put(sim, 'p0', standAt(site))
       put(sim, 'p1', standAt(site))
@@ -257,22 +257,22 @@ describe('playing an objective', () => {
 
   it.each(chores)('%s keeps what a player finished before going down', (kind) => {
     const { sim } = started(kind, 2)
-    const [first, second] = sitesOf(sim)
+    const [first, second] = listSites(sim)
     put(sim, 'p1', standAt(first))
     put(sim, 'p0', standAt(first))
     hold(sim, 'p0', first)
     run(sim, 6)
-    const { state } = sitesOf(sim)[0]
+    const { state } = listSites(sim)[0]
     expect(['done', 'engaged']).toContain(state)
     sim.capture(sim.players.get('p0')!)
     run(sim, 30)
-    expect(sitesOf(sim)[0].state).toBe(state)
-    expect(sitesOf(sim)[1]).toMatchObject({ id: second.id, progress: 0 })
+    expect(listSites(sim)[0].state).toBe(state)
+    expect(listSites(sim)[1]).toMatchObject({ id: second.id, progress: 0 })
   })
 
   it('call only answers to the named player, and only when alone', () => {
     const { sim } = started('call', 2)
-    const [phone] = sitesOf(sim)
+    const [phone] = listSites(sim)
     const named = sim.snapshot().objective!.named!
     const other = named === 'p0' ? 'p1' : 'p0'
     put(sim, other, standAt(phone))
@@ -281,21 +281,21 @@ describe('playing an objective', () => {
     put(sim, named, standAt(phone))
     hold(sim, named, phone)
     run(sim, 10)
-    expect(sitesOf(sim)[0]).toMatchObject({ progress: 0, state: 'waiting', holder: named })
+    expect(listSites(sim)[0]).toMatchObject({ progress: 0, state: 'waiting', holder: named })
     put(sim, other, START)
     expect(outcomes(run(sim, 7))).toEqual(['split', 'completed'])
   })
 
   it('lets the switches be thrown minutes apart, by different players', () => {
     const { sim } = started('switches', 2)
-    const [first, second] = sitesOf(sim)
+    const [first, second] = listSites(sim)
     put(sim, 'p0', standAt(first))
     hold(sim, 'p0', first)
     run(sim, 2)
     expect(sim.players.get('p0')!.hold).toBeNull()
     put(sim, 'p0', START)
     run(sim, 60)
-    expect(sitesOf(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
+    expect(listSites(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
     put(sim, 'p1', standAt(second))
     hold(sim, 'p1', second)
     expect(outcomes(run(sim, 2))).toContain('completed')
@@ -303,12 +303,12 @@ describe('playing an objective', () => {
 })
 
 describe('losing somebody mid-objective', () => {
-  const engagedBy = (sim: Simulation) => sim.objectives.current?.sites.find((site) => site.holder)?.holder ?? null
+  const findHolder = (sim: Simulation) => sim.objectives.current?.sites.find((site) => site.holder)?.holder ?? null
 
   function interrupted(kind: PlannedKind, size: number, seed: number) {
     const { sim, team } = started(kind, size, seed)
-    team.play(200, () => engagedBy(sim) !== null)
-    const id = engagedBy(sim)
+    team.play(200, () => findHolder(sim) !== null)
+    const id = findHolder(sim)
     expect(id).not.toBeNull()
     return { sim, team, id: id! }
   }
@@ -395,11 +395,11 @@ describe('the shutters', () => {
       cuts++
       const shut = new Set(cut.doors)
       const barriers = { doorPenalty: (door: number) => (shut.has(door) || locks[door] || descents.includes(door) ? Infinity : 0), shutters: cut.shutters }
-      const isOpen = regionFrom(START, { doorPenalty: (door) => (locks[door] || descents.includes(door) ? Infinity : 0) })
+      const isOpen = createRegion(START, { doorPenalty: (door) => (locks[door] || descents.includes(door) ? Infinity : 0) })
       const spots = rooms.flatMap((room) => mountsIn(room).slice(0, 1).map(standAt)).filter(isOpen)
       const west = spots.find((spot) => cut.sideOf(spot) === 0)!
       const east = spots.find((spot) => cut.sideOf(spot) === 1)!
-      const [inWest, inEast] = [regionFrom(west, barriers), regionFrom(east, barriers)]
+      const [inWest, inEast] = [createRegion(west, barriers), createRegion(east, barriers)]
       for (const spot of spots) expect([inWest(spot), inEast(spot)]).toEqual(cut.sideOf(spot) === 0 ? [true, false] : [false, true])
     }
     expect(cuts).toBeGreaterThan(6)
@@ -407,7 +407,7 @@ describe('the shutters', () => {
 
   it('never drop on a team that stays together', () => {
     const { sim } = started('shutter', 2)
-    const [first] = sitesOf(sim)
+    const [first] = listSites(sim)
     for (const id of ['p0', 'p1']) put(sim, id, standAt(first))
     const events = run(sim, sim.objectives.current!.limit + 5)
     expect(events.some((event) => event.type === 'shutter' && event.down)).toBe(false)
@@ -417,14 +417,14 @@ describe('the shutters', () => {
   it('need a crank turned on each side, one after the other, and rise again when nobody helps', () => {
     const fallen = () => {
       const { sim } = started('shutter', 2)
-      const [first, second] = sitesOf(sim)
+      const [first, second] = listSites(sim)
       put(sim, 'p0', standAt(first))
       put(sim, 'p1', standAt(second))
       run(sim, 4)
       expect(sim.world.shutters.length).toBe(2)
       hold(sim, 'p0', first)
       run(sim, 6)
-      expect(sitesOf(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
+      expect(listSites(sim).map(({ state }) => state)).toEqual(['done', 'idle'])
       return { sim, second }
     }
     const { sim, second } = fallen()
@@ -465,7 +465,7 @@ describe('the secret code', () => {
     sim.startNight(2)
     sim.monster.arrive = () => undefined
     expect(sim.objectives.launch('code')).toBe(true)
-    const [terminal, keypad] = sitesOf(sim)
+    const [terminal, keypad] = listSites(sim)
     put(sim, ids[0], standAt(terminal))
     put(sim, ids[1], standAt(keypad))
     room.act(ids[0], { type: 'hold', kind: 'objective', site: terminal.id })
@@ -505,11 +505,11 @@ describe('the secret code', () => {
     const { sim, ids, terminal } = reading()
     sim.capture(sim.players.get(ids[0])!)
     run(sim, 0.2)
-    const reader = sitesOf(sim)[0].assigned!
+    const reader = listSites(sim)[0].assigned!
     expect(ids.slice(1)).toContain(reader)
     const snapshot = sim.snapshot(reader)
     const self = snapshot.players.find(({ id }) => id === reader)!
-    const goal = goalsFor(snapshot, self, []).find(({ kind }) => kind === 'objective')
+    const goal = listGoals(snapshot, self, []).find(({ kind }) => kind === 'objective')
     expect(goal!.places).toMatchObject([{ id: terminal.id }])
   })
 
@@ -517,11 +517,11 @@ describe('the secret code', () => {
     const { room, sim, ids, keypad, code } = reading()
     const wrong = code === '0000' ? '1111' : '0000'
     room.act(ids[2], { type: 'code', site: keypad.id, digits: code })
-    expect(sitesOf(sim)[1].state).toBe('waiting')
+    expect(listSites(sim)[1].state).toBe('waiting')
     room.act(ids[1], { type: 'code', site: keypad.id, digits: wrong })
     room.act(ids[1], { type: 'code', site: keypad.id, digits: code })
     room.update(0.05)
-    expect(sitesOf(sim)[1].state).toBe('denied')
+    expect(listSites(sim)[1].state).toBe('denied')
     expect(sim.objectives.tally.completed).toBe(0)
   })
 
@@ -552,7 +552,7 @@ describe('the secret code', () => {
   it('draws Pantemannen to the sender when it is sent', () => {
     const { room, sim, ids } = reading()
     const reader = sim.players.get(ids[0])!.body
-    const reachable = regionFrom(reader)
+    const reachable = createRegion(reader)
     const spot = [6, 7, 8, 9]
       .flatMap((radius) => Array.from({ length: 24 }, (_, step) => ({ floor: reader.floor, x: reader.x + Math.sin((step * Math.PI) / 12) * radius, z: reader.z + Math.cos((step * Math.PI) / 12) * radius })))
       .find((body) => reachable(body) && !sim.world.clear(body.floor, body, reader, 1.6))!
@@ -592,7 +592,7 @@ describe('client messages', () => {
 describe('targeting a site', () => {
   function facing(kind: PlannedKind, index: number, id = 'p0') {
     const { sim } = started(kind, 2)
-    const site = sitesOf(sim)[index]
+    const site = listSites(sim)[index]
     const stand = standAt(site)
     put(sim, id, stand)
     const target = () => {
@@ -619,7 +619,7 @@ describe('targeting a site', () => {
   it.each([0, 1])('offers place %i of the code to hold first, and to type on once the other has been read', (index) => {
     const { sim, site, target } = facing('code', index)
     expect(target()).toMatchObject({ kind: 'site', usable: true, action: { type: 'hold', site: site.id } })
-    const other = sitesOf(sim)[1 - index]
+    const other = listSites(sim)[1 - index]
     put(sim, 'p1', standAt(other))
     hold(sim, 'p1', other)
     run(sim, 2)
@@ -651,7 +651,7 @@ describe('the words', () => {
 
   it('send two players to the two locks of the safe at once', () => {
     const { sim } = started('vault', 2)
-    const [release, safe] = sitesOf(sim)
+    const [release, safe] = listSites(sim)
     const read = (id: string) => {
       const { objective, players } = sim.snapshot(id)
       return describeStep(objective!, players, id, null).text
@@ -667,12 +667,12 @@ describe('the words', () => {
 
   it.each([0, 1])('take a lone player from place %i of the code to the other one', (index) => {
     const { sim } = started('code', 1)
-    const sites = sitesOf(sim)
+    const sites = listSites(sim)
     const [first, second] = [sites[index], sites[1 - index]]
     const step = () => {
       const snapshot = sim.snapshot('p0')
       const [self] = snapshot.players
-      const guide = findGuide(self, goalsFor(snapshot, self, []), sim.world)
+      const guide = findGuide(self, listGoals(snapshot, self, []), sim.world)
       return describeStep(snapshot.objective!, snapshot.players, 'p0', guide)
     }
     put(sim, 'p0', standAt(first))

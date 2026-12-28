@@ -1,6 +1,6 @@
 import { createRng } from '../../../../shared/common/rng.ts'
 import { CEILING_HEIGHT } from '../../../../shared/map/building.ts'
-import { CELL, WALL, type Layout, type ReplicaRoom, findCenter, isOnPlan, roomIn } from '../../../../shared/map/replica.ts'
+import { CELL, WALL, type Layout, type ReplicaRoom, findCenter, isOnPlan, findRoom } from '../../../../shared/map/replica.ts'
 import { type Corner, Sheet } from './sheet.ts'
 
 type Palette = { dado: number; wall: number; floor: number; check: number }
@@ -75,7 +75,7 @@ class Masonry {
 
   private paletteBeside({ x, z, alongX, length }: Piece, side: number) {
     const beside = alongX ? { x: x + length / 2, z: z + side * 0.5 } : { x: x + side * 0.5, z: z + length / 2 }
-    return isOnPlan(this.layout, beside) ? palettes[roomIn(this.layout, beside).kind] : null
+    return isOnPlan(this.layout, beside) ? palettes[findRoom(this.layout, beside).kind] : null
   }
 
   private at({ x, z, alongX }: Piece, from: number, y: number, off: number): Corner {
@@ -149,7 +149,7 @@ function layFloor(layout: Layout) {
   layout.cells.forEach((_, cell) => {
     if (cell === layout.well) return
     const { x, z } = findCenter(layout, cell)
-    const { floor: plain, check } = palettes[roomIn(layout, { x, z }).kind]
+    const { floor: plain, check } = palettes[findRoom(layout, { x, z }).kind]
     for (let index = 0; index < CHECKS * CHECKS; index++) {
       const [column, row] = [index % CHECKS, Math.floor(index / CHECKS)]
       floor.quad([x - CELL / 2 + column * size, 0, z - CELL / 2 + (row + 1) * size], [size, 0, 0], [0, 0, -size], (column + row) % 2 ? check : plain)

@@ -3,12 +3,12 @@ import { plain } from '../../engine/materials.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import type { Assets } from '../../engine/assets.ts'
 import { createBookSpines } from './books.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 
 export type Paint = 'oak' | 'laminate' | 'white' | 'dark' | 'steel' | 'enamel' | 'fabric' | 'plaid' | 'bedding' | 'dead' | 'counter' | 'ebony' | 'glow' | 'books' | 'bottleGreen' | 'rust' | 'tarpaulin' | 'hazard' | 'cement'
 
 function vents(count: number) {
-  const { canvas, context } = canvasOf(128, 256)
+  const { canvas, context } = createCanvas(128, 256)
   context.fillStyle = '#6f7f86'
   context.fillRect(0, 0, 128, 256)
   const random = createRng(11)
@@ -23,7 +23,7 @@ function vents(count: number) {
   context.strokeRect(3, 3, 122, 250)
   context.fillStyle = '#c3c8c9'
   context.fillRect(106, 122, 8, 18)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 export function createPaints(assets: Assets): Record<Paint, THREE.Material> {

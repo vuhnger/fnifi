@@ -4,13 +4,13 @@ import type { Simulation } from '../../shared/game/simulation.ts'
 import type { VisitView } from '../../shared/game/state.ts'
 import { tick } from '../support/bot.ts'
 import { CLASS_NIGHT } from '../support/nights.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 
 const foes = ['toddler', 'crowd'] as const
 const currentScene = (sim: Simulation) => sim.finale!.view().scene as VisitView
 
 function gather(...sides: (number | null)[]) {
-  const { sim } = teamOf(sides.length, 1, CLASS_NIGHT)
+  const { sim } = createTeam(sides.length, 1, CLASS_NIGHT)
   const players = [...sim.players.values()]
   for (const [index, player] of players.entries()) {
     const side = sides[index]
@@ -69,7 +69,7 @@ describe('the choice', () => {
 
   it.each([0, 1])('leads teams through the whole night from %i', { timeout: 120_000 }, (side) => {
     expect([1, 2, 3].some((seed) => {
-      const { sim, team } = teamOf(3, seed, CLASS_NIGHT)
+      const { sim, team } = createTeam(3, seed, CLASS_NIGHT)
       team.choice = side
       team.play(900)
       return sim.phase === 'won'

@@ -35,17 +35,17 @@ const shape: Shape = {
   stutter: 0,
 }
 
-const reachOf = (right: [number, number, number], left: [number, number, number]): Reach => ({ right: new THREE.Vector3(...right), left: new THREE.Vector3(...left) })
-const hanging = reachOf([-0.29, 0.8, 0.1], [0.29, 0.8, 0.06])
+const createReach = (right: [number, number, number], left: [number, number, number]): Reach => ({ right: new THREE.Vector3(...right), left: new THREE.Vector3(...left) })
+const hanging = createReach([-0.29, 0.8, 0.1], [0.29, 0.8, 0.06])
 const reaches: Partial<Record<LecturerState, Reach>> = {
-  write: reachOf([-0.2, 1.62, 0.5], [0.12, 0.98, -0.22]),
-  stare: reachOf([-0.2, 1.62, 0.5], [0.12, 0.98, -0.22]),
-  rage: reachOf([-0.5, 0.95, 0.24], [0.5, 0.95, 0.24]),
-  hunt: reachOf([-0.4, 1.16, 0.68], [0.4, 0.95, -0.2]),
-  attack: reachOf([-0.3, 2.05, 0.1], [0.24, 1.5, 0.62]),
-  stunned: reachOf([-0.12, 1.55, 0.26], [0.14, 1.5, 0.26]),
+  write: createReach([-0.2, 1.62, 0.5], [0.12, 0.98, -0.22]),
+  stare: createReach([-0.2, 1.62, 0.5], [0.12, 0.98, -0.22]),
+  rage: createReach([-0.5, 0.95, 0.24], [0.5, 0.95, 0.24]),
+  hunt: createReach([-0.4, 1.16, 0.68], [0.4, 0.95, -0.2]),
+  attack: createReach([-0.3, 2.05, 0.1], [0.24, 1.5, 0.62]),
+  stunned: createReach([-0.12, 1.55, 0.26], [0.14, 1.5, 0.26]),
 }
-const STRUCK = reachOf([0.06, 1.38, 0.86], [0.3, 1.3, 0.5])
+const STRUCK = createReach([0.06, 1.38, 0.86], [0.3, 1.3, 0.5])
 const calm: Mood = { jaw: 0, lids: 0, stoop: 0, cock: 0, turn: 0 }
 const moods: Partial<Record<LecturerState, Mood>> = {
   stare: { jaw: 0.02, lids: 0.6, stoop: 0, cock: 0.12, turn: 2.7 },

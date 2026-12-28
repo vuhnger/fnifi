@@ -6,7 +6,7 @@ import { isBottleNight } from '../../shared/game/nights.ts'
 import { LATE, NIGHT_SECONDS, SPEED, enrage, latenessAt } from '../../shared/game/rules.ts'
 import { nightRules } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
-import { carry, tick, walkTo } from '../support/bot.ts'
+import { carry, tick, walkPath } from '../support/bot.ts'
 
 const FAR = { floor: 0, x: 104, z: 15 } as const
 const WATCHED_SECONDS = 60
@@ -48,7 +48,7 @@ describe('after six', () => {
     expect(sim.drain().filter((event) => event.type === 'dawn')).toHaveLength(1)
     sim.objectives.plan = []
     sim.credit(sim.quota - sim.deposited)
-    walkTo(sim, ada.id, EXIT, 4)
+    walkPath(sim, ada.id, EXIT, 4)
     sim.act(ada.id, { type: 'exit' })
     expect(sim.phase).toBe('won')
   })

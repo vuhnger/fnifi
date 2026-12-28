@@ -7,7 +7,7 @@ import { Simulation } from '../../shared/game/simulation.ts'
 import type { Action, PlayerStatus } from '../../shared/game/state.ts'
 import { SPACE_FLOOR } from '../../shared/map/universe.ts'
 import { POND_FLOOR, isInPond } from '../../shared/map/pond.ts'
-import { createCrew, skipTo } from '../support/divers.ts'
+import { createCrew, skipStages } from '../support/divers.ts'
 import { runUntil } from '../support/run.ts'
 import { LOBBY } from '../support/places.ts'
 
@@ -232,7 +232,7 @@ describe('a mark', () => {
 describe('the lookout over the pond', () => {
   it.each([['stalk', 1], ['lurk', 0]] as const)('sees what swims there when it is in %s', (state, count) => {
     const { sim, players } = createCrew(2)
-    skipTo(sim, 'valves')
+    skipStages(sim, 'valves')
     players[0].status = 'downed'
     Object.assign(sim.diving.lurker, { state })
     expect(sim.snapshot('p0').lookout!.hunters.filter(isInPond)).toHaveLength(count)

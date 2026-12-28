@@ -6,11 +6,11 @@ import type { Body, World } from '../map/world.ts'
 
 const STEP_OUT = 0.7
 
-export const inFrontOf = (locker: Locker): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, STEP_OUT) })
+export const getStepOut = (locker: Locker): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, STEP_OUT) })
 
-export const findDoorstep = ({ locker, body }: Player) => (locker === null ? body : inFrontOf(lockers[locker]))
+export const findDoorstep = ({ locker, body }: Player) => (locker === null ? body : getStepOut(lockers[locker]))
 
 export function canHide(world: World, body: Body, locker: Locker) {
-  const front = inFrontOf(locker)
+  const front = getStepOut(locker)
   return body.floor === locker.floor && distance(body, locker) <= REACH && world.clear(body.floor, body, front, Infinity) && !world.barred(body, front)
 }

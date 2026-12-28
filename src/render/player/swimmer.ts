@@ -5,7 +5,7 @@ import { SWIM } from '../../../shared/game/rules.ts'
 import { POND_FLOOR, isInPond } from '../../../shared/map/pond.ts'
 import type { Body } from '../../../shared/map/world.ts'
 import type { Character } from '../characters/character.ts'
-import { levelOf } from '../engine/shapes.ts'
+import { getFloorLevel } from '../engine/shapes.ts'
 
 type Swim = { isLimp: boolean; pitch: number; speed: number }
 
@@ -26,7 +26,7 @@ export function isTouching({ position: { x, y, z } }: THREE.Object3D, body: Body
   return isInPond(body) && Math.hypot(eye.x - x, eye.y - y - CHEST, eye.z - z) < TOUCH
 }
 
-export const swimLevel = ({ height }: PlayerView) => levelOf(POND_FLOOR) + height - CHEST
+export const swimLevel = ({ height }: PlayerView) => getFloorLevel(POND_FLOOR) + height - CHEST
 
 export class Swimmer {
   private effort = 0

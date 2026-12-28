@@ -7,7 +7,7 @@ import type { Player } from '../game/simulation.ts'
 import type { PossessionState, PossessionView } from '../game/state.ts'
 import { isWalkable } from '../map/grid.ts'
 import { type Body, gap } from '../map/world.ts'
-import { inFrontOf } from '../player/hiding.ts'
+import { getStepOut } from '../player/hiding.ts'
 import { DRAINED_LOOK, type Look } from '../player/look.ts'
 import { misspell } from '../player/misspelling.ts'
 import { isCatchable } from './stench.ts'
@@ -162,7 +162,7 @@ export class Possession extends Walker {
     const away = gap(this.body, player.body)
     if (away > (player.crouched ? POSSESSION.crouchedSight : POSSESSION.sight)) return false
     if (away > NEARBY && angleOff(this.body, this.yaw, player.body) > POSSESSION.cone) return false
-    return this.hasViewOf(player)
+    return this.hasView(player)
   }
 
   private hunt(dt: number) {
@@ -180,7 +180,7 @@ export class Possession extends Walker {
       if (visible) this.target = visible
     }
     const hasArrived = this.chase(dt, this.lastSeen!)
-    if (hasArrived && this.unseen === 0) this.closeIn(dt, POSSESSION.run * this.drag, target.body)
+    if (hasArrived && this.unseen === 0) this.moveCloser(dt, POSSESSION.run * this.drag, target.body)
     else if (hasArrived) this.search(target)
   }
 
@@ -195,7 +195,7 @@ export class Possession extends Walker {
   }
 
   private open(target: Player, locker: number, dt: number) {
-    const front = inFrontOf(lockers[locker])
+    const front = getStepOut(lockers[locker])
     const hasArrived = this.chase(dt, front)
     if ((hasArrived || gap(this.body, front) < LOCKER_REACH) && this.canTouch(target)) this.seize(target)
     else if (hasArrived) this.search(target)

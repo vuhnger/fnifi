@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WORST_NIGHT, progressOf, NIGHT_PARTS, wrongnessOf } from '../../shared/oddities/distortion.ts'
+import { WORST_NIGHT, getProgress, NIGHT_PARTS, getWrongness } from '../../shared/oddities/distortion.ts'
 import { NIGHT_SECONDS } from '../../shared/game/rules.ts'
 import { Worsening } from '../../src/game/fear/worsening.ts'
 
@@ -8,8 +8,8 @@ const STEP = 0.05
 function live(night: number, isBusy: (elapsed: number) => boolean = () => false) {
   const log: string[] = []
   const worsening = new Worsening({ blink: () => log.push('blink') }, { worsen: (progress) => log.push(progress.toFixed(2)) })
-  worsening.reset(progressOf(night, 0))
-  for (let elapsed = 0; elapsed < NIGHT_SECONDS * 1.5; elapsed += STEP) worsening.update(STEP, progressOf(night, elapsed), isBusy(elapsed))
+  worsening.reset(getProgress(night, 0))
+  for (let elapsed = 0; elapsed < NIGHT_SECONDS * 1.5; elapsed += STEP) worsening.update(STEP, getProgress(night, elapsed), isBusy(elapsed))
   return log
 }
 
@@ -28,10 +28,10 @@ describe('a building that gets worse while you are in it', () => {
 
   it('never gets as bad as the night that follows', () => {
     for (let night = 2; night < WORST_NIGHT; night++) {
-      const worst = progressOf(night, NIGHT_SECONDS * 3)
+      const worst = getProgress(night, NIGHT_SECONDS * 3)
       expect(worst).toBe(night + 1 - 1 / NIGHT_PARTS)
-      expect(wrongnessOf(worst)).toBeGreaterThan(wrongnessOf(night))
-      expect(wrongnessOf(worst)).toBeLessThan(wrongnessOf(night + 1))
+      expect(getWrongness(worst)).toBeGreaterThan(getWrongness(night))
+      expect(getWrongness(worst)).toBeLessThan(getWrongness(night + 1))
     }
   })
 })

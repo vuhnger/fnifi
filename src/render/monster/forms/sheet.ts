@@ -7,12 +7,13 @@ export type Corner = { at: THREE.Vector3; normal: THREE.Vector3; uv: THREE.Vecto
 export type Place = (corner: Corner) => Corner
 export type Cloth = { fabric: number; tint: THREE.Color }
 
+const AXIS = { x: 0, z: 0 }
 const white = new THREE.Color(1, 1, 1)
 export const crumb = new THREE.Vector2()
 export const suit: Cloth = { fabric: FABRIC.tweed, tint: new THREE.Color(BLAZER) }
 export const slacks: Cloth = { fabric: FABRIC.twill, tint: new THREE.Color(TROUSERS) }
 
-export const cutFrom = ({ fabric, tint }: Cloth, corner: Corner, { x, z } = { x: 0, z: 0 }, edge = WHOLE): Corner => ({ ...corner, tint, uv: new THREE.Vector2(...threadAt(fabric, Math.abs(Math.atan2(corner.at.x - x, corner.at.z - z)), edge)) })
+export const cutCorner = ({ fabric, tint }: Cloth, corner: Corner, { x, z } = AXIS, edge = WHOLE): Corner => ({ ...corner, tint, uv: new THREE.Vector2(...threadAt(fabric, Math.abs(Math.atan2(corner.at.x - x, corner.at.z - z)), edge)) })
 
 export class Sheet {
   private readonly corners: Corner[] = []

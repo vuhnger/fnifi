@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { TAU } from '../../../../shared/common/math.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { flicker, merged } from '../../engine/shapes.ts'
 import { PlacedEffect } from './placed.ts'
 
@@ -9,7 +9,7 @@ const RING = 0.075
 const PLACE = { x: -0.29, y: 0.905, z: 0.18 }
 
 function flameTexture() {
-  const { canvas, context } = canvasOf(32, 64)
+  const { canvas, context } = createCanvas(32, 64)
   for (const [width, top, color] of [[13, 4, 'rgba(24,70,255,0.75)'], [7, 26, 'rgba(120,200,255,0.9)']] as const) {
     const fade = context.createLinearGradient(0, 64, 0, top)
     fade.addColorStop(0, 'rgba(10,30,160,0.2)')
@@ -22,7 +22,7 @@ function flameTexture() {
     context.quadraticCurveTo(16 + width, 40, 16 + width * 0.6, 64)
     context.fill()
   }
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 const createRing = () =>

@@ -21,8 +21,8 @@ function createBoxParts(paints: Record<Paint, THREE.Material>) {
     build({ box: (paint, ...corners) => batch.box(paint, model, ...corners), quad: (paint, ...corners) => batch.quad(paint, model, ...corners) })
   }
   const meshes = Object.groupBy(batch.meshes(paints), ({ chunk }) => chunk)
-  const partsOf = (model: string) => meshes[model]!.map(({ mesh, key }): Part => ({ geometry: mesh.geometry, material: paints[key], matrix: new THREE.Matrix4() }))
-  return Object.fromEntries(Object.keys(builders).map((model) => [model, partsOf(model)])) as Record<keyof typeof builders, Part[]>
+  const listParts = (model: string) => meshes[model]!.map(({ mesh, key }): Part => ({ geometry: mesh.geometry, material: paints[key], matrix: new THREE.Matrix4() }))
+  return Object.fromEntries(Object.keys(builders).map((model) => [model, listParts(model)])) as Record<keyof typeof builders, Part[]>
 }
 
 export function createParts(assets: Assets): Record<PropModel, Part[]> {

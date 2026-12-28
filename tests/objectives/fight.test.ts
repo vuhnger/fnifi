@@ -6,15 +6,15 @@ import { nightOn } from '../../shared/game/nights.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { gap } from '../../shared/map/world.ts'
-import { doorsOf, standAt } from '../../shared/objectives/sites.ts'
+import { listSiteDoors, standAt } from '../../shared/objectives/sites.ts'
 import { FIGHT_NIGHT, findNights } from '../support/nights.ts'
-import { teamOf, teamSizes } from '../support/team.ts'
+import { createTeam, teamSizes } from '../support/team.ts'
 import { unlockEntrance } from '../support/bot.ts'
 
-const stageOf = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
+const getStageIndex = (name: (typeof finaleStages.pantemannen)[number]) => finaleStages.pantemannen.indexOf(name)
 
-function fightOf(size: number, seed: number, stage = 0, night = FIGHT_NIGHT) {
-  const { sim, team } = teamOf(size, seed, night)
+function createFight(size: number, seed: number, stage = 0, night = FIGHT_NIGHT) {
+  const { sim, team } = createTeam(size, seed, night)
   sim.layBottles()
   unlockEntrance(sim)
   sim.standing()[0].body = { ...EXIT }
@@ -24,7 +24,7 @@ function fightOf(size: number, seed: number, stage = 0, night = FIGHT_NIGHT) {
 
 type Return = { from: MonsterView; to: MonsterView; away: number; nearest: number }
 
-function returnsIn(sim: Simulation, play: (each: () => boolean) => void) {
+function collectReturns(sim: Simulation, play: (each: () => boolean) => void) {
   const returns: Return[] = []
   const seen: MonsterView[] = []
   const stage = sim.finale!.view().stage
@@ -47,8 +47,8 @@ function returnsIn(sim: Simulation, play: (each: () => boolean) => void) {
 
 describe('the raids in the dark', () => {
   const fights = [1, 3, 7].flatMap((size) => [1, 2, 3, 4].map((seed) => {
-    const { sim, team } = fightOf(size, seed, stageOf('light'))
-    return returnsIn(sim, (each) => team.play(300, each))
+    const { sim, team } = createFight(size, seed, getStageIndex('light'))
+    return collectReturns(sim, (each) => team.play(300, each))
   }))
   const returns = fights.flatMap((fight) => fight.returns)
 
@@ -80,25 +80,25 @@ describe('the raids in the dark', () => {
 
   it.each([...findNights('pantemannen'), ...findNights('both')])('come on night %i too', (night) => {
     const found = [1, 2, 3, 4].flatMap((seed) => {
-      const { sim, team } = nightOn(night).kind === 'both' ? teamOf(3, seed, night) : fightOf(3, seed, stageOf('light'), night)
-      return returnsIn(sim, (each) => team.play(300, each)).returns
+      const { sim, team } = nightOn(night).kind === 'both' ? createTeam(3, seed, night) : createFight(3, seed, getStageIndex('light'), night)
+      return collectReturns(sim, (each) => team.play(300, each)).returns
     })
     expect(found.filter(({ to }) => to.state === 'chase').length).toBeGreaterThan(3)
     expect(new Set(found.map(({ to }) => to.form)).size).toBeGreaterThan(1)
   })
 
   it('go on when everybody hides', () => {
-    const { sim } = fightOf(2, 1, stageOf('light'))
+    const { sim } = createFight(2, 1, getStageIndex('light'))
     sim.capture = () => undefined
     sim.standing().forEach((player, index) => Object.assign(player, { status: 'hidden', locker: lockers[index].id, body: { ...lockers[index] } }))
-    const found = returnsIn(sim, (each) => {
+    const found = collectReturns(sim, (each) => {
       for (let time = 0; time < 90 && !each(); time += 0.1) sim.update(0.1)
     })
     expect(found.returns.length).toBeGreaterThan(1)
   })
 
   it('begin with a flight from the lights as soon as they have burned him enough', () => {
-    const { sim } = fightOf(1, 1, stageOf('light'))
+    const { sim } = createFight(1, 1, getStageIndex('light'))
     const [player] = sim.standing()
     sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
     Object.assign(player, { body: { floor: 0, x: 92, z: 13 }, yaw: Math.PI, light: true, battery: 1 })
@@ -119,7 +119,7 @@ describe('the fight with Pantemannen', () => {
 
   it.each(cases)('can reach $outcome with $size when $idle stand still', { timeout: 120_000 }, ({ size, idle, outcome }) => {
     const reaches = (seed: number) => {
-      const { sim, team } = fightOf(size, seed)
+      const { sim, team } = createFight(size, seed)
       for (const id of [...sim.players.keys()].slice(0, idle)) team.idle.add(id)
       team.play(500)
       return sim.phase === outcome
@@ -129,7 +129,7 @@ describe('the fight with Pantemannen', () => {
 
   it('needs two beams at once from a team and one from a lone player', () => {
     for (const { size, beams, burns } of [{ size: 1, beams: 1, burns: true }, { size: 2, beams: 1, burns: false }, { size: 2, beams: 2, burns: true }]) {
-      const { sim } = fightOf(size, 1, stageOf('light'))
+      const { sim } = createFight(size, 1, getStageIndex('light'))
       sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
       const players = sim.standing()
       players.forEach((player, index) => {
@@ -145,7 +145,7 @@ describe('the fight with Pantemannen', () => {
 
   it('loses ground to a bottle of cava, but not while he retreats or attacks', () => {
     for (const { state, gained } of [{ state: 'patrol', gained: CAVA.burn }, { state: 'retreat', gained: 0 }] as const) {
-      const { sim } = fightOf(1, 1, stageOf('light'))
+      const { sim } = createFight(1, 1, getStageIndex('light'))
       sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
       sim.standing()[0].light = false
       sim.monster.state = state
@@ -156,7 +156,7 @@ describe('the fight with Pantemannen', () => {
   })
 
   it('goes on to the next stage when a bottle of cava finishes the light', () => {
-    const { sim } = fightOf(1, 1, stageOf('light'))
+    const { sim } = createFight(1, 1, getStageIndex('light'))
     sim.monster.place({ floor: 0, x: 92, z: 8 }, false)
     sim.finale!.update(0.1)
     for (let bottles = 0; bottles < 1 / CAVA.burn; bottles++) sim.finale!.hurt()
@@ -166,7 +166,7 @@ describe('the fight with Pantemannen', () => {
   })
 
   it('keeps a crank wound for good, and lets the phone ring as often as it takes', () => {
-    const { sim } = fightOf(3, 1, stageOf('cage'))
+    const { sim } = createFight(3, 1, getStageIndex('cage'))
     while (sim.objectives.current?.kind !== 'cage') sim.finale!.update(0.1)
     sim.monster.arrive = () => undefined
     const [phone, crank] = sim.objectives.current.sites
@@ -188,11 +188,11 @@ describe('the fight with Pantemannen', () => {
   })
 
   it.each(['downed', 'away'] as const)('never locks a %s player in the cell with him', (status) => {
-    const { sim } = fightOf(3, 1, stageOf('cage'))
+    const { sim } = createFight(3, 1, getStageIndex('cage'))
     while (sim.objectives.current?.kind !== 'cage') sim.finale!.update(0.1)
     const [phone, ...cranks] = sim.objectives.current.sites
     const [fallen, ...others] = sim.standing()
-    const isLocked = () => doorsOf(phone).every((door) => sim.world.doorLocked[door.id])
+    const isLocked = () => listSiteDoors(phone).every((door) => sim.world.doorLocked[door.id])
     const spring = () => {
       for (const crank of cranks) Object.assign(crank, { charge: 1, engaged: true, done: true })
       sim.monster.place(standAt(phone), false)

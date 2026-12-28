@@ -43,15 +43,15 @@ describe('a bench in the corridor', () => {
     sim.startNight(1)
     const player = sim.players.get('p')!
     const edge = { ...west, x: bench.collider!.x0 - PLAYER_RADIUS }
-    const arriveWith = (height: number) => {
+    const measureArrival = (height: number) => {
       player.body = { ...edge }
       player.height = 0
       sim.update(0.05)
       sim.applyInput('p', { ...edge, x: edge.x + 0.1, yaw: 0, pitch: 0, crouched: false, height, light: false })
       return rise(player.body)
     }
-    expect(arriveWith(0)).toBe(0)
-    expect(arriveWith(JUMP_HEIGHT)).toBeCloseTo(bench.height)
+    expect(measureArrival(0)).toBe(0)
+    expect(measureArrival(JUMP_HEIGHT)).toBeCloseTo(bench.height)
     expect(rise(world.move(edge, 0.4, 0, PLAYER_RADIUS))).toBe(0)
   })
 })

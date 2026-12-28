@@ -6,7 +6,7 @@ import { type CrowdView, finaleStages } from '../../shared/game/state.ts'
 import { EXIT, roomAt } from '../../shared/map/building.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { readPack } from '../../shared/monster/pack.ts'
-import { tick, walkTo } from '../support/bot.ts'
+import { tick, walkPath } from '../support/bot.ts'
 import { teamAgainst, teamSizes } from '../support/team.ts'
 
 type StageName = (typeof finaleStages.crowd)[number]
@@ -206,7 +206,7 @@ describe('the way out', () => {
   it('lets somebody through who sneaks in the dark', () => {
     const { sim, players: [player] } = open('leave')
     put(player, { floor: 0, x: 98.35, z: 8 })
-    walkTo(sim, player.id, EXIT, 1.2)
+    walkPath(sim, player.id, EXIT, 1.2)
     expect(rows(sim)).toBe(CROWD.size)
     sim.act(player.id, { type: 'exit' })
     expect(sim.phase).toBe('won')

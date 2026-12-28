@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FILAMENT_PRINTER, MACHINE, MACHINES, PRINT_BED, START } from '../../shared/map/building.ts'
-import { isOpenOn, regionFrom } from '../../shared/map/nav.ts'
+import { isOpenOn, createRegion } from '../../shared/map/nav.ts'
 import { PRINT_SECONDS, isBottle } from '../../shared/game/rules.ts'
 import { canReturn, stow } from '../../shared/player/deliveries.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
@@ -41,7 +41,7 @@ describe('the 3D printer', () => {
     expect(bottleNights.filter((night) => isOpenOn(night, FRONT))).toEqual(bottleNights.slice(2))
     for (const night of bottleNights.slice(2)) {
       const { sim } = playing(night)
-      const canReach = regionFrom(START, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
+      const canReach = createRegion(START, { doorPenalty: (door) => (sim.world.doorLocked[door] ? Infinity : 0) })
       expect(canReach(FRONT), `night ${night}`).toBe(true)
     }
   })
@@ -119,7 +119,7 @@ describe('the printed bottle', () => {
   it('does not stop Pantemannen, so it cannot hand him to the Surgeon on the last night', () => {
     const { sim, player } = playing()
     player.body = { ...LOBBY }
-    const hitWith = (kind: 'printed' | 'bottle') => {
+    const throwAtMonster = (kind: 'printed' | 'bottle') => {
       sim.monster.place({ ...LOBBY, z: LOBBY.z + 1.5 }, false)
       stow(player, sim.supplies.address(kind, player.body))
       sim.act('ada', kind === 'printed' ? { type: 'printed', yaw: 0 } : { type: 'throw', yaw: 0, pitch: 0 })
@@ -128,8 +128,8 @@ describe('the printed bottle', () => {
       const smash = sim.drain().find(({ type }) => type === 'smash')
       return { isStunned, smash }
     }
-    expect(hitWith('printed')).toMatchObject({ isStunned: false, smash: { kind: 'printed', hit: true } })
-    expect(hitWith('bottle')).toMatchObject({ isStunned: true, smash: { kind: 'bottle', hit: true } })
+    expect(throwAtMonster('printed')).toMatchObject({ isStunned: false, smash: { kind: 'printed', hit: true } })
+    expect(throwAtMonster('bottle')).toMatchObject({ isStunned: true, smash: { kind: 'bottle', hit: true } })
   })
 
   it('leaves no bottle behind to replace it', () => {

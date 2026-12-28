@@ -5,7 +5,7 @@ import { FLOOR_HEIGHT } from '../../../shared/map/building.ts'
 import { clamp, wrapAngle } from '../../../shared/common/math.ts'
 
 export const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-export const levelOf = (floor: number) => floor * FLOOR_HEIGHT
+export const getFloorLevel = (floor: number) => floor * FLOOR_HEIGHT
 
 export function painted(geometry: THREE.BufferGeometry, color: number) {
   const plain = geometry.index ? geometry.toNonIndexed() : geometry
@@ -41,4 +41,4 @@ export const ease = (value: number) => {
   return clamped * clamped * (3 - 2 * clamped)
 }
 
-export const turnTo = (from: number, to: number) => wrapAngle(to - from)
+export const getTurn = (from: number, to: number) => wrapAngle(to - from)

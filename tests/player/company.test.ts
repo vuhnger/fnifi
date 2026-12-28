@@ -4,15 +4,15 @@ import type { Simulation } from '../../shared/game/simulation.ts'
 import { standAt } from '../../shared/objectives/sites.ts'
 import { SURGEON_NIGHT } from '../support/nights.ts'
 import { runUntil } from '../support/run.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 import { LOBBY } from '../support/places.ts'
 
 const beside = (metres: number) => ({ ...LOBBY, x: LOBBY.x + metres })
 
 function fall(size: number, night = 1) {
-  const { sim } = teamOf(size, 1, night)
+  const { sim } = createTeam(size, 1, night)
   sim.monster.arrive = () => undefined
-  sim.surgeon.comeIn(Infinity)
+  sim.surgeon.scheduleReturn(Infinity)
   const [player, friend, other] = sim.standing()
   player.body = { ...LOBBY }
   friend.body = beside(1)
@@ -50,7 +50,7 @@ describe('two who stay close', () => {
 
   it('finish an objective sooner, and are shown how fast', () => {
     const secondsToHold = (isShared: boolean) => {
-      const { sim } = teamOf(2, 1, 4)
+      const { sim } = createTeam(2, 1, 4)
       sim.monster.arrive = () => undefined
       sim.objectives.plan = []
       sim.objectives.launch('switches')

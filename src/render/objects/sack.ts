@@ -28,7 +28,7 @@ function createSkin() {
   return createSmoothGeometry({ positions, uvs, indices })
 }
 
-function partsOf(bottle: THREE.Group, place: THREE.Matrix4) {
+function collectParts(bottle: THREE.Group, place: THREE.Matrix4) {
   const parts: Part[] = []
   bottle.updateMatrixWorld()
   bottle.traverse((child) => {
@@ -44,7 +44,7 @@ export function createSack(bottles: THREE.Group[]) {
     const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(between(rng, 0.9, 1.9), between(rng, 0, TAU), 0, 'YXZ'))
     const centre = new THREE.Vector3(0, 0.1, 0).applyQuaternion(lean)
     const spot = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius).sub(centre.setY(centre.y * 0.5).multiplyScalar(0.9))
-    return partsOf(bottles[index % bottles.length], new THREE.Matrix4().compose(spot, lean, new THREE.Vector3(0.85, 0.85, 0.85)))
+    return collectParts(bottles[index % bottles.length], new THREE.Matrix4().compose(spot, lean, new THREE.Vector3(0.85, 0.85, 0.85)))
   })
   const film = new THREE.MeshStandardMaterial({ color: 0xc9d2d4, roughness: 0.28, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true })
   const group = new THREE.Group()

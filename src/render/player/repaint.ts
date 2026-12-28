@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Look } from '../../../shared/player/look.ts'
-import { canvasOf } from '../engine/canvas.ts'
-import { costumeOf } from './costumes.ts'
+import { createCanvas } from '../engine/canvas.ts'
+import { getCostume } from './costumes.ts'
 import { measureHeights } from './heights.ts'
 
 type Rgb = [number, number, number]
@@ -27,25 +27,25 @@ const { smoothstep } = THREE.MathUtils
 const luminance = ([red, green, blue]: Rgb) => (red * 0.3 + green * 0.59 + blue * 0.11) / 255
 const saturation = (color: Rgb) => 1 - Math.min(...color) / Math.max(1, ...color)
 const channels = (hex: number): Rgb => [hex >> 16, (hex >> 8) & 255, hex & 255]
-const isIn = (boxes: Box[], u: number, v: number) => boxes.some(([left, top, right, bottom]) => u >= left && u <= right && v >= top && v <= bottom)
+const isInside = (boxes: Box[], u: number, v: number) => boxes.some(([left, top, right, bottom]) => u >= left && u <= right && v >= top && v <= bottom)
 const isInOval = (u: number, v: number, x: number, y: number, width: number, height: number) => Math.hypot((u - x) / width, (v - y) / height) < 1
 
 const EYE_AND_MOUTH: Box[] = [[0, 0.6, 0.16, 1], [0, 0.64, 0.28, 1], [0, 0.8, 0.35, 1]]
 
 const sortDarkHead: Sort = (u, v, color) => {
-  if (isIn(EYE_AND_MOUTH, u, v)) return [null, 0]
+  if (isInside(EYE_AND_MOUTH, u, v)) return [null, 0]
   const hair = v > 0.6 || isInOval(u, v, 0.5, 0.37, 0.17, 0.2) ? 0 : 1 - smoothstep(luminance(color), 0.16, 0.3)
   return hair > 0.5 ? ['hair', hair] : ['skin', 1 - hair]
 }
 
 const sortBlondeHead: Sort = (u, v) => {
-  if (isIn(EYE_AND_MOUTH, u, v)) return [null, 0]
+  if (isInside(EYE_AND_MOUTH, u, v)) return [null, 0]
   const isHair = (v < 0.32 && !isInOval(u, v, 0.5, 0.34, 0.19, 0.22)) || (u > 0.48 && v > Math.max(0.62, 1.32 - 0.9 * u))
   return [isHair ? 'hair' : 'skin', 1]
 }
 
 export const CAP: Box[] = [[0, 0, 0.3, 0.28], [0.67, 0, 1, 0.28], [0.45, 0.7, 1, 1]]
-const sortCappedHead: Sort = (u, v, color) => (isIn(CAP, u, v) ? [null, 0] : sortDarkHead(u, v, color))
+const sortCappedHead: Sort = (u, v, color) => (isInside(CAP, u, v) ? [null, 0] : sortDarkHead(u, v, color))
 
 const cuts: Cut[] = [
   { skin: [[0, 0.83, 0.25, 1], [0.76, 0.83, 1, 1]], trousers: [[0, 0, 0.3, 0.43], [0.7, 0, 1, 0.43]], kept: [[0.25, 0.83, 0.36, 1], [0.25, 0.92, 0.4, 1], [0.64, 0.83, 0.75, 1], [0.6, 0.92, 0.75, 1]], shirt: [], neck: [], isStriped: true, sortHead: sortDarkHead },
@@ -55,16 +55,16 @@ const cuts: Cut[] = [
 ]
 
 const sortBody = ({ skin, trousers, kept, shirt, neck, isStriped }: Cut): Sort => (u, v, color) => {
-  if (isIn(skin, u, v) || (isIn(neck, u, v) && color[1] > color[2])) return ['skin', 1]
-  if (isIn(kept, u, v) || (isIn(shirt, u, v) && color[2] > color[0])) return [null, 0]
-  if (isIn(trousers, u, v)) return ['trousers', 1]
+  if (isInside(skin, u, v) || (isInside(neck, u, v) && color[1] > color[2])) return ['skin', 1]
+  if (isInside(kept, u, v) || (isInside(shirt, u, v) && color[2] > color[0])) return [null, 0]
+  if (isInside(trousers, u, v)) return ['trousers', 1]
   return ['jacket', isStriped ? smoothstep(saturation(color), 0.15, 0.35) : 1]
 }
 
 const sortStrands: Sort = () => ['hair', 1]
 
 function readPixels(image: CanvasImageSource & { width: number; height: number }) {
-  const { context } = canvasOf(image.width, image.height, { willReadFrequently: true })
+  const { context } = createCanvas(image.width, image.height, { willReadFrequently: true })
   context.drawImage(image, 0, 0)
   return context.getImageData(0, 0, image.width, image.height)
 }
@@ -88,14 +88,14 @@ function dye({ data, width, height }: ImageData, sort: Sort): Dye {
   return { cloths, weights, averages: sums.map(([red, green, blue, weight]) => [red, green, blue].map((value) => value / Math.max(1, weight)) as Rgb) }
 }
 
-function paintOf(cloth: Cloth, look: Look) {
-  const paint = cloth === 'jacket' || cloth === 'trousers' ? costumeOf(look)[cloth] : undefined
+function getPaint(cloth: Cloth, look: Look) {
+  const paint = cloth === 'jacket' || cloth === 'trousers' ? getCostume(look)[cloth] : undefined
   return paint === 'skin' ? PALETTE.skin[look.skin] : (paint ?? PALETTE[cloth][look[cloth]])
 }
 
 function chooseTargets(look: Look, heights: Float32Array | null): (cloth: number, i: number) => Rgb {
-  const targets = CLOTHS.map((cloth) => channels(paintOf(cloth, look)))
-  const { band } = costumeOf(look)
+  const targets = CLOTHS.map((cloth) => channels(getPaint(cloth, look)))
+  const { band } = getCostume(look)
   if (!band || !heights) return (cloth) => targets[cloth]
   const banded = CLOTHS.indexOf(band.cloth)
   const stripe = channels(band.color)
@@ -123,7 +123,7 @@ function repaint({ data }: ImageData, { cloths, weights, averages }: Dye, look: 
 
 const dyes = new Map<string, Dye>()
 
-function dyeOf(figure: number, name: string, pixels: ImageData) {
+function getDye(figure: number, name: string, pixels: ImageData) {
   const key = `${figure}/${name}`
   const cut = cuts[figure]
   const sorts: Record<string, Sort> = { body: sortBody(cut), head: cut.sortHead, opacity: sortStrands }
@@ -132,11 +132,11 @@ function dyeOf(figure: number, name: string, pixels: ImageData) {
   return known
 }
 
-export const clothColor = paintOf
+export const clothColor = getPaint
 
 const heightMaps = new Map<string, Float32Array>()
 
-function heightsOf(root: THREE.Object3D, figure: number, material: THREE.Material, { width, height }: ImageData) {
+function getHeights(root: THREE.Object3D, figure: number, material: THREE.Material, { width, height }: ImageData) {
   const key = `${figure}/${material.name}`
   let heights = heightMaps.get(key)
   if (heights) return heights
@@ -150,12 +150,12 @@ function heightsOf(root: THREE.Object3D, figure: number, material: THREE.Materia
 }
 
 export function repaintFigure(root: THREE.Object3D, materials: THREE.MeshStandardMaterial[], look: Look) {
-  const hasBand = costumeOf(look).band !== undefined
+  const hasBand = getCostume(look).band !== undefined
   return materials.flatMap((material) => {
     const { map, name } = material
     if (!map) return []
     const pixels = readPixels(map.image as HTMLCanvasElement)
-    repaint(pixels, dyeOf(look.figure, name, pixels), look, hasBand && name === 'body' ? heightsOf(root, look.figure, material, pixels) : null)
+    repaint(pixels, getDye(look.figure, name, pixels), look, hasBand && name === 'body' ? getHeights(root, look.figure, material, pixels) : null)
     const texture = new THREE.DataTexture(pixels.data, pixels.width, pixels.height)
     texture.colorSpace = map.colorSpace
     texture.wrapS = map.wrapS

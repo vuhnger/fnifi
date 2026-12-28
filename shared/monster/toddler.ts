@@ -91,7 +91,7 @@ export class Toddler {
     return this.crawl(this.home, TODDLER.speed.back, dt)
   }
 
-  reachFor(player: Player) {
+  grab(player: Player) {
     this.victim = player
     this.turn('lunge', 'lunge')
   }
@@ -135,7 +135,7 @@ export class Toddler {
     const ceiling = isIndoors(this.body) ? height : low
     victim.height = Math.min(ceiling, rise * this.since)
     victim.body = this.sim.world.move(this.body, Math.sin(this.yaw) * ahead, Math.cos(this.yaw) * ahead, PLAYER_RADIUS)
-    this.ease += dt * dazzle * this.sim.standing().filter((player) => player !== victim && this.isLitBy(player)).length
+    this.ease += dt * dazzle * this.sim.standing().filter((player) => player !== victim && this.isInBeam(player)).length
     if (this.ease >= this.grip(victim)) return this.setDown(victim)
     if (this.since > seconds) this.drop(victim)
   }
@@ -144,7 +144,7 @@ export class Toddler {
     return 1 + TODDLER.lift.harder * (this.lifts.get(id)! - 1) + TODDLER.lift.crowd * Math.max(0, this.sim.standing().length - 2)
   }
 
-  private isLitBy(player: Player) {
+  private isInBeam(player: Player) {
     return player.status === 'active' && this.sim.isLit(player) && player.body.floor === this.body.floor && distance(player.body, this.body) < BEAM.range && angleOff(player.body, player.yaw, this.body) < BEAM.angle && angleOff(this.body, this.yaw, player.body) < TODDLER.lift.face && this.sim.world.clear(player.body.floor, player.body, this.body, EYE_STANDING)
   }
 

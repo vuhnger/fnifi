@@ -2,7 +2,7 @@ import { roomAt } from '../../../shared/map/building.ts'
 import type { Part, TopicName } from '../../../shared/objectives/assignments.ts'
 import type { AssignmentView } from '../../../shared/game/state.ts'
 import { fill, strings } from '../../locales/strings.ts'
-import { type Named, joinNames, nameOf } from './names.ts'
+import { type Named, joinNames, findName } from './names.ts'
 
 const { assignment: words, steps } = strings
 
@@ -17,7 +17,7 @@ const nameHall = ({ floor, x, z }: AssignmentView) => roomAt(floor, x, z)?.name 
 
 export const describeMissing = (players: readonly Named[], missing: readonly string[]) => fill(words.waiting, { names: joinNames(players, missing) })
 
-export const describeCalled = (players: readonly Named[], called: string | null, self: string) => (called === self ? words.answer : fill(words.help, { name: nameOf(players, called) }))
+export const describeCalled = (players: readonly Named[], called: string | null, self: string) => (called === self ? words.answer : fill(words.help, { name: findName(players, called) }))
 
 export function describeAssignment(view: AssignmentView, players: readonly Named[], self: string) {
   if (view.stage === 'hunt') return words.hide

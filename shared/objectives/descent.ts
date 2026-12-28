@@ -2,8 +2,8 @@ import { type Point, distance } from '../common/math.ts'
 import { type Rng, createRng, pick, shuffled } from '../common/rng.ts'
 import { isBottleNight } from '../game/nights.ts'
 import { isExpectedBack } from '../game/presence.ts'
-import { refugeFrom } from '../game/refuge.ts'
-import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, cardsFor, wakesFor } from '../game/rules.ts'
+import { findRefuge } from '../game/refuge.ts'
+import { ACTION_REACH, DESCENT, EYE_STANDING, REACH, WOUND_SECONDS, countCards, listWakes } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Action, type DescentView, type Hold, type RunView, isUnharmed } from '../game/state.ts'
 import { Replica, findCenter, layOut } from '../map/replica.ts'
@@ -142,7 +142,7 @@ export class Descent {
     this.sim.emit({ type: 'descent', act: isLive ? 'card' : 'blank', player: player.id })
   }
 
-  returnFrom(body: Body): Body {
+  findReturn(body: Body): Body {
     return isInReplica(body) ? this.exit : body
   }
 
@@ -185,7 +185,7 @@ export class Descent {
   }
 
   private get exit() {
-    return refugeFrom(this.sim, TELETYPE_FRONT)
+    return findRefuge(this.sim, TELETYPE_FRONT)
   }
 
   private isBefore({ body }: Player, front: Body) {
@@ -206,7 +206,7 @@ export class Descent {
 
   private start(level: number): Run {
     const seed = Math.floor(this.rng() * 0xffffffff)
-    const needed = cardsFor(level, this.sim.unharmed().length)
+    const needed = countCards(level, this.sim.unharmed().length)
     const punchCount = needed + DESCENT.decoys
     const replica = new Replica(layOut(seed, level, punchCount))
     this.sim.world.replica = replica
@@ -235,20 +235,20 @@ export class Descent {
       const caught = process.update(dt, crew, run.replica, pace)
       if (!caught) continue
       this.expel(caught)
-      process.withdraw(this.farFrom(run, crew.filter((player) => player !== caught)))
+      process.withdraw(this.pickFarSpot(run, crew.filter((player) => player !== caught)))
       return
     }
   }
 
   private spawn(run: Run, crew: readonly Player[]) {
-    const wakes = wakesFor(run.level, crew.length)
+    const wakes = listWakes(run.level, crew.length)
     const groups = wakes.filter((wake) => wake === 'still').length
-    run.processes = wakes.map((wake, id) => new Process(id, wake, crew.filter((_, index) => wake !== 'still' || index % groups === id % Math.min(groups, crew.length)).map((player) => player.id), this.farFrom(run, crew)))
+    run.processes = wakes.map((wake, id) => new Process(id, wake, crew.filter((_, index) => wake !== 'still' || index % groups === id % Math.min(groups, crew.length)).map((player) => player.id), this.pickFarSpot(run, crew)))
   }
 
-  private farFrom({ replica }: Run, crew: readonly Player[]) {
+  private pickFarSpot({ replica }: Run, crew: readonly Player[]) {
     const { layout } = replica
-    const fields = (crew.length > 0 ? crew.map(({ body }) => body) : [layout.arrival]).map((body) => replica.stepsFrom(body))
+    const fields = (crew.length > 0 ? crew.map(({ body }) => body) : [layout.arrival]).map((body) => replica.countSteps(body))
     const nearest = layout.cells.map((_, cell) => Math.min(...fields.map((steps) => steps[cell])))
     const farthest = Math.max(...nearest.filter((steps) => steps < Infinity))
     return findCenter(layout, pick(this.rng, nearest.flatMap((steps, cell) => (steps < Infinity && steps >= farthest * APART ? [cell] : []))))

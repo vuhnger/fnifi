@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from '../../shared/common/math.ts'
 import { parseClientMessage } from '../../shared/game/protocol.ts'
-import { DESCENT, MAX_PLAYERS, SPEED, WOUND_SECONDS, cardsFor, wakesFor } from '../../shared/game/rules.ts'
+import { DESCENT, MAX_PLAYERS, SPEED, WOUND_SECONDS, countCards, listWakes } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Action } from '../../shared/game/state.ts'
 import { START, roomAt } from '../../shared/map/building.ts'
@@ -33,7 +33,7 @@ const standAt = (player: Player, { x, z }: Fixture) => {
 
 function release(sim: Simulation, wake: Wake, prey: readonly Player[], cellsAway = 6) {
   const { layout } = sim.world.replica!
-  const steps = sim.world.replica!.stepsFrom(prey[0].body)
+  const steps = sim.world.replica!.countSteps(prey[0].body)
   const process = new Process(0, wake, prey.map(({ id }) => id), findCenter(layout, steps.indexOf(cellsAway)))
   const run = sim.descent['run']!
   run.processes = [process]
@@ -203,15 +203,15 @@ describe('what lives there', () => {
       const { sim, player } = crew(1, { seed })
       enter(sim, player)
       tick(sim, DESCENT.calmSeconds + 0.2, () => sim.applyInput(player.id, stand(player)))
-      for (const process of findRun(sim).processes) expect(sim.world.replica!.lengthTo(process, player.body), `seed ${seed}`).toBeGreaterThan(14)
+      for (const process of findRun(sim).processes) expect(sim.world.replica!.measureLength(process, player.body), `seed ${seed}`).toBeGreaterThan(14)
     }
   })
 
   it('comes in more kinds and numbers the deeper and the more people, up to a limit', () => {
-    expect(wakesFor(1, 1)).toEqual(['still'])
-    expect(wakesFor(3, 1)).toEqual(['still', 'sprint'])
-    expect(wakesFor(5, 7)).toEqual(['still', 'still', 'still', 'still', 'sprint', 'clock'])
-    for (const count of teams) expect(wakesFor(40, count).length).toBeLessThanOrEqual(6)
+    expect(listWakes(1, 1)).toEqual(['still'])
+    expect(listWakes(3, 1)).toEqual(['still', 'sprint'])
+    expect(listWakes(5, 7)).toEqual(['still', 'still', 'still', 'still', 'sprint', 'clock'])
+    for (const count of teams) expect(listWakes(40, count).length).toBeLessThanOrEqual(6)
   })
 })
 
@@ -251,14 +251,14 @@ describe('a level', () => {
     operate(sim, watching)
     enter(sim, inside)
     const { live } = sim.descent.view(watching.id).run!.plan!
-    expect(live).toHaveLength(cardsFor(1, 2))
+    expect(live).toHaveLength(countCards(1, 2))
     expect(sim.descent.view(inside.id).run!.plan).toBeNull()
     findLayout(sim).punches.forEach((punch, index) => {
       standAt(inside, punch)
       sim.descent.complete(inside, { kind: 'card', progress: 1, subject: String(index) })
       expect(drainActs(sim).at(-1)).toBe(live.includes(index) ? 'card' : 'blank')
     })
-    expect(findRun(sim).cards).toBe(cardsFor(1, 2))
+    expect(findRun(sim).cards).toBe(countCards(1, 2))
   })
 
   it('takes everybody down together and gets deeper every time', () => {

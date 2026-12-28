@@ -23,13 +23,13 @@ const tones: Record<LitArea, Tone> = {
   basement: { color: 0xffa860, sick: 0xff5714, strength: 6.5, sway: dipEvery(11, 0.5, 0.9) },
 }
 
-const toneFor = (area: LitArea | null) => (area ? tones[area] : PLAIN)
+const getAreaTone = (area: LitArea | null) => (area ? tones[area] : PLAIN)
 
 const SICKEST = 0.8
 
-export function toneOf(area: LitArea | null, wrongness = 0) {
-  const { color, sick, strength } = toneFor(area)
+export function createTone(area: LitArea | null, wrongness = 0) {
+  const { color, sick, strength } = getAreaTone(area)
   return { color: new Color(color).lerp(new Color(sick), Math.min(1, wrongness) * SICKEST).getHex(), strength }
 }
 
-export const swayOf = ({ area, x }: LampSpot, time: number) => toneFor(area).sway(time, x)
+export const getSway = ({ area, x }: LampSpot, time: number) => getAreaTone(area).sway(time, x)

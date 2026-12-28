@@ -13,9 +13,9 @@ export const chess: Scene = (rng) => {
   })]
   const piece = (color: number, height: number) => [standing(color, 0, 0, height * 0.75, 0.014, 0.006), ball(color, 0, height * 0.8, 0, 0.0095)]
   const on = (color: number, height: number, column: number, row: number) => move(piece(color, height), (column - 3.5) * SQUARE, (row - 3.5) * SQUARE, 0, 0.0146)
-  const heightOf = (column: number) => 0.055 + Math.min(column, 7 - column) * 0.009
+  const getColumnHeight = (column: number) => 0.055 + Math.min(column, 7 - column) * 0.009
   const line = (color: number, back: number, front: number, isMoved: (index: number) => boolean) => [
-    ...count(8, (column) => on(color, heightOf(column), column, back)),
+    ...count(8, (column) => on(color, getColumnHeight(column), column, back)),
     ...count(8, (column) => on(color, 0.042, column, front + (isMoved(column) ? Math.sign(front - back) * (1 + (column % 2)) : 0))),
   ].flat()
   const moved = new Set(shuffled(rng, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 4))
@@ -23,7 +23,7 @@ export const chess: Scene = (rng) => {
   return (step) => {
     if (step < 2) return [...board(), ...line(DARK, 0, 1, (column) => step === 1 && moved.has(column)), ...line(BONE, 7, 6, (column) => step === 1 && !moved.has(column))]
     if (step === 2) return [...board(), ...line(DARK, 0, 1, (column) => moved.has(column)), ...on(BONE, 0.092, 4, 7), ...count(9, (index) => move(tip(piece(BONE, 0.042), 0.014), 0.26 + (index % 3) * 0.03, -0.1 + index * 0.035, index)).flat()]
-    const ring = count(16, (index) => ({ ...around(index, 16, step === 3 ? 0.13 : 0.3), height: heightOf(index % 8) })).flatMap(({ x, z, height }) => move(piece(DARK, height), x, z, 0, step === 3 ? 0.0146 : 0))
+    const ring = count(16, (index) => ({ ...around(index, 16, step === 3 ? 0.13 : 0.3), height: getColumnHeight(index % 8) })).flatMap(({ x, z, height }) => move(piece(DARK, height), x, z, 0, step === 3 ? 0.0146 : 0))
     return [...board(), ...ring, ...(step === 3 ? move(king(BONE), 0, 0, 0, 0.0146) : [puddle(BLOOD, 0.01, 0.02, 0.06, 0.05, 0.0152), ...move(tip(king(BONE), 0.014), 0, -0.03, 0.6, 0.0146)])]
   }
 }

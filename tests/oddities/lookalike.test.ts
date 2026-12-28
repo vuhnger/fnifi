@@ -4,12 +4,12 @@ import { Lookalike, corners } from '../../shared/oddities/lookalike.ts'
 import { bearing, distance } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { LOOKALIKE, NIGHT_SECONDS } from '../../shared/game/rules.ts'
-import { firstWith, SURGEON_NIGHT } from '../support/nights.ts'
+import { findFirstNight, SURGEON_NIGHT } from '../support/nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import type { Shout } from '../../shared/player/shouts.ts'
 import type { MonsterState } from '../../shared/game/state.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
-import { messageFor } from '../../src/ui/hud/messages.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
+import { getMessage } from '../../src/ui/hud/messages.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { LOBBY } from '../support/places.ts'
 
@@ -18,7 +18,7 @@ const faraway = { floor: 1, x: 92, z: 8 }
 
 type Scene = { night?: number; mate?: Body | null; state?: MonsterState; seed?: number; recorded?: Shout }
 
-function gather({ night = firstWith('lookalike'), mate = faraway, state = 'patrol', seed = 5, recorded }: Scene = {}) {
+function gather({ night = findFirstNight('lookalike'), mate = faraway, state = 'patrol', seed = 5, recorded }: Scene = {}) {
   const sim = new Simulation(3)
   const ada = sim.addPlayer('a', 'Ada')!
   const bo = mate && sim.addPlayer('b', 'Bo')!
@@ -73,7 +73,7 @@ describe('a teammate who is not there', () => {
   })
 
   it.each<[string, Scene]>([
-    ['on the first nights', { night: firstWith('lookalike') - 1 }],
+    ['on the first nights', { night: findFirstNight('lookalike') - 1 }],
     ['alone', { mate: null }],
     ['beside the real one', { mate: { ...LOBBY, x: LOBBY.x + 3 } }],
     ['during a hunt', { state: 'chase' }],
@@ -229,11 +229,11 @@ describe('a teammate who is not there', () => {
     sim.update(0.05)
     expect(sim.snapshot('a').lookalike).toBeNull()
     const event = { type: 'lookalike', act: 'gone', player: null, ...LOBBY } as const
-    expect(messageFor(event, { self: 'a', snapshot: sim.snapshot('a') })).toBeNull()
-    const [[, options]] = cuesFor(event, { self: 'a', monster: { x: 0, y: 0, z: 0, occluded: 0 } })
+    expect(getMessage(event, { self: 'a', snapshot: sim.snapshot('a') })).toBeNull()
+    const [[, options]] = listCues(event, { self: 'a', monster: { x: 0, y: 0, z: 0, occluded: 0 } })
     expect(options).toMatchObject({ x: LOBBY.x, z: LOBBY.z })
     const lunge = { ...event, act: 'lunged', player: 'a' } as const
-    const [mine, others] = ['a', 'b'].map((self) => cuesFor(lunge, { self, monster: { x: 0, y: 0, z: 0, occluded: 0 } }))
+    const [mine, others] = ['a', 'b'].map((self) => listCues(lunge, { self, monster: { x: 0, y: 0, z: 0, occluded: 0 } }))
     expect(mine.length).toBeGreaterThan(others.length)
     expect(others[0][0]).toBe('inhaledSpeech')
   })

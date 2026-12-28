@@ -8,9 +8,9 @@ import { followEye } from './displacement.ts'
 import { GradeEffect } from './grade.ts'
 import { createMotes } from './motes.ts'
 import type { Photo } from './photo.ts'
-import { type Build, type Quality, type QualityName, buildOf, pixelRatioFor, qualities } from './quality.ts'
+import { type Build, type Quality, type QualityName, getBuild, getPixelRatio, qualities } from './quality.ts'
 import { ambience } from './look.ts'
-import { canvasOf, textureOf } from './canvas.ts'
+import { createCanvas, createTexture } from './canvas.ts'
 import './shading.ts'
 
 export type { QualityName }
@@ -26,7 +26,7 @@ const MEDIA = {
 const SOFT = { most: 0.35, steps: 3 }
 
 function cookie() {
-  const { canvas, context } = canvasOf(256, 256)
+  const { canvas, context } = createCanvas(256, 256)
   context.fillStyle = '#000'
   context.fillRect(0, 0, 256, 256)
   const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 126)
@@ -38,7 +38,7 @@ function cookie() {
   gradient.addColorStop(1, '#000')
   context.fillStyle = gradient
   context.fillRect(0, 0, 256, 256)
-  return textureOf(canvas)
+  return createTexture(canvas)
 }
 
 const plainLook = (beat: number) => `saturate(0.55) contrast(1.06) brightness(${(1 - beat * 0.15).toFixed(2)})`
@@ -97,7 +97,7 @@ export class Stage {
 
     this.renderer.toneMappingExposure = 1.15
     this.effects = this.quality.effects
-    this.wear(buildOf(this.quality))
+    this.wear(getBuild(this.quality))
     this.tune(name)
     this.route(this.effects)
   }
@@ -233,7 +233,7 @@ export class Stage {
 
   resize() {
     const { innerWidth: width, innerHeight: height } = window
-    this.renderer.setPixelRatio(pixelRatioFor(this.quality, width, height, devicePixelRatio) * Math.min(this.scale, this.sharpness))
+    this.renderer.setPixelRatio(getPixelRatio(this.quality, width, height, devicePixelRatio) * Math.min(this.scale, this.sharpness))
     if (this.effects && this.composer) this.composer.setSize(width, height)
     else this.renderer.setSize(width, height)
     this.camera.aspect = width / height
@@ -264,7 +264,7 @@ export class Stage {
     this.aim.slerp(this.camera.quaternion, approach(dt, 13))
     this.torch.position.set(0.2, -0.22, 0.06).applyQuaternion(this.camera.quaternion).add(this.camera.position)
     this.torch.target.position.copy(this.torch.position).add(this.direction.set(-0.012, 0.012, -1).applyQuaternion(this.aim))
-    this.iris += (this.irisFor(this.throw) - this.iris) * approach(dt, 7)
+    this.iris += (this.getIris(this.throw) - this.iris) * approach(dt, 7)
     this.torch.intensity = this.beam * this.iris * this.power
     this.torch.shadow.autoUpdate = this.beam > 0
     this.bounce.intensity = this.beam * 1.3
@@ -282,10 +282,10 @@ export class Stage {
 
   snap() {
     this.aim.copy(this.camera.quaternion)
-    this.iris = this.irisFor(this.throw)
+    this.iris = this.getIris(this.throw)
   }
 
-  private irisFor(reach: number) {
+  private getIris(reach: number) {
     return Math.min(210, 6.5 * Math.max(0.7, reach) ** 1.45)
   }
 }

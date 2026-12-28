@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { conditionOn, isFlooded } from '../../shared/game/conditions.ts'
-import { rulesFor } from '../../shared/game/nights.ts'
+import { getRules } from '../../shared/game/nights.ts'
 import { FOG_SIGHT } from '../../shared/game/rules.ts'
 import { SHARED_NIGHT, FIGHT_NIGHT, SURGEON_NIGHT } from '../support/nights.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
@@ -22,7 +22,7 @@ describe('the condition of a night', () => {
   })
 
   it('shortens his sight in fog and nothing else', () => {
-    const { sight, ...rest } = rulesFor(2, 1)
+    const { sight, ...rest } = getRules(2, 1)
     expect(play('fog').rules).toEqual({ ...rest, sight: sight * FOG_SIGHT })
     expect(play('flood').rules).toEqual({ sight, ...rest })
   })

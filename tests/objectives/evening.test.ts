@@ -8,7 +8,7 @@ import { DJ } from '../../shared/objects/dj.ts'
 import { glassAt } from '../../shared/objectives/pubPlaces.ts'
 import type { AudioEngine } from '../../src/audio/engine/engine.ts'
 import { PubSounds } from '../../src/audio/objectives/pub.ts'
-import { cuesFor } from '../../src/game/cues/cues.ts'
+import { listCues } from '../../src/game/cues/cues.ts'
 import { Head } from '../../src/game/player/head.ts'
 import { Walker } from '../../src/game/player/walker.ts'
 import { strings } from '../../src/locales/strings.ts'
@@ -65,9 +65,9 @@ describe('the sounds of the evening', () => {
   })
 
   it('startles only the player who was sat down', () => {
-    const heardBy = (self: string) => cuesFor({ type: 'seated', player: 'a' }, { self, monster: { x: 0, y: 0, z: 0, occluded: 0 } }).map(([name]) => name)
-    expect(heardBy('a')).toContain('stingerCluster')
-    expect(heardBy('b')).toEqual(['chairScrape'])
+    const listHeard = (self: string) => listCues({ type: 'seated', player: 'a' }, { self, monster: { x: 0, y: 0, z: 0, occluded: 0 } }).map(([name]) => name)
+    expect(listHeard('a')).toContain('stingerCluster')
+    expect(listHeard('b')).toEqual(['chairScrape'])
   })
 })
 

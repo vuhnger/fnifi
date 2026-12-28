@@ -5,7 +5,7 @@ import { props } from '../../../../shared/map/furniture/furniture.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
 import { strings } from '../../../locales/strings.ts'
 import { placement } from '../props/props.ts'
-import { canvasOf, textureOf } from '../../engine/canvas.ts'
+import { createCanvas, createTexture } from '../../engine/canvas.ts'
 import { HAND, SANS } from '../../engine/fonts.ts'
 import { plate } from '../signs/signs.ts'
 import { wallSpots } from './wallSpots.ts'
@@ -157,11 +157,11 @@ function stain(brush: Brush, seed: number) {
 
 function posterWalls() {
   const rows = Math.ceil(posters.length / COLUMNS)
-  const { canvas, context } = canvasOf(WIDTH * COLUMNS, HEIGHT * rows)
+  const { canvas, context } = createCanvas(WIDTH * COLUMNS, HEIGHT * rows)
   const spots = wallSpots(0.5, 1.2).filter(({ room }) => room.kind === 'corridor')
   const gap = WALL_THICKNESS / 2 + 0.006
   const group = new THREE.Group()
-  const material = new THREE.MeshStandardMaterial({ map: textureOf(canvas), roughness: 0.75 })
+  const material = new THREE.MeshStandardMaterial({ map: createTexture(canvas), roughness: 0.75 })
   posters.slice(0, spots.length).forEach((poster, order) => {
     const column = order % COLUMNS
     const row = Math.floor(order / COLUMNS)
@@ -190,7 +190,7 @@ function boards() {
   const group = new THREE.Group()
   const geometry = new THREE.PlaneGeometry(2.9, 1.1)
   props.filter((prop) => prop.model === 'whiteboard').slice(0, strings.whiteboards.length).forEach((prop, index) => {
-    const { canvas, context } = canvasOf(1024, 388)
+    const { canvas, context } = createCanvas(1024, 388)
     context.fillStyle = index % 3 === 1 ? 'rgba(150,24,18,0.85)' : 'rgba(24,34,52,0.82)'
     context.font = `84px ${HAND}`
     strings.whiteboards[index].forEach((line, row) => {
@@ -200,7 +200,7 @@ function boards() {
       context.fillText(line, 0, 0, 820)
       context.restore()
     })
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: textureOf(canvas), transparent: true, roughness: 0.4, depthWrite: false }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: createTexture(canvas), transparent: true, roughness: 0.4, depthWrite: false }))
     mesh.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.6, 0.02).premultiply(placement(prop)))
     mesh.updateMatrix()
     mesh.matrixAutoUpdate = false

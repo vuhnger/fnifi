@@ -108,7 +108,7 @@ export class Drone extends Walker {
     const standing = this.sim.standing()
     const current = standing.find(({ id }) => id === this.target)
     if (current) return current
-    const next = this.nearestTo(this.body)
+    const next = this.findNearestPlayer(this.body)
     if (next) this.lockOn(next)
     return next
   }
@@ -132,11 +132,11 @@ export class Drone extends Walker {
 
   private senses(prey: Player) {
     if (prey.status === 'hidden') return this.unseen < DRONE.memorySeconds
-    return !isSafe(prey) && this.hasLineTo(prey.body, DRONE.sight)
+    return !isSafe(prey) && this.hasClearLine(prey.body, DRONE.sight)
   }
 
   private canDive(prey: Player) {
-    return this.unseen === 0 && this.hasLineTo(prey.body, DRONE.diveFrom)
+    return this.unseen === 0 && this.hasClearLine(prey.body, DRONE.diveFrom)
   }
 
   private hunt(dt: number, prey: Player) {
@@ -178,7 +178,7 @@ export class Drone extends Walker {
 
   private nearestVictim() {
     const isExposed = (player: Player) => !isSafe(player) && (player.status === 'active' || (player.id === this.target && this.unseen === 0))
-    const reached = this.sim.standing().filter((player) => isExposed(player) && this.hasLineTo(player.body, DRONE.blast) && this.canTouch(player))
+    const reached = this.sim.standing().filter((player) => isExposed(player) && this.hasClearLine(player.body, DRONE.blast) && this.canTouch(player))
     return closest(reached, ({ body }) => gap(body, this.body))
   }
 

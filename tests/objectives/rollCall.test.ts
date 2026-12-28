@@ -2,27 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { distance } from '../../shared/common/math.ts'
 import { START, roomAt } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { regionFrom } from '../../shared/map/nav.ts'
+import { createRegion } from '../../shared/map/nav.ts'
 import { SPACE_GATE } from '../../shared/map/universe.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
-import { registersFor } from '../../shared/objectives/registers.ts'
+import { listRegisters } from '../../shared/objectives/registers.ts'
 import { canUse, standAt } from '../../shared/objectives/sites.ts'
 import { ROLL_CALL, SPEED } from '../../shared/game/rules.ts'
 import type { Simulation } from '../../shared/game/simulation.ts'
 import type { GameEvent } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
-import { goalsFor } from '../../src/game/player/guide.ts'
+import { listGoals } from '../../src/game/player/guide.ts'
 import { strings } from '../../src/locales/strings.ts'
 import { describeTask } from '../../src/ui/hud/task.ts'
 import { carry } from '../support/bot.ts'
-import { teamOf } from '../support/team.ts'
+import { createTeam } from '../support/team.ts'
 
 const STEP = 0.1
 const REACTION_SECONDS = 1
 const SECONDS = { alone: ROLL_CALL.names.alone * ROLL_CALL.nameSeconds, together: ROLL_CALL.names.together * ROLL_CALL.nameSeconds }
 
-const objectiveOf = (sim: Simulation) => sim.snapshot().objective!
-const rollOf = (sim: Simulation) => objectiveOf(sim).roll!
+const getObjective = (sim: Simulation) => sim.snapshot().objective!
+const getRoll = (sim: Simulation) => getObjective(sim).roll!
 const put = (sim: Simulation, id: string, { floor, x, z }: Body) => Object.assign(sim.players.get(id)!, { body: { floor, x, z }, hold: null })
 
 function run(sim: Simulation, seconds: number, each: () => void = () => undefined) {
@@ -39,21 +39,21 @@ const acts = (events: readonly GameEvent[]) => events.flatMap((event) => (event.
 const isCompleted = (events: readonly GameEvent[]) => events.some((event) => event.type === 'objective' && event.state === 'completed')
 
 function opened(size: number, seed = 1) {
-  const { sim } = teamOf(size, seed, 4)
+  const { sim } = createTeam(size, seed, 4)
   sim.monster.arrive = () => undefined
   expect(sim.objectives.launch('rollcall')).toBe(true)
-  const [site] = objectiveOf(sim).sites
+  const [site] = getObjective(sim).sites
   for (const { id } of sim.standing()) put(sim, id, standAt(site))
   sim.act('p0', { type: 'hold', kind: 'objective', site: site.id })
   run(sim, ROLL_CALL.openSeconds + STEP)
-  expect(rollOf(sim).isOpen).toBe(true)
+  expect(getRoll(sim).isOpen).toBe(true)
   return { sim, site }
 }
 
 describe('the register', () => {
   it.each([4, 5])('lies in several reachable rooms with a place to hide on night %i', (night) => {
-    const registers = registersFor(night)
-    const isReachable = regionFrom(START)
+    const registers = listRegisters(night)
+    const isReachable = createRegion(START)
     expect(registers.length).toBeGreaterThan(5)
     for (const register of registers) {
       expect(isReachable(standAt(register)), register.room).toBe(true)
@@ -74,7 +74,7 @@ describe('the roll call', () => {
 
   it('calls the players first and ends with a name answered from a seat nobody sits in', () => {
     const { sim, site } = opened(2)
-    expect(rollOf(sim)).toMatchObject({ names: ['P0', 'P1'], total: ROLL_CALL.names.together })
+    expect(getRoll(sim)).toMatchObject({ names: ['P0', 'P1'], total: ROLL_CALL.names.together })
     const events = run(sim, 60)
     expect(acts(events).filter((act) => act === 'called')).toHaveLength(ROLL_CALL.names.together - 1)
     expect(acts(events).at(-1)).toBe('answered')
@@ -98,11 +98,11 @@ describe('the roll call', () => {
   it('stands still while somebody is out of the room and keeps what was called', () => {
     const { sim, site } = opened(2)
     run(sim, 10)
-    const { index } = rollOf(sim)
+    const { index } = getRoll(sim)
     expect(index).toBeGreaterThan(1)
     put(sim, 'p1', START)
     expect(acts(run(sim, 12))).toEqual([])
-    expect(rollOf(sim)).toMatchObject({ index, missing: ['p1'] })
+    expect(getRoll(sim)).toMatchObject({ index, missing: ['p1'] })
     put(sim, 'p1', standAt(site))
     expect(isCompleted(run(sim, 60))).toBe(true)
   })
@@ -110,7 +110,7 @@ describe('the roll call', () => {
   it.each(['shout', '67', 'throw', 'sprint'] as const)('goes back a name after a %s, but not for noise outside', (noise) => {
     const { sim, site } = opened(2)
     run(sim, 10)
-    const { index } = rollOf(sim)
+    const { index } = getRoll(sim)
     const player = sim.players.get('p0')!
     const make = () => {
       carry(player, ['bottle'])
@@ -121,11 +121,11 @@ describe('the roll call', () => {
     }
     const events = run(sim, 1, make)
     expect(acts(events).filter((act) => act === 'lost')).toHaveLength(1)
-    expect(rollOf(sim).index).toBe(index - 1)
+    expect(getRoll(sim).index).toBe(index - 1)
     put(sim, 'p0', START)
     run(sim, ROLL_CALL.restSeconds)
     expect(acts(run(sim, 1, make))).toEqual([])
-    expect(rollOf(sim).index).toBe(index - 1)
+    expect(getRoll(sim).index).toBe(index - 1)
   })
 
   it.each<[string, (sim: Simulation) => void]>([
@@ -138,9 +138,9 @@ describe('the roll call', () => {
     const { sim } = opened(3)
     put(sim, 'p1', START)
     run(sim, 2)
-    expect(rollOf(sim).missing).toEqual(['p1'])
+    expect(getRoll(sim).missing).toEqual(['p1'])
     lose(sim)
-    expect(rollOf(sim).missing).toEqual([])
+    expect(getRoll(sim).missing).toEqual([])
     expect(isCompleted(run(sim, 60))).toBe(true)
   })
 
@@ -150,7 +150,7 @@ describe('the roll call', () => {
     put(sim, 'p1', START)
     run(sim, 5)
     sim.reconnect('p1')
-    expect(rollOf(sim).missing).toEqual(['p1'])
+    expect(getRoll(sim).missing).toEqual(['p1'])
     put(sim, 'p1', standAt(site))
     expect(isCompleted(run(sim, 60))).toBe(true)
   })
@@ -167,7 +167,7 @@ describe('the roll call', () => {
   it.each([1, 2, 3, 4])('draws Pantemannen from 13 metres away, with time to reach a locker before he reaches the register, seed %i', (seed) => {
     const { sim, site } = opened(1, seed)
     const { body } = sim.players.get('p0')!
-    const isReachable = regionFrom(body)
+    const isReachable = createRegion(body)
     const spot = Array.from({ length: 48 }, (_, step) => ({ floor: site.floor, x: site.x + Math.sin((step * Math.PI) / 24) * 13, z: site.z + Math.cos((step * Math.PI) / 24) * 13 }))
       .find((place) => isReachable(place) && !inRoom(place, site) && !sim.world.clear(place.floor, place, body, 1.6))!
     const wayToHide = Math.min(...lockers.filter((locker) => inRoom(locker, site)).map((locker) => distance(locker, body)))
@@ -184,25 +184,25 @@ describe('the roll call', () => {
 })
 
 describe('what a player is told', () => {
-  const placesFor = (sim: Simulation, id: string) => {
+  const listPlaces = (sim: Simulation, id: string) => {
     const snapshot = sim.snapshot(id)
-    return goalsFor(snapshot, snapshot.players.find((player) => player.id === id)!, []).filter(({ kind }) => kind === 'objective').flatMap(({ places }) => places)
+    return listGoals(snapshot, snapshot.players.find((player) => player.id === id)!, []).filter(({ kind }) => kind === 'objective').flatMap(({ places }) => places)
   }
 
   it('leads everybody to the register, and afterwards only those outside', () => {
-    const { sim } = teamOf(3, 1, 4)
+    const { sim } = createTeam(3, 1, 4)
     sim.objectives.launch('rollcall')
-    for (const id of ['p0', 'p1', 'p2']) expect(placesFor(sim, id)).toHaveLength(1)
+    for (const id of ['p0', 'p1', 'p2']) expect(listPlaces(sim, id)).toHaveLength(1)
     const open = opened(3).sim
     put(open, 'p2', START)
-    expect(['p0', 'p1', 'p2'].map((id) => placesFor(open, id).length)).toEqual([0, 0, 1])
+    expect(['p0', 'p1', 'p2'].map((id) => listPlaces(open, id).length)).toEqual([0, 0, 1])
   })
 
   it('sends everybody to the register before the first name', () => {
-    const { sim } = teamOf(3, 1, 4)
+    const { sim } = createTeam(3, 1, 4)
     sim.objectives.launch('rollcall')
     const read = (id: string) => {
-      const [place] = placesFor(sim, id)
+      const [place] = listPlaces(sim, id)
       return describeTask(sim.snapshot(id), id, { kind: 'objective', place, room: '', distance: 1, ahead: place, path: [place] })
     }
     for (const id of ['p0', 'p1', 'p2']) expect(read(id)).toMatchObject({ icon: 'register', text: strings.steps.register.together, places: [] })

@@ -6,7 +6,7 @@ import { PUB } from '../../../shared/objectives/pubPlaces.ts'
 import type { Point } from '../../../shared/map/world.ts'
 import type { Cast } from '../characters/character.ts'
 import { UP } from '../engine/geometry.ts'
-import { levelOf, turnTo } from '../engine/shapes.ts'
+import { getFloorLevel, getTurn } from '../engine/shapes.ts'
 import type { Glasses } from '../objects/glasses.ts'
 import { type GuestFigure, type GuestName, createGuest } from './guestFigure.ts'
 
@@ -83,7 +83,7 @@ export class Guests {
 
   private seat(seat: number, players: readonly Point[], eye: THREE.Vector3, glasses: Glasses) {
     const spot = pubSeats[seat]!
-    const floor = levelOf(PUB.floor) + spot.y - CHAIR_HEIGHT
+    const floor = getFloorLevel(PUB.floor) + spot.y - CHAIR_HEIGHT
     if (!frustum.intersectsSphere(bounds.set(place.set(spot.x, floor + BOUNDS.height, spot.z), BOUNDS.radius))) return
     const index = pickFigure(seat)
     const figure = this.figures[index]!
@@ -95,7 +95,7 @@ export class Guests {
     const lifted = smoothstep(this.lift, pickShare(seat, 4) * 0.25, 1)
     glasses.put(blend(figure.resting, figure.lifted, lifted).premultiply(matrix), DRINK.fill)
     const watched = closest([...players], (player) => distance(player, spot))
-    const turning = watched ? clamp(turnTo(spot.yaw, bearing(spot, watched)), -FURTHEST_TURN, FURTHEST_TURN) : 0
+    const turning = watched ? clamp(getTurn(spot.yaw, bearing(spot, watched)), -FURTHEST_TURN, FURTHEST_TURN) : 0
     poses.setXYZ(mesh.count, lifted, lerp(DRINK.nod * lifted, 0.05, this.attention), turning * this.attention)
     mesh.setMatrixAt(mesh.count, matrix.multiply(glass.makeTranslation(figure.neck)))
     mesh.setColorAt(mesh.count++, pickTint(seat, color))
