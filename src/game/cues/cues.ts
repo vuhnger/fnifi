@@ -221,6 +221,7 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   warp: (event) => [['pipeKnock', { ...at(event, 2.8), gain: 1.1, rate: 0.6 }], ['powerDown', { ...at(event, 2.8), gain: 0.5, rate: 1.8 }]],
   radio: () => [['depositBeep', { gain: 0.5, rate: 0.5 }], ['mumble', { gain: 0.5, rate: 1.3 }]],
   surgeon: (event) => surgeonCues[event.act]?.(event) ?? [],
+  reply: ({ isRight }) => (isRight ? [['chalk', { gain: 0.8, rate: 0.9 }], ['chalk', { gain: 1, rate: 1.1 }, 0.2]] : []),
   guardRobot: (event) => guardRobotCues[event.act](event),
   drone: (event) => droneCues[event.act](event),
   possession: (event) => possessionCues[event.act]?.(event) ?? [],

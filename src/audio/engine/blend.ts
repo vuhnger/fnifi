@@ -50,6 +50,7 @@ const oneShotTraits: Record<OneShotName, Trait> = {
   tapRun: effect(0.6, 1, 2), flush: effect(0.8, 1, 2.6), rummage: effect(0.6, 1, 1.8), knock: effect(0.9, 2, 2.6), bookDrop: effect(0.8, 1, 2.6),
   sniff: effect(0.75, 2, 2), chuckle: effect(0.8, 2, 2.6), stab: effect(1, 3), tearing: effect(0.9, 3), boneSaw: effect(1, 3), grinding: effect(0.9, 3), feast: effect(1, 3), teethChatter: effect(0.9, 3, 2.6), snowStep: effect(0.85, 2, 2.8), exhale: effect(0.7, 2, 2.2), plunge: effect(0.95, 2, 4),
   instruments: effect(0.75, 2, 2.6), sawStart: effect(1, 3, 5), hardStep: effect(0.95, 2, 3), ratchet: effect(0.7, 2, 2.4), springSnap: effect(1, 3, 4), wireTwang: effect(0.85, 3, 3.5), gasHiss: effect(0.8, 3, 3),
+  chalk: effect(0.6, 1, 2.6), chalkScreech: effect(1, 3, 5),
   servo: effect(0.6, 2, 2.6), counting: effect(0.8, 2, 2.2), explosion: effect(2.4, 5, 14),
   stingerCluster: scored(0.95), stingerDrop: effect(0.9, 3), stingerScrape: scored(0.85), heartbeat: { ...scored(1.7, 4), bus: 'heart' },
 }

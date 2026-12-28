@@ -4,6 +4,7 @@ import { Flow } from '../../shared/map/flow.ts'
 import { cellCenter, findSteps, nearestCell, stepTo, walkableLine } from '../../shared/map/grid.ts'
 import { findPath, isOpenOn } from '../../shared/map/nav.ts'
 import { bearing, closest, wrapAngle } from '../../shared/common/math.ts'
+import { Coursework } from '../../shared/objectives/assignment.ts'
 import { Lecture } from '../../shared/objectives/lecture.ts'
 import { inRoom } from '../../shared/objectives/objective.ts'
 import { isBottleNight, nightOn } from '../../shared/game/nights.ts'
@@ -15,7 +16,7 @@ import { soothe } from './nursery.ts'
 import { CLASS_NIGHT, SURGEON_NIGHT } from './nights.ts'
 import { type Player, Simulation } from '../../shared/game/simulation.ts'
 import { PUB, pubSwitches } from '../../shared/objectives/pubPlaces.ts'
-import { siteRooms, standAt } from '../../shared/objectives/sites.ts'
+import { ahead, siteRooms, standAt } from '../../shared/objectives/sites.ts'
 import { type CrowdView, type GameEvent, type ObjectiveView, type SiteKind, type SiteView, canBeHelped, canDrink, finaleStages } from '../../shared/game/state.ts'
 import type { Body } from '../../shared/map/world.ts'
 import { inFrontOfMachine, jumpOnto } from './bot.ts'
@@ -230,6 +231,8 @@ export class Team {
     if (drone) return { isSurgeon: false, body: drone, target: drone.target, isPresent: true, isChasing: true, sees: (seen) => this.isInView(drone, seen) }
     const demon = this.demon()
     if (demon) return demon
+    const professor = this.professor()
+    if (professor?.isChasing) return professor
     const { night } = this.sim
     const foes = [...(nightOn(night).kind === 'surgeon' ? [] : [this.collector()]), ...(isBottleNight(night) ? [] : [this.butcher()])]
     const urgency = ({ isPresent, isChasing, target, body }: Foe) => (isPresent ? 0 : 2000) + (isChasing ? 0 : 1000) + (target === player.id ? 0 : 500) + gap(body, player.body)
@@ -245,6 +248,12 @@ export class Team {
     if (!demon) return null
     const nearest = [...this.sim.standing()].sort((a, b) => gap(a.body, demon) - gap(b.body, demon))[0]
     return { isSurgeon: false, body: demon, target: nearest?.id ?? null, isPresent: true, isChasing: demon.state === 'hunt', sees: (player) => this.isInView(demon, player) }
+  }
+
+  private professor(): Foe | null {
+    const { lecturer } = this.sim
+    const view = lecturer.isPresent ? lecturer.view() : null
+    return view && { isSurgeon: false, body: view, target: view.target, isPresent: true, isChasing: lecturer.isHunting, sees: (player) => this.isInView(view, player) }
   }
 
   private collector(): Foe {
@@ -448,9 +457,27 @@ export class Team {
     return { key: site ? `site${site.id}` : `refuge${refuge.x}`, at: site ? standAt(site) : refuge, near: 0.5, arrive }
   }
 
+  private handIn(player: Player, { sites, assignment }: ObjectiveView): Goal | null {
+    const { current } = this.sim.objectives
+    if (!assignment || !(current instanceof Coursework) || assignment.stage === 'hunt') return null
+    if (assignment.stage === 'board') {
+      const isCalled = assignment.called === player.id
+      const reply = () => this.sim.act(player.id, { type: 'reply', choice: current.question!.answer })
+      return isCalled ? { key: 'board', at: ahead({ ...current.hall, yaw: current.hall.yaw + Math.PI }, 1.6), near: 0.8, arrive: reply } : null
+    }
+    const tray = sites.at(-1)!
+    const isWaiting = assignment.missing.length > 0 || tray.assigned !== player.id
+    const hold = () => {
+      if (!isWaiting && player.hold?.kind !== 'objective') this.sim.act(player.id, { type: 'hold', kind: 'objective', site: tray.id })
+    }
+    const spot = isWaiting ? current.hall.seats[Number(player.id.slice(1))].stand : standAt(tray)
+    return { key: `tray${isWaiting}`, at: spot, near: 0.6, arrive: hold }
+  }
+
   private duty(player: Player, objective: ObjectiveView): Goal | null {
     if (objective.kind === 'rollcall') return this.answerRoll(player, objective)
     if (objective.pub?.stage === 'guests' && inRoom(player.body, PUB)) return this.lightPub(player, objective)
+    if (objective.assignment && objective.assignment.stage !== 'search') return this.handIn(player, objective)
     const site = objective.sites.find((entry) => entry.assigned === player.id) ?? this.abandoned(player, objective) ?? this.lockFor(player, objective)
     if (!site || site.state === 'done') return null
     const arrive = () => {

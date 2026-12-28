@@ -29,6 +29,7 @@ function show() {
   if (death) scares.attack(camera, death, () => number('room', 4), isCalm)
   else if (operation) scares.operate(camera, operation, () => number('room', 4), isCalm)
   else if (breed) scares.devour(camera, breed, () => number('room', 4), isCalm)
+  else if (query.get('caught') === 'lecturer') scares.grade(camera, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'drone') scares.blast(camera, () => number('room', 4), isCalm)
   else if (query.get('caught') === 'follower') scares.freeze(camera, () => number('room', 4), isCalm)
   else scares.play({

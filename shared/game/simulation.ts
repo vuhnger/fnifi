@@ -15,6 +15,7 @@ import { Stalking } from '../monster/stalking.ts'
 import { Intrusion } from '../monster/intrusion.ts'
 import { Follower } from '../monster/follower.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
+import { Lecturer } from '../monster/lecturer.ts'
 import { Laptops } from '../objects/laptops.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
 import { canHide, inFrontOf } from '../player/hiding.ts'
@@ -170,6 +171,7 @@ export class Simulation {
   readonly abduction: Abduction
   readonly kidnapping: Kidnapping
   readonly possession: Possession
+  readonly lecturer: Lecturer
   readonly lift = new Lift(this)
   readonly universe: Universe
   readonly diving: Diving
@@ -231,6 +233,7 @@ export class Simulation {
     this.abduction = new Abduction(this, seed + 3)
     this.kidnapping = new Kidnapping(this)
     this.possession = new Possession(this, createRng((seed ^ 0x3b9aca07) >>> 0))
+    this.lecturer = new Lecturer(this, createRng((seed ^ 0x71c9a5e3) >>> 0))
     this.objectives = new Objectives(this, createRng((seed ^ 0x9e3779b9) >>> 0))
     this.universe = new Universe(this, (seed ^ 0x5bd1e995) >>> 0)
     this.diving = new Diving(this, (seed ^ 0x1b56c4e9) >>> 0)
@@ -423,7 +426,7 @@ export class Simulation {
   }
 
   private clearThreats() {
-    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.follower, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.lookouts, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession]) threat.reset()
+    for (const threat of [this.monster, this.theft, this.microwave, this.printer, this.laptops, this.stench, this.surgeon, this.follower, this.guardRobot, this.drone, this.turns, this.traps, this.shouting, this.emoting, this.lookouts, this.mimic, this.lookalike, this.abduction, this.depths, this.kidnapping, this.possession, this.lecturer]) threat.reset()
   }
 
   proceed(id: string) {
@@ -682,6 +685,7 @@ export class Simulation {
     this.monster.sawHide(player, id)
     this.surgeon.sawHide(player)
     this.possession.sawHide(player, id)
+    this.lecturer.sawHide(player)
     player.status = 'hidden'
     player.locker = id
     player.speed = 0
@@ -813,6 +817,7 @@ export class Simulation {
     this.phase = 'ending'
     this.curtainIn = FALSE_ENDING_SECONDS
     this.surgeon.reset()
+    this.lecturer.reset()
     this.emit({ type: 'over', phase: 'ending' })
   }
 
@@ -901,6 +906,7 @@ export class Simulation {
     this.drone.update(dt)
     this.kidnapping.update(dt)
     this.possession.update(dt)
+    this.lecturer.update(dt)
     this.traps.update(dt)
     this.mimic.update(dt)
     if (this.phase !== 'playing') return
@@ -1174,6 +1180,7 @@ export class Simulation {
       guardRobot: this.guardRobot.view(),
       drone: this.drone.view(),
       possession: this.phase === 'playing' ? this.possession.view() : null,
+      lecturer: this.lecturer.view(),
       traps: this.traps.view(),
       finale: this.finale?.view() ?? null,
       microwave: this.microwave.view(),

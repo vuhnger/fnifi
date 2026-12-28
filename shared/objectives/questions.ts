@@ -25,11 +25,13 @@ const formatBinary = (value: number) => value.toString(2).padStart(8, '0').repla
 const formatHex = (value: number) => `0x${value.toString(16).toUpperCase().padStart(2, '0')}`
 const swapNibbles = (value: number) => ((value & 15) << 4) | (value >> 4)
 
-function ask(rng: Rng, kind: QuestionKind, given: string[], right: string, wrong: readonly string[]): Question {
-  const others = shuffled(rng, [...new Set(wrong)].filter((choice) => choice !== right)).slice(0, CHOICES - 1)
+export function mixChoices(rng: Rng, right: string, wrong: readonly string[]) {
+  const others = [...new Set(wrong)].filter((choice) => choice !== right).slice(0, CHOICES - 1)
   const choices = shuffled(rng, [right, ...others])
-  return { kind, given, choices, answer: choices.indexOf(right) }
+  return { choices, answer: choices.indexOf(right) }
 }
+
+const ask = (rng: Rng, kind: QuestionKind, given: string[], right: string, wrong: readonly string[]): Question => ({ kind, given, ...mixChoices(rng, right, shuffled(rng, wrong)) })
 
 const mistakesFor = (value: number) => [value ^ 1, value ^ 2, value ^ 4, value ^ 8, swapNibbles(value)].filter((mistake) => mistake > 0)
 

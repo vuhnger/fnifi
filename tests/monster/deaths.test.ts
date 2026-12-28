@@ -4,7 +4,7 @@ import { SURGEON_NIGHT } from '../support/nights.ts'
 import { teamOf } from '../support/team.ts'
 import { createRng } from '../../shared/common/rng.ts'
 import { oneShotNames } from '../../src/audio/engine/synth.ts'
-import { DeathDeck, blastSounds, deathSounds, devouringSounds, operationSounds } from '../../src/game/cues/deaths.ts'
+import { DeathDeck, blastSounds, deathSounds, devouringSounds, gradingSounds, operationSounds } from '../../src/game/cues/deaths.ts'
 import { deathNames, deathOf } from '../../src/render/monster/deaths/deaths.ts'
 import { chooseYaw, glanceAt } from '../../src/render/monster/deaths/deathStage.ts'
 import * as amputation from '../../src/render/monster/deaths/amputationTimes.ts'
@@ -18,6 +18,8 @@ import { BARE, DEVOUR_SECONDS, EATEN_AT, FEEDING, OVER_AT, THROWN_AT } from '../
 import { FLOORED_AT, blastLight } from '../../src/render/monster/deaths/blast.ts'
 import { joltAt, plungeAt, struggleAt, surgeryLight } from '../../src/render/monster/deaths/surgery.ts'
 import { CUT, DARK_AT, FALL_SECONDS, LOWER, PULL, STRIKES, STROKES, WASH } from '../../src/render/monster/deaths/surgeryTimes.ts'
+import { gradingLight } from '../../src/render/monster/deaths/grading.ts'
+import { STAMP_AT } from '../../src/render/monster/deaths/gradingTimes.ts'
 import { attackSeconds } from '../../src/game/player/attack.ts'
 import { FACE_SECONDS } from '../../src/render/monster/scares.ts'
 
@@ -247,6 +249,21 @@ describe('the blast', () => {
 
   it('names only existing sounds within the scene', () => {
     for (const [name, at] of blastSounds) {
+      expect(oneShotNames).toContain(name)
+      expect(at).toBeLessThan(FACE_SECONDS)
+    }
+  })
+})
+
+describe('the grading', () => {
+  it('stays lit until the mark is made and is dark before the scene ends', () => {
+    expect(gradingLight(STAMP_AT)).toBe(1)
+    expect(gradingLight(FACE_SECONDS)).toBe(0)
+    expect(countFlashes(gradingLight, STAMP_AT)).toBe(0)
+  })
+
+  it('names only existing sounds within the scene', () => {
+    for (const [name, at] of gradingSounds) {
       expect(oneShotNames).toContain(name)
       expect(at).toBeLessThan(FACE_SECONDS)
     }

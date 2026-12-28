@@ -61,6 +61,7 @@ const action = z.union([
   z.strictObject({ type: z.literal('command'), room: fourDigits, order: z.enum(['doors', 'lamp']) }),
   z.strictObject({ type: z.literal('code'), site: identifier, digits: fourDigits }),
   z.strictObject({ type: z.literal('relay') }),
+  z.strictObject({ type: z.literal('reply'), choice: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('lower'), yaw: angle }),
   z.strictObject({ type: z.literal('release') }),
   z.strictObject({ type: z.literal('exit') }),

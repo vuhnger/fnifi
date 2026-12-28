@@ -367,6 +367,8 @@ export const GUESTS = {
   riseDistance: [3, 8],
   strikes: 3,
 } as const
+export const ASSIGNMENT = { pages: { alone: 3, together: 2 }, apart: { together: 22, alone: 18 }, takeSeconds: 0.8, handInSeconds: 1.6, gatherSeconds: 60, boardReach: 2.8, answerSeconds: 32, secondsPerPart: 4, huntSeconds: 32 } as const
+export const LECTURER = { run: 4.7, walk: 2.4, reach: 1.25, windUpSeconds: 0.5, rageSeconds: 2.6, stunSeconds: 3, leaveSeconds: 0.7, repathSeconds: 0.3, searchSeconds: 3, seenCone: 0.6, sawHideRange: 9, turn: 5 } as const
 export const KIDNAPPING = { doorAt: 1.4, enterAt: 2, walkSeconds: 4, grabSeconds: 1, haulSeconds: 3.4, restSeconds: 0.9, armLength: 1 }
 export const POSSESSION = {
   seconds: 55,

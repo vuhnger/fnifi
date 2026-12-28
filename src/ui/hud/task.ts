@@ -1,9 +1,10 @@
-import { type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type PubView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
+import { type AssignmentStage, type AssignmentView, type FinaleView, type Foe, type LectureView, type ObjectiveView, type PlayerView, type PossessionView, type PubView, type SiteView, type RollView, type Snapshot, isPossessed, isUnharmed } from '../../../shared/game/state.ts'
 import { isTowerSpot } from '../../../shared/game/rules.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import type { Body } from '../../../shared/map/world.ts'
 import type { GoalKind, Guide, Way } from '../../game/player/guide.ts'
 import { fill, strings } from '../../locales/strings.ts'
+import { describeAssignment } from './assignment.ts'
 import type { IconName } from './icons.ts'
 import { describeDescent } from './descent.ts'
 import { describeLecture, shareOfLecture } from './lecture.ts'
@@ -83,6 +84,18 @@ function describeEvening({ sites }: ObjectiveView, pub: PubView, players: readon
   return { ...createTask(pub.stage === 'guests' ? 'switch' : 'glass', describePub(pub, players, self), 'goal'), places }
 }
 
+const assignmentIcons: Record<AssignmentStage, IconName> = { search: 'page', gather: 'tray', board: 'terminal', hunt: 'hide' }
+
+function describeCoursework({ left, limit, sites }: ObjectiveView, assignment: AssignmentView, players: readonly PlayerView[], self: string): Task {
+  const { stage, isFull, pages, called } = assignment
+  const text = describeAssignment(assignment, players, self)
+  const icon = stage === 'search' && isFull ? 'tray' : assignmentIcons[stage]
+  if (stage === 'hunt') return createTask(icon, text, 'danger')
+  if (stage === 'board') return { ...createTask(icon, text, called === self ? 'danger' : 'goal'), left: assignment.left }
+  const places = pages.map(({ holder }, index): Place => ({ icon: 'page', state: stateOf(sites[index]), share: sites[index].progress, isOwn: holder === self }))
+  return { ...createTask(icon, text, left < HURRY_SECONDS ? 'danger' : 'goal', left / limit), left, places }
+}
+
 const createTask = (icon: IconName, text: string, tone: Tone, share: number | null = null): Task => ({ icon, text, tone, share, left: null, places: [], isOrdered: false })
 
 function listVoters({ scene }: FinaleView, players: readonly PlayerView[], self: string): Place[] {
@@ -110,6 +123,7 @@ export function describeTask({ objective, finale, players, possession, descent }
   if (guide && guide.kind !== 'objective' && guide.kind !== 'stage') return describeGoal(guide.kind)
   if (objective?.lecture) return describeAudience(objective, objective.lecture, players, self, possession)
   if (objective?.pub) return objective.pub.stage === 'dark' ? null : describeEvening(objective, objective.pub, players, self)
+  if (objective?.assignment) return describeCoursework(objective, objective.assignment, players, self)
   if (objective) return describeObjective(objective, players, self, guide)
   if (finale) return describeFinale(finale, players, self)
   return player?.status === 'active' ? describeGoal('collect') : null

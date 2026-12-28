@@ -90,6 +90,9 @@ export class Attack {
     } else if (by === 'drone') {
       scares.blast(camera, reachFrom, calm)
       this.sounds.stagger()
+    } else if (by === 'lecturer') {
+      scares.grade(camera, reachFrom, calm)
+      this.sounds.grade()
     } else if (by === 'surgeon') {
       const operation = pick(Math.random, operationNames)
       scares.operate(camera, operation, reachFrom, calm)

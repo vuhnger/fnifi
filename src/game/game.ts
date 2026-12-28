@@ -48,7 +48,7 @@ import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
 import { figuresIn, findHolder, nearestTo } from './player/figures.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, uneaseInWater, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, senseLecturer, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, uneaseInWater, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -129,6 +129,9 @@ export class Game {
     power: ({ on }) => this.setPower(on),
     warp: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
     stalker: ({ floor, x, z }) => this.disturbLamps(floor, x, z, 1.4),
+    lecturer: ({ act, floor, x, z }) => {
+      if (act === 'write' || act === 'leave') this.disturbLamps(floor, x, z, 1.8)
+    },
     radio: ({ digits }) => (this.actions.aired = digits),
     throw: (event) => {
       this.view.scares.throw(event)
@@ -428,10 +431,11 @@ export class Game {
     const follower = senseFollower(snapshot, watched.floor, camera.position, facing, this.world)
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
+    const lecturer = senseLecturer(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
     const crowd = senseCrowd(snapshot.finale, watched.floor, camera.position, facing, this.world)
     const toddler = senseToddler(snapshot.finale, self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, follower, friend, drone, crowd, toddler, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
+    const worst = [surgeon, follower, friend, drone, crowd, toddler, lecturer, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths), uneaseInWater(snapshot.dive, watched))
     this.flicker(moment, felt)

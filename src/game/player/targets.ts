@@ -63,10 +63,10 @@ export type Surroundings = { world: World; items: Item[]; players: PlayerView[];
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
 export const isHold = (target: Target) => holds.has(target.kind) || target.action.type === 'hold'
 
-function siteTarget(site: SiteView, { kind, named }: ObjectiveView, self: PlayerView): Target {
+function siteTarget(site: SiteView, { kind, named, assignment }: ObjectiveView, self: PlayerView): Target {
   if (kind === 'code' && (site.state === 'waiting' || site.state === 'denied')) return { kind: 'keypad', site, usable: site.state !== 'denied', action: { type: 'code', site: site.id, digits: '' } }
   const free = site.holder === null || site.holder === self.id
-  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id) && (site.kind !== 'desk' || self.laden), action: { type: 'hold', kind: 'objective', site: site.id } }
+  return { kind: 'site', site, objective: kind, usable: free && (named === null || named === self.id) && (site.kind !== 'desk' || self.laden) && !(site.kind === 'page' && assignment?.isFull), action: { type: 'hold', kind: 'objective', site: site.id } }
 }
 
 function microwaveReady({ stage }: MicrowaveView, { bag }: PlayerView, powered: boolean): MicrowaveReady {

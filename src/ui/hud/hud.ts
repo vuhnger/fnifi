@@ -34,6 +34,7 @@ import { Plotter } from './plotter.ts'
 import { Print } from './print.ts'
 import { hudScale } from './scale.ts'
 import { Toolbar } from './toolbar.ts'
+import { BoardPanel, SheetPanel } from './sheet.ts'
 import { Shop } from './shop.ts'
 import { QuestionPanel, describeTrace } from './universe.ts'
 
@@ -93,6 +94,8 @@ export class Hud {
   private readonly trace = h('p')
   private readonly depth = h('p')
   private readonly question = new QuestionPanel()
+  private readonly sheet = new SheetPanel()
+  private readonly board = new BoardPanel()
   private readonly shop = new Shop()
   private readonly battery = h('i')
   private readonly lungs = h('i')
@@ -128,10 +131,10 @@ export class Hud {
     this.radio = h('p', { class: 'radio' }, this.radioKey, h('span', {}, strings.controls.actions.relay))
     this.root = h('div', { class: 'hud' },
       h('div', { class: 'top' }, h('div', {}, this.clock, this.bottles.root, this.deliveries.root, this.trace, this.depth), h('div', {}, this.task.root, this.toast), this.crew.root),
-      this.pins.root, this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.emotes.root,
+      this.pins.root, this.trance, this.footage, this.dot, this.prompt, this.progress, this.radio, this.emotes.root, this.sheet.root,
       h('div', { class: 'bottom' },
         h('div', { class: 'low' }, h('div', { class: 'cell', role: 'img', 'aria-label': hud.battery }, this.battery), this.lungsBox),
-        h('div', { class: 'centre' }, this.caption, this.question.root, this.shop.root, this.plotter.root, this.view, this.lookout.root, this.toolbar.root),
+        h('div', { class: 'centre' }, this.caption, this.question.root, this.board.root, this.shop.root, this.plotter.root, this.view, this.lookout.root, this.toolbar.root),
         h('div', { class: 'corner' }, this.print.root, this.plan.root)),
       this.lids,
       this.card, this.paper)
@@ -213,6 +216,8 @@ export class Hud {
     this.plotter.update(dt, state)
     this.shop.update(state.target?.kind === 'vending', snapshot, self)
     this.question.show(state.target?.kind === 'station' ? state.target.planet : null)
+    this.sheet.show(snapshot.objective?.assignment ?? null, snapshot.players)
+    this.board.show(snapshot.objective?.assignment ?? null, self.id)
     this.updateBars(state, dt)
     this.toolbar.update(self, state.tool, nameKey(bindings.throw))
     this.toolbar.root.hidden = state.spectating !== null

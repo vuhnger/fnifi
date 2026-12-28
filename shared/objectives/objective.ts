@@ -2,7 +2,7 @@ import { doors, roomAt } from '../map/building.ts'
 import { type Rng, between } from '../common/rng.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
 import { type Destination, type Placement, canUse, walkBetween, walkFrom } from './sites.ts'
-import type { EventOf, ObjectiveKind, ObjectiveView, RollView, SiteState } from '../game/state.ts'
+import type { AssignmentView, EventOf, ObjectiveKind, ObjectiveView, RollView, SiteState } from '../game/state.ts'
 import type { Body } from '../map/world.ts'
 import { clamp, distance } from '../common/math.ts'
 
@@ -138,6 +138,9 @@ export abstract class Objective {
   relay(player: Player): void
   relay() {}
 
+  reply(player: Player, choice: number): void
+  reply() {}
+
   get bearer(): string | null {
     return null
   }
@@ -166,6 +169,11 @@ export abstract class Objective {
   }
 
   protected get pub(): ObjectiveView['pub'] {
+    return null
+  }
+
+  protected assignmentFor(viewer: string | undefined): AssignmentView | null
+  protected assignmentFor(): AssignmentView | null {
     return null
   }
 
@@ -303,6 +311,7 @@ export abstract class Objective {
       roll: this.roll,
       lecture: this.lecture,
       pub: this.pub,
+      assignment: this.assignmentFor(viewer),
       sites: this.sites.map((site) => ({
         id: site.id,
         kind: site.kind,
