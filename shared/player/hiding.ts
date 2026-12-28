@@ -8,7 +8,7 @@ const STEP_OUT = 0.7
 
 export const inFrontOf = (locker: Locker): Body => ({ floor: locker.floor, ...pointAhead(locker, locker.yaw, STEP_OUT) })
 
-export const doorstepOf = ({ locker, body }: Player) => (locker === null ? body : inFrontOf(lockers[locker]))
+export const findDoorstep = ({ locker, body }: Player) => (locker === null ? body : inFrontOf(lockers[locker]))
 
 export function canHide(world: World, body: Body, locker: Locker) {
   const front = inFrontOf(locker)

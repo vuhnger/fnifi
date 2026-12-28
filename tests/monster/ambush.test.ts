@@ -90,10 +90,10 @@ describe('an ambush', () => {
   it('waits for a player in the next room to come to the door', () => {
     const { sim, ada } = scenes.at(-1)!
     const { door } = (sim as unknown as { ambush: { trap: { door: Door } } }).ambush.trap
-    const roomOf = ({ floor, x, z }: Body) => roomAt(floor, x, z)!.id
+    const roomId = ({ floor, x, z }: Body) => roomAt(floor, x, z)!.id
     const offsets = Array.from({ length: 21 }, (_, index) => (index - 10) * 0.5)
     const near = offsets.flatMap((dx) => offsets.map((dz) => ({ floor: door.floor, x: door.x + dx, z: door.z + dz }))).filter(isWalkable)
-    const beside = near.filter((spot) => gap(spot, door) < AMBUSH.burstDistance - 0.5 && !door.rooms.includes(roomOf(spot)))
+    const beside = near.filter((spot) => gap(spot, door) < AMBUSH.burstDistance - 0.5 && !door.rooms.includes(roomId(spot)))
     expect(beside.length).toBeGreaterThan(0)
     ada.body = beside[0]
     sim.update(STEP)
