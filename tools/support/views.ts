@@ -23,6 +23,7 @@ export const VIEWS = {
   hall: 'objectives/lecture.html#stage=watch',
   footage: 'objectives/lecture.html#stage=cut&seconds=5',
   demon: 'objectives/lecture.html#stage=hunt&seconds=4',
+  pub: 'objectives/pub.html#stage=guests&players=1&beam=1&x=108.4&z=-4.4&yaw=-2',
   spider: 'oddities/haunt.html#form=spider&beam=1',
   giant: 'oddities/haunt.html#form=giant&beam=1',
   dragger: 'oddities/haunt.html#form=dragger&beam=1',

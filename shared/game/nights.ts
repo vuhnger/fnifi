@@ -62,7 +62,7 @@ const nights: readonly Night[] = [
     rules: { arrival: 55, walk: 1.5, run: 4.1, patrolRide: 3, ride: 5.6, sight: 13, noticeSeconds: 1.3, hearing: 0.8, lockerChance: 0.08, searchSeconds: 12, scareGap: [54, 96], blackouts: [], rush: false, thief: false },
   },
   {
-    ...bottles, ease: [1, 0.5, 0], dangers: ['stalker', 'ambush', 'sacks', 'drone'], forms: ['man', 'spider'], mourners: 2, conditions: ['fog', 'flood'], errands: [['rounds'], ['code', 'call']], isShuffled: false, destinations: ['tower'], key: null,
+    ...bottles, ease: [1, 0.5, 0], dangers: ['stalker', 'ambush', 'sacks', 'drone'], forms: ['man', 'spider'], mourners: 2, conditions: ['fog', 'flood'], errands: [['rounds'], ['beers'], ['code', 'call']], isShuffled: false, destinations: ['tower'], key: null,
     rules: { arrival: 51, walk: 1.6, run: 4.3, patrolRide: 3.2, ride: 6, sight: 14, noticeSeconds: 1.1, hearing: 0.9, lockerChance: 0.14, searchSeconds: 15, scareGap: [46, 82], blackouts: [], rush: false, thief: true },
   },
   {

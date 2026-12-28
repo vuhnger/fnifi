@@ -48,7 +48,7 @@ describe('the objective while a teammate needs help', () => {
     const alone = show(sim, change(snapshot, 'p1', troubles[trouble]))
     expect(alone).toEqual(show(sim, snapshot))
     expect([undefined, 'objective']).toContain(alone.goal)
-    expect(alone.task).toMatchObject({ left: snapshot.objective!.left })
+    expect(alone.task).toMatchObject({ left: kind === 'beers' ? null : snapshot.objective!.left })
   })
 
   const stages = (Object.keys(finaleStages) as Foe[]).flatMap((foe) => finaleStages[foe].map((name, stage) => ({ foe, name, stage })))

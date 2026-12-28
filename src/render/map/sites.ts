@@ -6,10 +6,11 @@ import { createTerminalDesk } from '../objects/terminal.ts'
 import { canvasOf, textureOf, tilingTextureOf } from '../engine/canvas.ts'
 import { Register } from './register.ts'
 
-type StandingKind = Exclude<SiteKind, 'load' | 'register' | 'seat'>
+const furniture = ['load', 'register', 'seat', 'glass'] as const
+type StandingKind = Exclude<SiteKind, (typeof furniture)[number]>
 type StandingSite = SiteView & { kind: StandingKind }
 
-const isStanding = (site: SiteView): site is StandingSite => site.kind !== 'load' && site.kind !== 'register' && site.kind !== 'seat'
+const isStanding = (site: SiteView): site is StandingSite => !furniture.includes(site.kind as (typeof furniture)[number])
 
 const lights: Record<SiteState, number> = { idle: 0xffa63d, held: 0xfff0c8, engaged: 0x7ce08a, waiting: 0x8a2a1c, denied: 0xff3420, done: 0x2c5a34 }
 

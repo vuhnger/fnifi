@@ -4,7 +4,8 @@ import type { PenguinsView } from '../../../shared/oddities/penguins.ts'
 import type { PondView } from '../../../shared/oddities/pond.ts'
 import { decayNight, wrongnessOf } from '../../../shared/oddities/distortion.ts'
 import { approach } from '../../../shared/common/math.ts'
-import type { MicrowaveView, PlayerView } from '../../../shared/game/state.ts'
+import { PUB } from '../../../shared/objectives/pubPlaces.ts'
+import { type MicrowaveView, type PlayerView, type PubView, isPubClosed } from '../../../shared/game/state.ts'
 import { Areas } from './areas/areas.ts'
 import type { Assets } from '../engine/assets.ts'
 import { Breaches } from './shell/breaches.ts'
@@ -46,6 +47,9 @@ import { createTowerShell } from './shell/tower.ts'
 
 const SHADOW_REACH = 40
 const WORSENING_RATE = 0.7
+const BLINK_SECONDS = 0.4
+const DARK_PUB = { room: PUB.room, ceiling: 0, exits: 0, glows: 0 }
+const LOW_PUB = { room: PUB.room, ceiling: 0, exits: 1, glows: 0.4 }
 
 export class Building {
   readonly root = new THREE.Group()
@@ -69,6 +73,7 @@ export class Building {
   private readonly signs = buildSigns()
   private readonly finish = new Finish(this.root)
   private reach = { structure: 0, detail: 0, shadow: SHADOW_REACH }
+  private pubBlink = 0
   private readonly outside: ReturnType<typeof buildOutside>
   private time = 0
   private wrongness = 0
@@ -162,8 +167,17 @@ export class Building {
     this.lamps.isMicrowaveLit = view.stage === 'running'
   }
 
+  showPub(view: PubView | null, dt: number) {
+    const isClosed = isPubClosed(view)
+    this.landmarks.pub.close(isClosed)
+    this.pubBlink = view?.stage === 'guests' ? BLINK_SECONDS : Math.max(0, this.pubBlink - dt)
+    const isDark = view?.stage === 'dark' || (!isClosed && this.pubBlink > 0)
+    this.lamps.dim(isDark ? DARK_PUB : view?.stage === 'guests' ? LOW_PUB : null)
+  }
+
   showPenguins(view: PenguinsView | null, players: readonly PlayerView[]) {
-    this.landmarks.pub.penguins.show(view, players)
+    const { pub } = this.landmarks
+    pub.penguins.show(pub.isClosed ? null : view, players)
   }
 
   showPond(view: PondView | null, players: readonly PlayerView[]) {

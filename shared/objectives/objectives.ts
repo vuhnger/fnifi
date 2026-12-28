@@ -1,5 +1,5 @@
 import type { Objective, Setting } from './objective.ts'
-import { destinationFor, launchers, planFor } from './plays.ts'
+import { certain, destinationFor, launchers, planFor, required } from './plays.ts'
 import { type Rng, between } from '../common/rng.ts'
 import { FAILURE_NOISE, OBJECTIVE_TRUCE_SECONDS } from '../game/rules.ts'
 import type { Player, Simulation } from '../game/simulation.ts'
@@ -57,6 +57,14 @@ export class Objectives {
     return (this.truce > 0 && !this.sim.finale) || (this.current?.needsPeace ?? false)
   }
 
+  get isOwing() {
+    return this.isRequired || this.plan.some((kind) => required.has(kind))
+  }
+
+  private get isRequired() {
+    return this.current !== null && required.has(this.current.kind)
+  }
+
   act(player: Player, action: ObjectiveAction) {
     if (action.type === 'code') this.current?.enter(player, action.site, action.digits)
     else if (action.type === 'relay') this.current?.relay(player)
@@ -68,10 +76,11 @@ export class Objectives {
     this.truce = Math.max(0, this.truce - dt)
     if (!this.current) {
       this.calm -= dt
-      if (this.calm <= 0 && this.plan.length > 0 && this.sim.deposited < this.sim.quota) this.launch(this.plan[0], this.destination)
+      if (this.sim.deposited >= this.sim.quota) this.dropOptional()
+      if (this.calm <= 0 && this.plan.length > 0) this.launch(this.plan[0], this.destination)
       return
     }
-    if (this.sim.deposited >= this.sim.quota) this.lapse()
+    if (this.sim.deposited >= this.sim.quota && !this.isRequired) this.lapse()
     this.advance(dt)
   }
 
@@ -108,8 +117,13 @@ export class Objectives {
 
   private postpone() {
     this.calm = RETRY_SECONDS
-    if (++this.attempts >= LAUNCH_ATTEMPTS && this.plan[0] !== 'lecture') this.moveOn()
+    if (++this.attempts >= LAUNCH_ATTEMPTS && !certain.has(this.plan[0])) this.moveOn()
     return false
+  }
+
+  private dropOptional() {
+    this.plan = this.plan.filter((kind) => required.has(kind))
+    this.calm = Math.min(this.calm, RETRY_SECONDS)
   }
 
   private moveOn(destination: Destination | null = null) {

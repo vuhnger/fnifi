@@ -70,6 +70,10 @@ export class Actors {
     return this.friends.find((friend) => friend.id === id)?.root
   }
 
+  sip(id: string, share: number, glass: THREE.Matrix4) {
+    return this.friends.find((friend) => friend.id === id)?.sip(share, glass) ?? false
+  }
+
   shout(id: string, call: Shout) {
     this.friends.find((friend) => friend.id === id)?.shout(call)
   }

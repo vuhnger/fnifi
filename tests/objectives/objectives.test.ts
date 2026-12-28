@@ -21,8 +21,8 @@ import { describeStep, siteText } from '../../src/ui/hud/objectives.ts'
 import { type Team, siteKinds, teamOf, teamSizes } from '../support/team.ts'
 import { bottleNights, teamsOn } from '../support/nights.ts'
 
-const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4 }
-const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['rounds', 'rollcall', 'lecture'].includes(kind))
+const nightOf: Record<PlannedKind, number> = { switches: 1, rounds: 2, code: 2, vault: 3, shutter: 4, call: 3, delivery: 3, rollcall: 4, lecture: 4, beers: 2 }
+const splitting: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['rounds', 'rollcall', 'lecture', 'beers'].includes(kind))
 
 type Outcome = Extract<GameEvent, { type: 'objective' }>['state']
 
@@ -134,7 +134,7 @@ describe('the far ends of the building', () => {
 describe('sites', () => {
   it.each(bottleNights)('stand in rooms that can be reached on night %i', (night) => {
     const open = regionFrom(START, { doorPenalty: (door) => (passages[door]!.opensNight > night ? Infinity : 0) })
-    for (const kind of siteKinds) {
+    for (const kind of siteKinds.filter((entry) => entry !== 'glass')) {
       const offered = roomsFor(kind, night)
       expect(offered.length, kind).toBeGreaterThan(1)
       for (const room of offered) {
@@ -236,7 +236,7 @@ describe('playing an objective', () => {
     expect(player.battery).toBe(0.5)
   })
 
-  const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall', 'lecture'].includes(kind))
+  const chores: readonly PlannedKind[] = objectiveKinds.filter((kind) => !['call', 'delivery', 'rollcall', 'lecture', 'beers'].includes(kind))
 
   it.each(chores.flatMap((kind) => [false, true].map((isReversed) => ({ kind, isReversed }))))('$kind can be done by one player while the other stays away, reversed: $isReversed', ({ kind, isReversed }) => {
     const { sim } = started(kind, 2)

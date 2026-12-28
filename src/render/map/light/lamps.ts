@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type Door, FLOOR_HEIGHT, type Floor } from '../../../../shared/map/building.ts'
+import { type Door, FLOOR_HEIGHT, type Floor, roomAt } from '../../../../shared/map/building.ts'
 import { wrongnessOf } from '../../../../shared/oddities/distortion.ts'
 import { approach, clamp } from '../../../../shared/common/math.ts'
 import { createRng } from '../../../../shared/common/rng.ts'
@@ -13,8 +13,10 @@ import type { ExitSign } from '../signs/signs.ts'
 import { swayOf, toneOf } from './tones.ts'
 
 type Mood = 'steady' | 'failing' | 'dead' | 'fixed'
-type Lamp = LampSpot & { mood: Mood; seed: number; level: number; shown: number; distance: number; color: number; strength: number }
+type Lamp = LampSpot & { room: string | undefined; mood: Mood; seed: number; level: number; shown: number; distance: number; color: number; strength: number }
 type Slot = { light: THREE.PointLight; lamp: Lamp | null; next: Lamp | null; fade: number }
+
+export type Dimming = { room: string; ceiling: number; exits: number; glows: number }
 
 const REACH = 26
 const LIGHT_REACH = 13
@@ -74,7 +76,9 @@ function createLight() {
   return light
 }
 
-const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0 })
+const findRoom = ({ floor, x, z }: Pick<Door, 'floor' | 'x' | 'z'>) => roomAt(floor, x, z)?.id
+
+const createGlow = (glow: typeof hotTubGlow): Lamp => ({ ...glow, room: findRoom(glow), y: glow.floor * FLOOR_HEIGHT + glow.y, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0 })
 
 export class Lamps {
   readonly root = new THREE.Group()
@@ -90,6 +94,7 @@ export class Lamps {
   private readonly indirect = new THREE.HemisphereLight(0xc9cdb8, 0x6b6455, 0)
   private outage = { x: 0, z: 0, floor: 0 as Floor, left: 0 }
   private powered = true
+  private dimmed: Dimming | null = null
   time = 0
   private count = 0
   private spill = 0
@@ -98,8 +103,8 @@ export class Lamps {
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
-    this.ceiling = spots.map((spot, index) => ({ ...spot, mood: 'dead', seed: index * 7.31, level: 0, shown: 0, distance: 0, ...toneOf(spot.area) }))
-    this.exits = exits.map(({ floor, x, y, z }) => ({ floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
+    this.ceiling = spots.map((spot, index) => ({ ...spot, room: findRoom(spot), mood: 'dead', seed: index * 7.31, level: 0, shown: 0, distance: 0, ...toneOf(spot.area) }))
+    this.exits = exits.map(({ floor, x, y, z }) => ({ room: findRoom({ floor, x, z }), floor, x, y: floor * FLOOR_HEIGHT + y - 0.25, z, hung: false, bright: false, area: null, mood: 'fixed', seed: 0, level: 1, shown: 1, distance: 0, color: 0x3cff8c, strength: 1.1 }))
     this.glows = [...pubGlows, hotTubGlow, gateGlow].map(createGlow)
     this.panels = createPanels(spots)
     this.root.add(this.panels, createWires(spots.filter(({ hung }) => hung)), this.indirect, ...this.slots.map(({ light }) => light))
@@ -134,6 +139,14 @@ export class Lamps {
     this.powered = on
   }
 
+  dim(dimmed: Dimming | null) {
+    this.dimmed = dimmed
+  }
+
+  private measureShare({ room }: Lamp, kind: 'ceiling' | 'exits' | 'glows') {
+    return this.dimmed && room === this.dimmed.room ? this.dimmed[kind] : 1
+  }
+
   keepTime(time: number) {
     if (Math.abs(time - this.time) > MOST_DRIFT) this.time = time
   }
@@ -159,8 +172,14 @@ export class Lamps {
     this.spill = 0
     this.near.length = 0
     this.updateCeiling(floor, x, y, z)
-    for (const lamp of this.exits) this.addNear(lamp, floor, x, y, z, 4)
-    if (this.powered) for (const lamp of this.glows) if (lamp.floor === floor) this.addNear(lamp, floor, x, y, z, 0)
+    for (const lamp of this.exits) {
+      lamp.level = this.measureShare(lamp, 'exits')
+      this.addNear(lamp, floor, x, y, z, 4)
+    }
+    if (this.powered) for (const lamp of this.glows) {
+      lamp.level = this.measureShare(lamp, 'glows')
+      if (lamp.floor === floor) this.addNear(lamp, floor, x, y, z, 0)
+    }
     if (this.powered && this.isMicrowaveLit) this.addNear(this.microwave, floor, x, y, z, 0)
     this.near.sort((a, b) => a.distance - b.distance)
     this.indirect.intensity += (0.045 + this.fill + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
@@ -173,7 +192,7 @@ export class Lamps {
     for (let index = 0; index < this.ceiling.length; index++) {
       const lamp = this.ceiling[index]!
       if (Math.abs(lamp.floor - floor) > 1 || Math.abs(lamp.x - x) > PANEL_REACH) continue
-      this.setLevel(lamp, index, this.levelOf(lamp))
+      this.setLevel(lamp, index, this.levelOf(lamp) * this.measureShare(lamp, 'ceiling'))
       if (!this.powered || lamp.mood === 'dead') continue
       this.addNear(lamp, floor, x, y, z, 0)
       this.spill += lamp.level * Math.exp(-lamp.distance / 4.5)

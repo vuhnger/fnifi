@@ -236,7 +236,7 @@ export class Simulation {
 
   get exitOpen() {
     if (nightOn(this.night).kind !== 'bottles') return this.finale?.opensExit || this.lastBottle === 'done'
-    return this.deposited >= this.quota && !this.exitKey.isLocked
+    return this.deposited >= this.quota && !this.objectives.isOwing && !this.exitKey.isLocked
   }
 
   get hasTruce() {
@@ -323,6 +323,7 @@ export class Simulation {
       taken: null,
       seat: null,
       concussed: 0,
+      drunk: 0,
       stench: 0,
       recovering: false,
       sheltered: 0,
@@ -945,6 +946,7 @@ export class Simulation {
     player.wounded = Math.max(0, player.wounded - dt)
     player.drugged = Math.max(0, player.drugged - dt)
     player.concussed = Math.max(0, player.concussed - dt)
+    player.drunk = Math.max(0, player.drunk - dt)
     player.sheltered = Math.max(0, player.sheltered - dt)
     if (this.isLit(player) && player.status === 'active') player.battery = Math.max(0, player.battery - (dt * this.universe.drain) / BATTERY_SECONDS)
     if (canBeHelped(player, this.night)) {
@@ -985,7 +987,7 @@ export class Simulation {
   private recover(player: Player) {
     this.emit({ type: 'revived', player: player.id, spared: player.recovering })
     player.sheltered = SHELTER_SECONDS
-    player.wounded = player.drugged = player.concussed = 0
+    player.wounded = player.drugged = player.concussed = player.drunk = 0
     player.status = 'active'
     player.recovering = false
     player.bleed = 0
@@ -1048,7 +1050,7 @@ export class Simulation {
   snapshot(viewer?: string): Snapshot {
     const players = [...this.players.values()].map((player): PlayerView => {
       const haste = player.hold ? this.haste(player) : 1
-      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed, seat } = player
+      const { id, name, color, look, body, yaw, pitch, speed, crouched, height, light, battery, bag, deliveries, status, locker, bleed, recovering, stench, hold, host, torchBackAt, taken, concussed, drunk, seat } = player
       return {
         id,
         name,
@@ -1072,6 +1074,7 @@ export class Simulation {
         taken,
         seat: seat && seat.yaw,
         concussed: Math.ceil(concussed),
+        drunk: Math.ceil(drunk),
         stench,
         hold: hold && { ...hold, pace: this.paceOf(player, hold) * haste, isShared: haste > 1 },
         emote: this.isLaden(player) ? null : this.emoting.viewOf(player),

@@ -40,6 +40,7 @@ export const siteRooms: Record<SiteKind, readonly RoomKind[]> = {
   desk: ['terminal', 'server', 'lab', 'seminar', 'office', 'exam'],
   register: ['auditorium', 'seminar'],
   seat: ['seminar', 'auditorium'],
+  glass: ['pub'],
 }
 
 export const ahead = (mount: Body & { yaw: number }, metres: number): Body => ({ floor: mount.floor, ...pointAhead(mount, mount.yaw, metres) })

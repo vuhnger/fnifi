@@ -7,7 +7,7 @@ import { TAU } from '../../shared/common/math.ts'
 import { type Hall, hallIn } from '../../shared/objectives/halls.ts'
 import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
-import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY } from '../../shared/game/rules.ts'
+import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, paceOf, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
 import { World } from '../../shared/map/world.ts'
@@ -52,6 +52,7 @@ export type Curtain = 'lobby' | 'playing' | 'paused' | 'won' | 'lost' | 'ending'
 type Moment = { film: Hall | null; dt: number; session: Session; snapshot: Snapshot; self: PlayerView; watched: PlayerView; isActive: boolean }
 
 const SHIVER = { from: 0.5, rarity: 1.5, beam: 0.4 }
+const SEATED_SECONDS = 1.1
 const FLICKER_RANGE = 22
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
@@ -130,6 +131,10 @@ export class Game {
     haunt: ({ act, player, floor, x, z }) => {
       const seconds = BLACKOUTS[act]
       if (seconds && player === this.session?.id) this.disturbLamps(floor, x, z, seconds)
+    },
+    seated: ({ player }, { players }) => {
+      const self = players.find(({ id }) => id === player)
+      if (self && player === this.session?.id) this.disturbLamps(self.floor, self.x, self.z, SEATED_SECONDS)
     },
     shout: ({ player, call }) => {
       this.view.actors.shout(player, call)
@@ -460,6 +465,7 @@ export class Game {
     const { guardRobot, monster } = snapshot
     if (guardRobot?.state === 'seize' && guardRobot.target === self.id && monster.target !== self.id) walker.face(dt, guardRobot)
     if (!isActive || this.isSeated) return
+    walker.tipsy = this.drunkenness(self)
     walker.isSkiing = self.emote?.emote === 'ski'
     const intent = controls.intent()
     if (walker.step(dt, { ...intent, sprint: intent.sprint && !self.laden, crouch: intent.crouch || self.emote?.emote === 'row' }, this.world, paceOf(self))) sounds.ownStep(walker.crouched, walker.sprinting, isFlooded(snapshot.condition, walker.body))
@@ -508,7 +514,7 @@ export class Game {
 
   private draw(moment: Moment, { isSeen, isChasing }: Threat) {
     const { dt, session, snapshot, self, watched, film } = moment
-    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, breath } = this.view
+    const { stage, building, items, sites, actors, scares, oddities, mourners, echoes, traps, laptops, load, space, breath, pub } = this.view
     const eye = stage.camera.position
     this.develop(snapshot.night)
     stage.dread = this.tension
@@ -519,6 +525,7 @@ export class Game {
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.printer.show(snapshot.printer, watched.floor, dt)
     building.showPond(snapshot.pond, snapshot.players)
+    building.showPub(snapshot.objective?.pub ?? null, dt)
     building.showPenguins(snapshot.penguins, snapshot.players)
     building.entrances.open = snapshot.exitOpen
     building.lift.show(snapshot.lift, snapshot.powered, this.world.doorLocked)
@@ -535,6 +542,7 @@ export class Game {
     sites.sync(snapshot.objective, session.world.shutters, this.time)
     this.projection.update(dt, snapshot, this.time, this.settings.calm)
     actors.update(dt, snapshot, session.id, eye, session.delay, isSeen, watched.id)
+    pub.update(dt, snapshot.objective, snapshot.players, self, stage.camera, (id, share, glass) => actors.sip(id, share, glass))
     load.update(snapshot.objective, watched.id, stage.camera, (id) => actors.rootOf(id), this.time)
     if (film) actors.film()
     this.hallucination.draw(dt, snapshot.night, eye)
@@ -560,9 +568,14 @@ export class Game {
     stage.focus = this.gaze.zoom
   }
 
-  private distort(film: Hall | null, { taken }: PlayerView) {
+  private drunkenness(self: PlayerView) {
+    return this.settings.calm ? 0 : measureDrunkenness(self)
+  }
+
+  private distort(film: Hall | null, self: PlayerView) {
     const { view, settings } = this
-    const isEntranced = taken === 'possessed'
+    const isEntranced = self.taken === 'possessed'
+    view.stage.daze = film ? 0 : this.drunkenness(self) * (0.6 + 0.4 * Math.sin(this.time * 0.9))
     view.tint(film ? 'film' : isEntranced ? 'trance' : 'plain')
     if (film) Object.assign(view.stage, CAMERA_LAMP, { focus: view.footage.zoomFor(view.stage.camera) })
     else if (isEntranced) Object.assign(view.stage, { beam: TRANCE.beam, dread: TRANCE.dread, beat: settings.calm ? 0 : 0.5 + 0.5 * Math.sin(this.time * TAU * TRANCE.breathsPerSecond) })

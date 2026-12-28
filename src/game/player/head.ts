@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { headroomAt } from '../../../shared/map/building.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { approach, bearing, clamp, distance, TAU, wrapAngle } from '../../../shared/common/math.ts'
-import { CONCUSSED_SECONDS, EYE_STANDING } from '../../../shared/game/rules.ts'
+import { CONCUSSED_SECONDS, EYE_STANDING, measureDrunkenness } from '../../../shared/game/rules.ts'
 import { type PlayerStatus, type PlayerView, type Snapshot, isUnharmed } from '../../../shared/game/state.ts'
 import { type Body, groundAt } from '../../../shared/map/world.ts'
 import type { Walker } from './walker.ts'
@@ -16,6 +16,7 @@ const EYE_SEATED = 1.2
 const ENTRANCED = { lean: 0.16, swaysPerSecond: 0.11, bob: 0.05, stridesPerSecond: 1.7, run: 5 }
 const SEIZED = { turn: 9, sink: 1.1, face: 1.72, floor: 0.5 }
 const DIZZY = { lean: 0.13, swaysPerSecond: 0.17 }
+const TIPSY = { lean: 0.15, swaysPerSecond: 0.13, nod: 0.05, turn: 0.045 }
 const REELING = { lean: 0.42, swaysPerSecond: 0.8 }
 const BLAST = { reach: 45, seconds: 2.2, turn: 0.17, push: 0.09 }
 const JUMP_CUT_DISTANCE = 6
@@ -73,14 +74,15 @@ export class Head {
     const isOwn = watched === self
     const pose = isOwn ? ownPose(walker, self, isCalm, this.time) : { ...watched, height: EYE_STANDING, lean: 0 }
     this.time += dt
-    const stagger = isOwn && !isCalm ? sway(this.time, DIZZY) * dizziness(self) + sway(this.time, REELING) * this.vertigo : 0
+    const tipsy = isOwn && !isCalm ? measureDrunkenness(self) : 0
+    const stagger = isOwn && !isCalm ? sway(this.time, DIZZY) * dizziness(self) + sway(this.time, REELING) * this.vertigo + sway(this.time, TIPSY) * tipsy : 0
     this.roll += (pose.lean + stagger - this.roll) * approach(dt, 9)
     position.set(pose.x, groundAt(watched.floor, pose.x, pose.z) + Math.min(pose.height, headroomAt(watched.floor, pose.x, pose.z) - HEAD_SIZE), pose.z)
     const heading = pose.yaw + Math.PI
     if (isOwn) camera.position.copy(position)
     else camera.position.lerp(position, camera.position.distanceTo(position) > JUMP_CUT_DISTANCE ? 1 : approach(dt, 12))
     const turned = isOwn ? heading : camera.rotation.y + wrapAngle(heading - camera.rotation.y) * approach(dt, 9)
-    camera.rotation.set(pose.pitch, turned, this.roll, 'YXZ')
+    camera.rotation.set(pose.pitch + Math.sin(this.time * 0.61) * TIPSY.nod * tipsy, turned + Math.sin(this.time * 0.47 + 1) * TIPSY.turn * tipsy, this.roll, 'YXZ')
     this.quake = Math.max(0, this.quake - dt / BLAST.seconds)
     if (!isCalm) this.rock(camera, this.quake ** 2)
   }

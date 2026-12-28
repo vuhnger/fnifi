@@ -29,6 +29,7 @@ function endFight(sim: Simulation) {
 
 function win(sim: Simulation) {
   if (isBottleNight(sim.night)) {
+    sim.objectives.plan = []
     sim.credit(sim.quota)
     unlockEntrance(sim)
     if (!sim.finale) return walkOut(sim)

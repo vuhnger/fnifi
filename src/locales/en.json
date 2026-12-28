@@ -611,6 +611,12 @@
       "failed": "The recording stopped. It will find another audience.",
       "lapsed": "The projector has switched itself off."
     },
+    "beers": {
+      "started": "Beers in Escape",
+      "completed": "The tab is paid. Nobody here paid it.",
+      "failed": "The bar is closed.",
+      "lapsed": "The bar has closed by itself."
+    },
     "cage": {
       "started": "The cage",
       "completed": "The shutters are down. He is behind them.",
@@ -656,6 +662,9 @@
       "go": "Take a seat for the lecture",
       "hold": "Keep holding"
     },
+    "glass": { "go": "Have a beer in Escape", "hold": "Keep drinking" },
+    "stay": "Stay a while",
+    "lights": "Turn on the lights",
     "tell": "Type {code}",
     "lure": "Lure him with the phone",
     "trap": "Get away from the phone",
@@ -706,7 +715,8 @@
     "seat": {
       "prompt": "Sit down",
       "busy": "This seat is taken"
-    }
+    },
+    "glass": { "prompt": "Drink", "busy": "This glass is taken" }
   },
   "lecture": {
     "slides": ["DO NOT TAKE THE BOTTLES", "HE IS COUNTING THEM", "NOBODY LEAVES BEFORE DAWN", "I SIT BEHIND YOU"],
