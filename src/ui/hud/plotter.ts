@@ -86,9 +86,14 @@ export class Plotter {
   }
 
   private write(words: string, x: number, z: number, size: number, color = INK) {
-    this.pen.fillStyle = color
-    this.pen.font = `700 ${size}px "Sometype Mono Variable", monospace`
-    this.pen.fillText(words, x, z)
+    const { pen } = this
+    const spot = pen.getTransform().transformPoint({ x, y: z })
+    pen.save()
+    pen.resetTransform()
+    pen.fillStyle = color
+    pen.font = `700 ${size * PIXELS_PER_METRE}px "Sometype Mono Variable", monospace`
+    pen.fillText(words, spot.x, spot.y)
+    pen.restore()
   }
 
   private drawRooms(layout: Layout, { lit }: RunView) {
@@ -99,7 +104,7 @@ export class Plotter {
         pen.fillStyle = LIGHT
         pen.fillRect(area.x0, area.z0, area.x1 - area.x0, area.z1 - area.z0)
       }
-      this.write(number, (area.x0 + area.x1) / 2, (area.z0 + area.z1) / 2 + 0.35, 1.05, FAINT)
+      this.write(number, (area.x0 + area.x1) / 2, (area.z0 + area.z1) / 2 + 0.45, 1.3, FAINT)
     }
     pen.strokeStyle = INK
     pen.lineWidth = 0.14
@@ -129,7 +134,7 @@ export class Plotter {
 
   private drawFixtures({ punches, reader, stairs, terminal }: Layout, run: RunView, { live }: Plan) {
     const { pen } = this
-    const label = (words: string, { x, z }: Fixture) => this.write(words, x, z + 0.95, 0.62)
+    const label = (words: string, { x, z, yaw }: Fixture) => this.write(words, x, z + (Math.cos(yaw) > -0.5 ? 1.15 : -0.5), 0.95)
     pen.strokeStyle = pen.fillStyle = INK
     pen.lineWidth = 0.09
     punches.forEach((punch, index) => {
@@ -139,13 +144,13 @@ export class Plotter {
       pen.fillStyle = INK
       if (isWanted) pen.fill()
       pen.stroke()
-      label(isWanted ? plotter.card : plotter.punch, punch)
+      if (isWanted) label(plotter.card, punch)
     })
     pen.beginPath()
     pen.rect(reader.x - 0.42, reader.z - 0.26, 0.84, 0.52)
     pen.stroke()
     label(plotter.reader, reader)
-    label(plotter.stairs, { ...stairs, z: stairs.z - 1.2 })
+    label(plotter.stairs, { ...stairs, z: stairs.z - 0.7 })
     label(plotter.teletype, terminal)
   }
 
@@ -160,21 +165,21 @@ export class Plotter {
     pen.moveTo(x, z)
     pen.lineTo(x + Math.sin(yaw) * 0.95, z + Math.cos(yaw) * 0.95)
     pen.stroke()
-    this.write(name, x, z - 0.65, 0.8)
+    this.write(name, x, z - 0.65, 1.05)
   }
 
   private drawProcess({ x, z, speed }: RunView['processes'][number], bound: readonly string[], untilWake: number | null) {
     const { pen } = this
-    const reach = speed > 0 ? 0.62 : 0.42
+    const reach = speed > 0 ? 0.8 : 0.6
     pen.strokeStyle = RED
-    pen.lineWidth = speed > 0 ? 0.26 : 0.1
+    pen.lineWidth = speed > 0 ? 0.34 : 0.18
     pen.beginPath()
     pen.moveTo(x - reach, z - reach)
     pen.lineTo(x + reach, z + reach)
     pen.moveTo(x + reach, z - reach)
     pen.lineTo(x - reach, z + reach)
     pen.stroke()
-    if (untilWake) this.write(String(Math.ceil(untilWake)), x, z - 0.7, 0.8, RED)
-    bound.forEach((name, line) => this.write(name, x, z + 1.15 + line * 0.7, 0.66, RED))
+    if (untilWake) this.write(String(Math.ceil(untilWake)), x, z - 0.9, 1.05, RED)
+    bound.forEach((name, line) => this.write(name, x, z + 1.6 + line * 0.95, 0.95, RED))
   }
 }
