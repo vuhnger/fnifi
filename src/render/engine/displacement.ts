@@ -122,7 +122,7 @@ function extend(shader: Shader, from: string, to: string) {
   shader.vertexShader = DISPLACEMENT + replaceLast(shader.vertexShader, from, to)
 }
 
-for (const name of ['basic', 'lambert', 'standard', 'physical', 'points'] as const) extend(THREE.ShaderLib[name], '#include <project_vertex>', `#include <project_vertex>${MOVE_VERTEX}`)
+for (const name of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points'] as const) extend(THREE.ShaderLib[name], '#include <project_vertex>', `#include <project_vertex>${MOVE_VERTEX}`)
 extend(THREE.ShaderLib.sprite, 'gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * (mvPosition + displace(modelMatrix[3].xyz));')
 
 export function displaceShader<Material extends Shader>(material: Material, place = 'position') {
