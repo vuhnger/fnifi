@@ -5,7 +5,7 @@ import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { wrapAngle } from '../../shared/common/math.ts'
 import { isWalkable } from '../../shared/map/grid.ts'
 import { findPath } from '../../shared/map/nav.ts'
-import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, itemSpots } from '../../shared/game/rules.ts'
+import { BAG_SIZE, BREAKER, PLAYER_RADIUS, SPEED, isTowerSpot, itemSpots } from '../../shared/game/rules.ts'
 import { Simulation } from '../../shared/game/simulation.ts'
 import { type PlayerView, type SiteView, type Snapshot, finaleStages } from '../../shared/game/state.ts'
 import { UNDERGROUND } from '../../shared/map/underground.ts'
@@ -43,19 +43,25 @@ function walkToNearest(world: World, start: Body, places: Goal['places'], sway =
   let heading = turnTowards(body, 0, guide.ahead)
   let sharpestTurn = 0
   let flips = 0
+  let swings = 0
+  let last = { turn: 0, frame: 0 }
   const chosen = new Set([JSON.stringify(guide.place)])
   for (let frame = 1; frame < 60 * 200 && (body.floor !== guide.place.floor || gapTo(body, guide.place) >= 1.2); frame++) {
     guide = frame % 60 === 0 ? findGuide(body, goals, world, guide)! : { ...guide, ...followPath(body, guide.path) }
     chosen.add(JSON.stringify(guide.place))
     const next = turnTowards(body, 0, guide.ahead)
-    const turned = Math.abs(wrapAngle(next - heading))
-    sharpestTurn = Math.max(sharpestTurn, turned)
-    if (turned > Math.PI / 4) flips++
+    const turn = wrapAngle(next - heading)
+    sharpestTurn = Math.max(sharpestTurn, Math.abs(turn))
+    if (Math.abs(turn) > Math.PI / 4) {
+      flips++
+      if (turn * last.turn < 0 && frame - last.frame < 30) swings++
+      last = { turn, frame }
+    }
     heading = next
     const course = Math.sin(frame / 30) * sway - heading
     body = world.move(body, Math.sin(course) * step, Math.cos(course) * step, PLAYER_RADIUS)
   }
-  return { body, place: guide.place, chosen, sharpestTurn, flips }
+  return { body, place: guide.place, chosen, sharpestTurn, flips, swings }
 }
 
 describe('the next goal', () => {
@@ -181,6 +187,17 @@ describe('the way', () => {
     expect(walk.body.floor).toBe(place.floor)
     expect(gapTo(walk.body, place)).toBeLessThan(1.2)
     expect(walk.flips).toBeLessThan(3)
+  })
+
+  it.each(MACHINES.filter(isTowerSpot).flatMap(({ floor, x, z }) => [0, 0.3, 0.6].map((sway) => ({ floor, sway, machine: { floor, x: x + 1, z } }))))('never swings back on the way to the machine on tower floor $floor, swaying $sway', ({ sway, machine }) => {
+    const world = new World()
+    world.doorOpen.fill(true)
+    const entrance = { floor: 0, x: -18, z: -9 } as const
+    for (const [start, place] of [[entrance, machine], [machine, entrance]] as const) {
+      const walk = walkToNearest(world, start, [place], sway)
+      expect(gapTo(walk.body, place)).toBeLessThan(1.2)
+      expect(walk.swings).toBe(0)
+    }
   })
 
   it('moves on to the next goal when every way is locked', () => {
