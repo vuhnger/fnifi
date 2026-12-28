@@ -7,6 +7,7 @@ import { finaleStages } from '../../shared/game/state.ts'
 import { tick, unlockEntrance } from '../support/bot.ts'
 import { bottleNights, nights } from '../support/nights.ts'
 import { teamOf, teamSizes } from '../support/team.ts'
+import { fights } from '../../shared/objectives/fights.ts'
 
 const FALSE_ENDINGS = [5, 9]
 const LATE = bottleNights.filter((night) => night > 8)
@@ -19,6 +20,7 @@ function walkOut(sim: Simulation) {
 }
 
 function endFight(sim: Simulation) {
+  if (sim.finale!.foe === 'visit') sim.finale = fights.toddler(sim)
   const { foe } = sim.finale!.view()
   for (let stage = 1; stage < finaleStages[foe].length; stage++) sim.finale!.next()
   if (foe !== 'pantemannen') return walkOut(sim)
@@ -56,7 +58,7 @@ describe('thirty nights', () => {
 
   it('put the fights where they belong and leave the rest to the bottles', () => {
     const fights = nights.filter((night) => nightOn(night).kind !== 'bottles').map((night) => [night, nightOn(night).kind])
-    expect(fights).toEqual([[5, 'pantemannen'], [6, 'surgeon'], [8, 'both'], [18, 'pantemannen'], [21, 'surgeon'], [24, 'pantemannen'], [27, 'surgeon'], [30, 'both']])
+    expect(fights).toEqual([[5, 'pantemannen'], [6, 'surgeon'], [8, 'both'], [12, 'visit'], [18, 'pantemannen'], [21, 'surgeon'], [24, 'pantemannen'], [27, 'surgeon'], [30, 'both']])
   })
 
   it('make every rematch longer than the fight before it', () => {

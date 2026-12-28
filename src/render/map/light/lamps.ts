@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { SceneView, ToddlerView } from '../../../../shared/game/state.ts'
 import { type Door, FLOOR_HEIGHT, type Floor, roomAt } from '../../../../shared/map/building.ts'
 import { wrongnessOf } from '../../../../shared/oddities/distortion.ts'
 import { approach, clamp } from '../../../../shared/common/math.ts'
@@ -6,6 +7,7 @@ import { createRng } from '../../../../shared/common/rng.ts'
 import { hotTubGlow } from '../rooms/hotTub.ts'
 import { type LampSpot, placeLamps, WIRE_LENGTH } from './lampLayout.ts'
 import { microwaveGlow } from '../../objects/microwave.ts'
+import { bedGlow, boxGlows, boxLevel } from '../../objects/nightLights.ts'
 import { pubGlows } from '../rooms/pub.ts'
 import { qualities } from '../../engine/quality.ts'
 import { gateGlow } from '../space/gate.ts'
@@ -87,6 +89,8 @@ export class Lamps {
   private readonly exits: Lamp[]
   private readonly glows: Lamp[]
   private readonly microwave: Lamp = createGlow(microwaveGlow)
+  private readonly bed: Lamp = createGlow(bedGlow)
+  private readonly boxes: Lamp[] = boxGlows.map(createGlow)
   private readonly near: Lamp[] = []
   private readonly stale: Slot[] = []
   readonly panels: THREE.InstancedMesh
@@ -100,6 +104,7 @@ export class Lamps {
   private spill = 0
   fill = 0
   isMicrowaveLit = false
+  scene: SceneView | null = null
 
   constructor(exits: ExitSign[]) {
     const spots = placeLamps()
@@ -181,11 +186,21 @@ export class Lamps {
       if (lamp.floor === floor) this.addNear(lamp, floor, x, y, z, 0)
     }
     if (this.powered && this.isMicrowaveLit) this.addNear(this.microwave, floor, x, y, z, 0)
+    if (this.scene?.kind === 'toddler') this.addNightLights(this.scene, floor, x, y, z)
     this.near.sort((a, b) => a.distance - b.distance)
     this.indirect.intensity += (0.045 + this.fill + Math.min(1.6, this.spill) * 0.26 - this.indirect.intensity) * approach(dt, 9)
     for (let index = 0; index < this.count; index++) this.updateSlot(this.slots[index]!, dt)
     const slot = this.stale.shift()
     if (slot) slot.light.shadow.needsUpdate = true
+  }
+
+  private addNightLights({ boxes }: ToddlerView, floor: Floor, x: number, y: number, z: number) {
+    this.addNear(this.bed, floor, x, y, z, 0)
+    boxes.forEach((box, index) => {
+      const lamp = this.boxes[index]!
+      Object.assign(lamp, { x: box.x, z: box.z, level: boxLevel(box, this.time + index) })
+      this.addNear(lamp, floor, x, y, z, 0)
+    })
   }
 
   private updateCeiling(floor: Floor, x: number, y: number, z: number) {

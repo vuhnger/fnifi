@@ -60,8 +60,9 @@ export class Lookouts {
   }
 
   private hunters({ id }: Player): HunterView[] {
-    const { monster, surgeon, follower, guardRobot, drone, possession } = this.sim
-    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), follower.view(id), guardRobot.view(), drone.view(), possession.view()]
+    const { monster, surgeon, follower, guardRobot, drone, possession, finale } = this.sim
+    const scene = finale?.view().scene
+    const present = [monster.state === 'absent' ? null : monster.view(), surgeon.view(), follower.view(id), guardRobot.view(), drone.view(), possession.view(), scene?.kind === 'toddler' ? scene : null]
     return present.flatMap((hunter) => (hunter ? [{ floor: hunter.floor, x: hunter.x, z: hunter.z, yaw: hunter.yaw }] : []))
   }
 }

@@ -9,6 +9,7 @@ import { type PlanetName, SPACE_GATE, isInSpace, planets } from '../../../shared
 import type { Body, World } from '../../../shared/map/world.ts'
 import { isCarriedLoad } from '../../../shared/objectives/sites.ts'
 import { huntersOf } from '../fear/threat.ts'
+import { scenePlaces } from './figures.ts'
 import { bearing, clamp, distance } from '../../../shared/common/math.ts'
 
 export type GoalKind = 'trapped' | 'evade' | 'hide' | 'leave' | 'key' | 'unlock' | 'meet' | 'last' | 'power' | 'deposit' | 'objective' | 'stage' | 'collect' | 'office' | 'planet' | 'home'
@@ -77,7 +78,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
   const missing = quota - deposited
   const sites = objective ? sitesFor(objective, self) : []
   const goals: [boolean, GoalKind, readonly Body[]][] = [
-    [self.held, 'trapped', [self]],
+    [self.held && self.clung === 0, 'trapped', [self]],
     [isFleeing, refuge, lockers.filter(isWithinReach)],
     [isFleeing, refuge, lockers],
     [possession !== null, 'objective', lockers],
@@ -89,6 +90,7 @@ export function goalsFor(snapshot: Snapshot, self: PlayerView, items: readonly I
     [stage === 'light' && monster.state !== 'absent', 'stage', [monster]],
     [(stage === 'disarm' || isBaiting) && bottles === 0, 'stage', items.filter(({ kind }) => isBottle(kind))],
     [isBaiting && bottles > 0, 'stage', [monster]],
+    [!!finale?.scene, 'stage', scenePlaces(self, finale)],
     [stage === 'choice', 'stage', items.filter(({ kind }) => kind === 'last')],
     ...(objective ? [] : keyGoals(self, players, items)),
     [isIdle && returns > 0 && isLoaded(self, returns, missing), 'deposit', machines],

@@ -3,7 +3,7 @@ import { roomAt } from '../../shared/map/building.ts'
 import { isFlooded } from '../../shared/game/conditions.ts'
 import type { SnapEvent } from '../../shared/player/camera.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
-import { TAU } from '../../shared/common/math.ts'
+import { TAU, bearing } from '../../shared/common/math.ts'
 import { type Hall, hallIn } from '../../shared/objectives/halls.ts'
 import { prepareObjectives } from '../../shared/objectives/objectives.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
@@ -42,8 +42,9 @@ import { type Settings, saveSettings } from './session/settings.ts'
 import { takeSnapshot } from './player/snapshot.ts'
 import type { Sounds } from './cues/sounds.ts'
 import { type Target, findTarget } from './player/targets.ts'
+import { figuresIn, findHolder, nearestTo } from './player/figures.ts'
 import { Doubt } from './fear/doubt.ts'
-import { type Threat, easeTension, occlusionOf, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, unease, worstOf } from './fear/threat.ts'
+import { type Threat, easeTension, occlusionOf, senseCrowd, senseDrone, senseFollower, sensePossessed, senseSurgeon, senseThreat, senseToddler, unease, worstOf } from './fear/threat.ts'
 import { Walker } from './player/walker.ts'
 import { Worsening } from './fear/worsening.ts'
 
@@ -57,6 +58,7 @@ const FLICKER_RANGE = 22
 const CURTAIN_SECONDS = 1.2
 const INTRO_SECONDS = 5
 const PREPARATION_MS = 8
+const FACE_HEIGHT = { host: 1.72, figure: 0.78, toddler: 2.8 }
 const CAMERA_LAMP = { beam: 1, throw: 14, beat: 0 }
 const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
 
@@ -397,7 +399,7 @@ export class Game {
     const perceived = { ...moment, snapshot: this.hallucination.picture(snapshot, self.id) }
     this.head.vertigo = this.hallucination.vertigo
     if (!this.attack.isOn) this.head.follow(dt, camera, this.walker, self, watched, this.settings.calm)
-    else if (this.attack.isSeized && snapshot.possession) this.head.face(dt, camera, snapshot.possession)
+    else if (this.attack.isSeized) this.faceSeizer(moment)
     ears.copy(camera.position)
     this.stare(moment)
     this.view.footage.aim(camera, film)
@@ -412,13 +414,23 @@ export class Game {
     const friend = sensePossessed(snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const drone = senseDrone(perceived.snapshot, self.id, watched.floor, camera.position, facing, this.world)
     const imagined = this.hallucination.sense(self.id, watched.floor, camera.position, facing, this.world)
-    const worst = [surgeon, follower, friend, drone, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
+    const crowd = senseCrowd(snapshot.finale, watched.floor, camera.position, facing, this.world)
+    const toddler = senseToddler(snapshot.finale, self.id, watched.floor, camera.position, facing, this.world)
+    const worst = [surgeon, follower, friend, drone, crowd, toddler, imagined].reduce<Threat>((most, other) => worstOf(most, other), threat)
     const felt = this.doubt.feel(dt, worst, snapshot, self)
     this.tension = Math.max(easeTension(this.tension, felt, dt), unease(snapshot.depths))
     this.flicker(moment, felt)
     this.draw(perceived, { ...threat, isChasing: worst.isChasing })
     this.listen(perceived, { ...threat, isChasing: worst.isChasing })
     if (!this.paused) this.updateHud(moment, target)
+  }
+
+  private faceSeizer({ dt, snapshot: { possession, finale }, self }: Moment) {
+    const { camera } = this.view.stage
+    const [figure, holder] = [nearestTo(self, figuresIn(finale)), findHolder({ finale })]
+    if (possession) this.head.face(dt, camera, possession, FACE_HEIGHT.host)
+    else if (holder) this.head.face(dt, camera, holder, FACE_HEIGHT.toddler)
+    else if (figure) this.head.face(dt, camera, figure, FACE_HEIGHT.figure)
   }
 
   private applyStatus(self: PlayerView) {
@@ -453,15 +465,22 @@ export class Game {
     this.walker.pitch = 0
   }
 
+  private beTaken(dt: number, self: PlayerView, snapshot: Snapshot) {
+    const { walker } = this
+    if (self.taken === 'dragged') walker.beHauled(dt, self, snapshot.monster)
+    if (self.taken === 'possessed') walker.beMoved(dt, self, self.yaw, 0)
+    if (self.taken === 'lifted') walker.beMoved(dt, self, bearing(self, findHolder(snapshot) ?? self), 0)
+  }
+
   private move({ dt, self, snapshot, isActive }: Moment) {
     const { walker, controls, sounds } = this
     const { x: turn, y: tilt } = controls.look()
     if (this.attack.isOn) return this.attack.update(dt, self)
-    if (self.taken === 'dragged') return walker.beHauled(dt, self, snapshot.monster)
-    if (self.taken === 'possessed') return walker.beMoved(dt, self, self.yaw, 0)
-    if (this.paused || self.taken) return
+    if (self.taken) return this.beTaken(dt, self, snapshot)
+    if (this.paused) return
     if (snapshot.lookout) return this.lookout.aim(turn, tilt)
     walker.look(turn, tilt)
+    if (self.status === 'downed') return walker.beMoved(dt, self, walker.yaw, walker.pitch)
     const { guardRobot, monster } = snapshot
     if (guardRobot?.state === 'seize' && guardRobot.target === self.id && monster.target !== self.id) walker.face(dt, guardRobot)
     if (!isActive || this.isSeated) return
@@ -473,7 +492,7 @@ export class Game {
   }
 
   private findTarget({ session, snapshot, self, isActive }: Moment) {
-    if (!isActive || this.paused || this.isSeated) return null
+    if (!(isActive || self.taken === 'lifted') || this.paused || this.isSeated) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
       world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, answering: this.view.touches.answering,
@@ -524,6 +543,7 @@ export class Game {
     building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.printer.show(snapshot.printer, watched.floor, dt)
+    building.lamps.scene = snapshot.finale?.scene ?? null
     building.showPond(snapshot.pond, snapshot.players)
     building.showPub(snapshot.objective?.pub ?? null, dt)
     building.showPenguins(snapshot.penguins, snapshot.players)

@@ -2,8 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { distance } from '../../../../shared/common/math.ts'
 import type { Point } from '../../../../shared/map/world.ts'
-import { bakeSkin } from '../../characters/bake.ts'
-import { canvasOf } from '../../engine/canvas.ts'
+import { bakeSkin, readColors } from '../../characters/bake.ts'
 import { type Cast, Character } from '../../characters/character.ts'
 import { thin } from '../../engine/thin.ts'
 import { gather, MOST_ONLOOKERS, type Onlooker } from './gathering.ts'
@@ -15,18 +14,6 @@ const STEP_SECONDS = 7
 const PALLOR = new THREE.Color(0.5, 0.56, 0.6)
 const SHADE = { head: 0.26, body: 0.13 }
 const BOWED = 0.36
-
-function readColors({ image }: THREE.Texture) {
-  const { width, height } = image as HTMLCanvasElement
-  const { context } = canvasOf(width, height, { willReadFrequently: true })
-  context.drawImage(image as HTMLCanvasElement, 0, 0)
-  const { data } = context.getImageData(0, 0, width, height)
-  return (u: number, v: number, into: THREE.Color) => {
-    const [x, y] = [Math.floor((((u % 1) + 1) % 1) * width), Math.floor((((v % 1) + 1) % 1) * height)]
-    const at = (y * width + x) * 4
-    return into.setRGB(data[at]! / 255, data[at + 1]! / 255, data[at + 2]! / 255, THREE.SRGBColorSpace)
-  }
-}
 
 function freeze(mesh: THREE.SkinnedMesh) {
   const material = mesh.material as THREE.MeshStandardMaterial

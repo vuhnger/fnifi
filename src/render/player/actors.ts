@@ -6,12 +6,15 @@ import type { Assets } from '../engine/assets.ts'
 import { createBike } from '../characters/bike.ts'
 import { type Footfall, VISIBLE_DISTANCE } from '../characters/motion.ts'
 import type { Prototypes } from '../objects/items.ts'
+import { Keepsakes } from '../objects/keepsakes.ts'
 import { Impostors } from '../oddities/impostors.ts'
 import type { LookalikeFigure } from '../oddities/lookalike.ts'
+import { CrowdField, type Host } from '../monster/crowd.ts'
 import { DroneActor } from '../monster/droneActor.ts'
 import { FollowerActor } from '../monster/followerActor.ts'
 import { PantemannenActor } from '../monster/pantemannenActor.ts'
 import { PossessedActor } from '../monster/possessedActor.ts'
+import { ToddlerActor } from '../monster/toddlerActor.ts'
 import { SurgeonActor } from '../monster/surgeonActor.ts'
 import { GuardRobotActor } from '../monster/guardRobotActor.ts'
 import { Wardrobe } from '../monster/forms/wardrobe.ts'
@@ -26,6 +29,9 @@ export class Actors {
   readonly guardRobot: GuardRobotActor
   readonly drone = new DroneActor()
   readonly possessed: PossessedActor
+  private readonly crowd: CrowdField
+  private readonly toddler: ToddlerActor
+  private readonly keepsakes: Keepsakes
   private readonly lamp = new THREE.SpotLight(0xffe2ae, 0, 26, 0.5, 0.7, 1.4)
   private readonly friends: Friend[]
   private readonly impostors: Impostors
@@ -43,12 +49,15 @@ export class Actors {
     this.follower = new FollowerActor(assets)
     this.guardRobot = new GuardRobotActor(prototypes)
     this.possessed = new PossessedActor(assets)
+    this.crowd = new CrowdField(assets)
+    this.toddler = new ToddlerActor(assets)
+    this.keepsakes = new Keepsakes(assets)
     const bike = createBike((kind) => prototypes.create(kind))
     this.pantemannen = new PantemannenActor(this.wardrobe, bike, this.lamp, onStep)
     this.friends = Array.from({ length: seats }, () => new Friend(assets))
     this.impostors = new Impostors(assets, onStep)
     this.own = new Friend(assets, false)
-    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.follower.body.root, this.guardRobot.body.root, this.drone.root, this.possessed.root, bike.root, this.lamp, this.lamp.target, this.guardRobot.light, this.guardRobot.light.target, ...this.friends.map((friend) => friend.root))
+    this.root.add(this.own.root, this.impostors.root, ...this.wardrobe.roots, this.surgeon.body.root, this.follower.body.root, this.guardRobot.body.root, this.drone.root, this.possessed.root, this.crowd.mesh, this.toddler.body.root, this.keepsakes.mesh, bike.root, this.lamp, this.lamp.target, this.guardRobot.light, this.guardRobot.light.target, ...this.friends.map((friend) => friend.root))
   }
 
   clear() {
@@ -58,6 +67,8 @@ export class Actors {
     this.guardRobot.clear()
     this.drone.clear()
     this.possessed.clear()
+    this.crowd.mesh.visible = this.keepsakes.mesh.visible = false
+    this.toddler.clear()
     if (this.lookalike) this.lookalike.root.visible = false
   }
 
@@ -104,6 +115,7 @@ export class Actors {
       this.drone.push(snapshot)
       this.impostors.push(snapshot)
       this.possessed.push(snapshot)
+      this.toddler.push(snapshot)
       for (const { friend, view } of seated) if (view) friend.track.push(snapshot.time, view)
       if (audience) this.own.track.push(snapshot.time, audience)
     }
@@ -117,8 +129,15 @@ export class Actors {
     this.guardRobot.update(dt, snapshot, time, eye, selfId)
     this.drone.update(dt, snapshot, time, eye)
     this.possessed.update(dt, snapshot, time, eye, watchedId)
+    this.crowd.update(dt, snapshot.finale?.scene ?? null, this.hostsIn(snapshot, eye, watchedId))
+    this.keepsakes.update(dt, snapshot.finale?.scene ?? null)
+    this.toddler.update(dt, snapshot, time, eye, watchedId)
     this.imitate(dt, snapshot, eye)
     this.impostors.update(dt, snapshot, time, eye)
+  }
+
+  private hostsIn({ players }: Snapshot, eye: THREE.Vector3, watchedId: string): Host[] {
+    return players.map((player) => ({ at: player, shown: player.id === watchedId ? eye : (this.rootOf(player.id)?.position ?? player) }))
   }
 
   private imitate(dt: number, { lookalike: view, players }: Snapshot, eye: THREE.Vector3) {

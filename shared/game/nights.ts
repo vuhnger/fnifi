@@ -89,10 +89,7 @@ const nights: readonly Night[] = [
     ...bottles, dangers: ['ambush', 'sacks', 'drone', 'guardRobot', 'bold'], forms: ['man', 'giant'], mourners: 5, conditions: ['flood'], errands: [['switches', 'code'], ['vault']], destinations: ['libraryBasement'],
     rules: { ...late, sight: 18.5, hearing: 1.15, blackouts: [120, 300] },
   },
-  {
-    ...bottles, dangers: ['stalker', 'lookalike', 'intrusion', 'crawler', 'sacks', 'follower'], forms: ['man', 'dragger'], mourners: 7, errands: [['delivery'], ['lecture'], ['code']], key: 'dumpster', stash: 'library',
-    rules: { ...late, run: 4.7, lockerChance: 0.46, searchSeconds: 32, blackouts: [200] },
-  },
+  { ...fight, kind: 'visit', rules: lateHunt, mourners: 0 },
   {
     ...bottles, dangers: ['ambush', 'mimic', 'guardRobot', 'glimpse', 'bold'], forms: ['man', 'spider', 'giant'], mourners: 6, conditions: ['fog'], errands: [['rounds', 'call'], ['shutter'], ['rollcall']],
     rules: { ...late, sight: 16, hearing: 1.35, blackouts: [60, 160, 260, 360], scareGap: [28, 50] },
@@ -166,6 +163,7 @@ export const nightOn = (night: number) => nights[night - 1]
 export const hasDanger = (night: number, danger: Danger) => nightOn(night).dangers.includes(danger)
 export const hasMet = (night: number, danger: Danger) => nights.slice(0, night).some(({ dangers }) => dangers.includes(danger))
 export const isBottleNight = (night: number) => ['bottles', 'pantemannen'].includes(nightOn(night).kind)
+export const hasSecondChances = (night: number) => ['both', 'visit'].includes(nightOn(night).kind)
 export const lastKnownNight = (night: number) => KNOWN_TOTALS.find((total) => night <= total) ?? null
 
 const easeRules = (rules: NightRules, ease: number): NightRules => ({

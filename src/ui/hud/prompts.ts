@@ -49,7 +49,11 @@ function describeTrap(target: TargetOf<'trap'>) {
 
 const describeStation = ({ planet }: TargetOf<'station'>) => (planet.question ? '' : universe.station.done)
 
+type Holdable = TargetOf<'toy' | 'breaker' | 'bike'>
+const isHoldable = (target: Target): target is Holdable => ['toy', 'breaker', 'bike'].includes(target.kind)
+
 export function describeTarget(target: Target, carrier: Carrier): string {
+  if (isHoldable(target)) return hold(prompts[target.kind])
   switch (target.kind) {
     case 'item': return prompts.items[target.item.kind]
     case 'door': return describeDoor(target)
@@ -58,18 +62,17 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'machine': return describeMachine(target, carrier)
     case 'microwave': return describeMicrowave(target)
     case 'filamentPrinter': return prompts.filamentPrinter[target.stage]
-    case 'breaker': return hold(prompts.breaker)
-    case 'bike': return hold(prompts.bike)
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
     case 'trap': return hold(describeTrap(target))
     case 'exit': return prompts.exit[target.ready]
-    case 'nest': return prompts.nest
+    case 'struggle':
+    case 'nest': return prompts[target.kind]
     case 'touch': return prompts.touch[target.touch]
     case 'site': return describeSite(target)
     case 'keypad': return prompts.enterCode
     case 'gate': return universe.gate[target.ready]
     case 'station': return describeStation(target)
-    case 'vending': return ''
+    default: return ''
   }
 }
 

@@ -67,9 +67,9 @@ export class Supplies {
     return itemSpots.filter((spot) => isOpenOn(this.sim.night, spot) && !this.items.some((item) => gap(item, spot) <= 0.1))
   }
 
-  restock(kind: ItemKind, count: number) {
-    const missing = count - this.items.filter((item) => item.kind === kind).length
-    if (missing > 0) this.spread(kind, missing)
+  restock(kind: ItemKind, count: number, isWithin: (spot: Body) => boolean = () => true) {
+    const missing = count - this.items.filter((item) => item.kind === kind && isWithin(item)).length
+    if (missing > 0) this.spread(kind, missing, isWithin)
   }
 
   address(kind: ItemKind, from: Body): Load {
@@ -127,8 +127,8 @@ export class Supplies {
       .map(({ spot }) => spot)
   }
 
-  private spread(kind: ItemKind, count: number) {
-    for (const spot of shuffled(this.rng, this.freeSpots()).slice(0, count)) this.lay(kind, spot)
+  private spread(kind: ItemKind, count: number, isWithin: (spot: Body) => boolean = () => true) {
+    for (const spot of shuffled(this.rng, this.freeSpots().filter(isWithin)).slice(0, count)) this.lay(kind, spot)
   }
 
   private put(load: Load, { floor, x, y, z }: Place, note = 0) {

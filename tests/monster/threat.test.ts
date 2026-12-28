@@ -49,7 +49,7 @@ describe('the threat', () => {
 
   it('is each of them for himself on the night they share', () => {
     const [monster, surgeon] = [{ ...idle, state: 'patrol' as const, floor: 0 as const, x: 95, z: 15.4 }, { floor: 0 as const, x: 80, z: 15.4, yaw: 0, speed: 0, state: 'hunt' as const, weapon: 'saw' as const, target: 'a' }]
-    const finale = { foe: 'both' as const, stage: 0, stages: 5, progress: 0, vulnerable: false }
+    const finale = { foe: 'both' as const, stage: 0, stages: 5, progress: 0, vulnerable: false, scene: null }
     const sensed = senseSurgeon({ surgeon, finale }, 'a', 0, eye, east, new World())
     expect(sensed).toMatchObject({ isChasing: true, distance: 5 })
     expect(senseThreat({ monster, surgeon, drone: null }, 'a', 0, eye, east, new World())).toMatchObject({ isChasing: false, distance: 20 })

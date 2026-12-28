@@ -16,7 +16,7 @@ export type ModelName = (typeof modelNames)[number]
 
 const PANE_OPACITY = 0.1
 
-const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4'] as const
+const characterNames = ['pantemannen', 'student1', 'student2', 'student3', 'student4', 'toddler'] as const
 export type CharacterName = (typeof characterNames)[number]
 export type ClipName = 'walk' | 'shamble' | 'run' | 'hunt' | 'idle' | 'look' | 'rage' | 'crouch' | 'sit'
 type Clips = Record<ClipName, THREE.AnimationClip>

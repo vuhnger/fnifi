@@ -356,6 +356,8 @@
     "trapDisarm": "Take the trap apart",
     "trapFree": "Free {name}",
     "trapStruggle": "Work the wire loose",
+    "toy": "Wind the music box",
+    "struggle": "Keep pressing to get loose",
     "exit": { "open": "Go home", "key": "Unlock the main entrance", "locked": "The main entrance is locked" },
     "nest": "Put the bottle down",
     "touch": {
@@ -643,6 +645,20 @@
       { "text": "Hit the collector near the Surgeon", "started": "The Surgeon mends whatever lies still." },
       { "text": "Lure the collector into the cage", "started": "There is not much left of the collector." },
       { "text": "Run out, jump the wires", "started": "The front door is open." }
+    ],
+    "visit": [
+      { "text": "Stand together by one of them", "alone": "Stand by one of them", "started": "Somebody left their shoes." }
+    ],
+    "crowd": [
+      { "text": "Drive them into the canteen", "started": "The class never went home." },
+      { "text": "Keep them in the canteen", "started": "That is all of them. Nearly." },
+      { "text": "Leave without waking them", "started": "They have lined up." }
+    ],
+    "toddler": [
+      { "text": "Wind every music box", "started": "It wants to play." },
+      { "text": "Lead it to the blanket with light", "started": "It is up." },
+      { "text": "Keep every music box playing", "started": "It is rubbing its eyes." },
+      { "text": "Leave without waking it", "started": "It is asleep." }
     ]
   },
   "steps": {
