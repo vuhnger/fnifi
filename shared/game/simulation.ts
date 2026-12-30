@@ -633,12 +633,25 @@ export class Simulation {
     this.finish('home')
   }
 
+  private canHold(player: Player, kind: Hold['kind']) {
+    switch (kind) {
+      case 'machine':
+        return canReturn(player, this.findNearMachine(player.body, REACH))
+      case 'ticket':
+        return this.lottery !== null && this.deposited < this.quota && canStake(player, this.findNearMachine(player.body, REACH))
+      case 'breaker':
+        return isNear(player.body, BREAKER) && !this.powered && !this.finale
+      case 'microwave':
+        return this.microwave.accepts(player)
+      case 'bike':
+        return this.theft.accepts(player)
+      default:
+        return false
+    }
+  }
+
   beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
-    if (action.kind === 'machine' && canReturn(player, this.findNearMachine(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
-    if (action.kind === 'ticket' && this.lottery && this.deposited < this.quota && canStake(player, this.findNearMachine(player.body, REACH))) player.hold = { kind: 'ticket', progress: 0, subject: null }
-    if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
-    if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
-    if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
+    if (this.canHold(player, action.kind)) player.hold = { kind: action.kind, progress: 0, subject: null }
     if (action.kind === 'revive') this.beginRevive(player, action.player)
     if (action.kind === 'trap') this.traps.begin(player, action.trap)
     if (action.kind === 'toy') this.finale?.begin(player, action.toy)
@@ -1113,6 +1126,11 @@ export class Simulation {
     return 1 / { machine: DEPOSIT_SECONDS, ticket: LOTTERY.holdSeconds, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds, card: DESCENT.cardSeconds, deck: DESCENT.deckSeconds }[kind]
   }
 
+  private resetBreaker(player: Player) {
+    this.setPower(true)
+    this.noise(player.body, 26)
+  }
+
   private progress(player: Player, hold: Hold, dt: number) {
     if (hold.kind === 'objective' || hold.kind === 'valve') return
     hold.progress += dt * this.getHoldPace(player, hold) * this.haste(player)
@@ -1124,6 +1142,10 @@ export class Simulation {
       return
     }
     player.hold = null
+    this.completeHold(player, hold)
+  }
+
+  private completeHold(player: Player, hold: Hold) {
     if (hold.kind === 'ticket') return this.playLottery(player)
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
@@ -1131,11 +1153,7 @@ export class Simulation {
     if (isCardHold(hold)) return this.descent.complete(player, hold)
     if (hold.kind === 'trap') return this.traps.finish(player, Number(hold.subject))
     if (hold.kind === 'toy') return this.finale?.wind(player, Number(hold.subject))
-    if (hold.kind === 'breaker') {
-      this.setPower(true)
-      this.noise(player.body, 26)
-      return
-    }
+    if (hold.kind === 'breaker') return this.resetBreaker(player)
     const other = this.players.get(hold.subject!)
     if (other && canBeHelped(other, this.night)) this.recover(other)
   }

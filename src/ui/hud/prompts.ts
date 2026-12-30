@@ -60,8 +60,12 @@ const describeStation = ({ planet }: TargetOf<'station'>) => (planet.question ? 
 type Holdable = TargetOf<'toy' | 'breaker' | 'bike'>
 const isHoldable = (target: Target): target is Holdable => ['toy', 'breaker', 'bike'].includes(target.kind)
 
+type Labelled = TargetOf<'struggle' | 'nest'>
+const isLabelled = (target: Target): target is Labelled => ['struggle', 'nest'].includes(target.kind)
+
 export function describeTarget(target: Target, carrier: Carrier): string {
   if (isHoldable(target)) return hold(prompts[target.kind])
+  if (isLabelled(target)) return prompts[target.kind]
   switch (target.kind) {
     case 'item': return prompts.items[target.item.kind]
     case 'door': return describeDoor(target)
@@ -75,8 +79,6 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'pond': return describePond(target)
     case 'trap': return hold(describeTrap(target))
     case 'exit': return prompts.exit[target.ready]
-    case 'struggle':
-    case 'nest': return prompts[target.kind]
     case 'touch': return prompts.touch[target.touch]
     case 'site': return describeSite(target)
     case 'keypad': return prompts.enterCode
