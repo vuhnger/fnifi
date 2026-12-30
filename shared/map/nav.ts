@@ -1,6 +1,6 @@
 import { type Floor, type Rect, CARD_DOOR, START, passages, roomAt, rooms, stairAt, stairMouth } from './building.ts'
 import { type PathCost, SIZE, STAIR_COST, LIFT_COST, LIFT_FLOOR_COST, xs, zs, cellCount, cellFloor, cellCenter, getStairCell, rankOf, walkableCount, nearestCell, stepTo, stepCost, findSteps, isWalkable } from './grid.ts'
-import { isBlocked, createZoneCheck } from './zones.ts'
+import { isBlocked, createZoneCheck, findTransitZones, zoneOf } from './zones.ts'
 import { distance, memoize } from '../common/math.ts'
 import { Heap } from '../common/heap.ts'
 import type { Body } from './world.ts'
@@ -11,6 +11,7 @@ const cost = new Float32Array(cellCount)
 const parent = new Int32Array(cellCount)
 const visited = new Uint32Array(cellCount)
 const closed = new Uint32Array(cellCount)
+const remaining = new Float64Array(cellCount)
 let stamp = 0
 
 const flightAt = ({ floor, x, z }: Body) => {
@@ -33,29 +34,28 @@ function findBodyCell(body: Body) {
   return nearestCell(floor, x, z)
 }
 
-const isShorter = (index: number, length: number) => closed[index] !== stamp && (visited[index] !== stamp || length < cost[index])
-
 function createEstimate(goal: number, { lift }: PathCost) {
   const goalX = xs[goal]
   const goalZ = zs[goal]
   const goalFloor = cellFloor(goal)
-  const climb = (stories: number) => (lift === undefined ? stories * STAIR_COST : Math.min(stories * STAIR_COST, LIFT_COST + stories * LIFT_FLOOR_COST))
-  return (index: number) => Math.hypot(xs[index] - goalX, zs[index] - goalZ) / SIZE + climb(Math.abs(cellFloor(index) - goalFloor))
+  const measureClimb = (stories: number) => (lift === undefined ? stories * STAIR_COST : Math.min(stories * STAIR_COST, LIFT_COST + stories * LIFT_FLOOR_COST))
+  return (index: number) => Math.hypot(xs[index] - goalX, zs[index] - goalZ) / SIZE + measureClimb(Math.abs(cellFloor(index) - goalFloor))
 }
 
-export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
-  const flight = flightAt(from)
-  if (flight && flight === flightAt(to)) return [{ floor: to.floor, x: to.x, z: to.z }]
-  const start = findBodyCell(from)
-  const goal = findBodyCell(to)
-  if (start < 0 || goal < 0 || !createZoneCheck(start, options)(goal)) return null
+function searchCells(start: number, goal: number, isTransit: Uint8Array, options: PathCost) {
   stamp++
   const estimate = createEstimate(goal, options)
   const heap = new Heap()
-  cost[start] = 0
-  parent[start] = -1
-  visited[start] = stamp
-  heap.push(start, estimate(start))
+  const visit = (index: number, total: number, from: number) => {
+    if (visited[index] !== stamp) {
+      visited[index] = stamp
+      remaining[index] = estimate(index) * GREED
+    } else if (total >= cost[index]) return
+    cost[index] = total
+    parent[index] = from
+    heap.push(index, total + remaining[index])
+  }
+  visit(start, 0, -1)
   while (heap.size > 0) {
     const index = heap.pop()
     if (closed[index] === stamp) continue
@@ -64,15 +64,20 @@ export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] |
     const count = findSteps(index, options)
     for (let i = 0; i < count; i++) {
       const next = stepTo[i]
-      const total = cost[index] + stepCost[i]
-      if (!isShorter(next, total)) continue
-      visited[next] = stamp
-      cost[next] = total
-      parent[next] = index
-      heap.push(next, total + estimate(next) * GREED)
+      if (closed[next] !== stamp && isTransit[zoneOf[next]]) visit(next, cost[index] + stepCost[i], index)
     }
   }
   return null
+}
+
+export function findPath(from: Body, to: Body, options: PathCost = {}): Body[] | null {
+  const flight = flightAt(from)
+  if (flight && flight === flightAt(to)) return [{ floor: to.floor, x: to.x, z: to.z }]
+  const start = findBodyCell(from)
+  const goal = findBodyCell(to)
+  if (start < 0 || goal < 0) return null
+  const isTransit = findTransitZones(start, goal, options)
+  return isTransit && searchCells(start, goal, isTransit, options)
 }
 
 type Distances = { to: (body: Body) => number; settle: (count: number) => boolean }

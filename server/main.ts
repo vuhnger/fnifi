@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { prepareObjectives } from '../shared/objectives/objectives.ts'
+import { prepareBuilding } from '../shared/game/preparation.ts'
 import { startServer } from './app.ts'
 
 const settings = z
@@ -12,7 +12,7 @@ const settings = z
   })
   .parse(process.env)
 
-while (!prepareObjectives()) continue
+while (!prepareBuilding()) continue
 
 const server = await startServer({
   host: settings.HOST,

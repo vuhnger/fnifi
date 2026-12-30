@@ -30,7 +30,8 @@ export const floors: Floor[] = [...new Set(rooms.map(({ floor }) => floor))].sor
 
 export const roomById = (floor: Floor, id: string) => rooms.find((entry) => entry.floor === floor && entry.id === id)!
 
-export const isSolid = (entry: Room) => ['stairs', 'shaft', 'void'].includes(entry.kind)
+const SOLID = new Set(['stairs', 'shaft', 'void'])
+export const isSolid = ({ kind }: Room) => SOLID.has(kind)
 const OPEN_PLAN = [
   ['entrance', 'corridor0'],
   ['corridor1', 'mezzanine'],
@@ -52,12 +53,14 @@ function polygonContains(polygon: { x: number; z: number }[], x: number, z: numb
   return inside
 }
 
+const roomAreas = Map.groupBy(rooms.flatMap((room) => room.rects.map((area) => ({ room, area }))), ({ room }) => room.floor)
+
 export function roomAt(floor: Floor, x: number, z: number): Room | null {
   let found: Room | null = null
-  for (const entry of rooms) {
-    if (entry.floor !== floor || !entry.rects.some((area) => contains(area, x, z))) continue
-    if (isSolid(entry)) return entry
-    found = entry
+  for (const { room, area } of roomAreas.get(floor) ?? []) {
+    if (!contains(area, x, z)) continue
+    if (isSolid(room)) return room
+    found = room
   }
   if (!found && floor === 0 && polygonContains(SIMULA_POLYGON, x, z)) return roomById(0, 'simula')
   return found

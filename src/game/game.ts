@@ -5,7 +5,7 @@ import type { SnapEvent } from '../../shared/player/camera.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { TAU, bearing } from '../../shared/common/math.ts'
 import { type Hall, findHall } from '../../shared/objectives/halls.ts'
-import { prepareObjectives } from '../../shared/objectives/objectives.ts'
+import { prepareBuilding } from '../../shared/game/preparation.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, getPace, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
 import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
@@ -69,7 +69,7 @@ const TRANCE = { beam: 0.55, dread: 0.8, breathsPerSecond: 0.3 }
 
 function prepareWithinTime(milliseconds: number) {
   const end = performance.now() + milliseconds
-  while (performance.now() < end && !prepareObjectives()) continue
+  while (performance.now() < end && !prepareBuilding()) continue
 }
 
 function filmedHall({ objective }: Snapshot) {

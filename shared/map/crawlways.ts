@@ -1,5 +1,5 @@
 import { FLOOR_HEIGHT, floorAt, floors, heightAt } from './building.ts'
-import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength } from './grid.ts'
+import { type PathCost, cellAt, cellBeyond, cellCenter, cellCount, doorOfCell, isSevered, rowLength, walkable } from './grid.ts'
 import { type Side, type Spot, type Matter, columnAt, facings, isBlocked, getMatter, sides, createTouch } from './surfaces.ts'
 import type { Body } from './world.ts'
 import { distance } from '../common/math.ts'
@@ -9,8 +9,7 @@ import { DOOR_HEIGHT } from './shapes.ts'
 export type Perch = Spot & { side: Side; door: number }
 export type Liking = Record<'up' | 'down' | 'wall', number>
 type Stride = readonly [x: number, y: number, z: number]
-type Visit = { cost: number; from: number; isClosed: boolean }
-type Tube = ReadonlyMap<number, number>
+type Tube = Float64Array
 
 const LEVEL_HEIGHT = 0.4
 const LEVELS = FLOOR_HEIGHT / LEVEL_HEIGHT
@@ -33,12 +32,18 @@ const strides = [-1, 0, 1]
 
 const holds = new Uint8Array(cellCount * LEVELS)
 const filled = new Uint8Array(cellCount * LEVELS)
+const travelled = new Float64Array(cellCount * LEVELS)
+const parent = new Int32Array(cellCount * LEVELS)
+const visited = new Uint32Array(cellCount * LEVELS)
+const closed = new Uint32Array(cellCount * LEVELS)
+let stamp = 0
 
 function step(voxel: number, [x, y, z]: Stride) {
-  const level = (voxel % LEVELS) + y
-  const cell = Math.floor(voxel / LEVELS) + x + z * rowLength(Math.floor(voxel / LEVELS))
-  if (level >= 0 && level < LEVELS) return cell * LEVELS + level
-  const storey = cellBeyond(cell, level < 0 ? -1 : 1)
+  const cell = Math.floor(voxel / LEVELS)
+  const level = voxel - cell * LEVELS + y
+  const across = z === 0 ? x : x + z * rowLength(cell)
+  if (level >= 0 && level < LEVELS) return voxel + across * LEVELS + y
+  const storey = cellBeyond(cell + across, level < 0 ? -1 : 1)
   return storey < 0 ? -1 : storey * LEVELS + ((level + LEVELS) % LEVELS)
 }
 
@@ -88,6 +93,21 @@ function holdsAt(voxel: number) {
   return holds[voxel] & ~KNOWN
 }
 
+const CELLS_PER_STEP = 64
+
+function* prepareHolds() {
+  let count = 0
+  for (let cell = 0; cell < cellCount; cell++) {
+    if (!walkable[cell]) continue
+    for (let level = 0; level < LEVELS; level++) holdsAt(cell * LEVELS + level)
+    if (++count % CELLS_PER_STEP === 0) yield
+  }
+}
+
+const preparation = prepareHolds()
+
+export const prepareCrawlways = () => preparation.next().done === true
+
 const isHeld = (voxel: number, side: Side) => (holdsAt(voxel) & (1 << sides.indexOf(side))) !== 0
 const sidesAt = (voxel: number) => sides.filter((side) => isHeld(voxel, side))
 const getSideLiking = (side: Side, liking: Liking) => (side === 'up' || side === 'down' ? liking[side] : liking.wall)
@@ -111,10 +131,10 @@ function nearestHold({ x, y, z, side }: Omit<Perch, 'door'>) {
   return near.find((voxel) => holdsAt(voxel) !== 0) ?? -1
 }
 
-function eachStride(voxel: number, { doorPenalty, shutters = [] }: PathCost, visit: (next: number, length: number) => void) {
+function eachStride(voxel: number, tube: Tube, { doorPenalty, shutters = [] }: PathCost, visit: (next: number, length: number) => void) {
   for (const { stride, length, corners } of strides) {
     const next = step(voxel, stride)
-    if (holdsAt(next) === 0) continue
+    if (next < 0 || tube[Math.floor(next / LEVELS)] === Infinity || holdsAt(next) === 0) continue
     if (corners.length > 1 && corners.every((corner) => getVoxelMatter(step(voxel, corner)) !== 'air')) continue
     if (shutters.length > 0 && isSevered(shutters, bodyAt(voxel), bodyAt(next))) continue
     const door = findVoxelDoor(next)
@@ -128,13 +148,13 @@ const disc = Array.from({ length: (2 * TUBE_CELLS + 1) ** 2 }, (_, index) => [(i
   .filter(({ steps }) => steps <= TUBE_CELLS)
 
 function tubeAround(path: readonly Body[]): Tube {
-  const tube = new Map<number, number>()
+  const tube = new Float64Array(cellCount).fill(Infinity)
   const stories = [...new Set(path.map(({ floor }) => floor))]
   const widen = (x: number, z: number, left: number) => {
     for (const spot of disc) {
       for (const floor of stories) {
         const cell = cellAt(floor, x + spot.x, z + spot.z)
-        if (left + spot.steps < (tube.get(cell) ?? Infinity)) tube.set(cell, left + spot.steps)
+        tube[cell] = Math.min(tube[cell], left + spot.steps)
       }
     }
   }
@@ -156,31 +176,33 @@ function tubeAround(path: readonly Body[]): Tube {
 function search(start: number, goal: number, tube: Tube, liking: Liking, options: PathCost): number[] | null {
   const least = Math.min(...Object.values(liking)) * EAGERNESS
   const costs = Array.from({ length: KNOWN }, (_, mask) => Math.max(...sides.map((side, index) => (mask & (1 << index) ? getSideLiking(side, liking) : 0))))
-  const visits = new Map<number, Visit>([[start, { cost: 0, from: -1, isClosed: false }]])
+  stamp++
+  travelled[start] = 0
+  parent[start] = -1
+  visited[start] = stamp
   const heap = new Heap()
   heap.push(start, 0)
   while (heap.size > 0) {
     const voxel = heap.pop()
-    const visit = visits.get(voxel)!
-    if (visit.isClosed) continue
-    visit.isClosed = true
-    if (voxel === goal) return trace(visits, goal)
-    eachStride(voxel, options, (next, length) => {
-      const left = tube.get(Math.floor(next / LEVELS))
-      if (left === undefined) return
-      const cost = visit.cost + length * costs[holdsAt(next)]
-      const known = visits.get(next)
-      if (known && (known.isClosed || known.cost <= cost)) return
-      visits.set(next, { cost, from: voxel, isClosed: false })
-      heap.push(next, cost + left * least)
+    if (closed[voxel] === stamp) continue
+    closed[voxel] = stamp
+    if (voxel === goal) return trace(goal)
+    eachStride(voxel, tube, options, (next, length) => {
+      if (closed[next] === stamp) return
+      const cost = travelled[voxel] + length * costs[holdsAt(next)]
+      if (visited[next] === stamp && travelled[next] <= cost) return
+      visited[next] = stamp
+      travelled[next] = cost
+      parent[next] = voxel
+      heap.push(next, cost + tube[Math.floor(next / LEVELS)] * least)
     })
   }
   return null
 }
 
-function trace(visits: ReadonlyMap<number, Visit>, goal: number) {
+function trace(goal: number) {
   const voxels: number[] = []
-  for (let voxel = goal; voxel >= 0; voxel = visits.get(voxel)!.from) voxels.push(voxel)
+  for (let voxel = goal; voxel >= 0; voxel = parent[voxel]) voxels.push(voxel)
   return voxels.reverse()
 }
 

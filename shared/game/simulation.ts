@@ -96,6 +96,7 @@ import { type Action, type Catcher, type Correction, type Ending, type GameEvent
 import { ExitKey } from '../objects/exitKey.ts'
 import { Sacks } from '../objects/sacks.ts'
 import { Supplies } from '../objects/supplies.ts'
+import { prepareBuilding } from './preparation.ts'
 import { Throws } from '../objects/throws.ts'
 import { Stench } from '../monster/stench.ts'
 import { Surgeon } from '../monster/surgeon.ts'
@@ -876,6 +877,7 @@ export class Simulation {
     let left = Math.min(dt, 1)
     while (left > 1e-6) {
       const step = Math.min(left, MAX_STEP)
+      prepareBuilding()
       this.tick(step)
       left -= step
     }

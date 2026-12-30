@@ -75,8 +75,11 @@ export function chooseCut(rng: Rng, locks: readonly boolean[]): Cut | null {
   if (cuts.length < 2) return null
   const shutters = cuts.map((cut) => cut.shutter)
   const shut = new Set(cuts.flatMap((cut) => cut.doors))
-  const [west, east] = cuts[0].ends.map((end) => createRegion(end, { doorPenalty: (door) => (shut.has(door) || locks[door] || descents.includes(door) ? Infinity : 0), shutters }))
+  const [start, end] = cuts[0].ends
+  const barriers = { doorPenalty: (door: number) => (shut.has(door) || locks[door] || descents.includes(door) ? Infinity : 0), shutters }
+  const west = createRegion(start, barriers)
   if (cuts.some((cut) => !west(cut.ends[0]) || west(cut.ends[1]))) return null
-  if (breaches.some((breach) => !locks[breach.id] && !west(breach) && !east(breach))) return null
+  const easternBreaches = breaches.filter((breach) => !locks[breach.id] && !west(breach))
+  if (easternBreaches.length > 0 && !easternBreaches.every(createRegion(end, barriers))) return null
   return { shutters, doors: [...shut], sideOf: (body) => (west(body) ? 0 : 1) }
 }

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { START, doors } from '../../shared/map/building.ts'
 import { type PathCost, cellCenter, cellCount, isWalkable } from '../../shared/map/grid.ts'
 import { findPath, createRegion } from '../../shared/map/nav.ts'
 
@@ -23,5 +24,14 @@ it.each(ways)('knows without searching which places can be reached %s', (_, opti
     expect(spots.filter(isReached)).toEqual(spots.filter(isFlooded))
     const goal = spots[(index * 211) % spots.length]
     expect(findPath(from, goal, options) !== null).toBe(isFlooded(goal))
+  }
+})
+
+it('leads out of a doorway whose door has just been locked', () => {
+  let locked = -1
+  const options = { doorPenalty: (door: number) => (door === locked ? Infinity : 0) }
+  for (const door of doors) {
+    locked = door.id
+    expect(findPath(door, START, options) !== null, `door ${door.id}`).toBe(createRegion(door, options)(START))
   }
 })

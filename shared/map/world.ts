@@ -40,9 +40,10 @@ function bucketAt(key: number) {
   return created
 }
 
-const opaqueWalls = walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: findArea(wall) }))
-const highWalls = walls.filter((wall) => !LOW.has(wall.kind))
+const opaqueWalls = Map.groupBy(walls.filter((wall) => OPAQUE.has(wall.kind)).map((wall) => ({ wall, area: findArea(wall) })), ({ wall }) => wall.floor)
+const highWalls = Map.groupBy(walls.filter((wall) => !LOW.has(wall.kind)), ({ floor }) => floor)
 const obstacles = props.flatMap((prop) => (prop.collider ? [{ prop, area: prop.collider }] : []))
+const floorObstacles = Map.groupBy(obstacles, ({ prop }) => prop.floor)
 
 for (const wall of walls) eachBucket(wall.floor, findArea(wall), (bucket) => bucket.walls.push(wall))
 for (const { prop, area } of obstacles) eachBucket(prop.floor, area, (bucket) => bucket.props.push(prop))
@@ -154,18 +155,18 @@ export class World {
     if (isInReplica({ floor })) return this.replica?.clear(a, b) ?? false
     const sight = findArea({ x1: a.x, z1: a.z, x2: b.x, z2: b.z })
     return !(
-      opaqueWalls.some(({ wall, area }) => wall.floor === floor && touches(area, sight) && crosses(a, b, wall)) ||
-      doorSegments.some((segment, i) => passages[i].floor === floor && !this.doorOpen[i] && !isGlazed[i] && crosses(a, b, segment)) ||
+      opaqueWalls.get(floor)?.some(({ wall, area }) => touches(area, sight) && crosses(a, b, wall)) ||
+      passagesOn.get(floor)?.some((i) => !this.doorOpen[i] && !isGlazed[i] && crosses(a, b, doorSegments[i])) ||
       this.shutters.some((shutter) => shutter.floor === floor && crosses(a, b, shutter)) ||
-      obstacles.some(({ prop, area }) => prop.floor === floor && prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
+      floorObstacles.get(floor)?.some(({ prop, area }) => prop.height >= eyeHeight && touches(area, sight) && crossesRect(a, b, area))
     )
   }
 
   canTouch(a: Body, b: Body): boolean {
     if (a.floor !== b.floor) return false
     return !(
-      highWalls.some((wall) => wall.floor === a.floor && crosses(a, b, wall)) ||
-      doorSegments.some((segment, i) => passages[i].floor === a.floor && !this.doorOpen[i] && crosses(a, b, segment)) ||
+      highWalls.get(a.floor)?.some((wall) => crosses(a, b, wall)) ||
+      passagesOn.get(a.floor)?.some((i) => !this.doorOpen[i] && crosses(a, b, doorSegments[i])) ||
       this.shutters.some((shutter) => shutter.floor === a.floor && crosses(a, b, shutter))
     )
   }

@@ -73,7 +73,6 @@ export class Objectives {
   }
 
   update(dt: number) {
-    prepareObjectives()
     this.truce = Math.max(0, this.truce - dt)
     if (!this.current) {
       this.calm -= dt

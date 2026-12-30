@@ -208,8 +208,20 @@ export type PathCost = { doorPenalty?: (door: number) => number; shutters?: read
 
 export const gridLine = (x: number) => bounds.x0 + Math.round((x - bounds.x0) / SIZE) * SIZE
 
-export const isSevered = (shutters: readonly Shutter[], a: Body, b: Body) =>
-  shutters.some((shutter) => shutter.floor === a.floor && a.x < shutter.x1 !== b.x < shutter.x1 && a.z > Math.min(shutter.z1, shutter.z2) && a.z < Math.max(shutter.z1, shutter.z2))
+function isCrossed(shutters: readonly Shutter[], floor: Floor, x: number, z: number, toX: number) {
+  for (const shutter of shutters) {
+    const { x1, z1, z2 } = shutter
+    if (shutter.floor === floor && x < x1 !== toX < x1 && z > Math.min(z1, z2) && z < Math.max(z1, z2)) return true
+  }
+  return false
+}
+
+function isBesideShutter(shutters: readonly Shutter[], index: number) {
+  for (const { floor, x1 } of shutters) if (floor === cellFloor(index) && Math.abs(xs[index] - x1) <= SIZE) return true
+  return false
+}
+
+export const isSevered = (shutters: readonly Shutter[], a: Body, b: Body) => isCrossed(shutters, a.floor, a.x, a.z, b.x)
 
 const steps = new Float32Array(cells * NEIGHBOURS.length)
 
@@ -258,12 +270,13 @@ export function findSteps(index: number, options: PathCost) {
   const { doorPenalty = closedWays, shutters } = options
   const { offsets } = grids[gridOf[index]]
   const first = index * offsets.length
+  const isBeside = shutters !== undefined && isBesideShutter(shutters, index)
   stepCount = 0
   for (let direction = 0; direction < offsets.length; direction++) {
     const step = steps[first + direction]
     if (step === 0) continue
     const next = index + offsets[direction]
-    if (shutters?.length && isSevered(shutters, cellCenter(index), cellCenter(next))) continue
+    if (isBeside && isCrossed(shutters, cellFloor(index), xs[index], zs[index], xs[next])) continue
     const door = doorOfCell[next]
     const penalty = door < 0 ? 0 : doorPenalty(door)
     if (penalty !== Infinity) addStep(next, step + penalty)
