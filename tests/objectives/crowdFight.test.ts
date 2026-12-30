@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { bearing } from '../../shared/common/math.ts'
-import { CROWD } from '../../shared/game/rules.ts'
+import { CROWD, MAX_PLAYERS } from '../../shared/game/rules.ts'
 import type { Player, Simulation } from '../../shared/game/simulation.ts'
 import { type CrowdView, finaleStages } from '../../shared/game/state.ts'
 import { EXIT, roomAt } from '../../shared/map/building.ts'
-import type { Body } from '../../shared/map/world.ts'
+import { SIZE } from '../../shared/map/grid.ts'
+import { type Body, gap } from '../../shared/map/world.ts'
 import { readPack } from '../../shared/monster/pack.ts'
 import { tick, walkPath } from '../support/bot.ts'
 import { teamAgainst, teamSizes } from '../support/team.ts'
@@ -35,6 +36,26 @@ function swarm(sim: Simulation, player: Player, count = 1) {
   for (let time = 0; time < 60 && clinging(sim) < count; time += 0.1) sim.update(0.1)
   expect(clinging(sim)).toBeGreaterThanOrEqual(count)
 }
+
+describe('the start', () => {
+  const { startDistance } = CROWD
+  const settings: { startDistance: number } = CROWD
+
+  afterEach(() => {
+    settings.startDistance = startDistance
+  })
+
+  it('finds places as far from seven spread players as it can', () => {
+    settings.startDistance = 1000
+    const { sim, players } = open('herd', MAX_PLAYERS)
+    const figures = readFigures(sim)
+    expect(figures).toHaveLength(CROWD.size)
+    const crowding = figures.map((figure) => figures.filter((neighbour) => gap(figure, neighbour) < SIZE).length)
+    expect(Math.max(...crowding)).toBeLessThan(CROWD.early)
+    const gaps = figures.map((figure) => Math.min(...players.map(({ body }) => gap(figure, body))))
+    expect(Math.min(...gaps)).toBeGreaterThan(startDistance)
+  })
+})
 
 describe('the crowd fight', () => {
   const seeds = Array.from({ length: 12 }, (_, index) => index + 1)

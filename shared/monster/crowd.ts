@@ -50,6 +50,7 @@ walkable.forEach((isOpen, index) => {
   grounds[index] = 1
   if (room.id === HALL) hall[index] = 1
 })
+const START_DRAWS = 500
 const groundCells = [...grounds.keys()].filter((index) => grounds[index] === 1)
 const covers = (index: number) => grounds[index] === 1
 
@@ -101,11 +102,13 @@ export class Crowd {
 
   private startCell(isInside: boolean) {
     const players = this.sim.standing()
-    for (;;) {
+    const measureClearance = (index: number) => Math.min(...players.map(({ body }) => gap(body, cellCenter(index))))
+    const isOpen = (index: number) => (hall[index] === 1) === isInside && this.home.from(index) !== UNREACHED
+    for (let draw = 0; draw < START_DRAWS; draw++) {
       const index = groundCells[Math.floor(this.rng() * groundCells.length)]
-      const cell = cellCenter(index)
-      if ((hall[index] === 1) === isInside && this.home.from(index) !== UNREACHED && players.every(({ body }) => gap(body, cell) > CROWD.startDistance)) return index
+      if (isOpen(index) && measureClearance(index) > CROWD.startDistance) return index
     }
+    return groundCells.filter((index) => isOpen(index) && this.taken[rankOf[index]] === 0).reduce((best, index) => (measureClearance(index) > measureClearance(best) ? index : best))
   }
 
   private createRunner(index: number): Runner {
