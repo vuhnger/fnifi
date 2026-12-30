@@ -136,6 +136,7 @@ class LeadStage extends ToddlerStage {
   constructor(sim: Simulation, toddler: Toddler, rng: Rng) {
     super(sim, toddler, rng)
     sim.setPower(false)
+    sim.ensureCharge(TODDLER.minimumBattery)
     toddler.settle(toddler.body, 'crawl')
     for (const player of sim.standing()) player.sheltered = Math.max(player.sheltered, TODDLER.lift.shelter)
   }
@@ -193,6 +194,7 @@ class LeadStage extends ToddlerStage {
     this.bored = 0
     this.tired.clear()
     this.interest.clear()
+    this.sim.ensureCharge(TODDLER.minimumBattery)
     this.toddler.turn('crawl')
   }
 }

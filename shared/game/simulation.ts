@@ -853,6 +853,10 @@ export class Simulation {
     for (const player of this.players.values()) player.torchBackAt = this.time + seconds
   }
 
+  ensureCharge(minimumCharge: number) {
+    for (const player of this.players.values()) player.battery = Math.max(player.battery, minimumCharge)
+  }
+
   rechargeLights() {
     for (const player of this.standing()) player.battery = Math.min(1, player.battery + 0.25)
   }

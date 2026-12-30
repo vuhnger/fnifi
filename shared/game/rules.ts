@@ -557,6 +557,7 @@ export const TODDLER = {
   boxSeconds: { play: [40, 30, 28, 26, 26, 26, 26], lull: [34, 24, 22, 20, 20, 20, 20] },
   attention: { alone: 11, together: 7, rest: 6, again: 0.6, annoyed: 0.3, range: 7.5, gap: 3.4 },
   boredSeconds: 6,
+  minimumBattery: 0.5,
   sulk: { seconds: 5, reach: 3.2 },
   sleepSeconds: [36, 34, 32, 32, 32, 32, 32],
   setback: 0.12,

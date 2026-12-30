@@ -51,7 +51,7 @@ class GripStage extends Stage {
     const { diving, players } = sim
     this.crew = players.size
     diving.grips = Array.from({ length: GRIP.counts[players.size - 1] }, (_, index) => ({ id: (index % 2) * 8 + ((index * 3) % 8), loosened: 0, isLoose: false }))
-    for (const player of players.values()) player.battery = Math.max(player.battery, GRIP.minimumBattery)
+    sim.ensureCharge(GRIP.minimumBattery)
     sim.douse(GRIP.blackSeconds)
   }
 

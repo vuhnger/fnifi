@@ -26,7 +26,7 @@ class BurnStage extends GoadStage {
     this.rounds = BURN.rounds + nightOn(sim.night).extraRounds * BURN.extraRounds
     this.raids = new Raids(sim, RAID.hiddenSeconds.light)
     sim.setPower(false)
-    for (const player of sim.players.values()) player.battery = Math.max(player.battery, BURN.minimumBattery)
+    sim.ensureCharge(BURN.minimumBattery)
   }
 
   update(dt: number) {

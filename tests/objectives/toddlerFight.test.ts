@@ -180,6 +180,18 @@ describe('leading it', () => {
     expect(toddlerActs(sim.drain())).toContain('lunge')
   })
 
+  it.each(['at the start', 'after it sulked'])('leaves enough light to lead it, %s', (moment) => {
+    const { sim, players } = open('play', 2)
+    for (const player of players) player.battery = 0
+    sim.finale!.next()
+    if (moment === 'after it sulked') {
+      for (const player of players) put(Object.assign(player, { battery: 0 }), FAR)
+      until(sim, 'sulk')
+      until(sim, 'crawl')
+    }
+    expect(players.map(({ battery }) => battery >= TODDLER.minimumBattery)).toEqual([true, true])
+  })
+
   it('goes back when nobody plays', () => {
     const { sim, players: [player] } = open('lead', 2)
     tick(sim, 5, () => place(sim, player, 5.5, true))
