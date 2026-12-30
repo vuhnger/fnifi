@@ -30,7 +30,7 @@ function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliver
   return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, off: prompts.machineOff }[ready]
 }
 
-const describeTicket = ({ ready, prize }: TargetOf<'ticket'>) => (ready === 'feed' ? hold(fill(prompts.ticketBuy, { prize })) : { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, closed: prompts.ticketClosed }[ready])
+const describeTicket = ({ ready, prize }: TargetOf<'ticket'>) => (ready === 'feed' ? hold(fill(prompts.ticketBuy, { odds: fill(strings.signs.lottery.odds, { prize }) })) : { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, closed: prompts.ticketClosed }[ready])
 
 const isMicrowaveUsable = (ready: TargetOf<'microwave'>['ready']) => ready === 'load' || ready === 'take'
 

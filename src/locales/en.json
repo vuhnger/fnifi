@@ -403,7 +403,7 @@
     "machineDark": "The machine has no power",
     "machineIdle": "The machine wants bottles",
     "machineOff": "Out of order tonight",
-    "ticketBuy": "Buy a ticket for 1 bottle, 1 in {prize} wins {prize}",
+    "ticketBuy": "Buy a ticket for 1 bottle, {odds}",
     "ticketClosed": "No more tickets tonight",
     "breaker": "Turn the power back on",
     "revive": "Help {name} up",

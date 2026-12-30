@@ -1,5 +1,8 @@
 import type { Rng } from '../common/rng.ts'
 import { LOTTERY } from '../game/rules.ts'
+import type { Snapshot } from '../game/state.ts'
+
+export const isLotteryOpen = ({ deposited, quota }: Pick<Snapshot, 'deposited' | 'quota'>) => deposited < quota
 
 export class Lottery {
   readonly prize: number

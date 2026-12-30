@@ -6,11 +6,18 @@ import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
 import { load, store } from './storage.ts'
 
-export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; mode: Mode; night: number; reached: number; bindings: Bindings }
+export type Progress = { night: number; reached: number }
+export type Settings = Progress & { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; mode: Mode; lottery: Progress; bindings: Bindings }
 
 export const HUD_SIZES = { least: 0.8, most: 1.5 } as const
 const KEY = 'fnifi.settings'
 const within = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && value >= min && value <= max ? value : fallback)
+
+function parseProgress(saved: unknown): Progress {
+  const { night: savedNight, reached } = (saved ?? {}) as Record<string, unknown>
+  const night = Math.round(within(savedNight, 1, LAST_NIGHT, 1))
+  return { night, reached: Math.round(within(reached, night, LAST_NIGHT, night)) }
+}
 
 export function parseSettings(raw: string | null, defaults: { calm: boolean }): Settings {
   let saved: Record<string, unknown> = {}
@@ -20,7 +27,6 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
   } catch {
     saved = {}
   }
-  const night = Math.round(within(saved.night, 1, LAST_NIGHT, 1))
   const { name, quality, frames, calm, captions, voice, hasSeenIntro } = saved
   return {
     name: typeof name === 'string' ? name.slice(0, NAME_LENGTH) : '',
@@ -35,16 +41,18 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     voice: typeof voice === 'boolean' ? voice : true,
     hasSeenIntro: hasSeenIntro === true,
     mode: modes.find((mode) => mode === saved.mode) ?? 'nights',
-    night,
-    reached: Math.round(within(saved.reached, night, LAST_NIGHT, night)),
+    ...parseProgress(saved),
+    lottery: parseProgress(saved.lottery),
     bindings: parseBindings(saved.bindings),
   }
 }
 
-export function passNight(settings: Pick<Settings, 'night' | 'reached'>, night: number, isAlone: boolean) {
+export const getProgress = (settings: Settings, mode: Mode): Progress => (mode === 'lottery' ? settings.lottery : settings)
+
+export function passNight(progress: Progress, night: number, isAlone: boolean) {
   const next = night === LAST_NIGHT ? 1 : night + 1
-  settings.reached = Math.max(settings.reached, night, next)
-  settings.night = isAlone || night === LAST_NIGHT ? next : Math.max(settings.night, next)
+  progress.reached = Math.max(progress.reached, night, next)
+  progress.night = isAlone || night === LAST_NIGHT ? next : Math.max(progress.night, next)
 }
 
 export const loadSettings = () => parseSettings(load(KEY), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches })

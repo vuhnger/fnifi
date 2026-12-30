@@ -578,8 +578,7 @@ export class Game {
     stage.beat = this.settings.calm ? 0 : Math.max(this.sounds.throb, this.hallucination.vertigo)
     stage.beam = this.beamStrength(moment)
     this.distort(film, self)
-    building.machines.offerTickets(snapshot.prize)
-    building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
+    building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered, snapshot.prize)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.printer.show(snapshot.printer, watched.floor, dt)
     building.lamps.scene = snapshot.finale?.scene ?? null

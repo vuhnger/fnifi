@@ -108,6 +108,36 @@ describe('a ticket', () => {
     expect(game.player.bag).toEqual(bag)
   })
 
+  it.each([['machine', 1], ['ticket', 3]] as const)('keeps the bottle when a %s of a teammate fills the goal first', (kind, deposited) => {
+    const game = startGame({ players: 2 })
+    fixDraw(game.sim, 3)
+    const friend = game.sim.players.get('p1')!
+    friend.body = inFrontOfMachine(0)
+    for (const player of [friend, game.player]) carry(player, ['can'])
+    game.sim.deposited = game.sim.quota - 1
+    game.sim.act('p1', { type: 'hold', kind })
+    game.sim.act('p0', TICKET)
+    friend.hold!.progress = 0.5
+    tick(game.sim, 2)
+    expect(game.sim.deposited).toBe(game.sim.quota - 1 + deposited)
+    expect(friend.bag).toEqual([])
+    expect(game.player.bag).toEqual(['can'])
+  })
+
+  it('keeps the bottle while the power is out and draws when it is back', () => {
+    const game = startGame()
+    fixDraw(game.sim, 0)
+    carry(game.player, ['can'])
+    game.sim.act('p0', TICKET)
+    tick(game.sim, 0.5)
+    game.sim.powered = false
+    tick(game.sim, 3)
+    expect(game.player.bag).toEqual(['can'])
+    game.sim.powered = true
+    tick(game.sim, 1.5)
+    expect(game.player.bag).toEqual([])
+  })
+
   it('waits for the power and is not sold across the room', () => {
     const game = startGame()
     game.sim.powered = false

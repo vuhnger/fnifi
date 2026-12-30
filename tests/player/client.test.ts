@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../../server/app.ts'
-import { EXIT, MACHINE, LOTTERY_BUTTON, MACHINES, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
+import { EXIT, MACHINE, LOTTERY_PANEL, MACHINES, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../../shared/objects/lift.ts'
 import { seatLook } from '../../shared/player/look.ts'
@@ -329,15 +329,17 @@ describe('targets', () => {
   })
 
   it('offers a ticket at the lottery button and the return everywhere else on the machine', () => {
-    const [button, slot] = [LOTTERY_BUTTON, { side: 0, y: 1.02, ahead: 0.4 }]
+    const { y: height, ahead: front, buttons } = LOTTERY_PANEL
+    const [button, back] = [buttons.ticket, buttons.return].map((side) => ({ side, y: height, ahead: front }))
+    const slot = { side: 0, y: 1.02, ahead: 0.4 }
     for (const [index, machine] of MACHINES.entries()) {
       const { floor, x, z, yaw, nights: [night] } = machine
       const locate = (side: number, ahead: number) => ({ x: x + Math.cos(yaw) * side + Math.sin(yaw) * ahead, z: z - Math.sin(yaw) * side + Math.cos(yaw) * ahead })
-      const findSpot = (side: number, spot: typeof button | typeof slot, changes: Partial<Surroundings> = {}) =>
-        findTarget(facing({ floor, ...locate(side, 1.4) }, locate(spot.side, spot.ahead), floor * 4 + spot.y), around({ night, prize: 5, self: { ...self, bag: ['can'], deliveries: [index] }, ...changes }))
-      for (const side of [-0.5, 0, 0.5]) {
-        expect(findSpot(side, button), `${index}`).toMatchObject({ kind: 'ticket', ready: 'feed', prize: 5, action: { type: 'hold', kind: 'ticket' } })
-        expect(findSpot(side, slot), `${index}`).toMatchObject({ kind: 'machine', ready: 'feed' })
+      const findSpot = (side: number, spot: typeof slot, changes: Partial<Surroundings> = {}, gap = 1.4) =>
+        findTarget(facing({ floor, ...locate(side, gap) }, locate(spot.side, spot.ahead), floor * 4 + spot.y), around({ night, prize: 5, self: { ...self, bag: ['can'], deliveries: [index] }, ...changes }))
+      for (const [side, gap] of [-0.5, 0, 0.5].flatMap((side) => [0.9, 1.4, 1.9].map((gap) => [side, gap]))) {
+        expect(findSpot(side, button, {}, gap), `${index}`).toMatchObject({ kind: 'ticket', ready: 'feed', prize: 5, action: { type: 'hold', kind: 'ticket' } })
+        for (const spot of [slot, back]) expect(findSpot(side, spot, {}, gap), `${index}`).toMatchObject({ kind: 'machine', ready: 'feed' })
       }
       expect(findSpot(0, button, { prize: 0 })).toMatchObject({ kind: 'machine' })
       expect(findSpot(0, button, { powered: false })).toMatchObject({ ready: 'dark' })

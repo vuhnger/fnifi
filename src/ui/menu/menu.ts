@@ -2,7 +2,7 @@ import { modes } from '../../../shared/game/nights.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import type { Curtain } from '../../game/game.ts'
-import { type Settings, saveSettings } from '../../game/session/settings.ts'
+import { type Settings, getProgress, saveSettings } from '../../game/session/settings.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h } from '../dom.ts'
 import { Frame, type MenuActions, type OwnSeat, createVoiceRow, escapeRow, row, warnAboutCard } from './frame.ts'
@@ -54,7 +54,9 @@ export class Menu {
   }
 
   home(message = '') {
-    const { night } = this.settings
+    const { mode } = this.settings
+    const { night } = getProgress(this.settings, mode)
+    const modeRow = row(menu.mode, () => this.changeMode(), menu.modes[mode])
     this.frame.print('home',
       h('h1', {}, strings.title),
       message && h('p', { class: 'stamp', role: 'alert' }, message),
@@ -63,22 +65,20 @@ export class Menu {
         night > 1 && row(menu.continue, () => this.actions.solo(night), fill(menu.night, { night })),
         row(night > 1 ? menu.restart : menu.solo, () => this.actions.solo(1)),
         row(menu.together, () => this.roomScreens.together(() => this.home()), fill(menu.upTo, { players: MAX_PLAYERS })),
-        this.createModeRow(),
+        modeRow,
         row(looks.title, () => this.settingScreens.look(() => this.home())),
         row(menu.controls, () => this.settingScreens.controls(() => this.home())),
         row(menu.options, () => this.settingScreens.options(() => this.home())),
         row(menu.credits, () => this.credits())),
       h('p', { class: 'warning' }, menu.warning))
+    return modeRow
   }
 
-  private createModeRow() {
+  private changeMode() {
     const { settings } = this
-    const button = row(menu.mode, () => {
-      settings.mode = modes[(modes.indexOf(settings.mode) + 1) % modes.length]
-      saveSettings(settings)
-      button.lastChild!.textContent = menu.modes[settings.mode]
-    }, menu.modes[settings.mode])
-    return button
+    settings.mode = modes[(modes.indexOf(settings.mode) + 1) % modes.length]
+    saveSettings(settings)
+    this.home().focus({ preventScroll: true })
   }
 
   invited(code: string, message = '') {

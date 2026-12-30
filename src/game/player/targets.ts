@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, LOTTERY_BUTTON, MACHINES, MICROWAVE, NEST, doors, heightAt, isMachineOn } from '../../../shared/map/building.ts'
+import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, LOTTERY_PANEL, MACHINES, MICROWAVE, NEST, doors, heightAt, isMachineOn } from '../../../shared/map/building.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
@@ -10,6 +10,7 @@ import { CONSOLE, TELETYPE, isInReplica } from '../../../shared/map/terminals.ts
 import { type Action, type DescentView, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
+import { isLotteryOpen } from '../../../shared/objects/lottery.ts'
 import { canReturn, canStake } from '../../../shared/player/deliveries.ts'
 import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
@@ -155,26 +156,30 @@ function machineReady({ self, night, powered }: Surroundings, machine: number) {
 
 function getTicketState({ self, powered, deposited, quota }: Surroundings, machine: number) {
   if (!powered) return 'dark'
-  if (deposited >= quota) return 'closed'
+  if (!isLotteryOpen({ deposited, quota })) return 'closed'
   if (canStake(self, machine)) return 'feed'
   return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
 }
 
+const createMachineTarget = (surroundings: Surroundings, machine: number): Target => ({ kind: 'machine', machine, ready: machineReady(surroundings, machine), action: { type: 'hold', kind: 'machine' } })
+const createTicketTarget = (surroundings: Surroundings, machine: number): Target => ({ kind: 'ticket', ready: getTicketState(surroundings, machine), prize: surroundings.prize, action: { type: 'hold', kind: 'ticket' } })
+
 function considerLottery(consider: Consider, surroundings: Surroundings) {
   const { night, prize } = surroundings
-  const { side, y, ahead } = LOTTERY_BUTTON
+  const { y, ahead, buttons } = LOTTERY_PANEL
   if (prize === 0) return
   for (const [machine, place] of MACHINES.entries()) {
     if (!isMachineOn(night, place)) continue
     const [sin, cos] = [Math.sin(place.yaw), Math.cos(place.yaw)]
-    const button = { floor: place.floor, x: place.x + cos * side + sin * ahead, y: place.floor * FLOOR_HEIGHT + y, z: place.z - sin * side + cos * ahead }
-    consider(button, BUTTON_RADIUS, () => ({ kind: 'ticket', ready: getTicketState(surroundings, machine), prize, action: { type: 'hold', kind: 'ticket' } }), { blocked: false })
+    const locate = (side: number) => ({ floor: place.floor, x: place.x + cos * side + sin * ahead, y: place.floor * FLOOR_HEIGHT + y, z: place.z - sin * side + cos * ahead })
+    consider(locate(buttons.return), BUTTON_RADIUS, () => createMachineTarget(surroundings, machine), { blocked: false })
+    consider(locate(buttons.ticket), BUTTON_RADIUS, () => createTicketTarget(surroundings, machine), { blocked: false })
   }
 }
 
 function considerFixtures(consider: Consider, surroundings: Surroundings) {
   const { self, powered, exitOpen, microwave, dive, printer: { stage } } = surroundings
-  for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => ({ kind: 'machine', machine, ready: machineReady(surroundings, machine), action: { type: 'hold', kind: 'machine' } }), { upright: true, blocked: false })
+  for (const [machine, place] of MACHINES.entries()) consider({ ...place, y: 0 }, 0.7, () => createMachineTarget(surroundings, machine), { upright: true, blocked: false })
   consider({ ...MICROWAVE, y: 0 }, 0.4, () => ({ kind: 'microwave', ready: microwaveReady(microwave, self, powered), action: { type: 'hold', kind: 'microwave' } }), { upright: true, blocked: false })
   if (stage !== 'done') consider({ ...FILAMENT_PRINTER, y: 0 }, 0.4, () => ({ kind: 'filamentPrinter', stage, action: { type: 'print' } }), { upright: true, blocked: false })
   if (!powered) consider({ ...BREAKER, y: 0 }, 0.5, () => ({ kind: 'breaker', action: { type: 'hold', kind: 'breaker' } }), { upright: true, blocked: false })

@@ -49,7 +49,7 @@ export class LocalSession implements Session {
   private events: GameEvent[] = []
 
   constructor(seed: number, name: string, night = 1, mode?: Mode) {
-    this.sim = new Simulation(seed, night, mode)
+    this.sim = new Simulation(seed, 1, mode)
     this.sim.addPlayer(this.id, name)
     this.sim.startNight(night)
     this.snapshot = this.sim.snapshot(this.id)

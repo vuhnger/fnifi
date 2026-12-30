@@ -63,10 +63,10 @@ export const takes: Record<ShotName, Take> = {
     x: MACHINE.x + 3.2, z: MACHINE.z + 0.35, yaw: WEST - 0.06, fov: 40, eye: 1.4,
     stage: (view) => {
       const { machines } = view.building
-      machines.show(`${QUOTA - 1} / ${QUOTA}`, true)
+      machines.show(`${QUOTA - 1} / ${QUOTA}`, true, 0)
       const step = crossed(
         [0.6, () => view.scares.feed('bottle', machines.mouths[0], view.stage.camera.position)],
-        [2.2, () => machines.show(`${QUOTA} / ${QUOTA}`, true)],
+        [2.2, () => machines.show(`${QUOTA} / ${QUOTA}`, true, 0)],
       )
       return (time) => {
         step(time)

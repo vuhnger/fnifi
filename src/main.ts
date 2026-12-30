@@ -7,7 +7,7 @@ import { type Curtain, Game } from './game/game.ts'
 import type { ConnectFailure } from './game/session/connection.ts'
 import { findSeat, forgetSeat, keepSeat } from './game/session/seat.ts'
 import { LocalSession, NetSession, type Session } from './game/session/session.ts'
-import { loadSettings, passNight, saveSettings } from './game/session/settings.ts'
+import { getProgress, loadSettings, passNight, saveSettings } from './game/session/settings.ts'
 import { Sounds } from './game/cues/sounds.ts'
 import { createTracker } from './game/session/tracking.ts'
 import { strings } from './locales/strings.ts'
@@ -43,7 +43,7 @@ function onCurtain(curtain: Curtain, snapshot: Snapshot | null) {
   const session = game?.session ?? null
   if (snapshot) trackNight(curtain, snapshot)
   if (session && snapshot && (curtain === 'won' || curtain === 'ending')) {
-    passNight(settings, snapshot.night, session.code === null)
+    passNight(getProgress(settings, snapshot.mode), snapshot.night, session.code === null)
     saveSettings(settings)
   }
   if (curtain === 'disconnected') return invite(strings.menu.disconnected)
@@ -85,7 +85,7 @@ async function playAlone(night: number) {
 }
 
 async function enterRoom(code: string | null) {
-  const failure = await enter(() => NetSession.open(socket(), settings, code))
+  const failure = await enter(() => NetSession.open(socket(), { ...settings, ...getProgress(settings, settings.mode) }, code))
   if (!settings.hasSeenIntro && game?.session?.snapshot.phase === 'lobby') void showIntro().then(() => letterbox.close())
   return failure
 }

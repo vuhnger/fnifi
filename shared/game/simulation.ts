@@ -17,7 +17,7 @@ import { Follower } from '../monster/follower.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
 import { Lecturer } from '../monster/lecturer.ts'
 import { Laptops } from '../objects/laptops.ts'
-import { Lottery } from '../objects/lottery.ts'
+import { Lottery, isLotteryOpen } from '../objects/lottery.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
 import { canHide, getStepOut } from '../player/hiding.ts'
 import { type Look, seatLook } from '../player/look.ts'
@@ -638,7 +638,7 @@ export class Simulation {
       case 'machine':
         return canReturn(player, this.findNearMachine(player.body, REACH))
       case 'ticket':
-        return this.lottery !== null && this.deposited < this.quota && canStake(player, this.findNearMachine(player.body, REACH))
+        return this.lottery !== null && isLotteryOpen(this) && canStake(player, this.findNearMachine(player.body, REACH))
       case 'breaker':
         return isNear(player.body, BREAKER) && !this.powered && !this.finale
       case 'microwave':
@@ -860,9 +860,10 @@ export class Simulation {
   }
 
   private playLottery(player: Player) {
+    if (!this.lottery || !isLotteryOpen(this)) return
     const machine = this.findNearMachine(player.body)
-    const kind = this.lottery && takeStake(player, machine)
-    if (!this.lottery || !kind) return
+    const kind = takeStake(player, machine)
+    if (!kind) return
     const won = this.lottery.draw()
     const isReached = this.bank(won)
     this.supplies.replaceBottles()

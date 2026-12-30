@@ -11,7 +11,7 @@ export function showBackdrop({ building, items, sites, actors, oddities, mourner
   building.setNight(NIGHT)
   building.lamps.setPower(true)
   building.landmarks.setPower(true)
-  building.machines.show('PANT', true)
+  building.machines.show('PANT', true, 0)
   building.showPond(null, [])
   building.showPenguins(null, [])
   items.sync([])
