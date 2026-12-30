@@ -21,6 +21,7 @@ type Ears = { self: string; monster: SoundOptions; isVisiting?: boolean }
 export const FALSE_STEPS = { count: 7, seconds: 0.62 }
 
 const STEALTH = 0.3
+const WIN_RATES = [1, 1.26, 1.5, 2, 1.5, 2]
 
 export const monsterStepGain = (speed: number, isStalking = false) => (speed > 3 ? 1.2 : 0.8) * (isStalking ? STEALTH : 1)
 
@@ -173,6 +174,12 @@ const eventCues: EventHandlers<Ears, Cue[]> = {
   },
   full: ({ player }, { self }) => (player === self ? [['clink', { gain: 0.6 }]] : []),
   deposit: ({ machine }) => [['depositMotor', { ...at(MACHINES[machine]), gain: 0.8 }], ['depositBeep', { ...at(MACHINES[machine]), gain: 0.5 }]],
+  ticket: ({ machine, won }) => {
+    const mouth = at(MACHINES[machine])
+    const draw: Cue[] = [['depositMotor', { ...mouth, gain: 0.8 }], ['receipt', { ...mouth, gain: 0.5 }, 0.4]]
+    if (won === 0) return [...draw, ['depositBeep', { ...mouth, gain: 0.5, rate: 0.45 }, 0.9]]
+    return [...draw, ...WIN_RATES.map((rate, index): Cue => ['bell', { ...mouth, gain: 1.4, rate }, 0.9 + index * 0.16])]
+  },
   microwave: ({ state }) => (state === 'returned' ? [] : [[state === 'started' ? 'microwaveDoor' : 'microwavePing', { ...at(MICROWAVE, 1.1), gain: state === 'started' ? 0.6 : 1 }]]),
   laptop: (event) => laptopCues[event.state](event),
   drink: ({ player }, { self }) => (player === self ? [['crinkle', { gain: 0.7 }], ['pickup', { gain: 0.6 }, 0.3]] : []),

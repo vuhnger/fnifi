@@ -54,6 +54,11 @@ function describePossession({ act, player }: Extract<GameEvent, { type: 'possess
   return { text: player === self ? toasts.possession.overSelf : fill(toasts.possession.over, { name: findName(snapshot.players, player) }), seconds: 7 }
 }
 
+function describeTicket({ player, won }: Extract<GameEvent, { type: 'ticket' }>, { self, snapshot }: Audience): Message | null {
+  if (player === self) return { text: won > 0 ? fill(toasts.ticket.own, { won }) : toasts.ticket.lost, seconds: 4 }
+  return won > 0 ? { text: fill(toasts.ticket.other, { name: findName(snapshot.players, player), won }), seconds: 4 } : null
+}
+
 const messages: EventHandlers<Audience, Message | null> = {
   voice: ({ line }, audience) => (canHear(audience.snapshot.monster, audience) ? { text: pick(Math.random, captions[line]), seconds: 3, isCaption: true } : null),
   oddity: ({ cue, line }) => (cue === 'robot-speak' && line !== undefined ? { text: `“${robot.lines[line]}”`, seconds: 3.4, isCaption: true } : null),
@@ -61,6 +66,7 @@ const messages: EventHandlers<Audience, Message | null> = {
   full: ({ player, kind }, { self }) => (player === self ? { text: isGadget(kind) ? toasts.fullGadget : toasts.full, seconds: 3 } : null),
   card: (event) => (event.act === 'lost' ? { text: fill(toasts.cardLost, { room: roomAt(event.floor, event.x, event.z)?.name ?? '', floor: nameFloor(event.floor) }), seconds: 7 } : null),
   arrival: () => ({ text: toasts.arrival, seconds: 4 }),
+  ticket: describeTicket,
   quota: () => ({ text: toasts.quota, seconds: 6 }),
   key: (_, { snapshot }) => (snapshot.finale ? null : { text: toasts.keyTurned, seconds: 6 }),
   dawn: () => ({ text: toasts.dawn, seconds: 4 }),

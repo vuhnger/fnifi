@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, MACHINES, MICROWAVE, NEST, doors, heightAt, isMachineOn } from '../../../shared/map/building.ts'
+import { type Door, type Floor, EXIT, FILAMENT_PRINTER, FLOOR_HEIGHT, LOTTERY_BUTTON, MACHINES, MICROWAVE, NEST, doors, heightAt, isMachineOn } from '../../../shared/map/building.ts'
 import { isWalledUp } from '../../../shared/map/breaches.ts'
 import { lockers } from '../../../shared/map/furniture/furniture.ts'
 import { LIFT_PANEL, isInLift, liftButtons, liftDoorOn } from '../../../shared/objects/lift.ts'
@@ -10,7 +10,7 @@ import { CONSOLE, TELETYPE, isInReplica } from '../../../shared/map/terminals.ts
 import { type Action, type DescentView, type LiftView, type ObjectiveKind, type MicrowaveView, type ObjectiveView, type PlanetView, type PlayerView, type PrinterView, type SiteView, type Snapshot, type TrapView, type UniverseView, canBeHelped } from '../../../shared/game/state.ts'
 import { distance } from '../../../shared/common/math.ts'
 import { canUse, isCarriedLoad } from '../../../shared/objectives/sites.ts'
-import { canReturn } from '../../../shared/player/deliveries.ts'
+import { canReturn, canStake } from '../../../shared/player/deliveries.ts'
 import { canHide } from '../../../shared/player/hiding.ts'
 import { canLoot } from '../../../shared/player/theft.ts'
 import { type TouchKind, canAnswer, touchablesOn } from '../../../shared/objects/touch.ts'
@@ -23,6 +23,7 @@ const LYING_RADIUS = 0.95
 const BIKE_RADIUS = 0.8
 const TOY_RADIUS = 0.7
 const FIXTURE_RADIUS = 0.8
+const BUTTON_RADIUS = 0.2
 
 type GateReady = 'enter' | 'leave' | 'closed' | 'shut'
 type MicrowaveReady = 'load' | 'take' | 'running' | 'dark' | 'empty' | 'full'
@@ -33,6 +34,7 @@ export type Target =
   | { kind: 'lift'; floor: Floor; state: 'call' | 'ride' | 'coming' | 'locked' | 'dark'; action: Action }
   | { kind: 'locker'; isLaden: boolean; action: Action }
   | { kind: 'machine'; machine: number; ready: 'feed' | 'elsewhere' | 'empty' | 'dark' | 'off'; action: Action }
+  | { kind: 'ticket'; ready: 'feed' | 'elsewhere' | 'empty' | 'dark' | 'closed'; prize: number; action: Action }
   | { kind: 'microwave'; ready: MicrowaveReady; action: Action }
   | { kind: 'filamentPrinter'; stage: Exclude<PrinterView['stage'], 'done'>; action: Action }
   | { kind: 'breaker'; action: Action }
@@ -58,7 +60,7 @@ export type Target =
   | { kind: 'keypad'; site: SiteView; usable: boolean; action: Extract<Action, { type: 'code' }> }
 
 export type View = { floor: Floor; x: number; z: number; eye: number; yaw: number; pitch: number }
-export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; descent: DescentView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
+export type Surroundings = { world: World; items: Item[]; players: PlayerView[]; self: PlayerView; night: number; powered: boolean; quota: number; deposited: number; prize: number; exitOpen: boolean; microwave: MicrowaveView; printer: PrinterView; lift: LiftView; traps: readonly TrapView[]; universe: UniverseView; descent: DescentView; bike: Snapshot['bike']; monster: Snapshot['monster']; finale?: Snapshot['finale']; objective?: ObjectiveView | null; dive?: Snapshot['dive']; answering?: ReadonlySet<number> }
 
 const holds = new Set<Target['kind']>(['machine', 'microwave', 'breaker', 'revive', 'site', 'trap', 'bike', 'toy'])
 export const isHold = (target: Target) => holds.has(target.kind) || target.action.type === 'hold'
@@ -149,6 +151,25 @@ function machineReady({ self, night, powered }: Surroundings, machine: number) {
   if (!powered) return 'dark'
   if (canReturn(self, machine)) return 'feed'
   return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
+}
+
+function getTicketState({ self, powered, deposited, quota }: Surroundings, machine: number) {
+  if (!powered) return 'dark'
+  if (deposited >= quota) return 'closed'
+  if (canStake(self, machine)) return 'feed'
+  return self.deliveries.length > 0 ? 'elsewhere' : 'empty'
+}
+
+function considerLottery(consider: Consider, surroundings: Surroundings) {
+  const { night, prize } = surroundings
+  const { side, y, ahead } = LOTTERY_BUTTON
+  if (prize === 0) return
+  for (const [machine, place] of MACHINES.entries()) {
+    if (!isMachineOn(night, place)) continue
+    const [sin, cos] = [Math.sin(place.yaw), Math.cos(place.yaw)]
+    const button = { floor: place.floor, x: place.x + cos * side + sin * ahead, y: place.floor * FLOOR_HEIGHT + y, z: place.z - sin * side + cos * ahead }
+    consider(button, BUTTON_RADIUS, () => ({ kind: 'ticket', ready: getTicketState(surroundings, machine), prize, action: { type: 'hold', kind: 'ticket' } }), { blocked: false })
+  }
 }
 
 function considerFixtures(consider: Consider, surroundings: Surroundings) {
@@ -270,6 +291,7 @@ export function findTarget(view: View, surroundings: Surroundings): Target | nul
   considerSites(consider, view, surroundings)
   consider({ ...GATE, y: 0 }, 0.8, () => gateTarget(surroundings), { upright: true, blocked: false })
   considerFixtures(consider, surroundings)
+  considerLottery(consider, surroundings)
   considerTerminals(consider, surroundings)
   considerBike(consider, surroundings)
   considerToys(consider, surroundings)

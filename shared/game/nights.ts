@@ -25,6 +25,9 @@ export type NightRules = {
 export type Danger = 'stalker' | 'ambush' | 'sacks' | 'drone' | 'mimic' | 'lookalike' | 'guardRobot' | 'glimpse' | 'crawler' | 'intrusion' | 'bold' | 'follower'
 type Errand = readonly PlannedKind[]
 
+export const modes = ['nights', 'lottery'] as const
+export type Mode = (typeof modes)[number]
+
 type Night = {
   kind: 'bottles' | Foe
   rules: NightRules
@@ -176,4 +179,6 @@ const teamRules = nights.map(({ rules, ease }) => [...ease, 0].map((each) => eas
 export const getRules = (night: number, players: number) => teamRules[night - 1][clamp(players, 1, teamRules[0].length) - 1]
 
 const TEAM_QUOTAS = [6, 8, 11, 14, 16, 19, 22]
+const TEAM_PRIZES = [3, 4, 5, 5, 6, 6, 6]
+export const getPrize = (players: number) => TEAM_PRIZES[clamp(players, 1, TEAM_PRIZES.length) - 1]
 export const getQuota = (night: number, players: number) => (isBottleNight(night) ? TEAM_QUOTAS[clamp(players, 1, TEAM_QUOTAS.length) - 1] : 0)

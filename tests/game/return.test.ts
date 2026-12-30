@@ -94,7 +94,7 @@ describe('coming back over the network', () => {
   it('has the client dial again by itself', async () => {
     server = await launchServer()
     const url = `ws://127.0.0.1:${server.port}/ws`
-    const session = await NetSession.open(url, { name: 'A', look: seatLook(0), night: 1 }, null)
+    const session = await NetSession.open(url, { name: 'A', look: seatLook(0), night: 1, mode: 'nights' }, null)
     const { id, code, token } = session
     const thief = await NetSession.resume(url, { code, token })
     await expect.poll(() => session.closed).toBe(true)
@@ -114,7 +114,7 @@ describe('coming back over the network', () => {
     ['keeps the recordings of a player who did not', false],
   ])('%s', async (_, isMuted) => {
     server = await launchServer()
-    const session = await NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1 }, null)
+    const session = await NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1, mode: 'nights' }, null)
     const { voices } = server.rooms.find(session.code)!.sim
     session.sendClip('come', 'A'.repeat(CLIP_LENGTH))
     await expect.poll(() => voices.has(session.id)).toBe(true)

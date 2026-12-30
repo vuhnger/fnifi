@@ -2,6 +2,7 @@ import { patch } from '../../../shared/common/delta.ts'
 import type { Look } from '../../../shared/player/look.ts'
 import type { Shout } from '../../../shared/player/shouts.ts'
 import { INPUT_RATE, type ClientMessage, REPLACED, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../../../shared/game/protocol.ts'
+import type { Mode } from '../../../shared/game/nights.ts'
 import { RETURN_SECONDS } from '../../../shared/game/rules.ts'
 import { Simulation } from '../../../shared/game/simulation.ts'
 import type { Action, Correction, GameEvent, Input, Snapshot, WorldState } from '../../../shared/game/state.ts'
@@ -47,8 +48,8 @@ export class LocalSession implements Session {
   private corrected: Correction | null = null
   private events: GameEvent[] = []
 
-  constructor(seed: number, name: string, night = 1) {
-    this.sim = new Simulation(seed)
+  constructor(seed: number, name: string, night = 1, mode?: Mode) {
+    this.sim = new Simulation(seed, night, mode)
     this.sim.addPlayer(this.id, name)
     this.sim.startNight(night)
     this.snapshot = this.sim.snapshot(this.id)
@@ -141,8 +142,8 @@ export class NetSession implements Session {
     this.listen()
   }
 
-  static async open(url: string, { name, look, night }: Pick<Settings, 'name' | 'look' | 'night'>, code: string | null) {
-    return new NetSession(url, await connect(url, code ? { t: 'join', name, code, look } : { t: 'create', name, look, night }))
+  static async open(url: string, { name, look, night, mode }: Pick<Settings, 'name' | 'look' | 'night' | 'mode'>, code: string | null) {
+    return new NetSession(url, await connect(url, code ? { t: 'join', name, code, look } : { t: 'create', name, look, night, mode }))
   }
 
   static async resume(url: string, { code, token }: Seat) {

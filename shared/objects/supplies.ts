@@ -118,7 +118,7 @@ export class Supplies {
     return this.countBottles() > (this.sim.quota - this.sim.deposited) * 1.3 + 1
   }
 
-  replaceSmashed() {
+  replaceBottles() {
     const missing = this.sim.quota - this.sim.deposited + SPARE_BOTTLES - this.countBottles()
     if (this.hasBottles && !this.sim.finale && missing > 0) this.spread('bottle', missing)
   }

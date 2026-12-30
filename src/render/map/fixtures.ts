@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type Floor, FLOOR_HEIGHT, MACHINES, isMachineOn } from '../../../shared/map/building.ts'
+import { type Floor, FLOOR_HEIGHT, LOTTERY_BUTTON, MACHINES, isMachineOn } from '../../../shared/map/building.ts'
 import { BREAKER, towerMachineOn } from '../../../shared/game/rules.ts'
 import { nameFloor } from '../../../shared/map/shapes.ts'
 import { fill, strings } from '../../locales/strings.ts'
@@ -19,6 +19,23 @@ function drawDisplay({ context, texture }: ReturnType<typeof createDrawing>, tex
   texture.needsUpdate = true
 }
 
+const PANEL = { width: 0.24, height: 0.34, pixels: 1000, returnSide: -0.055, ticketSide: 0.055 }
+
+function drawPanel({ context, texture }: ReturnType<typeof createDrawing>, prize: number) {
+  const { width, height } = context.canvas
+  context.fillStyle = '#8f1512'
+  context.fillRect(0, 0, width, height)
+  context.fillStyle = '#f3ead2'
+  context.textAlign = 'center'
+  context.font = '900 38px Arial, sans-serif'
+  context.fillText(strings.signs.lottery.title, width / 2, 62, width - 24)
+  context.font = '700 21px Arial, sans-serif'
+  for (const [label, side] of [[strings.signs.lottery.return, PANEL.returnSide], [strings.signs.lottery.ticket, PANEL.ticketSide]] as const) context.fillText(label, width / 2 + side * PANEL.pixels, 238, 100)
+  context.fillText(strings.signs.lottery.price, width / 2, 284, width - 24)
+  context.fillText(fill(strings.signs.lottery.odds, { prize }), width / 2, 314, width - 24)
+  texture.needsUpdate = true
+}
+
 export class MachineFaces {
   readonly root = new THREE.Group()
   readonly mouths: THREE.Vector3[]
@@ -28,6 +45,10 @@ export class MachineFaces {
   private readonly lights: THREE.Group[]
   private readonly ring = new THREE.MeshBasicMaterial()
   private readonly pointers: THREE.Group[]
+  private readonly panels: THREE.Group[]
+  private readonly panel = createDrawing(PANEL.width * PANEL.pixels, PANEL.height * PANEL.pixels)
+  private readonly buttons = { return: new THREE.MeshBasicMaterial(), ticket: new THREE.MeshBasicMaterial() }
+  private prize = 0
   private elsewhere = ''
   private shown = ''
 
@@ -49,6 +70,7 @@ export class MachineFaces {
     })
     this.lights = addGroups()
     this.pointers = addGroups()
+    this.panels = addGroups()
     const addMeshes = (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => groups.forEach((group) => group.add(new THREE.Mesh(geometry, material)))
     addMeshes(this.fronts, new THREE.MeshStandardMaterial({ map: this.banner(), roughness: 0.5 }), new THREE.PlaneGeometry(0.96, 0.3).translate(0, 1.77, 0.002))
     const trim = [
@@ -63,7 +85,26 @@ export class MachineFaces {
     addMeshes(this.lights, new THREE.MeshBasicMaterial({ map: this.display.texture }), screen)
     addMeshes(this.pointers, new THREE.MeshBasicMaterial({ map: this.pointer.texture }), screen)
     addMeshes(this.lights, this.ring, new THREE.RingGeometry(0.135, 0.145, 40).translate(0, 1.02, 0.004))
+    this.addPanels(addMeshes)
     this.show('0 / 0', true)
+    this.offerTickets(0)
+  }
+
+  private addPanels(addMeshes: (groups: THREE.Group[], material: THREE.Material, geometry: THREE.BufferGeometry) => void) {
+    const { side, y } = LOTTERY_BUTTON
+    const middle = side - PANEL.ticketSide
+    const places = { return: middle + PANEL.returnSide, ticket: side }
+    addMeshes(this.panels, new THREE.MeshStandardMaterial({ map: this.panel.texture, roughness: 0.45 }), new THREE.PlaneGeometry(PANEL.width, PANEL.height).translate(middle, y, 0.012))
+    const rims = Object.values(places).map((x) => ({ geometry: new THREE.CylinderGeometry(0.034, 0.038, 0.02, 24).rotateX(Math.PI / 2).translate(x, y, 0.02), matrix: new THREE.Matrix4() }))
+    addMeshes(this.panels, new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.4 }), mergeGeometries(rims))
+    for (const name of ['return', 'ticket'] as const) addMeshes(this.panels, this.buttons[name], new THREE.CylinderGeometry(0.024, 0.026, 0.02, 24).rotateX(Math.PI / 2).translate(places[name], y, 0.032))
+  }
+
+  offerTickets(prize: number) {
+    for (const panel of this.panels) panel.visible = prize > 0
+    if (prize === this.prize) return
+    this.prize = prize
+    drawPanel(this.panel, prize)
   }
 
   private banner() {
@@ -94,6 +135,8 @@ export class MachineFaces {
   show(text: string, powered: boolean) {
     const next = powered ? text : ''
     this.ring.color.set(powered ? 0x38e07a : 0x0a120d)
+    this.buttons.return.color.set(powered ? 0x2fbf62 : 0x0a120d)
+    this.buttons.ticket.color.set(powered ? 0xf4efe0 : 0x1a1916)
     if (next === this.shown) return
     this.shown = next
     drawDisplay(this.display, next)

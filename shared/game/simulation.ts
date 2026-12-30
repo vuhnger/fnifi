@@ -2,7 +2,7 @@ import { Abduction } from '../monster/abduction.ts'
 import { chooseLocks } from '../map/breaches.ts'
 import { type Door, type Floor, isMachineOn, isOutOfReach, isUnderground, EXIT, INWARD_YAW, MACHINES, NEST, START, doors } from '../map/building.ts'
 import { Cameras } from '../player/camera.ts'
-import { canBuy, canReturn, listLoads, stow, takeAnyBottle, takeKind, takeReturn } from '../player/deliveries.ts'
+import { canBuy, canReturn, canStake, listLoads, stow, takeAnyBottle, takeKind, takeReturn, takeStake } from '../player/deliveries.ts'
 import { Depths } from '../oddities/depths.ts'
 import { Descent, isCardHold, isForDescent } from '../objectives/descent.ts'
 import { Director } from './director.ts'
@@ -17,6 +17,7 @@ import { Follower } from '../monster/follower.ts'
 import { Kidnapping } from '../monster/kidnapping.ts'
 import { Lecturer } from '../monster/lecturer.ts'
 import { Laptops } from '../objects/laptops.ts'
+import { Lottery } from '../objects/lottery.ts'
 import { Lift, isInLift, liftDoorOn } from '../objects/lift.ts'
 import { canHide, getStepOut } from '../player/hiding.ts'
 import { type Look, seatLook } from '../player/look.ts'
@@ -47,7 +48,9 @@ import {
   BREAKER_SECONDS,
   CARRY,
   CUT_BLEED_SECONDS,
+  DEPOSIT_NOISE,
   DEPOSIT_SECONDS,
+  LOTTERY,
   DESCENT,
   FALSE_ENDING_SECONDS,
   GLIMPSE_AT,
@@ -84,7 +87,7 @@ import {
   pantValue,
   getSackSpace,
 } from './rules.ts'
-import { LAST_NIGHT, hasDanger, hasSecondChances, isBottleNight, nightOn, getQuota, getRules } from './nights.ts'
+import { LAST_NIGHT, type Mode, hasDanger, hasSecondChances, isBottleNight, nightOn, getPrize, getQuota, getRules } from './nights.ts'
 import { type StashArea, stashOn } from './stash.ts'
 import { type Condition, conditionOn, isFlooded } from './conditions.ts'
 import { Shouting } from '../player/shouts.ts'
@@ -198,9 +201,11 @@ export class Simulation {
   ending: Ending | null = null
   mercy = false
   finale: Finale | null = null
+  lottery: Lottery | null = null
 
   private readonly seed: number
   private readonly firstNight: number
+  private readonly mode: Mode
   locks: readonly boolean[] = []
   private readonly rng: Rng
   oddities: Oddities | null = null
@@ -213,9 +218,10 @@ export class Simulation {
   private banked = 0
   private curtainIn = 0
 
-  constructor(seed: number, firstNight = 1) {
+  constructor(seed: number, firstNight = 1, mode: Mode = 'nights') {
     this.seed = seed
     this.firstNight = firstNight
+    this.mode = mode
     this.rng = createRng(seed)
     this.supplies = new Supplies(this, this.rng, seed)
     this.monster = new Monster(this, this.rng, seed)
@@ -362,6 +368,7 @@ export class Simulation {
     this.elapsed = 0
     this.deposited = 0
     this.quota = getQuota(this.night, this.players.size)
+    this.lottery = this.mode === 'lottery' && this.quota > 0 ? new Lottery(this.rng, getPrize(this.players.size)) : null
     this.stash = stashOn(this.seed, this.night, this.players.size)
     this.condition = conditionOn(this.seed, this.night)
     this.powered = true
@@ -456,7 +463,7 @@ export class Simulation {
     const taken = listLoads(player).filter(({ kind }) => isBottle(kind))
     player.bag = player.bag.filter((kind) => !isBottle(kind))
     player.deliveries = []
-    if (player.hold?.kind === 'machine') player.hold = null
+    if (player.hold?.kind === 'machine' || player.hold?.kind === 'ticket') player.hold = null
     this.supplies.scatterLoads(player.body, taken, this.supplies.freeSpots().filter((spot) => gap(spot, player.body) > GUARD_ROBOT.scatterDistance))
     return taken.map(({ kind }) => kind)
   }
@@ -628,6 +635,7 @@ export class Simulation {
 
   beginHold(player: Player, action: Extract<Action, { type: 'hold' }>) {
     if (action.kind === 'machine' && canReturn(player, this.findNearMachine(player.body, REACH))) player.hold = { kind: 'machine', progress: 0, subject: null }
+    if (action.kind === 'ticket' && this.lottery && this.deposited < this.quota && canStake(player, this.findNearMachine(player.body, REACH))) player.hold = { kind: 'ticket', progress: 0, subject: null }
     if (action.kind === 'breaker' && isNear(player.body, BREAKER) && !this.powered && !this.finale) player.hold = { kind: 'breaker', progress: 0, subject: null }
     if (action.kind === 'microwave' && this.microwave.accepts(player)) player.hold = { kind: 'microwave', progress: 0, subject: null }
     if (action.kind === 'bike' && this.theft.accepts(player)) player.hold = { kind: 'bike', progress: 0, subject: null }
@@ -834,7 +842,19 @@ export class Simulation {
     if (isReturnable(kind)) this.money += pantValue[kind]
     const isReached = this.bank(getSackSpace([kind]) || 1)
     this.emit({ type: 'deposit', player: player.id, kind, machine, deposited: this.deposited })
-    this.noise(player.body, 22)
+    this.noise(player.body, DEPOSIT_NOISE)
+    if (isReached) this.quotaReached()
+  }
+
+  private playLottery(player: Player) {
+    const machine = this.findNearMachine(player.body)
+    const kind = this.lottery && takeStake(player, machine)
+    if (!this.lottery || !kind) return
+    const won = this.lottery.draw()
+    const isReached = this.bank(won)
+    this.supplies.replaceBottles()
+    this.emit({ type: 'ticket', player: player.id, kind, machine, won })
+    this.noise(player.body, won > 0 ? LOTTERY.winNoise : DEPOSIT_NOISE)
     if (isReached) this.quotaReached()
   }
 
@@ -1089,8 +1109,8 @@ export class Simulation {
     if (kind === 'objective') return this.objectives.current?.getSitePace(Number(subject)) ?? 0
     if (kind === 'valve') return this.diving.valvePace(Number(subject))
     if (kind === 'trap') return 1 / this.traps.getSeconds(player, Number(subject))
-    if (kind === 'machine' && !this.powered) return 0
-    return 1 / { machine: DEPOSIT_SECONDS, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds, card: DESCENT.cardSeconds, deck: DESCENT.deckSeconds }[kind]
+    if ((kind === 'machine' || kind === 'ticket') && !this.powered) return 0
+    return 1 / { machine: DEPOSIT_SECONDS, ticket: LOTTERY.holdSeconds, revive: this.reviveSeconds(subject!), breaker: BREAKER_SECONDS, microwave: MICROWAVE_LOAD_SECONDS, bike: THEFT.holdSeconds, toy: TODDLER.windSeconds, air: AIR.shareSeconds, card: DESCENT.cardSeconds, deck: DESCENT.deckSeconds }[kind]
   }
 
   private progress(player: Player, hold: Hold, dt: number) {
@@ -1104,6 +1124,7 @@ export class Simulation {
       return
     }
     player.hold = null
+    if (hold.kind === 'ticket') return this.playLottery(player)
     if (hold.kind === 'microwave') return this.microwave.use(player)
     if (hold.kind === 'bike') return this.theft.rob(player)
     if (hold.kind === 'air') return this.diving.share(player, hold.subject!)
@@ -1158,6 +1179,7 @@ export class Simulation {
     return {
       time: this.time,
       phase: this.phase,
+      mode: this.mode,
       night: this.night,
       variant: (this.seed ^ (this.night * 0x3c6ef372)) >>> 0,
       elapsed: this.elapsed,
@@ -1165,6 +1187,7 @@ export class Simulation {
       stash: this.stash,
       condition: this.condition,
       deposited: this.deposited,
+      prize: this.lottery?.prize ?? 0,
       money: this.money,
       powered: this.powered,
       exitOpen: this.exitOpen,

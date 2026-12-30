@@ -32,6 +32,14 @@ describe('messages', () => {
     expect(hear({ type: 'full', player: 'b', kind: 'bottle' })).toBeNull()
   })
 
+  it('tells everybody about a win and only the buyer about a loss', () => {
+    const createTicket = (won: number): GameEvent => ({ type: 'ticket', player: 'a', kind: 'can', machine: 0, won })
+    expect(hear(createTicket(5))?.text).toBe(fill(toasts.ticket.own, { won: 5 }))
+    expect(hear(createTicket(5), 'b')?.text).toBe(fill(toasts.ticket.other, { name: 'Ada', won: 5 }))
+    expect(hear(createTicket(0))?.text).toBe(toasts.ticket.lost)
+    expect(hear(createTicket(0), 'b')).toBeNull()
+  })
+
   it('says nothing about what you pick up, only who took the key', () => {
     const pickup = (kind: ItemKind): GameEvent => ({ type: 'pickup', player: 'a', kind, note: 0, machine: kind === 'can' ? 3 : null })
     for (const kind of ['can', 'last', 'laptop', 'camera', 'socks', 'card', 'cava', 'key', 'sack'] as const) expect(hear(pickup(kind)), kind).toBeNull()

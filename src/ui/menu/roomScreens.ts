@@ -64,6 +64,7 @@ export class RoomScreens {
     const host = players.find((player) => player.host)
     this.frame.print('lobby',
       h('h1', { class: 'code', 'aria-label': room.code }, seat.code ?? ''),
+      snapshot.mode !== 'nights' && h('p', {}, menu.modes[snapshot.mode]),
       h('p', {}, room.share),
       seat.code && this.copier(seat.code),
       h('ol', {}, ...players.map((player) => h('li', { class: player.id === seat.id ? 'self' : '' }, this.face(player), player.status === 'away' ? fill(strings.hud.isAway, { name: player.name }) : player.name))),

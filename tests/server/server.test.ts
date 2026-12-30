@@ -4,7 +4,7 @@ import { KeyedLimiter, TokenBucket, findVisitor } from '../../server/limits.ts'
 import { Rooms } from '../../server/rooms.ts'
 import { START } from '../../shared/map/building.ts'
 import { CLIP_LENGTH, parseClientMessage } from '../../shared/game/protocol.ts'
-import { LAST_NIGHT, getQuota } from '../../shared/game/nights.ts'
+import { LAST_NIGHT, getPrize, getQuota } from '../../shared/game/nights.ts'
 import { MAX_PLAYERS } from '../../shared/game/rules.ts'
 import { connect, launchServer } from '../support/sockets.ts'
 
@@ -38,6 +38,21 @@ describe('server', () => {
     for (const night of [0, -1, 1.5, LAST_NIGHT + 1, '10', null, [10]]) expect(create(night), String(night)).toBeNull()
     for (const night of [undefined, 1, LAST_NIGHT]) expect(create(night)).not.toBeNull()
     expect(parseClientMessage(JSON.stringify({ t: 'join', name: 'Bo', code: 'ABCDEF', night: 2 }))).toBeNull()
+  })
+
+  it('opens a lottery room for the host and its guests, and refuses an unknown game', async () => {
+    const { port } = await launch()
+    const ada = await connect(port)
+    ada.send({ t: 'create', name: 'Ada', mode: 'lottery' })
+    const { code } = await ada.next('joined')
+    const bo = await connect(port)
+    bo.send({ t: 'join', name: 'Bo', code })
+    expect((await bo.next('snapshot')).snapshot).toMatchObject({ mode: 'lottery', prize: 0 })
+    ada.send({ t: 'proceed' })
+    const { snapshot } = await bo.next('snapshot', (message) => message.snapshot.phase === 'playing')
+    expect(snapshot.prize).toBe(getPrize(2))
+    for (const mode of ['roulette', '', null, 1]) expect(parseClientMessage(JSON.stringify({ t: 'create', name: 'Ada', mode })), String(mode)).toBeNull()
+    expect(parseClientMessage(JSON.stringify({ t: 'join', name: 'Bo', code: 'ABCDEF', mode: 'lottery' }))).toBeNull()
   })
 
   it('lets two players share a night and see each other move', async () => {

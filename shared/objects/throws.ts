@@ -51,7 +51,7 @@ export class Throws {
     }
     if (flight.left > 0) return
     this.sim.emit({ type: 'smash', floor: flight.floor, x: flight.x, z: flight.z, hit, kind: flight.kind })
-    this.sim.supplies.replaceSmashed()
+    this.sim.supplies.replaceBottles()
   }
 
   private strike(flight: Flight) {

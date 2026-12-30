@@ -1,12 +1,12 @@
 import { type Look, randomLook, seatLook } from '../../../shared/player/look.ts'
 import { NAME_LENGTH, lookSchema } from '../../../shared/game/protocol.ts'
-import { LAST_NIGHT } from '../../../shared/game/nights.ts'
+import { LAST_NIGHT, type Mode, modes } from '../../../shared/game/nights.ts'
 import { type QualityChoice, isQuality } from '../../render/engine/quality.ts'
 import { type FrameLimit, isFrameLimit } from '../cadence.ts'
 import { type Bindings, parseBindings } from '../player/bindings.ts'
 import { load, store } from './storage.ts'
 
-export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; night: number; reached: number; bindings: Bindings }
+export type Settings = { name: string; look: Look; volume: number; sensitivity: number; hudSize: number; quality: QualityChoice; frames: FrameLimit; calm: boolean; captions: boolean; voice: boolean; hasSeenIntro: boolean; mode: Mode; night: number; reached: number; bindings: Bindings }
 
 export const HUD_SIZES = { least: 0.8, most: 1.5 } as const
 const KEY = 'fnifi.settings'
@@ -34,6 +34,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
     captions: typeof captions === 'boolean' ? captions : true,
     voice: typeof voice === 'boolean' ? voice : true,
     hasSeenIntro: hasSeenIntro === true,
+    mode: modes.find((mode) => mode === saved.mode) ?? 'nights',
     night,
     reached: Math.round(within(saved.reached, night, LAST_NIGHT, night)),
     bindings: parseBindings(saved.bindings),

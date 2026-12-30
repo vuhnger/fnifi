@@ -12,7 +12,7 @@ describe('saved settings', () => {
   afterEach(() => void vi.unstubAllGlobals())
 
   it('falls back to the detected defaults when nothing usable is stored', () => {
-    const fresh = { name: '', volume: 0.8, sensitivity: 1, hudSize: 1, quality: 'auto', frames: 60, calm: true, captions: true, voice: true, hasSeenIntro: false, night: 1, reached: 1, bindings: defaultBindings }
+    const fresh = { name: '', volume: 0.8, sensitivity: 1, hudSize: 1, quality: 'auto', frames: 60, calm: true, captions: true, voice: true, hasSeenIntro: false, mode: 'nights', night: 1, reached: 1, bindings: defaultBindings }
     for (const raw of [null, '', '{broken', 'null', '7', '[]']) {
       const { look, ...rest } = parseSettings(raw, defaults)
       expect(rest).toEqual(fresh)
@@ -21,7 +21,7 @@ describe('saved settings', () => {
   })
 
   it('keeps everything that was saved', () => {
-    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, hudSize: 1.25, quality: 'high', frames: 30, calm: false, captions: false, voice: false, hasSeenIntro: true, night: 4, reached: 11, look: { figure: 2, costume: 3, skin: 3, hair: 4, beard: 2, glasses: 1, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
+    const saved = { name: 'Ada', volume: 0, sensitivity: 2.5, hudSize: 1.25, quality: 'high', frames: 30, calm: false, captions: false, voice: false, hasSeenIntro: true, mode: 'lottery', night: 4, reached: 11, look: { figure: 2, costume: 3, skin: 3, hair: 4, beard: 2, glasses: 1, headwear: 1, jacket: 6, trousers: 5, bag: 1 }, bindings: { ...defaultBindings, sprint: 'KeyC', crouch: 'Shift' } }
     expect(read(saved)).toEqual(saved)
   })
 
@@ -35,10 +35,10 @@ describe('saved settings', () => {
   it.each([[0.79, 1], [0.8, 0.8], [1.5, 1.5], [1.51, 1], ['1.2', 1], [null, 1]])('reads a HUD size of %s as %s', (hudSize, size) => expect(read({ hudSize }).hudSize).toBe(size))
 
   it('repairs values that are out of range or of the wrong type', () => {
-    const { look, ...rest } = read({ name: 'x'.repeat(80), volume: 9, sensitivity: '3', quality: 'ultra', frames: 45, calm: 'yes', captions: 0, voice: 'yes', night: 99, look: { figure: 40 }, bindings: 7 })
+    const { look, ...rest } = read({ name: 'x'.repeat(80), volume: 9, sensitivity: '3', quality: 'ultra', frames: 45, calm: 'yes', captions: 0, voice: 'yes', mode: 'roulette', night: 99, look: { figure: 40 }, bindings: 7 })
     expect(lookSchema.parse(look)).toEqual(look)
     expect(rest)
-      .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, hudSize: 1, quality: 'auto', frames: 60, calm: true, captions: true, voice: true, hasSeenIntro: false, night: 1, reached: 1, bindings: defaultBindings })
+      .toEqual({ name: 'x'.repeat(16), volume: 0.8, sensitivity: 1, hudSize: 1, quality: 'auto', frames: 60, calm: true, captions: true, voice: true, hasSeenIntro: false, mode: 'nights', night: 1, reached: 1, bindings: defaultBindings })
     expect(read({ night: 2.6 }).night).toBe(3)
     expect([LAST_NIGHT, LAST_NIGHT + 1].map((night) => read({ night }).night)).toEqual([LAST_NIGHT, 1])
   })

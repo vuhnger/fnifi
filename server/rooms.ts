@@ -3,6 +3,7 @@ import { diff, settle } from '../shared/common/delta.ts'
 import type { Look } from '../shared/player/look.ts'
 import type { Shout } from '../shared/player/shouts.ts'
 import { CODE_ALPHABET, CODE_LENGTH, type ServerMessage, SNAPSHOT_RATE, TICK_RATE } from '../shared/game/protocol.ts'
+import type { Mode } from '../shared/game/nights.ts'
 import { MAX_PLAYERS, RETURN_SECONDS } from '../shared/game/rules.ts'
 import { Simulation } from '../shared/game/simulation.ts'
 import type { Action, GameEvent, Input, Snapshot } from '../shared/game/state.ts'
@@ -31,9 +32,9 @@ export class Room {
   private sentRevision = -1
   private idle = 0
 
-  constructor(code: string, seed: number, firstNight?: number) {
+  constructor(code: string, seed: number, firstNight?: number, mode?: Mode) {
     this.code = code
-    this.sim = new Simulation(seed, firstNight)
+    this.sim = new Simulation(seed, firstNight, mode)
   }
 
   get empty() {
@@ -177,12 +178,12 @@ export class Rooms {
     this.limit = limit
   }
 
-  create(firstNight?: number): Room | null {
+  create(firstNight?: number, mode?: Mode): Room | null {
     if (this.rooms.size >= this.limit && !this.evictDeserted()) return null
     for (let attempt = 0; attempt < 20; attempt++) {
       const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
       if (this.rooms.has(code)) continue
-      const room = new Room(code, randomInt(2 ** 32), firstNight)
+      const room = new Room(code, randomInt(2 ** 32), firstNight, mode)
       this.rooms.set(code, room)
       return room
     }

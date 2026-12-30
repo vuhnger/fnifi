@@ -8,7 +8,7 @@ import { type Hall, findHall } from '../../shared/objectives/halls.ts'
 import { prepareBuilding } from '../../shared/game/preparation.ts'
 import { INPUT_RATE } from '../../shared/game/protocol.ts'
 import { EYE_STANDING, MAX_PLAYERS, MAX_STEP, getPace, LOW_BATTERY, measureDrunkenness } from '../../shared/game/rules.ts'
-import { type Correction, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
+import { type Correction, type EventOf, type PlayerView, type Snapshot, isUnharmed } from '../../shared/game/state.ts'
 import { isInPond } from '../../shared/map/pond.ts'
 import { isInReplica } from '../../shared/map/terminals.ts'
 import { isInSpace } from '../../shared/map/universe.ts'
@@ -77,7 +77,7 @@ function filmedHall({ objective }: Snapshot) {
   return lecture?.stage === 'cut' ? (findHall(lecture.floor, lecture.room) ?? null) : null
 }
 
-const mouth = new THREE.Vector3()
+const hand = new THREE.Vector3()
 const facing = new THREE.Vector3()
 const ears = new THREE.Vector3()
 const BLACKOUTS: Partial<Record<HauntEvent['act'], number>> = { entered: 1, lid: 0.5, gone: 2.5, rose: 1.2, taken: 9 }
@@ -142,7 +142,8 @@ export class Game {
       this.hallucination.watchThrow(event)
     },
     smash: (event) => this.view.scares.smash(event),
-    deposit: ({ kind, machine }) => this.view.scares.feed(kind, this.view.building.machines.mouths[machine], mouth.copy(this.view.stage.camera.position).setY(this.view.stage.camera.position.y - 0.4)),
+    deposit: (event) => this.feedMachine(event),
+    ticket: (event) => this.feedMachine(event),
     scare: (event) => {
       if (event.player === this.session?.id) this.view.scares.play(event, this.view.stage.camera)
     },
@@ -393,6 +394,11 @@ export class Game {
     this.view.touches.setPower(isOn)
   }
 
+  private feedMachine({ kind, machine }: EventOf<'deposit' | 'ticket'>) {
+    const { scares, building, stage: { camera } } = this.view
+    scares.feed(kind, building.machines.mouths[machine], hand.copy(camera.position).setY(camera.position.y - 0.4))
+  }
+
   private disturbLamps(floor: PlayerView['floor'], x: number, z: number, seconds: number) {
     if (!this.settings.calm) this.view.building.lamps.disturb(floor, x, z, seconds)
   }
@@ -526,7 +532,7 @@ export class Game {
     if (!(isActive || self.taken === 'lifted') || this.paused || this.isSeated) return null
     const { body, yaw, pitch } = this.walker
     return findTarget({ ...body, eye: this.view.stage.camera.position.y, yaw, pitch }, {
-      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, descent: snapshot.descent, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, dive: snapshot.dive, answering: this.view.touches.answering,
+      world: this.world, items: session.world.items, players: snapshot.players, self, night: snapshot.night, quota: snapshot.quota, deposited: snapshot.deposited, prize: snapshot.prize, powered: snapshot.powered || snapshot.finale !== null, exitOpen: snapshot.exitOpen, microwave: snapshot.microwave, printer: snapshot.printer, lift: snapshot.lift, traps: snapshot.traps, objective: snapshot.objective, universe: snapshot.universe, descent: snapshot.descent, finale: snapshot.finale, bike: snapshot.bike, monster: snapshot.monster, dive: snapshot.dive, answering: this.view.touches.answering,
     })
   }
 
@@ -572,6 +578,7 @@ export class Game {
     stage.beat = this.settings.calm ? 0 : Math.max(this.sounds.throb, this.hallucination.vertigo)
     stage.beam = this.beamStrength(moment)
     this.distort(film, self)
+    building.machines.offerTickets(snapshot.prize)
     building.machines.show(snapshot.quota > 0 ? `${snapshot.deposited} / ${snapshot.quota}` : 'PANT', snapshot.powered)
     building.showMicrowave(snapshot.microwave, snapshot.powered, dt)
     building.printer.show(snapshot.printer, watched.floor, dt)

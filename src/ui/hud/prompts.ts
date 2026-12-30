@@ -30,6 +30,8 @@ function describeMachine({ ready, machine }: TargetOf<'machine'>, { bag, deliver
   return { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, off: prompts.machineOff }[ready]
 }
 
+const describeTicket = ({ ready, prize }: TargetOf<'ticket'>) => (ready === 'feed' ? hold(fill(prompts.ticketBuy, { prize })) : { dark: prompts.machineDark, elsewhere: prompts.machineElsewhere, empty: prompts.machineIdle, closed: prompts.ticketClosed }[ready])
+
 const isMicrowaveUsable = (ready: TargetOf<'microwave'>['ready']) => ready === 'load' || ready === 'take'
 
 function describeMicrowave({ ready }: TargetOf<'microwave'>) {
@@ -66,6 +68,7 @@ export function describeTarget(target: Target, carrier: Carrier): string {
     case 'lift': return describeLift(target)
     case 'locker': return describeLocker(target)
     case 'machine': return describeMachine(target, carrier)
+    case 'ticket': return describeTicket(target)
     case 'microwave': return describeMicrowave(target)
     case 'filamentPrinter': return prompts.filamentPrinter[target.stage]
     case 'revive': return hold(fill(prompts.revive, { name: target.name }))
@@ -88,7 +91,8 @@ export function canUse(target: Target) {
     case 'door': return !target.locked || target.card === 'held'
     case 'locker': return !target.isLaden
     case 'lift': return target.state === 'call' || target.state === 'ride'
-    case 'machine': return target.ready === 'feed'
+    case 'machine':
+    case 'ticket': return target.ready === 'feed'
     case 'microwave': return isMicrowaveUsable(target.ready)
     case 'filamentPrinter': return target.stage === 'empty'
     case 'exit': return target.ready !== 'locked'

@@ -81,7 +81,7 @@ async function showIntro() {
 
 async function playAlone(night: number) {
   if (night === 1) await showIntro()
-  await enter(() => new LocalSession(seed(), settings.name || strings.room.player, night))
+  await enter(() => new LocalSession(seed(), settings.name || strings.room.player, night, settings.mode))
 }
 
 async function enterRoom(code: string | null) {

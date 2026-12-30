@@ -37,6 +37,7 @@ export async function createViewer(home: Floor = 0) {
     building.lamps.setNight(number('night', 1))
     for (const part of [building.lamps, building.landmarks]) part.setPower(isPowered)
     building.breaker.set(isPowered)
+    building.machines.offerTickets(number('prize', 0))
     building.showMicrowave({ stage: query.has('cook') ? 'running' : 'empty', left: number('cook', 0), wanted: false }, isPowered, 1.5)
     building.printer.show({ stage: query.has('print') ? 'printing' : isPowered ? 'empty' : 'dark', left: number('print', 0) }, floor, 5)
     const viewers = [{ id: 'viewer', x, z } as PlayerView]

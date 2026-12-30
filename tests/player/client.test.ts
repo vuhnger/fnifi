@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startServer } from '../../server/app.ts'
-import { EXIT, MACHINE, MACHINES, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
+import { EXIT, MACHINE, LOTTERY_BUTTON, MACHINES, START, doors, heightAt, insideExit, stairs } from '../../shared/map/building.ts'
 import { lockers } from '../../shared/map/furniture/furniture.ts'
 import { LIFT, LIFT_PANEL, liftButtons, liftDoorOn } from '../../shared/objects/lift.ts'
 import { seatLook } from '../../shared/player/look.ts'
@@ -254,7 +254,7 @@ describe('walker', () => {
 describe('targets', () => {
   const self = { id: 'me', bag: [], deliveries: [], status: 'active' } as unknown as PlayerView
   const parked = { floor: 0 as const, x: corridor.x + 1.2, z: corridor.z, yaw: 0 }
-  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, night: 1, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, printer: { stage: 'empty', left: 0 }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, descent: { isOpen: true, level: 1, operator: null, run: null }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
+  const around = (changes: Partial<Surroundings> = {}): Surroundings => ({ world: new World(), items: [], players: [self], self, night: 1, quota: 6, deposited: 0, prize: 0, powered: true, exitOpen: false, microwave: { stage: 'empty', left: 0, wanted: false }, printer: { stage: 'empty', left: 0 }, lift: { floor: 0, stops: [] }, traps: [], universe: { isOpen: true, planets: [] }, descent: { isOpen: true, level: 1, operator: null, run: null }, bike: { ...parked, isLooted: false }, monster: { state: 'patrol', riding: true } as Surroundings['monster'], ...changes })
   const facing = (from: { floor: number; x: number; z: number }, to: { x: number; z: number }, y = 0): View => {
     const eye = from.floor * 4 + 1.62
     return { ...from, eye, yaw: Math.atan2(to.x - from.x, to.z - from.z), pitch: Math.atan2(y - eye, Math.hypot(to.x - from.x, to.z - from.z)) }
@@ -328,6 +328,25 @@ describe('targets', () => {
     expect(readyOn(4)).toMatchObject({ kind: 'machine', ready: 'off' })
   })
 
+  it('offers a ticket at the lottery button and the return everywhere else on the machine', () => {
+    const [button, slot] = [LOTTERY_BUTTON, { side: 0, y: 1.02, ahead: 0.4 }]
+    for (const [index, machine] of MACHINES.entries()) {
+      const { floor, x, z, yaw, nights: [night] } = machine
+      const locate = (side: number, ahead: number) => ({ x: x + Math.cos(yaw) * side + Math.sin(yaw) * ahead, z: z - Math.sin(yaw) * side + Math.cos(yaw) * ahead })
+      const findSpot = (side: number, spot: typeof button | typeof slot, changes: Partial<Surroundings> = {}) =>
+        findTarget(facing({ floor, ...locate(side, 1.4) }, locate(spot.side, spot.ahead), floor * 4 + spot.y), around({ night, prize: 5, self: { ...self, bag: ['can'], deliveries: [index] }, ...changes }))
+      for (const side of [-0.5, 0, 0.5]) {
+        expect(findSpot(side, button), `${index}`).toMatchObject({ kind: 'ticket', ready: 'feed', prize: 5, action: { type: 'hold', kind: 'ticket' } })
+        expect(findSpot(side, slot), `${index}`).toMatchObject({ kind: 'machine', ready: 'feed' })
+      }
+      expect(findSpot(0, button, { prize: 0 })).toMatchObject({ kind: 'machine' })
+      expect(findSpot(0, button, { powered: false })).toMatchObject({ ready: 'dark' })
+      expect(findSpot(0, button, { deposited: 6 })).toMatchObject({ ready: 'closed' })
+      expect(findSpot(0, button, { self: { ...self, bag: ['sack'] } })).toMatchObject({ ready: 'empty' })
+      expect(findSpot(0, button, { self: { ...self, bag: ['can'], deliveries: [index + 1] } })).toMatchObject({ ready: 'elsewhere' })
+    }
+  })
+
   it('offers one lift button at a time in the cab, and the call from the landing', () => {
     const world = new World()
     const inCab = { floor: 2 as const, x: LIFT.x, z: LIFT.z }
@@ -378,8 +397,8 @@ describe('sessions', () => {
   it('lets two clients share a night over the network', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
     const url = `ws://127.0.0.1:${server.port}/ws`
-    const host = await NetSession.open(url, { name: 'A', look: seatLook(0), night: 1 }, null)
-    const guest = await NetSession.open(url, { name: 'B', look: seatLook(1), night: 1 }, host.code)
+    const host = await NetSession.open(url, { name: 'A', look: seatLook(0), night: 1, mode: 'nights' }, null)
+    const guest = await NetSession.open(url, { name: 'B', look: seatLook(1), night: 1, mode: 'nights' }, host.code)
     host.proceed()
     await expect.poll(() => guest.snapshot.phase).toBe('playing')
     const start = guest.snapshot.players.find((player) => player.id === guest.id)!
@@ -393,7 +412,7 @@ describe('sessions', () => {
 
   it('explains why joining failed', async () => {
     server = await startServer({ host: '127.0.0.1', port: 0, root: 'public', trustedProxy: '', origins: [], maxRooms: 5 })
-    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1 }, 'ZZZZZZ')).rejects.toBe('unavailable')
-    await expect(NetSession.open('ws://127.0.0.1:1/ws', { name: 'A', look: seatLook(0), night: 1 }, null)).rejects.toBe('offline')
+    await expect(NetSession.open(`ws://127.0.0.1:${server.port}/ws`, { name: 'A', look: seatLook(0), night: 1, mode: 'nights' }, 'ZZZZZZ')).rejects.toBe('unavailable')
+    await expect(NetSession.open('ws://127.0.0.1:1/ws', { name: 'A', look: seatLook(0), night: 1, mode: 'nights' }, null)).rejects.toBe('offline')
   })
 })

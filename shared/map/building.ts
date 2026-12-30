@@ -220,6 +220,7 @@ export const MACHINES = [
   { floor: 6, x: -23.45, z: -11, yaw: Math.PI / 2, nights: [4, 4] },
   { floor: 9, x: -23.45, z: -19, yaw: Math.PI / 2, nights: [5, Infinity] },
 ]
+export const LOTTERY_BUTTON = { side: 0.36, y: 1.05, ahead: 0.4 } as const
 export const isMachineOn = (night: number, { nights: [from, to] }: (typeof MACHINES)[number]) => night >= from && night <= to
 export const MICROWAVE = { floor: 0, x: 128.35, y: 0.92, z: 2.4, yaw: 0 } as const
 export const SOCKS = { floor: MICROWAVE.floor, x: MICROWAVE.x - 1, y: MICROWAVE.y, z: MICROWAVE.z + 0.08 }
