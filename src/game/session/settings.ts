@@ -47,7 +47,7 @@ export function parseSettings(raw: string | null, defaults: { calm: boolean }): 
   }
 }
 
-export const getProgress = (settings: Settings, mode: Mode): Progress => (mode === 'lottery' ? settings.lottery : settings)
+export const getSavedProgress = (settings: Settings, mode: Mode): Progress => (mode === 'lottery' ? settings.lottery : settings)
 
 export function passNight(progress: Progress, night: number, isAlone: boolean) {
   const next = night === LAST_NIGHT ? 1 : night + 1

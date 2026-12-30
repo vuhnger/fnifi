@@ -2,7 +2,7 @@ import { modes } from '../../../shared/game/nights.ts'
 import { MAX_PLAYERS } from '../../../shared/game/rules.ts'
 import type { Snapshot } from '../../../shared/game/state.ts'
 import type { Curtain } from '../../game/game.ts'
-import { type Settings, getProgress, saveSettings } from '../../game/session/settings.ts'
+import { type Settings, getSavedProgress, saveSettings } from '../../game/session/settings.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { h } from '../dom.ts'
 import { Frame, type MenuActions, type OwnSeat, createVoiceRow, escapeRow, row, warnAboutCard } from './frame.ts'
@@ -55,7 +55,7 @@ export class Menu {
 
   home(message = '') {
     const { mode } = this.settings
-    const { night } = getProgress(this.settings, mode)
+    const { night } = getSavedProgress(this.settings, mode)
     const modeRow = row(menu.mode, () => this.changeMode(), menu.modes[mode])
     this.frame.print('home',
       h('h1', {}, strings.title),

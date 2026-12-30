@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lookSchema } from '../../shared/game/protocol.ts'
 import { defaultBindings } from '../../src/game/player/bindings.ts'
-import { getProgress, loadSettings, passNight, parseSettings, saveSettings } from '../../src/game/session/settings.ts'
+import { getSavedProgress, loadSettings, passNight, parseSettings, saveSettings } from '../../src/game/session/settings.ts'
 import { createStorage } from '../support/storage.ts'
 import { LAST_NIGHT } from '../../shared/game/nights.ts'
 
@@ -63,9 +63,9 @@ describe('saved settings', () => {
 
   it('keep the progress of each game apart', () => {
     const settings = read({ night: 9, reached: 9 })
-    passNight(getProgress(settings, 'lottery'), 1, true)
+    passNight(getSavedProgress(settings, 'lottery'), 1, true)
     expect(settings).toMatchObject({ night: 9, reached: 9, lottery: { night: 2, reached: 2 } })
-    passNight(getProgress(settings, 'nights'), 9, true)
+    passNight(getSavedProgress(settings, 'nights'), 9, true)
     expect(settings).toMatchObject({ night: 10, reached: 10, lottery: { night: 2, reached: 2 } })
   })
 

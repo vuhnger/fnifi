@@ -1,7 +1,7 @@
 import { lookParts, withNext } from '../../../shared/player/look.ts'
 import { frameLimits } from '../../game/cadence.ts'
 import { type Bindings, type KeyAction, actions as keyActions, defaultBindings, isBindable, rebind } from '../../game/player/bindings.ts'
-import { HUD_SIZES, type Settings, getProgress, saveSettings } from '../../game/session/settings.ts'
+import { HUD_SIZES, type Settings, getSavedProgress, saveSettings } from '../../game/session/settings.ts'
 import { fill, strings } from '../../locales/strings.ts'
 import { detectCard, qualityNames } from '../../render/engine/quality.ts'
 import { h } from '../dom.ts'
@@ -68,7 +68,7 @@ export class SettingScreens {
         settings[key] = Number((event.target as HTMLInputElement).value)
         changed()
       } }))
-    const progress = getProgress(settings, settings.mode)
+    const progress = getSavedProgress(settings, settings.mode)
     const resume = progress.reached > 1 && h('label', { class: 'field' }, h('span', {}, nameNight(progress.night)), h('input', { type: 'range', min: 1, max: progress.reached, step: 1, value: progress.night, input: ({ target }) => {
       const slide = target as HTMLInputElement
       progress.night = Number(slide.value)
